@@ -26,6 +26,12 @@ The controls of the rail (`RailButton`, `RailGroup`, `RailTabs`, `RailAction`) a
 npx ember-joinery add app-shell shell-rail
 ```
 
+The drill-down stack (`ShellStack`, `ShellPage`) is a third item:
+
+```bash
+npx ember-joinery add app-shell shell-rail shell-stack
+```
+
 Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). Then import
 the component where you use it:
 
@@ -150,7 +156,12 @@ with its context menu, `RailTabs`, `RailAction`, the four surfaces (`shell.Menu`
   it owns the state of those controls (the steps of a flow). It renders only with the rail in
   the strip.
 - **`@scrollFade`.** The content fades at the top and the bottom of its scroll box
-  (`--jn-shell-scroll-fade`), where the content scrolls in its own box.
+  (`--jn-shell-scroll-fade`), where the content scrolls in its own box. The fades are two
+  gradients over the edges of the content, not a mask, so a scroll paints nothing again. A bar
+  that stays at the top of the content is over the fade when it has `z-index: 2` or more. On a
+  touch device, the scroll bar of the content does not show.
+- **The mark of the tabs.** In the rail and on the content, `RailTabs` has one mark: a circle
+  with the same space to the pill on each side. It moves to the chosen tab on the spring.
 
 A modal with the steps of a flow gives its own rail set. The main action stays under the Back
 button, and the content of the shell fades at its edges:
@@ -169,6 +180,108 @@ button, and the content of the shell fades at its edges:
   </shell.Main>
 </AppShell>
 ```
+
+## Motion
+
+The shell animates only `transform`, `opacity` and `clip-path`. No layout runs while it moves.
+
+- A surface has its final box from the start. It grows from the circle of the control that
+  opened it, with `clip-path`, and goes back into that circle.
+- `@forceMount` on a surface keeps it rendered while it is closed, hidden and inert. The tap
+  that opens it then changes only attributes, so its motion starts in the frame of the tap. It
+  is `false` by default. Give `true` where the content is cheap, such as the navigation of a
+  menu. Keep `false` where the content must not exist while closed, such as a camera that
+  starts when it renders.
+- The mirror of the rail (`@railBackdrop="mirror"`) makes its copy of the content only when the
+  shell is at rest, and not for a change that only follows focus, hover or a press. The mirror
+  of a video draws 30 frames each second at most, and none while the video does not show.
+
+```gts
+<shell.Modal @label="Filters" @forceMount={{true}} @open={{this.open}} @onOpenChange={{this.setOpen}}>
+  <Filters />
+</shell.Modal>
+```
+
+## The drill-down stack
+
+`ShellStack` is the stack of pages of one section: a list, and the pages that a row pushes over
+it. Render one `ShellPage` for each page that is open, the root first. The app owns which pages
+are open.
+
+```gts
+<shell.Main>
+  <ShellStack>
+    <ShellPage @title="Posts">
+      {{#each this.posts as |post|}}
+        <button type="button" {{on "click" (fn this.open post)}}>{{post.title}}</button>
+      {{/each}}
+    </ShellPage>
+    {{#if this.post}}
+      <ShellPage @title={{this.post.title}} @onBack={{this.close}}>…</ShellPage>
+    {{/if}}
+  </ShellStack>
+</shell.Main>
+```
+
+- **Push.** A page that comes over the others moves in from the right, on the spring with no
+  bounce. Focus goes to its heading.
+- **Pop.** A page that goes moves out to the right, on the calm curve. Focus goes back to the
+  row that opened it. Escape does not go back.
+- **The page under the top one** keeps its scroll position. It is hidden and inert while it is
+  covered.
+- **Back.** While the stack that shows has depth, the rail starts with a Back control in the
+  place of the menu button. The floating controls do the same. Open in landscape, the menu
+  button floats on the page, so Back is the first control of the rail. On a desktop, Back is in
+  the page. Each page over the root shows the title of the page before over its own title: that
+  is a Back control too. Each Back control is a button named `Back to` and that title.
+- **Sections.** Give each section its own `ShellStack`, and `@active={{false}}` to those that do
+  not show. They stay rendered, so each section keeps its stack and each page its scroll
+  position. A press on the tab of `RailTabs` that is already chosen goes to the root.
+
+Each page scrolls in its own box. Use the stack in a shell whose content does not scroll with
+the document: `@fullscreen`, or the rail in the strip.
+
+`ShellStack` is not [Navigation Stack](/components/navigation-stack.md). That one shows one
+screen at a time, and moves it in a view transition of the router. `ShellStack` keeps each page
+rendered, so a covered page keeps its scroll position, and the shell gives the Back control.
+
+### With the router
+
+The nested routes are the pages. The route of the section renders the stack, its root page and
+an `{{outlet}}`. Each route below it renders one `ShellPage` and an `{{outlet}}` for the page
+over it. `@onBack` goes to the route before, and `@onRoot` to the root route.
+
+```gts
+// app/templates/posts.gts
+<ShellStack @onRoot={{this.toPosts}}>
+  <ShellPage @title="Posts">
+    {{#each @model as |post|}}
+      <LinkTo @route="posts.post" @model={{post.id}}>{{post.title}}</LinkTo>
+    {{/each}}
+  </ShellPage>
+  {{outlet}}
+</ShellStack>
+```
+
+```gts
+// app/templates/posts/post.gts
+<ShellPage @title={{@model.title}} @onBack={{this.toPosts}}>
+  {{#if this.post.isPending}}<Skeleton class="h-48" />{{else}}<Post @post={{this.post.value}} />{{/if}}
+</ShellPage>
+{{outlet}}
+```
+
+A pushed page must not wait for its data. The router renders a route only when its `model` hook
+is done, so do not return the promise of the data from the hook. There are two ways:
+
+- Return an object that holds the promise, and show a placeholder in the page until the promise
+  is done. The page is there in the frame of the tap.
+- Give the route a `loading` template that renders a `ShellPage` with the same title. The page
+  of the route takes its place when the data is there. A page that takes the place of another
+  does not move again.
+
+To keep the stack of each section across the tabs, keep the last address of each section, and
+make the transition to it when the user chooses its tab.
 
 A component that is not in the block of the shell reads the shell with `UseShell`:
 
@@ -208,7 +321,8 @@ Inside an element with `dir="rtl"`, the shell lays out from right to left (see
 It yields its regions, `mainId` (the id of `Main`) and `hasToolbar` (whether the app has a rail).
 It also yields `machine`, `posture`, `chrome` (`rail`, `floating`, `docked` or `bar`),
 `captureStarted` and `captureStopped`. The surfaces are `Sheet`, `TakeOver`, `Modal`, `Menu` and
-`Splash`. Each surface takes `@name`, `@label`, `@open` and `@onOpenChange`.
+`Splash`. Each surface takes `@name`, `@label`, `@open`, `@onOpenChange` and `@forceMount`
+(whether it stays rendered while closed, default `false`).
 
 | Component           | What it is                                                                           |
 | ------------------- | ------------------------------------------------------------------------------------ |
@@ -220,6 +334,8 @@ It also yields `machine`, `posture`, `chrome` (`rail`, `floating`, `docked` or `
 | `ShellMenuItems`    | Gives the rail set of the menu its controls                                          |
 | `ShellModalItems`   | Gives the rail set of a modal its controls, from in the modal                        |
 | `UseShell`          | Yields the shell of the device to a component that is not in the block of `AppShell` |
+| `ShellStack`        | The stack of pages of a section. `@active`, `@onRoot`, `@name`. It yields `depth`    |
+| `ShellPage`         | A page of a stack. `@title`, `@onBack`, `@name`                                      |
 
 | Part      | Element    | Arguments                                                                     |
 | --------- | ---------- | ----------------------------------------------------------------------------- |
@@ -247,6 +363,12 @@ The shell wraps the app, so its elements have no `data-slot`. Style them by thes
 | aside     | `data-jn-app-shell-aside`     |                                     |
 | footer    | `data-jn-app-shell-footer`    |                                     |
 | a bar     | `data-scroll-edge`            | `hard` or `soft`; absent for `none` |
+| a surface | `data-idle`                   | present while it is closed at rest  |
+| a stack   | `data-jn-shell-stack`         |                                     |
+| a stack   | `data-active`                 | present while it shows              |
+| a stack   | `data-depth`                  | the pages over the root             |
+| a page    | `data-jn-shell-page`          |                                     |
+| a page    | `data-motion`                 | `push` on a page that was pushed    |
 
 ### CSS variables
 
@@ -256,6 +378,7 @@ The shell wraps the app, so its elements have no `data-slot`. Style them by thes
 | `--app-shell-footer-height` | `3.5rem` | The footer's height, without the bottom safe area            |
 | `--jn-app-shell-top`        | computed | The room the header takes, safe area included; 0 without one |
 | `--jn-app-shell-bottom`     | computed | The room the footer takes, safe area included; 0 without one |
+| `--jn-shell-scroll-fade`    | `2.5rem` | The height of each fade of `@scrollFade`                     |
 
 ## Keyboard interactions
 
@@ -276,6 +399,9 @@ The shell wraps the app, so its elements have no `data-slot`. Style them by thes
 - In fullscreen mode, `Main` is the region that scrolls. A region that scrolls must be in reach
   of the keyboard. Thus it has `tabindex="0"` and shows a focus ring. The arrow keys then scroll
   it.
+- A `ShellPage` is a `<section>` with its title as its name. It is the region that scrolls, so
+  it has `tabindex="0"` too. Its heading gets focus when the page is pushed. Each Back control
+  is a `<button>` named `Back to` and the title of the page before.
 
 ## Testing
 
@@ -290,28 +416,30 @@ await shell.skipToMain()
 await shell.read('mainHasFocus').should.be.true()
 ```
 
-| Member            | What it is                                                                                  |
-| ----------------- | ------------------------------------------------------------------------------------------- |
-| `layout`          | Its `@layout`                                                                               |
-| `isFullscreen`    | Whether it fills the window                                                                 |
-| `header`          | The header's element                                                                        |
-| `sidebar`         | The sidebar region's element                                                                |
-| `main`            | The content's element                                                                       |
-| `aside`           | The aside's element                                                                         |
-| `footer`          | The footer's element                                                                        |
-| `has(region)`     | Whether it has that region                                                                  |
-| `skipLink`        | The skip link's element                                                                     |
-| `skipLinkLabel`   | The skip link's text, or `''`                                                               |
-| `mainHasFocus`    | Whether focus is on the content                                                             |
-| `hasShellToolbar` | Whether it renders the rail                                                                 |
-| `shellToolbar`    | The rail, a `ShellToolbarHarness` (`label`, `controls`, `items`); throws when there is none |
-| `chrome`          | Where its controls go: `rail`, `floating`, `docked` or `bar`                                |
-| `posture`         | The posture of the device                                                                   |
-| `stripSide`       | The side of the system strip: `right`, `left` or `none`                                     |
-| `railBackdrop`    | What the rail draws under its buttons: `none` or `mirror`                                   |
-| `mirror`          | The mirror of the rail, or `null`                                                           |
-| `reducedMotion`   | Whether it uses plain fades and no springs                                                  |
-| `skipToMain()`    | Follows the skip link                                                                       |
+| Member               | What it is                                                                                  |
+| -------------------- | ------------------------------------------------------------------------------------------- |
+| `layout`             | Its `@layout`                                                                               |
+| `isFullscreen`       | Whether it fills the window                                                                 |
+| `header`             | The header's element                                                                        |
+| `sidebar`            | The sidebar region's element                                                                |
+| `main`               | The content's element                                                                       |
+| `aside`              | The aside's element                                                                         |
+| `footer`             | The footer's element                                                                        |
+| `has(region)`        | Whether it has that region                                                                  |
+| `skipLink`           | The skip link's element                                                                     |
+| `skipLinkLabel`      | The skip link's text, or `''`                                                               |
+| `mainHasFocus`       | Whether focus is on the content                                                             |
+| `hasShellToolbar`    | Whether it renders the rail                                                                 |
+| `shellToolbar`       | The rail, a `ShellToolbarHarness` (`label`, `controls`, `items`); throws when there is none |
+| `chrome`             | Where its controls go: `rail`, `floating`, `docked` or `bar`                                |
+| `posture`            | The posture of the device                                                                   |
+| `stripSide`          | The side of the system strip: `right`, `left` or `none`                                     |
+| `railBackdrop`       | What the rail draws under its buttons: `none` or `mirror`                                   |
+| `mirror`             | The mirror of the rail, or `null`                                                           |
+| `reducedMotion`      | Whether it uses plain fades and no springs                                                  |
+| `scrollFade`         | The height of the fade at the `top` and at the `bottom` of the content, in pixels           |
+| `animatedProperties` | The CSS properties that animate now in the shell: none of the layout                        |
+| `skipToMain()`       | Follows the skip link                                                                       |
 
 To test the rail, `setupDevicePosture(hooks, POSTURE_INPUTS.closedPortrait)` puts each test of
 the module on the closed iPhone Duo, so `@toolbar="auto"` renders the rail. Its `set(undefined)`
@@ -328,15 +456,17 @@ await shell.shellToolbar.read('itemNames').should.eql(['New post'])
 
 The controls and the surfaces have their own harnesses:
 
-| Harness               | Members                                                                                                                                           |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ShellToolbarHarness` | `controlNames`, `itemNames`, `railSet`, `setControls(set)`, `setControlNames(set)`, `kept`, `keptNames`, `press(name)`, `tap(control)`, `moved()` |
-| `RailButtonHarness`   | `label`, `isKept`, `press()`                                                                                                                      |
-| `RailActionHarness`   | The members of `RailButtonHarness`                                                                                                                |
-| `RailGroupHarness`    | `label`, `commands`, `command(name)`, `run(name)`, `toggleMenu()`, `isMenuOpen`, `menu`, `menuItems`, `pick(name)`                                |
-| `RailTabsHarness`     | `tabs`, `selected`, `select(name)`                                                                                                                |
-| `ShellSurfaceHarness` | `kind`, `isOpen`, `label`, `inner`, `hasFocus`, `buttons`, `press(name)`, `grown()`, `railBackdrop`                                               |
-| `ShellSplashHarness`  | `exists`                                                                                                                                          |
+| Harness               | Members                                                                                                                                                                                          |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ShellToolbarHarness` | `controlNames`, `itemNames`, `railSet`, `setControls(set)`, `setControlNames(set)`, `kept`, `keptNames`, `press(name)`, `tap(control)`, `moved()`, `backControl`, `back()`, `animatedProperties` |
+| `RailButtonHarness`   | `label`, `isKept`, `press()`                                                                                                                                                                     |
+| `RailActionHarness`   | The members of `RailButtonHarness`                                                                                                                                                               |
+| `RailGroupHarness`    | `label`, `commands`, `command(name)`, `run(name)`, `toggleMenu()`, `isMenuOpen`, `menu`, `menuItems`, `pick(name)`                                                                               |
+| `RailTabsHarness`     | `tabs`, `selected`, `select(name)`, `pill`, `mark`, `moved()`, `animatedProperties`                                                                                                              |
+| `ShellSurfaceHarness` | `kind`, `isOpen`, `label`, `inner`, `hasFocus`, `buttons`, `press(name)`, `grown()`, `railBackdrop`, `origin`, `animatedProperties`                                                              |
+| `ShellStackHarness`   | `depth`, `isActive`, `pages`, `titles`, `top`, `leaving`, `back()`, `moved()`                                                                                                                    |
+| `ShellPageHarness`    | `title`, `heading`, `backControl`, `backLabel`, `previousTitle`, `isCovered`, `isVisible`, `scrollTop`, `scrollTo(top)`, `hasHeadingFocus`, `back()`, `moved()`                                  |
+| `ShellSplashHarness`  | `exists`                                                                                                                                                                                         |
 
 The shell wraps the app, so the parts inside it belong to the components around them. To make a
 page object, extend the harness. Declare the app's components in it with `@child`.
