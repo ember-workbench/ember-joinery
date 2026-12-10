@@ -2,6 +2,7 @@ import { click } from '@ember/test-helpers'
 import { Harness } from './harness.ts'
 import { pressAsBrowser } from './-private/menu.ts'
 import { accessibleName } from './-private/checkable.ts'
+import { animatedProperties, motionEnd } from './-private/motion.ts'
 
 /** A control of the shell rail: `RailButton` of `@ember-joinery/ember`. */
 export class RailButtonHarness extends Harness {
@@ -112,6 +113,27 @@ export class RailTabsHarness extends Harness {
     return tab ? accessibleName(tab) : ''
   }
 
+  /** The pill that holds the tabs: the tab list. */
+  get pill(): HTMLElement {
+    return this.element.querySelector<HTMLElement>('[role="tablist"]')!
+  }
+
+  /** The mark of the chosen tab: one circle that moves. `null` on a desktop, which has none. */
+  get mark(): HTMLElement | null {
+    const mark = this.element.querySelector<HTMLElement>('[data-jn-rail-tabs-mark]')
+    return mark && getComputedStyle(mark).display !== 'none' ? mark : null
+  }
+
+  /** The CSS properties that animate in it now, A–Z: `transform` while the mark moves. */
+  get animatedProperties(): string[] {
+    return animatedProperties(this.element)
+  }
+
+  /** Waits until the mark is on the chosen tab: it moves on a spring. */
+  async moved(): Promise<void> {
+    await motionEnd(this.element)
+  }
+
   /** Selects the tab with this name. */
   async select(name: string): Promise<void> {
     const tab = this.tabs.find(tab => accessibleName(tab) === name)
@@ -122,7 +144,8 @@ export class RailTabsHarness extends Harness {
 
 /**
  * A surface of the shell: `shell.Sheet`, `shell.TakeOver`, `shell.Modal` or `shell.Menu`. Find
- * it by its `@name`. It is rendered only while it is open.
+ * it by its `@name`. It exists only while it is open or closes: a surface that stays rendered
+ * while closed (`@forceMount`) is no surface for the harness then.
  *
  *   const sheet = new ShellSurfaceHarness('new-post')
  *   assert.true(sheet.exists)
@@ -173,6 +196,24 @@ export class ShellSurfaceHarness extends Harness {
   /** Waits until it has its full size: it grows from its button when it opens. */
   async grown(): Promise<void> {
     await Promise.all(this.element.getAnimations().map(animation => animation.finished))
+  }
+
+  /**
+   * The CSS properties that animate in it now, A–Z. A surface grows with `clip-path` and
+   * `opacity`: a property of the layout (`top`, `width`) here means a layout on each frame.
+   */
+  get animatedProperties(): string[] {
+    return animatedProperties(this.element)
+  }
+
+  /**
+   * The circle that it grows from, in the box of the shell: the middle of the control that
+   * opened it, and its radius. `null` when it grows from its own middle.
+   */
+  get origin(): { x: number; y: number; radius: number } | null {
+    const read = (name: string) => parseFloat(this.element.style.getPropertyValue(name))
+    const [x, y, radius] = [read('--jn-from-x'), read('--jn-from-y'), read('--jn-from-r')]
+    return Number.isNaN(x) ? null : { x, y: y!, radius: radius! }
   }
 
   /** Its own choice for the rail backdrop (`@railBackdrop`), or `null`. */

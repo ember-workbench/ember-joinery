@@ -11,7 +11,7 @@ import { idFor } from '@ember-joinery/primitives/id'
 import { dismissable } from '@ember-joinery/primitives/dismiss'
 import { focusScope } from '@ember-joinery/primitives/focus-scope'
 import { Presence } from '@ember-joinery/primitives/presence'
-import { ShellHost, later, shellContextMenu } from '@ember-joinery/primitives/shell'
+import { ShellHost, later, railTabs, shellContextMenu } from '@ember-joinery/primitives/shell'
 import Button, { type ButtonVariant } from './button.gts'
 import ButtonGroup from './button-group.gts'
 import Icon, { type IconNode } from './icon.gts'
@@ -283,6 +283,7 @@ export class RailContextMenu extends Component<RailContextMenuSignature> {
             {{dismissable onDismiss=this.close}}
             {{on "keydown" this.keys}}
           >
+            <div data-jn-rail-menu-glass></div>
             <div data-jn-rail-menu-rows>
               {{#each this.others as |command|}}
                 <RailMenuItem
@@ -413,7 +414,9 @@ export interface RailTabsSignature {
 /**
  * The sections of the app, as a glass pill where one is chosen. It is not a command: the chosen
  * one stays marked. It is Joinery's `Tabs` with no panels (a tab list): the app shows the page
- * for `@value`.
+ * for `@value`. In the rail and on the content, one mark (a circle) moves to the chosen tab on
+ * the bouncy spring. A press on the tab that is already chosen sends the `ShellStack` that
+ * shows to its first page.
  *
  *   <RailTabs @label="Sections" @value={{this.tab}} @onValueChange={{this.setTab}} as |tabs|>
  *     <tabs.Tab @value="posts" @icon={{FileText}} @label="Posts" />
@@ -430,9 +433,12 @@ export const RailTabs: TOC<RailTabsSignature> = <template>
     data-rail-push={{notFalse @push}}
     data-test-jn="rail-tabs"
     ...attributes
+    {{railTabs}}
     as |tabs|
   >
     <tabs.List class="jn-material" data-material="glass" aria-label={{@label}}>
+      {{! One mark for the chosen tab: the style sheet moves it with a transform. }}
+      <span data-jn-rail-tabs-mark aria-hidden="true"></span>
       {{yield (hash Tab=(component RailTab Trigger=tabs.Trigger))}}
     </tabs.List>
   </Tabs>

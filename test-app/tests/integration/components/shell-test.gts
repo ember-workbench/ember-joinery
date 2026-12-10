@@ -644,8 +644,9 @@ module('Integration | components | shell | closed in portrait', function (hooks)
     )
     const shell = new ShellPage('app')
     await shell.attributeOf('element', 'data-scroll-fade').should.not.be.null()
-    // the content fades
-    await shell.styleOf('main', 'mask-image').should.not.equal('none')
+    // the content fades at each edge, with no mask on the scroll box
+    await the(shell.scrollFade).should.eql({ top: 40, bottom: 40 })
+    await shell.styleOf('main', 'mask-image').should.equal('none')
   })
 
   test('a touch changes the attributes that drive the motion', async function () {
@@ -972,8 +973,8 @@ module('Integration | components | shell | closed in portrait', function (hooks)
     Object.defineProperty(camera, 'videoHeight', { value: 720 })
     camera.dispatchEvent(new Event('loadedmetadata'))
     await frames(3)
-    // a frame each animation frame
-    await the(drawn.length >= 3).should.be.true()
+    // it draws while the video has frames (30 times a second at most)
+    await the(drawn.length >= 1).should.be.true()
     const crop = mirrorCrop({
       mediaWidth: 1280,
       mediaHeight: 720,
