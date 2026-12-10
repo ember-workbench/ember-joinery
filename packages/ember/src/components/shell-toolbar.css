@@ -559,6 +559,11 @@
   transition: transform var(--jn-press-time);
 }
 
+/* In the strip and on the content a control has its own transition: the press is shorter. */
+[data-jn-app-shell]:is([data-chrome='rail'], [data-chrome='floating']) [data-down][data-down] {
+  transition-duration: var(--jn-press-time);
+}
+
 /*
  * In the rail, also a control that does not move with its set (`data-keep`), and a control
  * whose set goes with the same tap: it shows until its press is done.
