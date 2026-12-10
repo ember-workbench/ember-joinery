@@ -17,17 +17,13 @@
 // serves that build itself. It saves one PNG for each side, posture and state in
 // SHELL_PARITY_OUT. It prints a table of the differences, and exits with 1 when there is one.
 
-import { createServer } from 'node:http'
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs'
-import { homedir } from 'node:os'
-import { dirname, extname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { mkdirSync } from 'node:fs'
+import { join } from 'node:path'
 import { chromium } from 'playwright-core'
+import { chromiumPath, duo, fakePosture, serveDemo, table } from './shell-device.mjs'
 
-const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const LAB = process.env.SHELL_PARITY_LAB ?? 'http://localhost:8787/'
 const OUT = process.env.SHELL_PARITY_OUT ?? '/Users/joegaudet/.claude/jobs/017b6227/tmp/parity'
-const DIST = join(repo, 'test-app', 'dist')
 const SHELL = '/shells/web-device-shell'
 /** Two rectangles that differ by this many pixels or fewer are the same. */
 const TOLERANCE = 1
@@ -38,42 +34,6 @@ const args = process.argv.slice(2)
 const only = args.includes('--only') ? args[args.indexOf('--only') + 1] : ''
 const motion = !args.includes('--no-motion')
 
-/** The headless Chromium of this Playwright version, else the newest one in the cache. */
-function chromiumPath() {
-  if (process.env.SHELL_PARITY_CHROMIUM) return process.env.SHELL_PARITY_CHROMIUM
-  const cache = join(homedir(), 'Library', 'Caches', 'ms-playwright')
-  const { browsers } = JSON.parse(
-    readFileSync(join(repo, 'node_modules', 'playwright-core', 'browsers.json'), 'utf8'),
-  )
-  const own = browsers.find(browser => browser.name === 'chromium-headless-shell')?.revision
-  const builds = readdirSync(cache)
-    .filter(name => name.startsWith('chromium_headless_shell-'))
-    .sort((a, b) => Number(b.split('-')[1]) - Number(a.split('-')[1]))
-    .sort((a, b) => Number(b.endsWith(`-${own}`)) - Number(a.endsWith(`-${own}`)))
-  for (const build of builds) {
-    for (const folder of readdirSync(join(cache, build))) {
-      for (const name of ['chrome-headless-shell', 'headless_shell']) {
-        const path = join(cache, build, folder, name)
-        if (existsSync(path)) return path
-      }
-    }
-  }
-  throw new Error(`No headless Chromium in ${cache}`)
-}
-
-// The Duo, as measured on the device: `screen` is 466 × 678 in each posture. `viewport` is the
-// outer size, so the strip is on screen. With the strip at the left, the device scrolls the
-// document by the strip; a viewport of the outer size has no room to scroll, so that posture
-// uses the size of the page, and the PNG is of the full document.
-const duo = (outer, inner, angle, viewport = outer) => ({
-  installed: true,
-  outer,
-  inner,
-  screen: [466, 678],
-  angle,
-  fine: false,
-  viewport,
-})
 const POSTURES = {
   'closed-portrait': duo([466, 678], [382, 678], 0),
   'closed-landscape-right': duo([678, 466], [594, 466], 270),
@@ -109,6 +69,13 @@ const CONTROLS = new Set(['Menu', 'Close', 'Settings', 'Account', 'Search', 'Cam
  */
 const ACCEPTED = [
   {
+    reason:
+      'D: the modal grows from the whole circle of its button (56 px); the lab measures the button while it is down (47 px)',
+    test: (where, what) =>
+      where === 'motion' &&
+      what === 'modal: it fills the screen with no bounce: the start is not the same',
+  },
+  {
     reason: "A: a desktop has Joinery's standard Button, ButtonGroup and Tabs",
     test: (where, what) =>
       where.startsWith('desktop /') &&
@@ -121,6 +88,17 @@ const ACCEPTED = [
       /^(open-portrait|phone|desktop) \/ (modal|context-modal)$/.test(where) &&
       (/^modal:(Flip|More|Shutter|group\(Flip\|More\)) shows$/.test(what) ||
         (where.endsWith('context-modal') && !what.startsWith('chrome:'))),
+  },
+  {
+    reason:
+      'C: the steps of the capture are from the prototype; the lab has none. Closed in landscape the rail of the modal has no room for them, so its round controls get shorter',
+    test: (where, what) =>
+      / \/ (modal|context-modal)$/.test(where) &&
+      (/^(chrome|modal):(Shoot|Talk|Post|group\(Shoot\|Talk\|Post\)) (shows|takes a tap)$/.test(
+        what,
+      ) ||
+        (where.startsWith('closed-landscape') &&
+          /^chrome:(Close|Flip|More|Shutter|group\(Flip\|More\)) (y|h|radius)$/.test(what))),
   },
 ]
 
@@ -162,21 +140,6 @@ function fakeWindow(posture) {
     if (query.includes('display-mode: standalone')) return answer(query, posture.installed)
     if (query.includes('pointer: fine')) return answer(query, posture.fine)
     return real(query)
-  }
-}
-
-/** Runs before Joinery's scripts: `devicePosture()` computes from these numbers. */
-function fakePosture(posture) {
-  globalThis.JOINERY_DEVICE_POSTURE = {
-    installed: posture.installed,
-    outerWidth: posture.outer[0],
-    outerHeight: posture.outer[1],
-    innerWidth: posture.inner[0],
-    innerHeight: posture.inner[1],
-    screenWidth: posture.screen[0],
-    screenHeight: posture.screen[1],
-    angle: posture.angle,
-    finePointer: posture.fine,
   }
 }
 
@@ -347,7 +310,9 @@ function readJoinery() {
   const controls = [
     ...shell.querySelectorAll('button, a[href]:not([data-jn-app-shell-skip-link]), [role="tab"]'),
   ]
-    .filter(el => !el.closest('[data-jn-shell-mirror]') && shows(el) && !covered(el))
+    // The pages of a stack and their rows are content of the example: the lab has no stack.
+    .filter(el => !el.closest('[data-jn-shell-mirror], [data-jn-shell-page]'))
+    .filter(el => shows(el) && !covered(el))
     .map(el => measure(el, `${home(el)}:${name(el)}`, active(el)))
   const groups = [
     ...shell.querySelectorAll('[data-jn-rail-group], [data-jn-rail-tabs] [role="tablist"]'),
@@ -417,34 +382,6 @@ function tapInStrip({ x, y }) {
 }
 
 // ----- The two sides -------------------------------------------------------------------------
-
-/** A static server for the demo build, with the app's page for each route. */
-function serveDemo() {
-  if (!existsSync(join(DIST, 'index.html'))) {
-    throw new Error(
-      `No demo build in ${DIST}: run "pnpm copy && npx vite build --mode development" in test-app`,
-    )
-  }
-  const TYPES = {
-    '.js': 'text/javascript',
-    '.css': 'text/css',
-    '.html': 'text/html',
-    '.svg': 'image/svg+xml',
-    '.json': 'application/json',
-    '.png': 'image/png',
-    '.woff2': 'font/woff2',
-  }
-  const server = createServer((request, response) => {
-    const path = join(DIST, decodeURIComponent(new URL(request.url, 'http://x').pathname))
-    const file =
-      path.startsWith(DIST) && existsSync(path) && statSync(path).isFile()
-        ? path
-        : join(DIST, 'index.html')
-    response.writeHead(200, { 'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream' })
-    response.end(readFileSync(file))
-  })
-  return new Promise(done => server.listen(0, '127.0.0.1', () => done(server)))
-}
 
 const SIDES = {
   lab: {
@@ -556,17 +493,6 @@ function compare(where, lab, joinery) {
   return rows
 }
 
-function table(rows, columns) {
-  if (rows.length === 0) return
-  const widths = columns.map(column =>
-    Math.max(column.length, ...rows.map(row => String(row[column]).length)),
-  )
-  const line = cells => cells.map((cell, index) => String(cell).padEnd(widths[index])).join('  ')
-  console.log(line(columns))
-  console.log(widths.map(width => '-'.repeat(width)).join('  '))
-  for (const row of rows) console.log(line(columns.map(column => row[column])))
-}
-
 // ----- The motion ----------------------------------------------------------------------------
 
 /** Samples a number of one element on each frame for `time` ms: `[ms, value]`. */
@@ -579,7 +505,9 @@ function sampleInPage({ selector, read, time }) {
     const frame = () => {
       const el = find()
       const now = performance.now() - start
-      if (el) samples.push([Math.round(now), value(el)])
+      // A number that is not finite: the motion has no start yet (the render is not done).
+      const read = el ? value(el) : NaN
+      if (Number.isFinite(read)) samples.push([Math.round(now), read])
       if (now < time) requestAnimationFrame(frame)
       else done(samples)
     }
@@ -591,6 +519,27 @@ const SCALE = `el => new DOMMatrix(getComputedStyle(el).transform).a`
 const WIDTH = `el => el.getBoundingClientRect().width`
 const HEIGHT = `el => el.getBoundingClientRect().height`
 const LEFT = `el => el.getBoundingClientRect().left`
+// A surface of Joinery has its final box from the start and grows with `clip-path`, so its box
+// says nothing of the motion. These give the same number as the box of the lab does: the size
+// of the button at the start and the size of the surface at the end, at the place of the clip
+// between its start and its end.
+const grown = side => `el => {
+  const circle = getComputedStyle(el).clipPath.match(/circle\\(([\\d.]+)px/)
+  const full = el.getBoundingClientRect().${side}
+  if (!circle) return full
+  const from = parseFloat(el.style.getPropertyValue('--jn-from-r'))
+  const to = parseFloat(el.style.getPropertyValue('--jn-to-r'))
+  return 2 * from + ((Number(circle[1]) - from) / (to - from)) * (full - 2 * from)
+}`
+// The glass of a context menu is larger than the menu, and an inset clip cuts it: what shows
+// is the box of the glass less the cut at the left and at the right.
+const GLASS_WIDTH = `el => {
+  const inset = getComputedStyle(el).clipPath.match(/inset\\(([^)]*?)(?: round|\\))/)
+  const cuts = (inset ? inset[1] : '0px').trim().split(/\\s+/).map(parseFloat)
+  const right = cuts[1] ?? cuts[0]
+  const left = cuts[3] ?? right
+  return el.offsetWidth - left - right
+}`
 
 /** A control by its name, in the set that shows, for each side. */
 const control = name => ({
@@ -665,6 +614,7 @@ const MOTIONS = [
     press: 'chrome:New post',
     of: surface('sheet', '[data-jn-shell-surface][data-kind="sheet"]'),
     read: HEIGHT,
+    readJoinery: grown('height'),
     time: 800,
     bounce: false,
   },
@@ -672,23 +622,25 @@ const MOTIONS = [
     name: 'sheet: it closes on the calm curve',
     from: ['chrome:New post'],
     press: 'sheet:Close',
-    of: surface('sheet', '[data-jn-shell-surface][data-kind="sheet"]'),
+    of: surface('sheet', '[data-jn-shell-surface][data-kind="sheet"]:not([data-idle])'),
     read: HEIGHT,
+    readJoinery: grown('height'),
     time: 330,
     bounce: false,
   },
   {
     name: 'modal: it fills the screen with no bounce',
     press: 'chrome:Camera',
-    of: surface('pane', '[data-jn-shell-surface][data-kind="modal"]'),
+    of: surface('pane', '[data-jn-shell-surface][data-kind="modal"]:not([data-idle])'),
     read: WIDTH,
+    readJoinery: grown('width'),
     time: 800,
     bounce: false,
   },
   {
     name: 'menu card: it comes from the left',
     press: 'chrome:Menu',
-    of: surface('panel', '[data-jn-shell-surface][data-kind="menu"]'),
+    of: surface('panel', '[data-jn-shell-surface][data-kind="menu"]:not([data-idle])'),
     read: LEFT,
     time: 800,
     bounce: false,
@@ -696,8 +648,9 @@ const MOTIONS = [
   {
     name: 'context menu: it grows from its group with a bounce',
     press: 'chrome:More',
-    of: surface('menu', '[data-jn-rail-menu]'),
+    of: surface('menu', '[data-jn-rail-menu-glass]'),
     read: WIDTH,
+    readJoinery: GLASS_WIDTH,
     time: 900,
     bounce: true,
   },
@@ -756,7 +709,11 @@ async function holdOrPress(target, step) {
     {
       at,
       type,
-      sample: { selector: step.of[target.side], read: step.read, time: step.time },
+      sample: {
+        selector: step.of[target.side],
+        read: (target.side === 'joinery' && step.readJoinery) || step.read,
+        time: step.time,
+      },
       sampleSource: sampleInPage.toString(),
     },
   )
@@ -786,7 +743,7 @@ async function checkMotion(browser, demo) {
         what: `${step.name}: ${what}`,
         lab: JSON.stringify(a),
         joinery: JSON.stringify(b),
-        accepted: '',
+        accepted: ACCEPTED.find(rule => rule.test('motion', `${step.name}: ${what}`))?.reason ?? '',
       })
     if (step.still) {
       if (b.start !== b.end || b.overshoot > 1) problem('the control moves')
