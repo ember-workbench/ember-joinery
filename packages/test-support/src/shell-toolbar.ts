@@ -2,6 +2,7 @@ import { click, settled } from '@ember/test-helpers'
 import { Harness } from './harness.ts'
 import type { RailSetName } from './-private/shell-toolbar.ts'
 import { accessibleName } from './-private/checkable.ts'
+import { animatedProperties } from './-private/motion.ts'
 
 /**
  * Reads the shell toolbar of `@ember-joinery/ember`: the rail that `AppShell`, `WindowFrame`,
@@ -65,9 +66,15 @@ export class ShellToolbarHarness extends Harness {
       holder?.querySelectorAll<HTMLElement>(
         '[data-jn-rail-button], [data-jn-rail-group], [data-jn-rail-tabs], [data-jn-rail-action], [data-slot="sidebar-trigger"]',
       ) ?? [],
-    ).filter(
-      control => !control.parentElement?.closest('[data-jn-rail-group], [data-jn-rail-tabs]'),
     )
+      .filter(
+        control => !control.parentElement?.closest('[data-jn-rail-group], [data-jn-rail-tabs]'),
+      )
+      .filter(control => {
+        // The app's own controls do not show while the Back control has their place.
+        const lead = control.closest('[data-jn-shell-toolbar-lead]')
+        return !lead || getComputedStyle(lead).display !== 'none'
+      })
   }
 
   /** The accessible name of each control of a set (the one that shows by default), in order. */
@@ -82,6 +89,18 @@ export class ShellToolbarHarness extends Harness {
     await click(control)
   }
 
+  /** The Back control of the stack that shows, or `null` at the root of the stack. */
+  get backControl(): HTMLElement | null {
+    return this.element.querySelector<HTMLElement>('[data-jn-shell-back]')
+  }
+
+  /** Goes back one page of the stack that shows. Throws at the root. */
+  async back(): Promise<void> {
+    const control = this.backControl
+    if (!control) throw new Error(`Joinery harness: no Back control in ${this}`)
+    await click(control)
+  }
+
   /** The controls that stay in place while the set changes. */
   get kept(): HTMLElement[] {
     return Array.from(this.element.querySelectorAll<HTMLElement>('[data-keep]'))
@@ -90,6 +109,11 @@ export class ShellToolbarHarness extends Harness {
   /** The accessible name of each control that stays in place, in order. */
   get keptNames(): string[] {
     return this.kept.map(nameOf)
+  }
+
+  /** The CSS properties that animate in it now, A–Z. None: no control moves. */
+  get animatedProperties(): string[] {
+    return animatedProperties(this.element)
   }
 
   /** Waits until each control is in its place: a control moves on a transition. */
