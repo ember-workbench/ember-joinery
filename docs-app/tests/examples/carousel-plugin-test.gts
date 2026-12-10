@@ -1,6 +1,6 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { render, settled, triggerEvent } from '@ember/test-helpers'
+import { render, settled } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { CarouselHarness } from '@ember-joinery/carousel/test-support'
 import CarouselPlugin from 'docs-app/examples/carousel-plugin'
@@ -19,7 +19,7 @@ module('Example | carousel-plugin', function (hooks) {
     // on to the next, by itself
     await carousel.read('slidesInView').should.eql([1])
 
-    await triggerEvent(carousel.element, 'mouseenter')
+    await carousel.locate().hover()
     await wait(2500)
     await settled()
     // hovering stops it

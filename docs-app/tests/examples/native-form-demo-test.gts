@@ -2,15 +2,8 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { NativeFormHarness } from '@ember-joinery/test-support'
 import NativeFormDemo from 'docs-app/examples/native-form-demo'
-
-/** The form, with the JSON that the example shows after it. */
-class ShownForm extends NativeFormHarness {
-  get shown(): unknown {
-    return JSON.parse(this.element.parentElement!.querySelector('pre')!.textContent!)
-  }
-}
+import { ShownForm } from 'docs-app/tests/helpers/harnesses/examples/native-form-demo'
 
 module('Example | native-form-demo', function (hooks) {
   setupRenderingTest(hooks)

@@ -1,34 +1,13 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { getRootElement, render } from '@ember/test-helpers'
-import { Harness } from '@ember-joinery/test-support'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import TypographyList from 'docs-app/examples/typography-list'
-
-/** The rendered example as a whole: the list and its items. */
-class Example extends Harness {
-  override get element(): HTMLElement {
-    return getRootElement() as HTMLElement
-  }
-
-  /** The list. */
-  get list(): HTMLElement {
-    return this.element.querySelector('ul')!
-  }
-
-  /** The first item. */
-  get firstItem(): HTMLElement {
-    return this.element.querySelector('li')!
-  }
-
-  /** The text of each item, in order. */
-  get itemTexts(): string[] {
-    return [...this.element.querySelectorAll('li')].map(li => li.textContent!.trim())
-  }
-}
+import { Example } from 'docs-app/tests/helpers/harnesses/examples/typography-list'
 
 // Typography is upstream's own markup, styled with utility classes; there is no component, so
 // the test reads the elements and the styles the classes give them.
+
 module('Example | typography-list', function (hooks) {
   setupRenderingTest(hooks)
 

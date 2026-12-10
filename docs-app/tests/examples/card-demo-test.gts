@@ -2,37 +2,9 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { ButtonHarness, CardHarness, InputHarness, child, the } from '@ember-joinery/test-support'
+import { the } from '@ember-joinery/test-support'
 import CardDemo from 'docs-app/examples/card-demo'
-
-/** The login card: a page object, with its fields and buttons declared. */
-class LoginCard extends CardHarness {
-  @child(ButtonHarness, { index: 0 }) declare signUp: ButtonHarness
-  @child(InputHarness, { index: 0 }) declare email: InputHarness
-  @child(InputHarness, { index: 1 }) declare password: InputHarness
-  @child(ButtonHarness, { index: 1 }) declare login: ButtonHarness
-  @child(ButtonHarness, { index: 2 }) declare google: ButtonHarness
-
-  /** The "Forgot your password?" link. */
-  get forgot(): HTMLAnchorElement {
-    return this.content.querySelector('a')!
-  }
-
-  /** Whether the sign up button is in the header's action. */
-  get signUpIsAction(): boolean {
-    return this.action.contains(this.signUp.element)
-  }
-
-  /** The inner width of the footer, in pixels. */
-  get footerWidth(): number {
-    return this.footer.clientWidth
-  }
-
-  /** The layout width of a button, in whole pixels. */
-  widthOf(button: ButtonHarness): number {
-    return button.element.offsetWidth
-  }
-}
+import { LoginCard } from 'docs-app/tests/helpers/harnesses/examples/card-demo'
 
 module('Example | card-demo', function (hooks) {
   setupRenderingTest(hooks)

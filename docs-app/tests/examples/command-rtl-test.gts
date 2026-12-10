@@ -2,27 +2,10 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { CommandHarness, the } from '@ember-joinery/test-support'
+import { the } from '@ember-joinery/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
 import CommandRtl from 'docs-app/examples/command-rtl'
-
-/** The command, with the icon of its search field and the parts of an item. */
-class RtlCommand extends CommandHarness {
-  /** The search icon, next to the input. */
-  get searchIcon(): SVGElement {
-    return this.input.parentElement!.querySelector('svg')!
-  }
-
-  /** The keyboard shortcut of `item`. */
-  shortcutOf(item: HTMLElement): HTMLElement {
-    return item.querySelector<HTMLElement>('[data-slot="command-shortcut"]')!
-  }
-
-  /** The first text span of `item`: its label. */
-  labelOf(item: HTMLElement): HTMLElement {
-    return item.querySelector('span')!
-  }
-}
+import { RtlCommand } from 'docs-app/tests/helpers/harnesses/examples/command-rtl'
 
 module('Example | command-rtl', function (hooks) {
   setupRenderingTest(hooks)

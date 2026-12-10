@@ -1,6 +1,6 @@
 import { module, test } from 'qunit'
 import { setupApplicationTest } from 'test-app/tests/helpers'
-import { click, currentURL, settled, visit, waitUntil } from '@ember/test-helpers'
+import { currentURL, settled, visit, waitUntil } from '@ember/test-helpers'
 import { setTesting } from '@ember/debug'
 import { LinkTo } from '@ember/routing'
 import Route from '@ember/routing/route'
@@ -8,7 +8,8 @@ import type RouterService from '@ember/routing/router-service'
 import type Owner from '@ember/owner'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { NavigationStack } from '@ember-joinery/ember'
-import { NavigationStackHarness, setupRouting } from '@ember-joinery/test-support'
+import { NavigationStackHarness, setupRouting, the } from '@ember-joinery/test-support'
+import { Contacts } from 'test-app/tests/helpers/harnesses/application/navigation-stack'
 
 /** The routes of a contacts app: a list, a contact, and a screen to edit the contact. */
 function contacts(owner: Owner): RouterService {
@@ -59,80 +60,63 @@ function contacts(owner: Owner): RouterService {
   return router
 }
 
-/** The contacts stack: a page object, with the screen's heading and its links. */
-class Contacts extends NavigationStackHarness {
-  static override named = 'contacts'
-
-  /** The heading of the screen on show. */
-  get heading(): HTMLElement | null {
-    return this.element.querySelector('h1')
-  }
-
-  /** Follows the link with this text on the screen on show. */
-  async follow(text: string): Promise<void> {
-    const link = [...this.element.querySelectorAll('a')].find(
-      candidate => candidate.textContent?.trim() === text,
-    )
-    if (!link) throw new Error(`no link "${text}" in ${this}`)
-    await click(link)
-  }
-}
-
 module('Application | components | navigation-stack', function (hooks) {
   setupApplicationTest(hooks)
 
-  test('nested routes are the stack: links push, and back goes to the parent route', async function (assert) {
+  test('nested routes are the stack: links push, and back goes to the parent route', async function () {
     contacts(this.owner)
     await visit('/contacts')
     const stack = new Contacts()
-    assert.strictEqual(stack.depth, 0, 'a trailing index does not count')
-    assert.false(stack.canGoBack)
-    assert.strictEqual(stack.backButton, null)
+    // a trailing index does not count
+    await stack.read('depth').should.equal(0)
+    await stack.read('canGoBack').should.be.false()
+    await stack.read('backButton').should.be.null()
 
     await stack.follow('Ada')
-    assert.strictEqual(currentURL(), '/contacts/7')
-    assert.strictEqual(stack.depth, 1)
-    assert.strictEqual(stack.direction, 'push')
-    assert.strictEqual(stack.backLabel, 'Back')
+    await the(currentURL()).should.equal('/contacts/7')
+    await stack.read('depth').should.equal(1)
+    await stack.read('direction').should.equal('push')
+    await stack.read('backLabel').should.equal('Back')
 
     await stack.follow('Edit')
-    assert.strictEqual(currentURL(), '/contacts/7/edit')
-    assert.strictEqual(stack.depth, 2)
-    assert.strictEqual(stack.direction, 'push')
+    await the(currentURL()).should.equal('/contacts/7/edit')
+    await stack.read('depth').should.equal(2)
+    await stack.read('direction').should.equal('push')
 
     await stack.back()
-    assert.strictEqual(currentURL(), '/contacts/7', 'the parent route, with its dynamic segment')
-    assert.strictEqual(stack.depth, 1)
-    assert.strictEqual(stack.direction, 'pop')
+    // the parent route, with its dynamic segment
+    await the(currentURL()).should.equal('/contacts/7')
+    await stack.read('depth').should.equal(1)
+    await stack.read('direction').should.equal('pop')
 
     await stack.back()
-    assert.strictEqual(currentURL(), '/contacts')
-    assert.strictEqual(stack.depth, 0)
-    assert.dom(stack.heading).hasText('Contacts')
+    await the(currentURL()).should.equal('/contacts')
+    await stack.read('depth').should.equal(0)
+    await stack.textOf('heading').should.equal('Contacts')
     await a11yAudit()
   })
 
-  test('a deep link still has a back, to the parent route and not to the history', async function (assert) {
+  test('a deep link still has a back, to the parent route and not to the history', async function () {
     contacts(this.owner)
     await visit('/contacts/7/edit')
     const stack = new Contacts()
-    assert.strictEqual(stack.depth, 2)
-    assert.true(stack.canGoBack)
+    await stack.read('depth').should.equal(2)
+    await stack.read('canGoBack').should.be.true()
     await stack.back()
-    assert.strictEqual(currentURL(), '/contacts/7')
+    await the(currentURL()).should.equal('/contacts/7')
     await a11yAudit()
   })
 
-  test('a route outside @root is depth 0', async function (assert) {
+  test('a route outside @root is depth 0', async function () {
     contacts(this.owner)
     await visit('/about')
     const stack = new Contacts()
-    assert.strictEqual(stack.depth, 0)
-    assert.false(stack.canGoBack)
+    await stack.read('depth').should.equal(0)
+    await stack.read('canGoBack').should.be.false()
     await a11yAudit()
   })
 
-  test('in a test, the stack leaves the transition alone', async function (assert) {
+  test('in a test, the stack leaves the transition alone', async function () {
     const router = contacts(this.owner)
     await visit('/contacts')
     let aborted = 0
@@ -140,8 +124,9 @@ module('Application | components | navigation-stack', function (hooks) {
       if (transition.isAborted) aborted++
     })
     await router.transitionTo('contacts.contact', '7')
-    assert.strictEqual(aborted, 0, 'settled() can wait for the one transition')
-    assert.strictEqual(currentURL(), '/contacts/7')
+    // settled() can wait for the one transition
+    await the(aborted).should.equal(0)
+    await the(currentURL()).should.equal('/contacts/7')
     await a11yAudit()
   })
 
@@ -153,7 +138,7 @@ module('Application | components | navigation-stack', function (hooks) {
   module('as in an app, with view transitions', function (hooks) {
     /** No view transition runs: the stack animates one at a time, and the next can start. */
     const idle = () =>
-      waitUntil(() => !document.documentElement.matches(':active-view-transition'), {
+      waitUntil(() => !new Contacts().inViewTransition, {
         timeout: 5000,
       })
 
@@ -169,8 +154,9 @@ module('Application | components | navigation-stack', function (hooks) {
       await settled()
     }
 
-    test('a change of depth runs again inside a view transition', async function (assert) {
-      assert.true('startViewTransition' in document, 'this browser has View Transitions')
+    test('a change of depth runs again inside a view transition', async function () {
+      // this browser has View Transitions
+      await the('startViewTransition' in document).should.be.true()
       const router = contacts(this.owner)
       await visit('/contacts')
       const stack = new Contacts()
@@ -187,29 +173,28 @@ module('Application | components | navigation-stack', function (hooks) {
         if (stack.element.hasAttribute('data-transitioning')) marked++
       })
       observer.observe(stack.element, { attributeFilter: ['data-transitioning'] })
-      assert.dom(stack.element).doesNotHaveAttribute('data-transitioning')
+      await stack.attributeOf('element', 'data-transitioning').should.be.null()
 
       await stack.follow('Ada')
       await arrives('/contacts/7')
       observer.disconnect()
-      assert.strictEqual(marked, 1, 'the stack had the attribute during its view transition')
-      assert.dom(stack.element).doesNotHaveAttribute('data-transitioning', 'and not after it')
-      assert.deepEqual(
-        seen,
-        ['contacts.contact.index', 'contacts.contact.index'],
-        'a listener sees it two times: the stack aborted the transition, then ran it again',
-      )
-      assert.strictEqual(stack.depth, 1)
-      assert.strictEqual(stack.direction, 'push')
+      // the stack had the attribute during its view transition
+      await the(marked).should.equal(1)
+      // and not after it
+      await stack.attributeOf('element', 'data-transitioning').should.be.null()
+      // a listener sees it two times: the stack aborted the transition, then ran it again
+      await the(seen).should.eql(['contacts.contact.index', 'contacts.contact.index'])
+      await stack.read('depth').should.equal(1)
+      await stack.read('direction').should.equal('push')
 
       await stack.back()
       await arrives('/contacts')
-      assert.deepEqual(seen.slice(2), ['contacts.index', 'contacts.index'])
-      assert.strictEqual(stack.direction, 'pop')
+      await the(seen.slice(2)).should.eql(['contacts.index', 'contacts.index'])
+      await stack.read('direction').should.equal('pop')
       await a11yAudit()
     })
 
-    test('a redirected or aborted transition does not leave the stack pending', async function (assert) {
+    test('a redirected or aborted transition does not leave the stack pending', async function () {
       const router = contacts(this.owner)
       this.owner.register(
         'route:contacts.contact.edit',
@@ -223,7 +208,8 @@ module('Application | components | navigation-stack', function (hooks) {
       const stack = new Contacts()
       await stack.follow('Edit')
       await arrives('/about')
-      assert.strictEqual(stack.depth, 0, 'the redirect ends')
+      // the redirect ends
+      await stack.read('depth').should.equal(0)
 
       // The promise of the transition that the stack aborts rejects, as the guide says.
       router.transitionTo('contacts.contact', '7').catch(() => {})
@@ -239,18 +225,20 @@ module('Application | components | navigation-stack', function (hooks) {
       // The first time is the transition that the stack aborts; the second is its new try.
       await waitUntil(() => refused === 2, { timeout: 5000 })
       await arrives('/contacts/7')
-      assert.strictEqual(currentURL(), '/contacts/7', 'the abort stands')
-      assert.strictEqual(stack.depth, 1)
+      // the abort stands
+      await the(currentURL()).should.equal('/contacts/7')
+      await stack.read('depth').should.equal(1)
 
       refuse = false
       await stack.back()
       await arrives('/contacts')
-      assert.strictEqual(stack.depth, 0, 'and the next transition still runs in a view transition')
+      // and the next transition still runs in a view transition
+      await stack.read('depth').should.equal(0)
       await a11yAudit()
     })
   })
 
-  test('@animated={{false}} leaves the transition alone', async function (assert) {
+  test('@animated={{false}} leaves the transition alone', async function () {
     const router = contacts(this.owner)
     this.owner.register(
       'template:application',
@@ -265,9 +253,10 @@ module('Application | components | navigation-stack', function (hooks) {
     })
     await router.transitionTo('contacts.contact', '7')
     await settled()
-    assert.strictEqual(currentURL(), '/contacts/7')
-    assert.strictEqual(aborted, 0, 'the same transition ends')
-    assert.strictEqual(new NavigationStackHarness().depth, 1)
+    await the(currentURL()).should.equal('/contacts/7')
+    // the same transition ends
+    await the(aborted).should.equal(0)
+    await new NavigationStackHarness().read('depth').should.equal(1)
     await a11yAudit()
   })
 })

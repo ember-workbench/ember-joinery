@@ -2,37 +2,32 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { AppShellHarness, SwitchHarness } from '@ember-joinery/test-support'
+import { SwitchHarness } from '@ember-joinery/test-support'
 import AppShellToolbar from 'docs-app/examples/app-shell-toolbar'
-
-const texts = (elements: Element[]) => elements.map(element => element.textContent!.trim())
-
-/** The studio's shell: a page object, with the trigger of its sidebar. */
-class Studio extends AppShellHarness {
-  /** Whether the header holds the sidebar trigger. */
-  get headerHasTrigger(): boolean {
-    return this.header.querySelector('[data-sidebar="trigger"]') !== null
-  }
-}
+import { Studio } from 'docs-app/tests/helpers/harnesses/examples/app-shell-toolbar'
 
 module('Example | app-shell-toolbar', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('the page actions are in the rail, and in place without it', async function (assert) {
+  test('the page actions are in the rail, and in place without it', async function () {
     await render(<template><AppShellToolbar /></template>)
     const shell = new Studio()
-    assert.true(shell.hasShellToolbar)
+    await shell.read('hasShellToolbar').should.be.true()
     const rail = shell.shellToolbar
-    assert.strictEqual(rail.label, 'Toolbar')
-    assert.deepEqual(texts(rail.items), ['New post', 'Refresh'])
-    assert.strictEqual(rail.controls.length, 1, 'the sidebar trigger is in the rail')
-    assert.false(shell.headerHasTrigger, 'and not in the header')
+    await rail.read('label').should.equal('Toolbar')
+    await rail.read('itemNames').should.eql(['New post', 'Refresh'])
+    // the sidebar trigger is in the rail
+    await rail.read('controls').should.have.length(1)
+    // and not in the header
+    await shell.read('headerHasTrigger').should.be.false()
     await a11yAudit()
 
     await new SwitchHarness().toggle()
-    assert.false(shell.hasShellToolbar)
-    assert.dom(shell.main).includesText('New post', 'the actions are in place')
-    assert.true(shell.headerHasTrigger, 'the trigger is back in the header')
+    await shell.read('hasShellToolbar').should.be.false()
+    // the actions are in place
+    await shell.textOf('main').should.include('New post')
+    // the trigger is back in the header
+    await shell.read('headerHasTrigger').should.be.true()
     await a11yAudit()
   })
 })

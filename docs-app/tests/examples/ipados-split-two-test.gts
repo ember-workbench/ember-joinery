@@ -1,100 +1,12 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { click, getRootElement, render, settled, waitUntil } from '@ember/test-helpers'
+import { render, waitUntil, settled } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import {
-  DocumentHarness,
-  NavigationBarHarness,
-  SplitViewHarness,
-  child,
-  setupSystemRail,
-  the,
-} from '@ember-joinery/test-support'
+import { the, POSTURE_INPUTS, setupDevicePosture } from '@ember-joinery/test-support'
 import IpadosSplitTwo from 'docs-app/examples/ipados-split-two'
-import { Example } from 'docs-app/components/example'
-
-const text = (element: Element | null) => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
-
-/** The plant library, as a page object: the collections in the sidebar and the plants. */
-class Greenhouse extends SplitViewHarness {
-  @child(NavigationBarHarness, 'collections') declare sidebarBar: NavigationBarHarness
-  @child(NavigationBarHarness, 'plants') declare detailBar: NavigationBarHarness
-
-  get links(): HTMLAnchorElement[] {
-    return [...this.element.querySelectorAll<HTMLAnchorElement>('a[data-collection]')]
-  }
-
-  /** The name of each collection, in order. */
-  get collections(): string[] {
-    return this.links.map(link => link.dataset['collection']!)
-  }
-
-  get groups(): string[] {
-    return [...this.element.querySelectorAll('nav h3')].map(text)
-  }
-
-  /** The collection that is marked as the current page. */
-  get current(): string | null {
-    const link = this.links.find(candidate => candidate.getAttribute('aria-current') === 'page')
-    return link?.dataset['collection'] ?? null
-  }
-
-  async pick(name: string): Promise<void> {
-    await click(this.links.find(link => link.dataset['collection'] === name)!)
-  }
-
-  /** The name of each plant in the detail, in order. */
-  get plants(): string[] {
-    return [...this.element.querySelectorAll<HTMLElement>('[data-plant]')].map(
-      plant => plant.dataset['plant']!,
-    )
-  }
-
-  /** Whether the plants are taller than the box that scrolls them. */
-  get detailScrolls(): boolean {
-    const scroller = this.detail.firstElementChild!
-    return scroller.scrollHeight > scroller.clientHeight
-  }
-
-  /** The height of the back button, which grows in a transition. */
-  get backHeight(): number {
-    return this.backButton?.getBoundingClientRect().height ?? 0
-  }
-
-  /** Takes away the request for glass of the element around the example. */
-  dropGlass(): void {
-    this.element.parentElement!.closest('[data-jn-material]')!.removeAttribute('data-jn-material')
-  }
-}
-
-/** The guide's example: its width switcher, and the frame that shows the example at 375px. */
-class ExampleFrame extends DocumentHarness {
-  get phoneWidth(): HTMLElement | null {
-    return getRootElement().querySelector('[data-test-example-width="375"]')
-  }
-
-  get phone(): HTMLIFrameElement | null {
-    return getRootElement().querySelector('iframe[width="375"]')
-  }
-
-  /** Switches to 375px, and gives the frame's body once `selector` is in it. */
-  async phoneBody(selector: string): Promise<HTMLElement> {
-    await click(this.phoneWidth!)
-    await waitUntil(() => this.phone?.contentDocument?.querySelector(selector))
-    return this.phone!.contentDocument!.body
-  }
-}
-
-/** The example in the guide's frame at 375px, as its width switcher shows it: the frame's body. */
-async function phoneFrame(name: string): Promise<HTMLElement> {
-  await render(
-    <template>
-      <Example @name={{name}} @title={{name}} @block={{true}} @blockHeight={{800}} />
-    </template>,
-  )
-  return new ExampleFrame().phoneBody('[data-jn-split-view]')
-}
+import { Greenhouse, phoneFrame } from 'docs-app/tests/helpers/harnesses/examples/ipados-split-two'
+import { Region } from 'docs-app/tests/helpers/harnesses/examples/region'
 
 module('Example | ipados-split-two', function (hooks) {
   setupRenderingTest(hooks)
@@ -210,21 +122,22 @@ module('Example | ipados-split-two', function (hooks) {
   })
 })
 
-const labelOf = (element: Element) => element.getAttribute('aria-label')
-
 module('Example | ipados-split-two | on the Duo', function (hooks) {
   setupRenderingTest(hooks)
-  const rail = setupSystemRail(hooks)
+  const posture = setupDevicePosture(hooks, POSTURE_INPUTS.closedPortrait)
 
   test('the sidebar toggle and "Add plant" are in the rail, and in the bar without it', async function () {
     await render(<template><IpadosSplitTwo /></template>)
     const view = new Greenhouse()
+    const leading = new Region(() => view.detailBar.leading)
     await view.read('hasShellToolbar').should.be.true()
-    await the(view.shellToolbar.controls.length).should.equal(1)
-    await the(view.shellToolbar.controls[0]!.contains(view.sidebarToggle)).should.be.true()
-    await the(view.shellToolbar.items.map(labelOf)).should.eql(['Add plant'])
-    await the(view.detailBar.leading!.contains(view.sidebarToggle)).should.be.false()
-    await the(view.detailBar.element.querySelector('[aria-label="Add plant"]')).should.be.null()
+    await view.shellToolbar.read('controls').should.have.length(1)
+    await new Region(() => view.shellToolbar.controls[0]!)
+      .read('holds', view.sidebarToggle)
+      .should.be.true()
+    await view.shellToolbar.read('itemNames').should.eql(['Add plant'])
+    await leading.read('holds', view.sidebarToggle).should.be.false()
+    await new Region(() => view.detailBar.element).read('hasLabel', 'Add plant').should.be.false()
     // the toggle in the rail works
     await view.toggleSidebar()
     await view.read('visibility').should.equal('detail-only')
@@ -232,13 +145,11 @@ module('Example | ipados-split-two | on the Duo', function (hooks) {
     await view.read('visibility').should.equal('all')
     await a11yAudit()
 
-    rail.set(false)
+    posture.set(undefined)
     await settled()
     await view.read('hasShellToolbar').should.be.false()
-    await the(view.detailBar.leading!.contains(view.sidebarToggle)).should.be.true()
-    await the(
-      view.detailBar.trailing!.querySelector('[aria-label="Add plant"]'),
-    ).should.not.be.null()
+    await leading.read('holds', view.sidebarToggle).should.be.true()
+    await new Region(() => view.detailBar.trailing).read('hasLabel', 'Add plant').should.be.true()
     await a11yAudit()
   })
 })

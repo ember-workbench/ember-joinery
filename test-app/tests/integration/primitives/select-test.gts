@@ -1,20 +1,14 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
-import {
-  find,
-  focus,
-  render,
-  rerender,
-  settled,
-  triggerEvent,
-  waitUntil,
-} from '@ember/test-helpers'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
+import { render, rerender, settled, waitUntil } from '@ember/test-helpers'
 import { on } from '@ember/modifier'
 import { tracked } from '@glimmer/tracking'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
 import { Select } from '@ember-joinery/primitives/select'
-import { SelectHarness, pressKey, setupAnchorFallback, tab } from '@ember-joinery/test-support'
+import { SelectHarness, pressKey, setupAnchorFallback, tab, the } from '@ember-joinery/test-support'
+import { SelectParts } from 'test-app/tests/helpers/harnesses/primitives/select'
 
 /** Fixed sizes, so where the content goes can be measured. */
 const Styles = <template>
@@ -72,18 +66,20 @@ class State {
 
 const isGrapes = (value: string) => value === 'grapes'
 
-type Assert = Parameters<Parameters<typeof test>[1]>[0]
-
 const rect = (element: Element) => element.getBoundingClientRect()
 
-function near(assert: Assert, actual: number, expected: number, message: string) {
-  assert.true(Math.abs(actual - expected) <= 1, `${message} (${actual} ≈ ${expected})`)
+/** Checks that `actual` is within 1px of `expected`. */
+async function near(actual: number, expected: number): Promise<void> {
+  await the(Math.abs(actual - expected)).should.not.be.above(1)
 }
+
+/** The test's own element with `data-test-<id>`. */
+const fixture = (id: string) => new FixtureHarness(id)
 
 module('Integration | primitives | select', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('the trigger is a combobox that shows the placeholder, and the options render off the page while closed', async function (assert) {
+  test('the trigger is a combobox that shows the placeholder, and the options render off the page while closed', async function () {
     await render(
       <template>
         <Select @name="fruit" as |s|>
@@ -104,27 +100,29 @@ module('Integration | primitives | select', function (hooks) {
       </template>,
     )
     const select = new SelectHarness('fruit')
-    assert
-      .dom(select.trigger)
-      .hasTagName('button')
-      .hasAttribute('type', 'button')
-      .hasAttribute('role', 'combobox')
-      .hasAttribute('aria-expanded', 'false')
-      .hasAttribute('aria-autocomplete', 'none')
-      .hasAttribute('data-state', 'closed')
-      .hasAttribute('data-placeholder', '')
-      .doesNotHaveAttribute('aria-controls', 'nothing to control while closed')
-    assert.strictEqual(select.valueText, 'Select a fruit')
-    assert.true(select.isPlaceholder)
-    assert.strictEqual(select.value, '')
-    assert.strictEqual(select.label, 'Fruit')
-    assert.dom('[data-test-jn-part="icon"]').hasText('▼').hasAttribute('aria-hidden', 'true')
-    assert.strictEqual(select.content, null, 'no listbox in the page while closed')
-    assert.strictEqual(select.nativeSelect, null, 'no native select outside a form')
+    await select.tagNameOf('trigger').should.equal('button')
+    await select.attributeOf('trigger', 'type').should.equal('button')
+    await select.attributeOf('trigger', 'role').should.equal('combobox')
+    await select.attributeOf('trigger', 'aria-expanded').should.equal('false')
+    await select.attributeOf('trigger', 'aria-autocomplete').should.equal('none')
+    await select.attributeOf('trigger', 'data-state').should.equal('closed')
+    await select.attributeOf('trigger', 'data-placeholder').should.equal('')
+    // nothing to control while closed
+    await select.attributeOf('trigger', 'aria-controls').should.be.null()
+    await select.read('valueText').should.equal('Select a fruit')
+    await select.read('isPlaceholder').should.be.true()
+    await select.read('value').should.equal('')
+    await select.read('label').should.equal('Fruit')
+    await select.textOf(select.part('icon')).should.equal('▼')
+    await select.attributeOf(select.part('icon'), 'aria-hidden').should.equal('true')
+    // no listbox in the page while closed
+    await select.read('content').should.be.null()
+    // no native select outside a form
+    await select.read('nativeSelect').should.be.null()
     await a11yAudit()
   })
 
-  test('uncontrolled: a press opens it, a press on an option chooses it, and focus goes back', async function (assert) {
+  test('uncontrolled: a press opens it, a press on an option chooses it, and focus goes back', async function () {
     await render(
       <template>
         <Select @defaultValue="banana" as |s|>
@@ -142,37 +140,43 @@ module('Integration | primitives | select', function (hooks) {
         </Select>
       </template>,
     )
-    const select = new SelectHarness()
-    assert.strictEqual(select.valueText, 'Banana', 'the chosen option’s text, while closed')
-    assert.false(select.isPlaceholder)
+    const select = new SelectParts()
+    // the chosen option’s text, while closed
+    await select.read('valueText').should.equal('Banana')
+    await select.read('isPlaceholder').should.be.false()
 
     await select.open()
-    assert.true(select.isOpen)
-    assert.true(select.isShown, 'in the top layer')
-    assert.dom(select.trigger).hasAttribute('aria-controls', select.content!.id)
-    assert.dom(select.content).hasAttribute('role', 'listbox').hasAttribute('data-state', 'open')
-    assert.strictEqual(select.contentLabel, 'Fruit', 'named by its trigger')
-    assert.deepEqual(select.options, ['apple', 'banana', 'blueberry', 'grapes', 'pineapple'])
-    assert.true(select.isOptionSelected('banana'))
-    assert.dom(select.option('banana')).isFocused('focus goes to the chosen option')
-    assert.strictEqual(select.highlighted, 'banana')
-    assert.dom(select.option('banana')).hasAttribute('aria-selected', 'true')
-    assert.dom('[data-test-jn-part="option-indicator"]', select.option('banana')).hasText('✓')
-    assert.dom('[data-test-jn-part="option-indicator"]', select.option('apple')).doesNotExist()
-    assert
-      .dom(select.option('apple'))
-      .hasAttribute('aria-labelledby', select.option('apple').querySelector('span')!.id)
+    await select.read('isOpen').should.be.true()
+    // in the top layer
+    await select.read('isShown').should.be.true()
+    await select.attributeOf('trigger', 'aria-controls').should.equal(select.content!.id)
+    await select.attributeOf('content', 'role').should.equal('listbox')
+    await select.attributeOf('content', 'data-state').should.equal('open')
+    // named by its trigger
+    await select.read('contentLabel').should.equal('Fruit')
+    await select.read('options').should.eql(['apple', 'banana', 'blueberry', 'grapes', 'pineapple'])
+    await select.read('isOptionSelected', 'banana').should.be.true()
+    // focus goes to the chosen option
+    await select.isFocusedAt(select.option('banana')).should.be.true()
+    await select.read('highlighted').should.equal('banana')
+    await select.attributeOf(select.option('banana'), 'aria-selected').should.equal('true')
+    await select.textOf(select.indicatorOf('banana')).should.equal('✓')
+    await select.locate(select.indicatorOf('apple')).should.be.absent()
+    await select
+      .attributeOf(select.option('apple'), 'aria-labelledby')
+      .should.equal(select.optionTextOf('apple')!.id)
     await a11yAudit()
 
     await select.pressOption('grapes')
-    assert.false(select.isOpen)
-    assert.strictEqual(select.value, 'grapes')
-    assert.strictEqual(select.valueText, 'Grapes')
-    assert.true(select.isFocused, 'focus is back on the trigger')
+    await select.read('isOpen').should.be.false()
+    await select.read('value').should.equal('grapes')
+    await select.read('valueText').should.equal('Grapes')
+    // focus is back on the trigger
+    await select.read('isFocused').should.be.true()
     await a11yAudit()
   })
 
-  test('controlled: @value and @onValueChange, @open and @onOpenChange', async function (assert) {
+  test('controlled: @value and @onValueChange, @open and @onOpenChange', async function () {
     const state = new State()
     await render(
       <template>
@@ -197,28 +201,30 @@ module('Integration | primitives | select', function (hooks) {
       </template>,
     )
     const select = new SelectHarness()
-    assert.strictEqual(select.valueText, 'Banana')
+    await select.read('valueText').should.equal('Banana')
     await select.open()
-    assert.deepEqual(state.opens, [true])
-    assert.true(select.isOpen)
+    await the(state.opens).should.eql([true])
+    await select.read('isOpen').should.be.true()
     await select.pressOption('apple')
-    assert.deepEqual(state.values, ['apple'])
-    assert.deepEqual(state.opens, [true, false])
-    assert.strictEqual(select.valueText, 'Apple')
+    await the(state.values).should.eql(['apple'])
+    await the(state.opens).should.eql([true, false])
+    await select.read('valueText').should.equal('Apple')
 
     state.value = 'pineapple'
     await settled()
-    assert.strictEqual(select.valueText, 'Pineapple', 'it shows the value it is given')
+    // it shows the value it is given
+    await select.read('valueText').should.equal('Pineapple')
     state.open = true
     await settled()
-    assert.true(select.isOpen, 'and opens when told')
-    assert.dom(select.option('pineapple')).isFocused()
+    // and opens when told
+    await select.read('isOpen').should.be.true()
+    await select.isFocusedAt(select.option('pineapple')).should.be.true()
     await a11yAudit()
     state.open = false
     await settled()
   })
 
-  test('keyboard: Enter, Space and the arrows open it; arrows, Home and End move; Enter chooses; Escape closes', async function (assert) {
+  test('keyboard: Enter, Space and the arrows open it; arrows, Home and End move; Enter chooses; Escape closes', async function () {
     await render(
       <template>
         <Select as |s|>
@@ -238,45 +244,53 @@ module('Integration | primitives | select', function (hooks) {
     const select = new SelectHarness()
     for (const key of ['Enter', ' ', 'ArrowDown', 'ArrowUp'] as const) {
       await select.openWithKeyboard(key)
-      assert.true(select.isOpen, `${key === ' ' ? 'Space' : key} opens it`)
-      assert.dom(select.option('apple')).isFocused('with nothing chosen, the first option')
+      // each key opens it
+      await select.read('isOpen').should.be.true()
+      // with nothing chosen, the first option
+      await select.isFocusedAt(select.option('apple')).should.be.true()
       await select.pressEscape()
-      assert.false(select.isOpen)
-      assert.true(select.isFocused, 'Escape returns focus to the trigger')
+      await select.read('isOpen').should.be.false()
+      // Escape returns focus to the trigger
+      await select.read('isFocused').should.be.true()
     }
 
     await select.openWithKeyboard()
     await pressKey('ArrowDown')
-    assert.dom(select.option('banana')).isFocused()
+    await select.isFocusedAt(select.option('banana')).should.be.true()
     await pressKey('ArrowDown')
     await pressKey('ArrowDown')
-    assert.dom(select.option('pineapple')).isFocused('skipping the disabled option')
-    assert.true(select.isOptionDisabled('grapes'))
-    assert.dom(select.option('grapes')).hasAttribute('data-disabled', '')
+    // skipping the disabled option
+    await select.isFocusedAt(select.option('pineapple')).should.be.true()
+    await select.read('isOptionDisabled', 'grapes').should.be.true()
+    await select.attributeOf(select.option('grapes'), 'data-disabled').should.equal('')
     await pressKey('ArrowDown')
-    assert.dom(select.option('pineapple')).isFocused('no wrapping')
+    // no wrapping
+    await select.isFocusedAt(select.option('pineapple')).should.be.true()
     await pressKey('Home')
-    assert.dom(select.option('apple')).isFocused()
+    await select.isFocusedAt(select.option('apple')).should.be.true()
     await pressKey('End')
-    assert.dom(select.option('pineapple')).isFocused()
+    await select.isFocusedAt(select.option('pineapple')).should.be.true()
     await pressKey('ArrowUp')
-    assert.dom(select.option('blueberry')).isFocused()
-    assert.true(await pressKey('Tab'), 'Tab does nothing inside it')
-    assert.true(select.isOpen)
+    await select.isFocusedAt(select.option('blueberry')).should.be.true()
+    // Tab does nothing inside it
+    await the(await pressKey('Tab')).should.be.true()
+    await select.read('isOpen').should.be.true()
     await pressKey('Enter')
-    assert.false(select.isOpen)
-    assert.strictEqual(select.value, 'blueberry')
-    assert.true(select.isFocused)
+    await select.read('isOpen').should.be.false()
+    await select.read('value').should.equal('blueberry')
+    await select.read('isFocused').should.be.true()
 
     await pressKey(' ')
-    assert.dom(select.option('blueberry')).isFocused('it opens on the chosen option')
+    // it opens on the chosen option
+    await select.isFocusedAt(select.option('blueberry')).should.be.true()
     await pressKey(' ')
-    assert.strictEqual(select.value, 'blueberry', 'Space chooses too')
-    assert.false(select.isOpen)
+    // Space chooses too
+    await select.read('value').should.equal('blueberry')
+    await select.read('isOpen').should.be.false()
     await a11yAudit()
   })
 
-  test('typeahead: on the closed trigger it chooses, in the open list it moves focus', async function (assert) {
+  test('typeahead: on the closed trigger it chooses, in the open list it moves focus', async function () {
     await render(
       <template>
         <Select as |s|>
@@ -296,23 +310,27 @@ module('Integration | primitives | select', function (hooks) {
     const select = new SelectHarness()
     await select.focus()
     await select.typeahead('b')
-    assert.false(select.isOpen, 'it stays closed')
-    assert.strictEqual(select.value, 'banana', '"b" chooses Banana')
+    // it stays closed
+    await select.read('isOpen').should.be.false()
+    // "b" chooses Banana
+    await select.read('value').should.equal('banana')
     await select.typeahead('b')
-    assert.strictEqual(select.value, 'blueberry', '"b" again moves on')
+    // "b" again moves on
+    await select.read('value').should.equal('blueberry')
     await new Promise(resolve => setTimeout(resolve, 1050))
 
     await select.openWithKeyboard()
-    assert.dom(select.option('blueberry')).isFocused()
+    await select.isFocusedAt(select.option('blueberry')).should.be.true()
     await select.typeahead('pi')
-    assert.dom(select.option('pineapple')).isFocused()
-    assert.true(select.isOpen)
+    await select.isFocusedAt(select.option('pineapple')).should.be.true()
+    await select.read('isOpen').should.be.true()
     await select.typeahead(' ')
-    assert.true(select.isOpen, 'Space while typing is part of the search')
+    // Space while typing is part of the search
+    await select.read('isOpen').should.be.true()
     await a11yAudit()
   })
 
-  test('a disabled select doesn’t open, and a disabled option can’t be chosen', async function (assert) {
+  test('a disabled select doesn’t open, and a disabled option can’t be chosen', async function () {
     await render(
       <template>
         <Select @disabled={{true}} @name="off" as |s|>
@@ -333,21 +351,23 @@ module('Integration | primitives | select', function (hooks) {
       </template>,
     )
     const off = new SelectHarness('off')
-    assert.true(off.isDisabled)
-    assert.dom(off.trigger).isDisabled()
-    assert.false(off.isOpen)
+    await off.read('isDisabled').should.be.true()
+    await the((off.trigger as HTMLButtonElement).disabled).should.be.true()
+    await off.read('isOpen').should.be.false()
 
     const on = new SelectHarness('on')
     await on.open()
-    assert.dom(on.option('banana')).isFocused('the first option that isn’t disabled')
+    // the first option that isn’t disabled
+    await on.isFocusedAt(on.option('banana')).should.be.true()
     await on.pressOption('apple')
-    assert.true(on.isOpen, 'a press on a disabled option does nothing')
-    assert.strictEqual(on.value, '')
+    // a press on a disabled option does nothing
+    await on.read('isOpen').should.be.true()
+    await on.read('value').should.equal('')
     await a11yAudit()
     await on.close()
   })
 
-  test('groups are named by their labels, and separators are hidden from assistive technology', async function (assert) {
+  test('groups are named by their labels, and separators are hidden from assistive technology', async function () {
     await render(
       <template>
         <Select as |s|>
@@ -371,14 +391,14 @@ module('Integration | primitives | select', function (hooks) {
     )
     const select = new SelectHarness()
     await select.open()
-    assert.deepEqual(select.groups, ['Fruits', 'Vegetables'])
-    assert.deepEqual(select.optionsIn('Vegetables'), ['carrot', 'leek'])
-    assert.dom('[data-test-jn-part="group"]').hasAttribute('role', 'group')
-    assert.dom('[data-test-jn-part="separator"]').hasAttribute('aria-hidden', 'true')
+    await select.read('groups').should.eql(['Fruits', 'Vegetables'])
+    await select.read('optionsIn', 'Vegetables').should.eql(['carrot', 'leek'])
+    await select.attributeOf(select.part('group'), 'role').should.equal('group')
+    await select.attributeOf(select.part('separator'), 'aria-hidden').should.equal('true')
     await a11yAudit()
   })
 
-  test('item-aligned: the chosen option’s text sits over the value, and the content is as wide as the trigger', async function (assert) {
+  test('item-aligned: the chosen option’s text sits over the value, and the content is as wide as the trigger', async function () {
     await render(
       <template>
         <Styles />
@@ -400,26 +420,21 @@ module('Integration | primitives | select', function (hooks) {
         </div>
       </template>,
     )
-    const select = new SelectHarness()
+    const select = new SelectParts()
     await select.open()
-    assert.strictEqual(select.position, 'item-aligned')
+    await select.read('position').should.equal('item-aligned')
     const value = rect(select.queryPart('value')!)
-    const text = rect(select.option('blueberry').querySelector('span')!)
-    near(assert, text.left, value.left, 'the option’s text starts where the value does')
-    near(
-      assert,
-      text.top + text.height / 2,
-      value.top + value.height / 2,
-      'and sits on the same line',
-    )
-    assert.true(
-      rect(select.content!).width >= rect(select.trigger).width - 1,
-      'at least as wide as the trigger',
-    )
+    const text = await select.boxOf(select.optionTextOf('blueberry'))
+    // the option’s text starts where the value does
+    await near(text.left, value.left)
+    // and sits on the same line
+    await near(text.top + text.height / 2, value.top + value.height / 2)
+    // at least as wide as the trigger
+    await the(rect(select.content!).width).should.not.be.below(rect(select.trigger).width - 1)
     await a11yAudit()
   })
 
-  test('item-aligned, right to left: the text lines up at the right', async function (assert) {
+  test('item-aligned, right to left: the text lines up at the right', async function () {
     await render(
       <template>
         <Styles />
@@ -442,17 +457,19 @@ module('Integration | primitives | select', function (hooks) {
         </div>
       </template>,
     )
-    const select = new SelectHarness()
+    const select = new SelectParts()
     await select.open()
     const value = rect(select.queryPart('value')!)
-    const text = rect(select.option('banana').querySelector('span')!)
-    near(assert, text.right, value.right, 'the option’s text ends where the value does')
+    const text = await select.boxOf(select.optionTextOf('banana'))
+    // the option’s text ends where the value does
+    await near(text.right, value.right)
     await pressKey('ArrowUp')
-    assert.dom(select.option('apple')).isFocused('the arrows stay vertical')
+    // the arrows stay vertical
+    await select.isFocusedAt(select.option('apple')).should.be.true()
     await a11yAudit()
   })
 
-  test('scroll buttons show while the options can scroll, and a pointer over one scrolls', async function (assert) {
+  test('scroll buttons show while the options can scroll, and a pointer over one scrolls', async function () {
     await render(
       <template>
         <Styles />
@@ -476,31 +493,39 @@ module('Integration | primitives | select', function (hooks) {
         </div>
       </template>,
     )
-    const select = new SelectHarness()
+    const select = new SelectParts()
     await select.open()
-    assert.false(select.canScrollUp, 'at the top, nothing above')
-    assert.true(select.canScrollDown, 'more below')
+    // at the top, nothing above
+    await select.read('canScrollUp').should.be.false()
+    // more below
+    await select.read('canScrollDown').should.be.true()
     const down = select.part('scroll-down-button')
-    assert.dom(down).hasAttribute('aria-hidden', 'true').hasText('▼')
+    await select.attributeOf(down, 'aria-hidden').should.equal('true')
+    await select.textOf(down).should.equal('▼')
     const viewport = select.part('viewport')
-    await triggerEvent(down, 'pointermove', { pointerType: 'mouse' })
+    await select.pointerOnScrollDown(true)
     await waitUntil(() => viewport.scrollTop > 0, { timeout: 2000 })
-    await triggerEvent(down, 'pointerleave', { pointerType: 'mouse' })
-    assert.true(viewport.scrollTop > 0, `it scrolled (${viewport.scrollTop})`)
+    await select.pointerOnScrollDown(false)
+    // it scrolled
+    await the(viewport.scrollTop).should.be.above(0)
     // The viewport's scroll event comes a frame later, which `settled()` doesn't wait for: the
     // buttons follow a scroll the select makes itself as it makes it.
-    assert.true(select.canScrollUp, 'and now there is something above')
+    // and now there is something above
+    await select.read('canScrollUp').should.be.true()
     await pressKey('End')
-    assert.dom(select.option('pineapple')).isFocused()
-    assert.false(select.canScrollDown, 'at the bottom, nothing below')
+    await select.isFocusedAt(select.option('pineapple')).should.be.true()
+    // at the bottom, nothing below
+    await select.read('canScrollDown').should.be.false()
     await pressKey('Home')
-    assert.dom(select.option('apple')).isFocused()
-    assert.false(select.canScrollUp, 'back at the top, nothing above')
-    assert.true(select.canScrollDown, 'and more below again')
+    await select.isFocusedAt(select.option('apple')).should.be.true()
+    // back at the top, nothing above
+    await select.read('canScrollUp').should.be.false()
+    // and more below again
+    await select.read('canScrollDown').should.be.true()
     await a11yAudit()
   })
 
-  test('a press outside closes it; window blur closes it', async function (assert) {
+  test('a press outside closes it; window blur closes it', async function () {
     await render(
       <template>
         <Select as |s|>
@@ -513,24 +538,25 @@ module('Integration | primitives | select', function (hooks) {
     )
     const select = new SelectHarness()
     await select.open()
-    assert.dom(select.trigger).hasAttribute('inert', '', 'the rest of the page is inert')
+    // the rest of the page is inert
+    await select.attributeOf('trigger', 'inert').should.equal('')
     await select.pressOutside()
-    assert.false(select.isOpen)
-    assert.dom(select.trigger).doesNotHaveAttribute('inert')
+    await select.read('isOpen').should.be.false()
+    await select.attributeOf('trigger', 'inert').should.be.null()
     await select.open()
     window.dispatchEvent(new Event('blur'))
     await settled()
-    assert.false(select.isOpen)
+    await select.read('isOpen').should.be.false()
     await a11yAudit()
   })
 
-  test('in a form, a hidden native select carries the value under @formName and tells the form', async function (assert) {
+  test('in a form, a hidden native select carries the value under @formName and tells the form', async function () {
     const changes: string[] = []
     const onChange = (event: Event) => changes.push((event.target as HTMLSelectElement).value)
     await render(
       <template>
         {{! Named form element, not form: a local named form would turn <form> into a call to it. }}
-        <form id="order" {{on "change" onChange}}>
+        <form id="order" data-test-order {{on "change" onChange}}>
           <Select @formName="fruit" @required={{true}} @defaultValue="apple" as |s|>
             <s.Trigger aria-label="Fruit"><s.Value /></s.Trigger>
             <s.Content><s.Viewport>
@@ -547,45 +573,48 @@ module('Integration | primitives | select', function (hooks) {
     const select = new SelectHarness()
     await rerender()
     const native = select.nativeSelect!
-    assert.dom(native).hasAttribute('name', 'fruit').hasAttribute('aria-hidden', 'true')
-    assert.dom(native).hasAttribute('tabindex', '-1').isRequired()
-    assert.strictEqual(native.value, 'apple')
-    assert.true(select.isRequired, 'aria-required on the trigger')
-    assert.deepEqual(
-      [...native.options].map(option => option.value),
+    await select.attributeOf(native, 'name').should.equal('fruit')
+    await select.attributeOf(native, 'aria-hidden').should.equal('true')
+    await select.attributeOf(native, 'tabindex').should.equal('-1')
+    await the(native.required).should.be.true()
+    await the(native.value).should.equal('apple')
+    // aria-required on the trigger
+    await select.read('isRequired').should.be.true()
+    await the([...native.options].map(option => option.value)).should.eql(
       fruits.map(fruit => fruit.value),
     )
-    assert.strictEqual(
-      new FormData(find('#order') as HTMLFormElement).get('fruit'),
+    // the form data has it
+    await the(new FormData(fixture('order').element as HTMLFormElement).get('fruit')).should.equal(
       'apple',
-      'the form data has it',
     )
     await select.select('pineapple')
     await settled()
-    assert.strictEqual(native.value, 'pineapple')
-    assert.deepEqual(changes, ['pineapple'], 'a change event bubbled to the form')
+    await the(native.value).should.equal('pineapple')
+    // a change event bubbled to the form
+    await the(changes).should.eql(['pineapple'])
     await a11yAudit()
   })
 
-  test('Tab leaves the closed select, and the open one keeps focus inside', async function (assert) {
+  test('Tab leaves the closed select, and the open one keeps focus inside', async function () {
     await render(
       <template>
-        <button type="button" id="before">Before</button>
+        <button type="button" id="before" data-test-before>Before</button>
         <Select as |s|>
           <s.Trigger aria-label="Fruit"><s.Value @placeholder="Pick" /></s.Trigger>
           <s.Content><s.Viewport>
               <s.Item @value="apple" as |item|><item.ItemText>Apple</item.ItemText></s.Item>
             </s.Viewport></s.Content>
         </Select>
-        <button type="button" id="after">After</button>
+        <button type="button" id="after" data-test-after>After</button>
       </template>,
     )
     const select = new SelectHarness()
-    await focus('#before')
+    await fixture('before').locate().focus()
     await tab()
-    assert.true(select.isFocused, 'the trigger is in the tab order')
+    // the trigger is in the tab order
+    await select.read('isFocused').should.be.true()
     await tab()
-    assert.dom('#after').isFocused()
+    await fixture('after').isFocusedAt().should.be.true()
     await a11yAudit()
   })
 })
@@ -594,7 +623,7 @@ module('Integration | primitives | select (Floating UI)', function (hooks) {
   setupRenderingTest(hooks)
   setupAnchorFallback(hooks)
 
-  test('popper: below the trigger, at its start, with Radix’s custom properties', async function (assert) {
+  test('popper: below the trigger, at its start, with Radix’s custom properties', async function () {
     await render(
       <template>
         <Styles />
@@ -616,21 +645,19 @@ module('Integration | primitives | select (Floating UI)', function (hooks) {
     )
     const select = new SelectHarness()
     await select.open()
-    assert.strictEqual(select.position, 'popper')
+    await select.read('position').should.equal('popper')
     const t = rect(select.trigger)
     const c = rect(select.content!)
-    near(assert, c.top, t.bottom + 4, 'below, 4px off')
-    near(assert, c.left, t.left, 'at the start')
-    assert.strictEqual(select.side, 'bottom')
-    assert.strictEqual(
-      select.content!.style.getPropertyValue('--radix-select-trigger-width'),
+    // below, 4px off
+    await near(c.top, t.bottom + 4)
+    // at the start
+    await near(c.left, t.left)
+    await select.read('side').should.equal('bottom')
+    await the(select.content!.style.getPropertyValue('--radix-select-trigger-width')).should.equal(
       'var(--jn-anchor-width)',
     )
-    assert.strictEqual(
-      getComputedStyle(select.content!).getPropertyValue('--jn-anchor-width'),
-      `${t.width}px`,
-      'as wide as the trigger',
-    )
+    // as wide as the trigger
+    await select.styleOf('content', '--jn-anchor-width').should.equal(`${t.width}px`)
     await a11yAudit()
   })
 })

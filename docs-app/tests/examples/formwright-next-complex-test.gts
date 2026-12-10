@@ -2,60 +2,10 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render, waitUntil } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { FormHarness, field } from '@ember-formwright/test-support'
 import { Toaster } from '@ember-joinery/ember'
-import {
-  ButtonHarness,
-  CardHarness,
-  SpinnerHarness,
-  ToasterHarness,
-  setupToaster,
-  the,
-} from '@ember-joinery/test-support'
-import {
-  CheckboxGroupFieldHarness,
-  RadioGroupFieldHarness,
-  SelectFieldHarness,
-  SwitchFieldHarness,
-  form,
-} from '@ember-joinery/formwright/test-support'
+import { SpinnerHarness, ToasterHarness, setupToaster, the } from '@ember-joinery/test-support'
 import FormwrightNextComplex from 'docs-app/examples/formwright-next-complex'
-
-class SubscriptionForm extends FormHarness {
-  @field(RadioGroupFieldHarness) declare plan: RadioGroupFieldHarness
-  @field(SelectFieldHarness) declare billingPeriod: SelectFieldHarness
-  @field(CheckboxGroupFieldHarness) declare addons: CheckboxGroupFieldHarness
-  @field(SwitchFieldHarness) declare emailNotifications: SwitchFieldHarness
-}
-
-/** The card, with its form and its one button, Save Preferences. */
-class SubscriptionCard extends CardHarness {
-  @form(SubscriptionForm, 'subscription-form') declare subscription: SubscriptionForm
-
-  get saveButton(): ButtonHarness {
-    return this.find(ButtonHarness)
-  }
-
-  /** The card's header, or `null`: the example has none. */
-  get cardHeader(): HTMLElement | null {
-    return this.element.querySelector('[data-slot="card-header"]')
-  }
-
-  /** The legend of the plan field. */
-  get planLegend(): HTMLElement | null {
-    return this.subscription.plan.element.querySelector('[data-slot="field-legend"]')
-  }
-
-  /** The element that holds the button. */
-  get buttonRow(): HTMLElement | null {
-    return this.saveButton.element.parentElement
-  }
-
-  /** The form's Reset button, or `null`: the example has none. */
-  get resetButton(): HTMLElement | null {
-    return this.element.querySelector('[data-test-fw-reset]')
-  }
-}
+import { SubscriptionCard } from 'docs-app/tests/helpers/harnesses/examples/formwright-next-complex'
 
 /**
  * A chosen card's description is upstream's `--muted-foreground` on the card's `--primary` 5%
@@ -66,6 +16,7 @@ class SubscriptionCard extends CardHarness {
  * those.
  */
 const ALL_BUT_CONTRAST = { rules: { 'color-contrast': { enabled: false } } }
+
 const BUT_THE_CHOSEN_CARD = {
   include: [['#ember-testing-container']],
   exclude: [
@@ -74,6 +25,7 @@ const BUT_THE_CHOSEN_CARD = {
     ],
   ],
 }
+
 const BUT_THE_DISABLED_FIELDS = {
   include: [['#ember-testing-container']],
   exclude: [['[data-test-fw-field]']],

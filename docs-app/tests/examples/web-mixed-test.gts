@@ -1,107 +1,18 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { click, render, settled, waitUntil } from '@ember/test-helpers'
+import { render, settled } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
 import {
-  AppShellHarness,
-  DocumentHarness,
-  DropdownMenuHarness,
   EmptyHarness,
-  NavigationBarHarness,
-  NavigationStackHarness,
-  PageHarness,
-  TabBarHarness,
   TableHarness,
-  child,
-  setupSystemRail,
   the,
+  POSTURE_INPUTS,
+  setupDevicePosture,
 } from '@ember-joinery/test-support'
 import WebMixed from 'docs-app/examples/web-mixed'
-import { Example } from 'docs-app/components/example'
-
-const text = (element: Element) => element.textContent!.trim()
-
-/** The guide's example frame: its width switcher, and the page in its 375px frame. */
-class GuideFrame extends DocumentHarness {
-  get phone(): HTMLIFrameElement | null {
-    return this.element.querySelector<HTMLIFrameElement>('iframe[width="375"]')
-  }
-
-  /** Shows the example at 375px, and gives the frame's body once `ready` renders in it. */
-  async phoneBody(ready: string): Promise<HTMLElement> {
-    await click(this.element.querySelector<HTMLElement>('[data-test-example-width="375"]')!)
-    await waitUntil(() => this.phone?.contentDocument?.querySelector(ready))
-    return this.phone!.contentDocument!.body
-  }
-}
-
-/** Renders the example in its 375px frame, and gives the body of the frame's document. */
-async function phoneFrame(name: string): Promise<HTMLElement> {
-  await render(
-    <template>
-      <Example @name={{name}} @title={{name}} @block={{true}} @blockHeight={{800}} />
-    </template>,
-  )
-  return new GuideFrame().phoneBody('[data-test-jn="tab-bar"]')
-}
-
-/** The shell, as a page object: the frame is its root. */
-class Shell extends AppShellHarness {
-  @child(PageHarness) declare page: PageHarness
-  @child(DropdownMenuHarness) declare user: DropdownMenuHarness
-  @child(TabBarHarness) declare tabs: TabBarHarness
-  @child(NavigationStackHarness) declare stack: NavigationStackHarness
-  @child(NavigationBarHarness) declare bar: NavigationBarHarness
-
-  /** The number of `<main>` and of `<h1>` elements in the shell. */
-  count(tag: 'main' | 'h1'): number {
-    return this.element.querySelectorAll(tag).length
-  }
-
-  /** The level-1 links, in the header. */
-  get sections(): HTMLElement[] {
-    return [...this.header.querySelectorAll<HTMLElement>('nav a')]
-  }
-
-  /** The level-2 links: in the sidebar, or in the first screen of a phone's tab. */
-  get pages(): HTMLElement[] {
-    const region = this.has('sidebar') ? this.sidebar : this.main
-    return [...region.querySelectorAll<HTMLElement>('ul a')]
-  }
-
-  get sectionNames(): string[] {
-    return this.sections.map(text)
-  }
-
-  get pageNames(): string[] {
-    return this.pages.map(text)
-  }
-
-  /** Whether the user menu is in the header. */
-  get userMenuInHeader(): boolean {
-    return this.header.contains(this.user.trigger)
-  }
-
-  /** Whether the tab bar is in the footer. */
-  get tabsInFooter(): boolean {
-    return this.footer.contains(this.tabs.element)
-  }
-
-  link(links: HTMLElement[], label: string): HTMLElement {
-    return links.find(link => text(link) === label)!
-  }
-}
-
-/** The accessible name of each element: its `aria-label`, else its text. */
-const railNames = (elements: Iterable<Element>) =>
-  [...elements].map(
-    element =>
-      element.getAttribute('aria-label') || (element.textContent ?? '').replace(/\s+/g, ' ').trim(),
-  )
-
-/** The names of the buttons in `region`. */
-const buttonNames = (region: Element) => railNames(region.querySelectorAll('button'))
+import { phoneFrame, Shell } from 'docs-app/tests/helpers/harnesses/examples/web-mixed'
+import { Region } from 'docs-app/tests/helpers/harnesses/examples/region'
 
 module('Example | web-mixed', function (hooks) {
   setupRenderingTest(hooks)
@@ -125,7 +36,7 @@ module('Example | web-mixed', function (hooks) {
     await app.page.read('title').should.equal('All projects')
     await app.page.find(TableHarness).read('rowCount').should.equal(14)
 
-    await click(app.link(app.sections, 'Billing'))
+    await app.locate(app.link(app.sections, 'Billing')).click()
     await app.attributeOf(app.link(app.sections, 'Billing'), 'aria-current').should.equal('page')
     await app.attributeOf(app.link(app.sections, 'Projects'), 'aria-current').should.be.null()
     // the sidebar changes with the section
@@ -133,7 +44,7 @@ module('Example | web-mixed', function (hooks) {
     // a section opens on its first page
     await app.page.read('title').should.equal('Invoices')
 
-    await click(app.link(app.pages, 'Plans'))
+    await app.locate(app.link(app.pages, 'Plans')).click()
     await app.page.read('title').should.equal('Plans')
     await app.attributeOf(app.link(app.pages, 'Plans'), 'aria-current').should.equal('page')
     await app.page.find(EmptyHarness).read('title').should.equal('Nothing in Plans yet')
@@ -167,7 +78,7 @@ module('Example | web-mixed', function (hooks) {
     // a touch target of 44px
     await the((await app.boxOf(row)).height >= 44).should.be.true()
 
-    await click(row)
+    await app.locate(row).click()
     // a page is on the stack
     await app.stack.read('depth').should.equal(1)
     await app.bar.read('title').should.equal('Invoices')
@@ -218,20 +129,22 @@ module('Example | web-mixed', function (hooks) {
 
 module('Example | web-mixed | on the Duo', function (hooks) {
   setupRenderingTest(hooks)
-  const rail = setupSystemRail(hooks)
+  const posture = setupDevicePosture(hooks, POSTURE_INPUTS.closedPortrait)
 
-  test('the page action goes to the rail, and comes back without it', async function (assert) {
+  test('the page action goes to the rail, and comes back without it', async function () {
     await render(<template><WebMixed /></template>)
     const app = new Shell()
-    assert.true(app.hasShellToolbar)
-    assert.deepEqual(app.shellToolbar.controls, [], 'no controls: the app has no trigger')
-    assert.deepEqual(railNames(app.shellToolbar.items), ['New project'])
-    assert.notOk(buttonNames(app.main).includes('New project'), 'not in the page')
+    const main = new Region(() => app.main)
+    await app.read('hasShellToolbar').should.be.true()
+    // no controls: the app has no trigger
+    await app.shellToolbar.read('controls').should.eql([])
+    await app.shellToolbar.read('itemNames').should.eql(['New project'])
+    await main.read('buttons').should.not.include('New project')
     await a11yAudit()
 
-    rail.set(false)
+    posture.set(undefined)
     await settled()
-    assert.false(app.hasShellToolbar)
-    assert.ok(buttonNames(app.main).includes('New project'), 'back in the page')
+    await app.read('hasShellToolbar').should.be.false()
+    await main.read('buttons').should.include('New project')
   })
 })

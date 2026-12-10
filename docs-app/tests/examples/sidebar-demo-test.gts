@@ -2,13 +2,8 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import {
-  DropdownMenuHarness,
-  SidebarHarness,
-  child,
-  type SidebarMenuButtonHarness,
-} from '@ember-joinery/test-support'
 import SidebarDemo from 'docs-app/examples/sidebar-demo'
+import { AppSidebar } from 'docs-app/tests/helpers/harnesses/examples/sidebar-demo'
 
 /**
  * Upstream draws the avatar's initials `--muted-foreground` on `--muted`, 4.34:1 in the default
@@ -17,35 +12,11 @@ import SidebarDemo from 'docs-app/examples/sidebar-demo'
  * whole example, then colour contrast over all of it but the initials.
  */
 const ALL_BUT_CONTRAST = { rules: { 'color-contrast': { enabled: false } } }
+
 const BUT_THE_INITIALS = {
   include: [['#ember-testing-container']],
   exclude: [['[data-slot="avatar-fallback"]']],
   runOnly: ['color-contrast'],
-}
-
-/** The demo's sidebar, as a page object: its team switcher and its user's menu. */
-class AppSidebar extends SidebarHarness {
-  @child(DropdownMenuHarness, { index: 0 }) declare teams: DropdownMenuHarness
-  @child(DropdownMenuHarness, { index: 4 }) declare account: DropdownMenuHarness
-
-  get playground(): SidebarMenuButtonHarness {
-    return this.menuButton('Playground')
-  }
-
-  /** The second group: Projects. */
-  get projects(): HTMLElement {
-    return this.element.querySelectorAll<HTMLElement>('[data-slot="sidebar-group"]')[1]!
-  }
-
-  /** The page header in the inset. */
-  get pageHeader(): HTMLElement {
-    return this.inset!.querySelector('header')!
-  }
-
-  /** Ends the animations on the page, so that the sizes are the last ones. */
-  finishAnimations(): void {
-    for (const animation of document.getAnimations()) animation.finish()
-  }
 }
 
 module('Example | sidebar-demo', function (hooks) {

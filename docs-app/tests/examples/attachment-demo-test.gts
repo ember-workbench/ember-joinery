@@ -2,15 +2,9 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { AttachmentGroupHarness, AttachmentHarness, the } from '@ember-joinery/test-support'
+import { AttachmentGroupHarness, the } from '@ember-joinery/test-support'
 import AttachmentDemo from 'docs-app/examples/attachment-demo'
-
-/** An attachment, with the spinner in its media. */
-class Attachment extends AttachmentHarness {
-  get spinner(): HTMLElement | null {
-    return this.media.querySelector('[role="status"]')
-  }
-}
+import { Attachment } from 'docs-app/tests/helpers/harnesses/examples/attachment-demo'
 
 module('Example | attachment-demo', function (hooks) {
   setupRenderingTest(hooks)

@@ -3,16 +3,8 @@ import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { CardHarness, the } from '@ember-joinery/test-support'
-import { ChartHarness } from '@ember-joinery/chart/test-support'
 import ChartAreaGradient from 'docs-app/examples/chart-area-gradient'
-
-/** The chart, with the gradients it defines. */
-class GradientChart extends ChartHarness {
-  /** The gradient with this id, in the chart's SVG. */
-  gradient(id: string): Element | null {
-    return this.surface.querySelector(`#${id}`)
-  }
-}
+import { GradientChart } from 'docs-app/tests/helpers/harnesses/examples/chart-area-gradient'
 
 module('Example | chart-area-gradient', function (hooks) {
   setupRenderingTest(hooks)

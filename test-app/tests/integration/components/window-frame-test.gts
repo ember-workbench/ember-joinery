@@ -12,33 +12,17 @@ import {
   pseudoTranslator,
   setupTranslator,
   tab,
+  the,
 } from '@ember-joinery/test-support'
+import { Frame } from 'test-app/tests/helpers/harnesses/components/window-frame'
 
 const box = (element: Element) => element.getBoundingClientRect()
 const style = (element: Element) => getComputedStyle(element)
 
-/** A frame: a page object, with the elements that the tests put in it. */
-class Frame extends WindowFrameHarness {
-  /** The first link in the sidebar. */
-  get sidebarLink(): HTMLAnchorElement | null {
-    return this.sidebar.querySelector('a')
-  }
-
-  /** The reference paragraph in the body, which has the muted colour. */
-  get reference(): HTMLElement {
-    return this.body.querySelector('#reference')!
-  }
-
-  /** The element in the body that has the inner radius. */
-  get inner(): HTMLElement {
-    return this.body.querySelector('#inner')!
-  }
-}
-
 module('Integration | components | window-frame', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it renders a labelled section with its regions in a grid', async function (assert) {
+  test('it renders a labelled section with its regions in a grid', async function () {
     await render(
       <template>
         <WindowFrame @name="mail" @titleId="mail-title" style="height: 300px" as |frame|>
@@ -56,51 +40,48 @@ module('Integration | components | window-frame', function (hooks) {
       </template>,
     )
     const frame = new Frame('mail')
-    assert
-      .dom(frame.element)
-      .hasTagName('section')
-      .doesNotHaveAttribute('role')
-      .hasAttribute('aria-labelledby', 'mail-title')
-      .hasAttribute('data-jn-window-frame')
-      .hasAttribute('data-variant', 'window')
-      .hasAttribute('data-test-jn-wrapper')
-      .doesNotHaveAttribute('data-fill')
-      .doesNotHaveAttribute('data-inactive')
-      .doesNotHaveAttribute('data-slot')
-    assert.strictEqual(frame.label, 'Mail')
-    assert.strictEqual(frame.variant, 'window')
-    assert.false(frame.isFill)
-    assert.false(frame.isInactive)
-    assert.false(frame.hasFullHeightSidebar)
-    assert.true(frame.has('title-bar'))
-    assert.strictEqual(frame.find(TitleBarHarness).title, 'Mail')
-    assert.deepEqual(frame.find(StatusBarHarness).items, ['3 messages'])
+    await frame.tagNameOf('element').should.equal('section')
+    await frame.attributeOf('element', 'role').should.be.null()
+    await frame.attributeOf('element', 'aria-labelledby').should.equal('mail-title')
+    await frame.attributeOf('element', 'data-jn-window-frame').should.not.be.null()
+    await frame.attributeOf('element', 'data-variant').should.equal('window')
+    await frame.attributeOf('element', 'data-test-jn-wrapper').should.not.be.null()
+    await frame.attributeOf('element', 'data-fill').should.be.null()
+    await frame.attributeOf('element', 'data-inactive').should.be.null()
+    await frame.attributeOf('element', 'data-slot').should.be.null()
+    await frame.read('label').should.equal('Mail')
+    await frame.read('variant').should.equal('window')
+    await frame.read('isFill').should.be.false()
+    await frame.read('isInactive').should.be.false()
+    await frame.read('hasFullHeightSidebar').should.be.false()
+    await frame.read('has', 'title-bar').should.be.true()
+    await the(frame.find(TitleBarHarness).title).should.equal('Mail')
+    await the(frame.find(StatusBarHarness).items).should.eql(['3 messages'])
 
-    assert.strictEqual(style(frame.element).display, 'grid', 'the style sheet lays it out')
-    assert.strictEqual(style(frame.element).borderTopWidth, '1px', 'an in-page window has a border')
-    assert.notStrictEqual(style(frame.element).borderTopLeftRadius, '0px', 'a radius')
-    assert.notStrictEqual(style(frame.element).boxShadow, 'none', 'and a shadow')
-    assert.ok(box(frame.titleBar).bottom <= box(frame.body).top + 1, 'the title bar is on top')
-    assert.ok(
-      box(frame.sidebar).right <= box(frame.body).left + 1,
-      'the sidebar is beside the body',
-    )
-    assert.ok(
-      box(frame.sidebar).top >= box(frame.titleBar).bottom - 1,
-      'the sidebar starts under the title bar',
-    )
-    assert.ok(box(frame.statusBar).top >= box(frame.body).bottom - 1, 'the status bar is last')
-    assert.ok(
+    // the style sheet lays it out
+    await frame.styleOf('element', 'display').should.equal('grid')
+    // an in-page window has a border
+    await frame.styleOf('element', 'border-top-width').should.equal('1px')
+    // a radius
+    await frame.styleOf('element', 'border-top-left-radius').should.not.equal('0px')
+    // and a shadow
+    await frame.styleOf('element', 'box-shadow').should.not.equal('none')
+    // the title bar is on top
+    await the(box(frame.titleBar).bottom <= box(frame.body).top + 1).should.be.true()
+    // the sidebar is beside the body
+    await the(box(frame.sidebar).right <= box(frame.body).left + 1).should.be.true()
+    // the sidebar starts under the title bar
+    await the(box(frame.sidebar).top >= box(frame.titleBar).bottom - 1).should.be.true()
+    // the status bar is last
+    await the(box(frame.statusBar).top >= box(frame.body).bottom - 1).should.be.true()
+    // at the bottom of the frame
+    await the(
       Math.abs(box(frame.statusBar).bottom - box(frame.element).bottom) <= 2,
-      'at the bottom of the frame',
-    )
+    ).should.be.true()
 
     await tab()
-    assert.strictEqual(
-      document.activeElement,
-      frame.sidebarLink,
-      'Tab goes to the first control in it: the frame takes no focus',
-    )
+    // Tab goes to the first control in it: the frame takes no focus
+    await frame.isFocusedAt('sidebarLink').should.be.true()
     await a11yAudit()
   })
 
@@ -113,17 +94,17 @@ module('Integration | components | window-frame', function (hooks) {
       </template>,
     )
     const frame = new WindowFrameHarness()
-    assert.strictEqual(frame.label, 'Notes')
-    assert.dom(frame.element).doesNotHaveAttribute('aria-labelledby')
-    assert.true(frame.has('body'))
-    assert.false(frame.has('title-bar'))
-    assert.false(frame.has('sidebar'))
-    assert.false(frame.has('status-bar'))
+    await frame.read('label').should.equal('Notes')
+    await frame.attributeOf('element', 'aria-labelledby').should.be.null()
+    await frame.read('has', 'body').should.be.true()
+    await frame.read('has', 'title-bar').should.be.false()
+    await frame.read('has', 'sidebar').should.be.false()
+    await frame.read('has', 'status-bar').should.be.false()
     assert.throws(() => frame.sidebar, /no sidebar/)
     await a11yAudit()
   })
 
-  test('the body scrolls, and the bars stay', async function (assert) {
+  test('the body scrolls, and the bars stay', async function () {
     await render(
       <template>
         <WindowFrame aria-label="Long" style="height: 200px" as |frame|>
@@ -136,13 +117,15 @@ module('Integration | components | window-frame', function (hooks) {
       </template>,
     )
     const frame = new WindowFrameHarness()
-    assert.strictEqual(style(frame.body).overflowY, 'auto')
-    assert.ok(frame.body.scrollHeight > frame.body.clientHeight, 'it has more than fits')
-    assert.ok(box(frame.body).bottom <= box(frame.element).bottom + 1, 'and stays in the frame')
+    await frame.styleOf('body', 'overflow-y').should.equal('auto')
+    // it has more than fits
+    await the(frame.body.scrollHeight > frame.body.clientHeight).should.be.true()
+    // and stays in the frame
+    await the(box(frame.body).bottom <= box(frame.element).bottom + 1).should.be.true()
     await a11yAudit()
   })
 
-  test('@fullHeightSidebar runs the sidebar beside the title bar', async function (assert) {
+  test('@fullHeightSidebar runs the sidebar beside the title bar', async function () {
     await render(
       <template>
         <WindowFrame
@@ -159,21 +142,21 @@ module('Integration | components | window-frame', function (hooks) {
       </template>,
     )
     const frame = new WindowFrameHarness()
-    assert.true(frame.hasFullHeightSidebar)
-    assert.ok(
-      Math.abs(box(frame.sidebar).top - box(frame.titleBar).top) <= 1,
-      'the sidebar starts where the title bar does',
-    )
-    assert.ok(box(frame.sidebar).right <= box(frame.titleBar).left + 1, 'and is beside it')
-    assert.ok(
+    await frame.read('hasFullHeightSidebar').should.be.true()
+    // the sidebar starts where the title bar does
+    await the(Math.abs(box(frame.sidebar).top - box(frame.titleBar).top) <= 1).should.be.true()
+    // and is beside it
+    await the(box(frame.sidebar).right <= box(frame.titleBar).left + 1).should.be.true()
+    // down to the bottom
+    await the(
       Math.abs(box(frame.sidebar).bottom - box(frame.statusBar).bottom) <= 1,
-      'down to the bottom',
-    )
-    assert.dom(frame.sidebar).hasClass('jn-material').hasAttribute('data-material', 'sidebar')
+    ).should.be.true()
+    await frame.classesOf('sidebar').should.include('jn-material')
+    await frame.attributeOf('sidebar', 'data-material').should.equal('sidebar')
     await a11yAudit()
   })
 
-  test('@fill fills the viewport with no radius, border or shadow', async function (assert) {
+  test('@fill fills the viewport with no radius, border or shadow', async function () {
     await render(
       <template>
         <WindowFrame aria-label="App" @fill={{true}} as |frame|>
@@ -182,15 +165,16 @@ module('Integration | components | window-frame', function (hooks) {
       </template>,
     )
     const frame = new WindowFrameHarness()
-    assert.true(frame.isFill)
-    assert.strictEqual(frame.element.offsetHeight, window.innerHeight, '100dvh')
-    assert.strictEqual(style(frame.element).borderTopWidth, '0px')
-    assert.strictEqual(style(frame.element).borderTopLeftRadius, '0px')
-    assert.strictEqual(style(frame.element).boxShadow, 'none')
+    await frame.read('isFill').should.be.true()
+    // 100dvh
+    await the(frame.element.offsetHeight).should.equal(window.innerHeight)
+    await frame.styleOf('element', 'border-top-width').should.equal('0px')
+    await frame.styleOf('element', 'border-top-left-radius').should.equal('0px')
+    await frame.styleOf('element', 'box-shadow').should.equal('none')
     await a11yAudit()
   })
 
-  test('@variant: settings is content sized, a panel has a small title bar, a HUD is dark', async function (assert) {
+  test('@variant: settings is content sized, a panel has a small title bar, a HUD is dark', async function () {
     await render(
       <template>
         <div style="width: 900px; height: 400px">
@@ -218,44 +202,40 @@ module('Integration | components | window-frame', function (hooks) {
       </template>,
     )
     const frame = new WindowFrameHarness('window')
-    assert.strictEqual(style(frame.element).width, '900px', 'a window is sized by its container')
-    assert.strictEqual(style(frame.element).height, '400px')
+    // a window is sized by its container
+    await frame.styleOf('element', 'width').should.equal('900px')
+    await frame.styleOf('element', 'height').should.equal('400px')
 
     const settings = new WindowFrameHarness('settings')
-    assert.strictEqual(settings.variant, 'settings')
-    assert.strictEqual(style(settings.element).width, '640px', 'a fixed width')
-    assert.strictEqual(settings.element.offsetHeight, 122, 'as tall as its content')
+    await settings.read('variant').should.equal('settings')
+    // a fixed width
+    await settings.styleOf('element', 'width').should.equal('640px')
+    // as tall as its content
+    await the(settings.element.offsetHeight).should.equal(122)
 
     const panel = new WindowFrameHarness('panel')
-    assert.strictEqual(panel.variant, 'panel')
-    assert.strictEqual(
-      style(panel.find(TitleBarHarness).element).height,
-      '29px',
-      'a smaller title bar',
-    )
-    assert.notStrictEqual(
-      style(panel.element).boxShadow,
-      style(frame.element).boxShadow,
-      'a stronger shadow',
-    )
+    await panel.read('variant').should.equal('panel')
+    // a smaller title bar
+    await the(style(panel.find(TitleBarHarness).element).height).should.equal('29px')
+    // a stronger shadow
+    await panel.styleOf('element', 'box-shadow').should.not.equal(style(frame.element).boxShadow)
 
     const hud = new WindowFrameHarness('hud')
-    assert.strictEqual(hud.variant, 'hud')
-    assert.dom(hud.element).hasClass('jn-material').hasAttribute('data-material', 'hud')
-    assert.notStrictEqual(
-      style(hud.element).backgroundColor,
-      style(frame.element).backgroundColor,
-      'the hud surface',
-    )
-    assert.strictEqual(
-      style(hud.find(TitleBarHarness).element).backgroundColor,
+    await hud.read('variant').should.equal('hud')
+    await hud.classesOf('element').should.include('jn-material')
+    await hud.attributeOf('element', 'data-material').should.equal('hud')
+    // the hud surface
+    await hud
+      .styleOf('element', 'background-color')
+      .should.not.equal(style(frame.element).backgroundColor)
+    // its title bar shows the surface
+    await the(style(hud.find(TitleBarHarness).element).backgroundColor).should.equal(
       'rgba(0, 0, 0, 0)',
-      'its title bar shows the surface',
     )
     await a11yAudit()
   })
 
-  test('@inactive lightens the shadow', async function (assert) {
+  test('@inactive lightens the shadow', async function () {
     await render(
       <template>
         <WindowFrame @name="active" aria-label="Active" as |frame|>
@@ -276,19 +256,20 @@ module('Integration | components | window-frame', function (hooks) {
     )
     const active = new WindowFrameHarness('active')
     const inactive = new Frame('inactive')
-    assert.false(active.isInactive)
-    assert.true(inactive.isInactive)
-    assert.dom(inactive.element).hasAttribute('data-inactive')
-    assert.notStrictEqual(style(inactive.element).boxShadow, style(active.element).boxShadow)
-    assert.strictEqual(
-      style(inactive.find(TitleBarHarness).titleElement).color,
+    await active.read('isInactive').should.be.false()
+    await inactive.read('isInactive').should.be.true()
+    await inactive.attributeOf('element', 'data-inactive').should.not.be.null()
+    await inactive
+      .styleOf('element', 'box-shadow')
+      .should.not.equal(style(active.element).boxShadow)
+    // a title bar in an inactive frame is dimmed too
+    await the(style(inactive.find(TitleBarHarness).titleElement).color).should.equal(
       style(inactive.reference).color,
-      'a title bar in an inactive frame is dimmed too',
     )
     await a11yAudit()
   })
 
-  test('its inner radius is its radius less its inset and border', async function (assert) {
+  test('its inner radius is its radius less its inset and border', async function () {
     await render(
       <template>
         <WindowFrame
@@ -303,13 +284,13 @@ module('Integration | components | window-frame', function (hooks) {
       </template>,
     )
     const frame = new Frame()
-    assert.strictEqual(style(frame.element).borderTopLeftRadius, '20px')
-    assert.strictEqual(style(frame.element).paddingTop, '4px')
-    assert.strictEqual(style(frame.inner).borderTopLeftRadius, '15px')
+    await frame.styleOf('element', 'border-top-left-radius').should.equal('20px')
+    await frame.styleOf('element', 'padding-top').should.equal('4px')
+    await frame.styleOf('inner', 'border-top-left-radius').should.equal('15px')
     await a11yAudit()
   })
 
-  test("native vibrancy: the frame is clear behind its sidebar, and its body has the page's colour", async function (assert) {
+  test("native vibrancy: the frame is clear behind its sidebar, and its body has the page's colour", async function () {
     await render(
       <template>
         <div data-jn-material="native">
@@ -326,21 +307,17 @@ module('Integration | components | window-frame', function (hooks) {
     const clear = 'rgba(0, 0, 0, 0)'
     const native = new WindowFrameHarness('native')
     const background = (element: Element) => getComputedStyle(element).backgroundColor
-    assert.strictEqual(background(native.element), clear, 'the window shows through the frame')
-    assert.strictEqual(
-      getComputedStyle(native.sidebar, '::before').backdropFilter,
-      'none',
-      'and through the sidebar, which draws no blur of its own',
-    )
-    assert.notStrictEqual(background(native.body), clear, 'the body is opaque')
-    assert.notStrictEqual(
-      background(new WindowFrameHarness('plain').element),
-      clear,
-      'a frame outside it keeps its colour',
-    )
+    // the window shows through the frame
+    await the(background(native.element)).should.equal(clear)
+    // and through the sidebar, which draws no blur of its own
+    await native.styleOf('sidebar', 'backdrop-filter', '::before').should.equal('none')
+    // the body is opaque
+    await the(background(native.body)).should.not.equal(clear)
+    // a frame outside it keeps its colour
+    await the(background(new WindowFrameHarness('plain').element)).should.not.equal(clear)
   })
 
-  test('right to left, the sidebar is on the right', async function (assert) {
+  test('right to left, the sidebar is on the right', async function () {
     await render(
       <template>
         <DirectionProvider @dir="rtl">
@@ -352,14 +329,14 @@ module('Integration | components | window-frame', function (hooks) {
       </template>,
     )
     const frame = new WindowFrameHarness()
-    assert.ok(box(frame.sidebar).left >= box(frame.body).right - 1)
+    await the(box(frame.sidebar).left >= box(frame.body).right - 1).should.be.true()
     await a11yAudit()
   })
 
   module('with the pseudo-locale', function (hooks) {
     setupTranslator(hooks, pseudoTranslator)
 
-    test('it shows no string of its own', async function (assert) {
+    test('it shows no string of its own', async function () {
       await render(
         <template>
           <WindowFrame aria-label="⟦window⟧" as |frame|>
@@ -368,7 +345,7 @@ module('Integration | components | window-frame', function (hooks) {
           </WindowFrame>
         </template>,
       )
-      assert.deepEqual(unlocalized(), [])
+      await the(unlocalized()).should.eql([])
     })
   })
 })

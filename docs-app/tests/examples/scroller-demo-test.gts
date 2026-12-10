@@ -1,28 +1,10 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { click, render } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { Harness, ScrollerHarness, child, the } from '@ember-joinery/test-support'
+import { the } from '@ember-joinery/test-support'
 import ScrollerDemo from 'docs-app/examples/scroller-demo'
-
-type Edge = 'left' | 'right' | 'top' | 'bottom'
-
-/** The demo: a Scroller, and four buttons beside it that scroll it to each edge. */
-class ScrollerDemoHarness extends Harness {
-  static override component = 'scroller-demo'
-
-  @child(ScrollerHarness) declare scroller: ScrollerHarness
-
-  /** The button that scrolls to `edge`. */
-  button(edge: Edge): HTMLElement {
-    return this.part('scroll-to', edge)
-  }
-
-  /** Presses the button for `edge`; the click waits for the scroll to end, a smooth one too. */
-  async scrollTo(edge: Edge): Promise<void> {
-    await click(this.button(edge))
-  }
-}
+import { ScrollerDemoHarness } from 'docs-app/tests/helpers/harnesses/examples/scroller-demo'
 
 module('Example | scroller-demo', function (hooks) {
   setupRenderingTest(hooks)

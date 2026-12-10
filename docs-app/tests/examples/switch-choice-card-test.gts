@@ -1,6 +1,6 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { click, render } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { FieldHarness, LabelHarness, SwitchHarness } from '@ember-joinery/test-support'
 import SwitchChoiceCard from 'docs-app/examples/switch-choice-card'
@@ -20,7 +20,7 @@ module('Example | switch-choice-card', function (hooks) {
     await shareCard!
       .styleOf('element', 'background-color')
       .should.not.equal(await notificationsCard!.styleOf('element', 'background-color'))
-    await click(share!.part('description'))
+    await share!.locate(share!.part('description')).click()
     // a press on the card turns it on
     await share!.find(SwitchHarness).read('isChecked').should.be.true()
     await a11yAudit()

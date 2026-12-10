@@ -1,5 +1,15 @@
 # @ember-joinery/formwright
 
+## 2.2.0
+
+### Patch Changes
+
+- Updated dependencies [e5e925a]
+- Updated dependencies [9d7f1d9]
+  - @ember-joinery/primitives@2.2.0
+  - @ember-joinery/ember@2.2.0
+  - @ember-joinery/test-support@2.2.0
+
 ## 2.1.0
 
 ### Patch Changes

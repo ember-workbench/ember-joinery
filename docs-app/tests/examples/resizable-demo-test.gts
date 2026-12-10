@@ -2,15 +2,8 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { ResizableHarness } from '@ember-joinery/test-support'
 import ResizableDemo from 'docs-app/examples/resizable-demo'
-
-/** A resizable group, with the grip icon of each handle. */
-class GripResizable extends ResizableHarness {
-  grip(index: number): Element | null {
-    return this.handle(index).querySelector('.jn-resizable-handle-icon')
-  }
-}
+import { GripResizable } from 'docs-app/tests/helpers/harnesses/examples/resizable-demo'
 
 module('Example | resizable-demo', function (hooks) {
   setupRenderingTest(hooks)

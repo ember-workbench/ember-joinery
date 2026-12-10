@@ -3,15 +3,8 @@ import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { CardHarness, the } from '@ember-joinery/test-support'
-import { ChartHarness } from '@ember-joinery/chart/test-support'
 import ChartBarLabel from 'docs-app/examples/chart-bar-label'
-
-/** A bar chart, with the text of its first label. */
-class BarChart extends ChartHarness {
-  get firstLabel(): SVGTextElement | null {
-    return this.surface.querySelector('.recharts-label-list text')
-  }
-}
+import { BarChart } from 'docs-app/tests/helpers/harnesses/examples/chart-bar-label'
 
 module('Example | chart-bar-label', function (hooks) {
   setupRenderingTest(hooks)

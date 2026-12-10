@@ -1,11 +1,21 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
-import { click, render, rerender, settled, triggerEvent } from '@ember/test-helpers'
+import { render, rerender, settled } from '@ember/test-helpers'
 import { on } from '@ember/modifier'
 import { tracked } from '@glimmer/tracking'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { nativeValue } from '@ember-joinery/primitives/native-value'
-import { InputHarness, NativeSelectHarness, TextareaHarness } from '@ember-joinery/test-support'
+import {
+  InputHarness,
+  NativeSelectHarness,
+  TextareaHarness,
+  the,
+} from '@ember-joinery/test-support'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
+import {
+  ComposingInputHarness,
+  FormHarness,
+} from 'test-app/tests/helpers/harnesses/primitives/native-value'
 
 /** The values a callback heard, in order. */
 function recorder(): { values: string[]; record: (value: string) => void } {
@@ -23,7 +33,7 @@ class State {
 module('Integration | primitives | native-value', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('uncontrolled, it starts from defaultValue, keeps what is typed, and reports it', async function (assert) {
+  test('uncontrolled, it starts from defaultValue, keeps what is typed, and reports it', async function () {
     const heard = recorder()
     await render(
       <template>
@@ -40,18 +50,22 @@ module('Integration | primitives | native-value', function (hooks) {
       </template>,
     )
     const field = new InputHarness()
-    assert.strictEqual(field.value, 'Ada', 'it shows the default')
-    assert.strictEqual(new TextareaHarness().value, 'Hello', 'a textarea too')
+    // it shows the default
+    await field.read('value').should.equal('Ada')
+    // a textarea too
+    await new TextareaHarness().read('value').should.equal('Hello')
 
     await field.fillIn('Grace')
-    assert.strictEqual(field.value, 'Grace', 'it keeps its own value')
+    // it keeps its own value
+    await field.read('value').should.equal('Grace')
     await field.typeIn('!')
-    assert.strictEqual(field.value, 'Grace!')
-    assert.deepEqual(heard.values, ['Grace', 'Grace!'], 'every change is reported once')
+    await field.read('value').should.equal('Grace!')
+    // every change is reported once
+    await the(heard.values).should.eql(['Grace', 'Grace!'])
     await a11yAudit()
   })
 
-  test('uncontrolled with no default, it starts from what the control shows', async function (assert) {
+  test('uncontrolled with no default, it starts from what the control shows', async function () {
     const heard = recorder()
     await render(
       <template>
@@ -68,16 +82,18 @@ module('Integration | primitives | native-value', function (hooks) {
         </div>
       </template>,
     )
-    assert.strictEqual(new InputHarness().value, 'Paris', 'its value attribute')
+    // its value attribute
+    await new InputHarness().read('value').should.equal('Paris')
     const picker = new NativeSelectHarness()
-    assert.strictEqual(picker.value, 'pear', 'a select keeps its selected option')
+    // a select keeps its selected option
+    await picker.read('value').should.equal('pear')
     await picker.select('apple')
-    assert.strictEqual(picker.value, 'apple')
-    assert.deepEqual(heard.values, ['apple'])
+    await picker.read('value').should.equal('apple')
+    await the(heard.values).should.eql(['apple'])
     await a11yAudit()
   })
 
-  test('controlled, it shows the value, and the caller decides every change', async function (assert) {
+  test('controlled, it shows the value, and the caller decides every change', async function () {
     const state = new State('ada')
     const heard = recorder()
     const lowerCase = (value: string) => {
@@ -94,20 +110,24 @@ module('Integration | primitives | native-value', function (hooks) {
       </template>,
     )
     const field = new InputHarness()
-    assert.strictEqual(field.value, 'ada')
+    await field.read('value').should.equal('ada')
 
     await field.fillIn('GRACE')
-    assert.deepEqual(heard.values, ['GRACE'], 'the change goes to the caller')
-    assert.strictEqual(field.value, 'grace', 'and it shows what the caller made of it')
+    // the change goes to the caller
+    await the(heard.values).should.eql(['GRACE'])
+    // and it shows what the caller made of it
+    await field.read('value').should.equal('grace')
 
     state.value = 'lin'
     await settled()
-    assert.strictEqual(field.value, 'lin', 'a change from outside shows')
-    assert.deepEqual(heard.values, ['GRACE'], 'without being reported back')
+    // a change from outside shows
+    await field.read('value').should.equal('lin')
+    // without being reported back
+    await the(heard.values).should.eql(['GRACE'])
     await a11yAudit()
   })
 
-  test('controlled, a change the caller refuses is undone', async function (assert) {
+  test('controlled, a change the caller refuses is undone', async function () {
     const state = new State('fixed')
     const heard = recorder()
     await render(
@@ -131,17 +151,20 @@ module('Integration | primitives | native-value', function (hooks) {
     )
     const field = new InputHarness()
     await field.fillIn('changed')
-    assert.deepEqual(heard.values, ['changed'], 'the caller heard it')
-    assert.strictEqual(field.value, 'fixed', 'and the input shows the value it was given')
+    // the caller heard it
+    await the(heard.values).should.eql(['changed'])
+    // and the input shows the value it was given
+    await field.read('value').should.equal('fixed')
 
     const picker = new NativeSelectHarness()
     await picker.select('pro')
-    assert.deepEqual(heard.values, ['changed', 'pro'])
-    assert.strictEqual(picker.value, 'free', 'a select too')
+    await the(heard.values).should.eql(['changed', 'pro'])
+    // a select too
+    await picker.read('value').should.equal('free')
     await a11yAudit()
   })
 
-  test('controlled, a change is left alone while an input method composes', async function (assert) {
+  test('controlled, a change is left alone while an input method composes', async function () {
     const heard = recorder()
     await render(
       <template>
@@ -152,18 +175,20 @@ module('Integration | primitives | native-value', function (hooks) {
         />
       </template>,
     )
-    const field = new InputHarness()
+    const field = new ComposingInputHarness()
     field.control.value = 'に'
     field.control.dispatchEvent(new InputEvent('input', { bubbles: true, isComposing: true }))
     await settled()
-    assert.deepEqual(heard.values, ['に'])
-    assert.strictEqual(field.value, 'に', 'not undone mid-composition')
-    await triggerEvent(field.control, 'compositionend')
-    assert.strictEqual(field.value, '', 'but once it is done')
+    await the(heard.values).should.eql(['に'])
+    // not undone mid-composition
+    await field.read('value').should.equal('に')
+    await field.endComposition()
+    // but once it is done
+    await field.read('value').should.equal('')
     await a11yAudit()
   })
 
-  test('a form reset goes back to the starting value, and says so', async function (assert) {
+  test('a form reset goes back to the starting value, and says so', async function () {
     const uncontrolled = recorder()
     const controlled = recorder()
     const state = new State('start')
@@ -186,7 +211,7 @@ module('Integration | primitives | native-value', function (hooks) {
             data-test-jn-name="controlled"
             {{nativeValue value=state.value onValueChange=take}}
           />
-          <button type="reset">Reset</button>
+          <button type="reset" data-test-reset>Reset</button>
         </form>
       </template>,
     )
@@ -194,22 +219,26 @@ module('Integration | primitives | native-value', function (hooks) {
     const nickname = new InputHarness('controlled')
     await name.fillIn('Grace')
     await nickname.fillIn('later')
-    assert.strictEqual(state.value, 'later')
+    await the(state.value).should.equal('later')
 
-    await click('button[type="reset"]')
-    assert.strictEqual(name.value, 'Ada', 'uncontrolled, back to its default')
-    assert.deepEqual(uncontrolled.values, ['Grace', 'Ada'], 'and the change is reported')
-    assert.deepEqual(controlled.values, ['later', 'start'], 'controlled, the caller is asked')
-    assert.strictEqual(nickname.value, 'start', 'and took it')
+    await new FixtureHarness('reset').locate().click()
+    // uncontrolled, back to its default
+    await name.read('value').should.equal('Ada')
+    // and the change is reported
+    await the(uncontrolled.values).should.eql(['Grace', 'Ada'])
+    // controlled, the caller is asked
+    await the(controlled.values).should.eql(['later', 'start'])
+    // and took it
+    await nickname.read('value').should.equal('start')
     await a11yAudit()
   })
 
-  test("a form reset that's cancelled changes nothing", async function (assert) {
+  test("a form reset that's cancelled changes nothing", async function () {
     const heard = recorder()
     const cancel = (event: Event) => event.preventDefault()
     await render(
       <template>
-        <form aria-label="Profile" {{on "reset" cancel}}>
+        <form aria-label="Profile" data-test-form {{on "reset" cancel}}>
           <input
             aria-label="Name"
             data-test-jn="input"
@@ -220,13 +249,13 @@ module('Integration | primitives | native-value', function (hooks) {
     )
     const name = new InputHarness()
     await name.fillIn('Grace')
-    await triggerEvent('form', 'reset')
-    assert.strictEqual(name.value, 'Grace')
-    assert.deepEqual(heard.values, ['Grace'])
+    await new FormHarness().sendReset()
+    await name.read('value').should.equal('Grace')
+    await the(heard.values).should.eql(['Grace'])
     await a11yAudit()
   })
 
-  test("a select shows its value once the value's option renders", async function (assert) {
+  test("a select shows its value once the value's option renders", async function () {
     class Options {
       @tracked list: { value: string; label: string }[] = []
     }
@@ -243,19 +272,21 @@ module('Integration | primitives | native-value', function (hooks) {
       </template>,
     )
     const picker = new NativeSelectHarness()
-    assert.strictEqual(picker.value, '', 'no options yet')
+    // no options yet
+    await picker.read('value').should.equal('')
 
     options.list = [
       { value: 'us', label: 'United States' },
       { value: 'ca', label: 'Canada' },
     ]
     await settled()
-    assert.strictEqual(picker.value, 'ca', 'it picks its value once it can')
-    assert.strictEqual(picker.selectedText, 'Canada')
+    // it picks its value once it can
+    await picker.read('value').should.equal('ca')
+    await picker.read('selectedText').should.equal('Canada')
     await a11yAudit()
   })
 
-  test('a select with no option for its value keeps the one it shows', async function (assert) {
+  test('a select with no option for its value keeps the one it shows', async function () {
     await render(
       <template>
         <div data-test-jn="native-select">
@@ -266,11 +297,12 @@ module('Integration | primitives | native-value', function (hooks) {
         </div>
       </template>,
     )
-    assert.strictEqual(new NativeSelectHarness().value, 's', 'not a blank select')
+    // not a blank select
+    await new NativeSelectHarness().read('value').should.equal('s')
     await a11yAudit()
   })
 
-  test('a file input is never given a value it cannot take', async function (assert) {
+  test('a file input is never given a value it cannot take', async function () {
     const state = new State('C:\\fakepath\\photo.png')
     await render(
       <template>
@@ -283,11 +315,12 @@ module('Integration | primitives | native-value', function (hooks) {
       </template>,
     )
     const photo = new InputHarness()
-    assert.strictEqual(photo.value, '', 'browsers allow only clearing it; nothing threw')
+    // browsers allow only clearing it; nothing threw
+    await photo.read('value').should.equal('')
     state.value = ''
     await settled()
     await rerender()
-    assert.strictEqual(photo.value, '')
+    await photo.read('value').should.equal('')
     await a11yAudit()
   })
 })

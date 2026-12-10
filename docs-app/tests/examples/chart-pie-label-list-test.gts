@@ -3,15 +3,8 @@ import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { CardHarness } from '@ember-joinery/test-support'
-import { ChartHarness } from '@ember-joinery/chart/test-support'
 import ChartPieLabelList from 'docs-app/examples/chart-pie-label-list'
-
-/** The pie, with the first label of its label list. */
-class LabelledPie extends ChartHarness {
-  get firstLabel(): SVGTextElement {
-    return this.surface.querySelector('.recharts-label-list text')!
-  }
-}
+import { LabelledPie } from 'docs-app/tests/helpers/harnesses/examples/chart-pie-label-list'
 
 module('Example | chart-pie-label-list', function (hooks) {
   setupRenderingTest(hooks)

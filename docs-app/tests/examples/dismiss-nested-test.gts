@@ -1,27 +1,10 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { click, render } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { Harness, press, pressEscape, pressOutside } from '@ember-joinery/test-support'
+import { press, pressEscape, pressOutside } from '@ember-joinery/test-support'
 import DismissNested from 'docs-app/examples/dismiss-nested'
-
-/** The example: a button, its panel, and the nested panel the panel's button opens. */
-class NestedPanelsHarness extends Harness {
-  static component = 'nested-panels'
-
-  get panel() {
-    return this.queryPart('panel')
-  }
-
-  get morePanel() {
-    return this.queryPart('more-panel')
-  }
-
-  async openBoth() {
-    await click(this.part('trigger'))
-    await click(this.part('more-trigger'))
-  }
-}
+import { NestedPanelsHarness } from 'docs-app/tests/helpers/harnesses/examples/dismiss-nested'
 
 module('Example | dismiss-nested', function (hooks) {
   setupRenderingTest(hooks)

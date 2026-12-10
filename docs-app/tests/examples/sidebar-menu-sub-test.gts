@@ -2,16 +2,8 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { SidebarHarness } from '@ember-joinery/test-support'
 import SidebarMenuSub from 'docs-app/examples/sidebar-menu-sub'
-
-/** The sidebar, with the submenu around each link. */
-class DocsSidebar extends SidebarHarness {
-  /** The submenu that holds the link with this text. */
-  submenuOf(label: string): HTMLElement | null {
-    return this.menuSubButton(label).element.closest('[data-slot="sidebar-menu-sub"]')
-  }
-}
+import { DocsSidebar } from 'docs-app/tests/helpers/harnesses/examples/sidebar-menu-sub'
 
 module('Example | sidebar-menu-sub', function (hooks) {
   setupRenderingTest(hooks)

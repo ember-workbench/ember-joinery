@@ -1,24 +1,13 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { getRootElement, render } from '@ember/test-helpers'
-import { Harness } from '@ember-joinery/test-support'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import TypographyInlineCode from 'docs-app/examples/typography-inline-code'
-
-/** The rendered example as a whole, with its code. */
-class Example extends Harness {
-  override get element(): HTMLElement {
-    return getRootElement() as HTMLElement
-  }
-
-  /** The inline code. */
-  get code(): HTMLElement {
-    return this.element.querySelector('code')!
-  }
-}
+import { Example } from 'docs-app/tests/helpers/harnesses/examples/typography-inline-code'
 
 // Typography is upstream's own markup, styled with utility classes; there is no component, so
 // the test reads the elements and the styles the classes give them.
+
 module('Example | typography-inline-code', function (hooks) {
   setupRenderingTest(hooks)
 

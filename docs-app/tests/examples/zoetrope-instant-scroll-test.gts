@@ -1,7 +1,7 @@
 /* global ScrollToOptions -- a DOM type, which ESLint's browser globals don't list */
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { click, render } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { ZoetropeHarness, the } from '@ember-joinery/test-support'
 import ZoetropeInstantScroll from 'docs-app/examples/zoetrope-instant-scroll'
@@ -23,7 +23,7 @@ module('Example | zoetrope-instant-scroll', function (hooks) {
       scrolled.push(track.scrollLeft > 0)
     }) as typeof track.scrollBy
 
-    await click(zoetrope.rightButton!)
+    await zoetrope.locate(zoetrope.rightButton!).click()
     await the(behaviors).should.eql(['instant'])
     // already scrolled
     await the(scrolled).should.eql([true])

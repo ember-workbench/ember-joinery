@@ -1,39 +1,10 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { getRootElement, render } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { ButtonHarness, Harness, SelectHarness, the } from '@ember-joinery/test-support'
+import { ButtonHarness, SelectHarness, the } from '@ember-joinery/test-support'
 import InputForm from 'docs-app/examples/input-form'
-
-/** The rendered example: the form, with its labels and its inputs. */
-class Example extends Harness {
-  override get element(): HTMLElement {
-    return getRootElement() as HTMLElement
-  }
-
-  get form(): HTMLFormElement {
-    return this.element.querySelector('form')!
-  }
-
-  /** The text of each field label in the form, in order. */
-  get labels(): string[] {
-    return [...this.form.querySelectorAll('[data-slot="field-label"]')].map(label =>
-      label.textContent!.trim(),
-    )
-  }
-
-  get name(): HTMLInputElement | null {
-    return this.form.querySelector('#form-name')
-  }
-
-  get email(): HTMLInputElement | null {
-    return this.form.querySelector('#form-email')
-  }
-
-  get phone(): HTMLInputElement | null {
-    return this.form.querySelector('#form-phone')
-  }
-}
+import { Example } from 'docs-app/tests/helpers/harnesses/examples/input-form'
 
 module('Example | input-form', function (hooks) {
   setupRenderingTest(hooks)

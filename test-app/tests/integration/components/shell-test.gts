@@ -1,6 +1,6 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
-import { click, render, settled, triggerKeyEvent, waitUntil } from '@ember/test-helpers'
+import { render, settled, triggerKeyEvent, waitUntil } from '@ember/test-helpers'
 import { tracked } from '@glimmer/tracking'
 import { fn } from '@ember/helper'
 import { modifier } from 'ember-modifier'
@@ -20,10 +20,10 @@ import {
   ShellToolbarItems,
   SidebarProvider,
   SplitView,
+  UseShell,
   type AppShellRailBackdrop,
 } from '@ember-joinery/ember'
 import {
-  AppShellHarness,
   POSTURE_INPUTS as P,
   RailActionHarness,
   RailButtonHarness,
@@ -34,34 +34,15 @@ import {
   ShellToolbarHarness,
   SidebarHarness,
   setupDevicePosture,
+  the,
 } from '@ember-joinery/test-support'
+import { ShellPage, cssBox as box, near } from 'test-app/tests/helpers/harnesses/components/shell'
 import { mirrorCrop } from '@ember-joinery/primitives/shell'
 
 /** Runs `work` with the element when it comes into the document. */
 const didInsert = modifier(
   (element: HTMLVideoElement, [work]: [(element: HTMLVideoElement) => void]) => work(element),
 )
-
-/**
- * The box of an element in CSS pixels. The test container is drawn at half size, so a
- * rectangle of the screen is not in the pixels of the layout.
- */
-const box = (element: Element) => {
-  const container = document.getElementById('ember-testing')!
-  const scale = container.getBoundingClientRect().width / container.offsetWidth
-  const { left, top, right, bottom, width, height } = element.getBoundingClientRect()
-  const [l, t, r, b, w, h] = [left, top, right, bottom, width, height].map(n => n / scale)
-  return { left: l!, top: t!, right: r!, bottom: b!, width: w!, height: h! }
-}
-const near = (a: number, b: number) => Math.abs(a - b) < 1.5
-/** The name of each control: its own, that of its tab list, or its text. */
-const names = (elements: HTMLElement[]) =>
-  elements.map(
-    element =>
-      element.getAttribute('aria-label') ??
-      element.querySelector('[role="tablist"]')?.getAttribute('aria-label') ??
-      (element.textContent ?? '').trim(),
-  )
 
 type Flag = 'sheet' | 'takeOver' | 'modal'
 
@@ -251,83 +232,93 @@ module('Integration | components | shell | closed in portrait', function (hooks)
   setupRenderingTest(hooks)
   const posture = setupDevicePosture(hooks, P.closedPortrait)
 
-  test('the rail is in the strip, on the centre line, and the page stops at it', async function (assert) {
+  test('the rail is in the strip, on the centre line, and the page stops at it', async function () {
     const state = new State()
     await render(<template><Studio @state={{state}} /></template>)
-    const shell = new AppShellHarness('app')
+    const shell = new ShellPage('app')
     const rail = shell.shellToolbar
-    assert.strictEqual(shell.chrome, 'rail')
-    assert.strictEqual(shell.posture, 'closedPortrait')
-    assert.strictEqual(shell.stripSide, 'right')
-    assert.true(shell.isFullscreen, 'the content scrolls in its own box')
-    assert.strictEqual(rail.chrome, 'rail')
+    await the(shell.chrome).should.equal('rail')
+    await the(shell.posture).should.equal('closedPortrait')
+    await the(shell.stripSide).should.equal('right')
+    // the content scrolls in its own box
+    await the(shell.isFullscreen).should.be.true()
+    await the(rail.chrome).should.equal('rail')
 
     const root = box(shell.element)
-    assert.ok(near(root.width, 466) && near(root.height, 678), 'the size comes from the posture')
-    assert.ok(near(box(rail.element).left, root.left + 382), 'the rail starts at the page edge')
-    assert.ok(near(box(rail.element).width, 84), 'and is the strip')
-    assert.ok(box(shell.main).right <= root.left + 382 + 1, 'the content stays in the page')
-    assert.strictEqual(getComputedStyle(rail.element).position, 'absolute', 'in the document')
+    // the size comes from the posture
+    await the(near(root.width, 466) && near(root.height, 678)).should.be.true()
+    // the rail starts at the page edge
+    await the(near(box(rail.element).left, root.left + 382)).should.be.true()
+    // and is the strip
+    await the(near(box(rail.element).width, 84)).should.be.true()
+    // the content stays in the page
+    await the(box(shell.main).right <= root.left + 382 + 1).should.be.true()
+    // in the document
+    await rail.styleOf('element', 'position').should.equal('absolute')
 
     const first = rail.setControls()[0]!
-    assert.ok(near(box(first).top, root.top + 174), 'the first button is under the clock')
-    assert.ok(
-      near(box(first).left + box(first).width / 2, root.left + 382 + 36),
-      'on the centre line of the clock',
-    )
+    // the first button is under the clock
+    await the(near(box(first).top, root.top + 174)).should.be.true()
+    // on the centre line of the clock
+    await the(near(box(first).left + box(first).width / 2, root.left + 382 + 36)).should.be.true()
     const action = new RailActionHarness('camera').element
-    assert.ok(near(box(action).bottom, root.bottom - 25), 'the main action ends over the bottom')
-    assert.ok(near(box(action).width, 56), 'and is larger')
-    assert.ok(near(box(first).width, 48))
+    // the main action ends over the bottom
+    await the(near(box(action).bottom, root.bottom - 25)).should.be.true()
+    // and is larger
+    await the(near(box(action).width, 56)).should.be.true()
+    await the(near(box(first).width, 48)).should.be.true()
     await a11yAudit()
   })
 
-  test('the rail moves down for the island while the app captures', async function (assert) {
+  test('the rail moves down for the island while the app captures', async function () {
     const state = new State()
     await render(<template><Studio @state={{state}} /></template>)
-    const shell = new AppShellHarness('app')
+    const shell = new ShellPage('app')
     const top = () => box(shell.shellToolbar.setControls()[0]!).top - box(shell.element).top
-    await click('button:not([data-slot])')
-    assert.ok(near(top(), 174 + 52), 'room for the larger island')
-    await click(shell.main.querySelectorAll('button')[1]!)
-    assert.ok(near(top(), 174))
+    await shell.pressInMain('Camera on')
+    // room for the larger island
+    await the(near(top(), 174 + 52)).should.be.true()
+    await shell.pressInMain('Camera off')
+    await the(near(top(), 174)).should.be.true()
   })
 
-  test('the page actions, the tabs and the main action are the main set', async function (assert) {
+  test('the page actions, the tabs and the main action are the main set', async function () {
     const state = new State()
     await render(<template><Studio @state={{state}} /></template>)
     const rail = new ShellToolbarHarness()
-    assert.strictEqual(rail.railSet, 'main')
-    assert.deepEqual(names(rail.setControls()), [
+    await the(rail.railSet).should.equal('main')
+    await the(rail.setControlNames()).should.eql([
       'Toggle Sidebar',
       'Post',
       'Sections',
       'New at a cafe',
     ])
-    assert.deepEqual(new RailGroupHarness('post').commands, ['New post', 'Preview', 'More'])
-    assert.dom(new AppShellHarness('app').main).doesNotIncludeText('New post')
+    await the(new RailGroupHarness('post').commands).should.eql(['New post', 'Preview', 'More'])
+    await new ShellPage('app').textOf('main').should.not.include('New post')
 
     const tabs = new RailTabsHarness('sections')
-    assert.strictEqual(tabs.selected, 'Posts')
+    await the(tabs.selected).should.equal('Posts')
     await tabs.select('Cafes')
-    assert.strictEqual(state.tab, 'cafes')
-    assert.strictEqual(tabs.selected, 'Cafes')
+    await the(state.tab).should.equal('cafes')
+    await the(tabs.selected).should.equal('Cafes')
     await a11yAudit()
   })
 
-  test('a touch in the strip activates the control under it', async function (assert) {
+  test('a touch in the strip activates the control under it', async function () {
     const state = new State()
     await render(<template><Studio @state={{state}} /></template>)
     const rail = new ShellToolbarHarness()
-    const newPost = new RailGroupHarness('post').element.querySelector('button')!
+    const newPost = new RailGroupHarness('post').command('New post')
     await rail.tap(newPost, { drag: 40 })
-    assert.false(state.sheet, 'a drag is not a tap')
+    // a drag is not a tap
+    await the(state.sheet).should.be.false()
     await rail.tap(newPost)
-    assert.true(state.sheet, 'the tap found New post by its rectangle')
-    assert.true(new ShellSurfaceHarness('new-post').isOpen)
+    // the tap found New post by its rectangle
+    await the(state.sheet).should.be.true()
+    await the(new ShellSurfaceHarness('new-post').isOpen).should.be.true()
   })
 
-  test('a drag that starts in the strip does not pull the document', async function (assert) {
+  test('a drag that starts in the strip does not pull the document', async function () {
     const state = new State()
     await render(<template><Studio @state={{state}} /></template>)
     const drag = (target: Element) => {
@@ -335,196 +326,232 @@ module('Integration | components | shell | closed in portrait', function (hooks)
       target.dispatchEvent(event)
       return event.defaultPrevented
     }
-    assert.true(drag(document.documentElement), 'a touch in the strip has <html> as its target')
-    assert.false(drag(new AppShellHarness('app').main), 'the content scrolls as usual')
+    // a touch in the strip has <html> as its target
+    await the(drag(document.documentElement)).should.be.true()
+    // the content scrolls as usual
+    await the(drag(new ShellPage('app').main)).should.be.false()
   })
 
-  test('a sheet covers the page only, and the rail stays and works', async function (assert) {
+  test('a sheet covers the page only, and the rail stays and works', async function () {
     const state = new State()
     await render(<template><Studio @state={{state}} /></template>)
-    const shell = new AppShellHarness('app')
-    const trigger = new RailGroupHarness('post').element.querySelector('button')!
-    await click(trigger)
+    const shell = new ShellPage('app')
+    const post = new RailGroupHarness('post')
+    const trigger = post.command('New post')
+    await post.run('New post')
     const sheet = new ShellSurfaceHarness('new-post')
-    assert.strictEqual(sheet.kind, 'sheet')
-    assert.strictEqual(sheet.label, 'New post')
+    await the(sheet.kind).should.equal('sheet')
+    await the(sheet.label).should.equal('New post')
     await sheet.grown()
-    assert.dom(sheet.element).hasAttribute('role', 'dialog')
-    assert.true(sheet.hasFocus, 'focus moves in')
-    assert.ok(box(sheet.element).right <= box(shell.element).left + 382 + 1, 'the page only')
-    assert.strictEqual(shell.shellToolbar.railSet, 'main', 'the rail keeps the set of the page')
-    assert.true(shell.main.inert, 'the page under it is inert')
-    assert.false(shell.shellToolbar.element.inert, 'the rail is not')
+    await sheet.attributeOf('element', 'role').should.equal('dialog')
+    // focus moves in
+    await the(sheet.hasFocus).should.be.true()
+    // the page only
+    await the(box(sheet.element).right <= box(shell.element).left + 382 + 1).should.be.true()
+    // the rail keeps the set of the page
+    await the(shell.shellToolbar.railSet).should.equal('main')
+    // the page under it is inert
+    await the(shell.main.inert).should.be.true()
+    // the rail is not
+    await the(shell.shellToolbar.element.inert).should.be.false()
     await a11yAudit()
 
     await escape()
-    assert.false(state.sheet, 'Escape closes it through the machine')
-    assert.false(sheet.exists)
-    assert.false(shell.main.inert)
-    assert.strictEqual(document.activeElement, trigger, 'focus goes back')
+    // Escape closes it through the machine
+    await the(state.sheet).should.be.false()
+    await the(sheet.exists).should.be.false()
+    await the(shell.main.inert).should.be.false()
+    // focus goes back
+    await shell.read('focused').should.equal(trigger)
   })
 
-  test('a take-over covers the whole screen, with no rail and its text in the page', async function (assert) {
+  test('a take-over covers the whole screen, with no rail and its text in the page', async function () {
     const state = new State()
     await render(<template><Studio @state={{state}} /></template>)
-    const shell = new AppShellHarness('app')
+    const shell = new ShellPage('app')
     state.takeOver = true
     await settled()
     const takeOver = new ShellSurfaceHarness('preview')
-    assert.strictEqual(takeOver.kind, 'takeOver')
+    await the(takeOver.kind).should.equal('takeOver')
     await takeOver.grown()
-    assert.ok(near(box(takeOver.element).width, 466), 'the strip too')
-    assert.ok(near(box(takeOver.inner).width, 382), 'the text stays in the page')
-    assert.strictEqual(shell.shellToolbar.railSet, 'none')
-    assert.dom(takeOver.element).hasAttribute('aria-modal', 'true')
+    // the strip too
+    await the(near(box(takeOver.element).width, 466)).should.be.true()
+    // the text stays in the page
+    await the(near(box(takeOver.inner).width, 382)).should.be.true()
+    await the(shell.shellToolbar.railSet).should.equal('none')
+    await takeOver.attributeOf('element', 'aria-modal').should.equal('true')
     await a11yAudit()
-    await click(takeOver.element.querySelector('button')!)
-    assert.false(state.takeOver, 'its own button closes it')
-    assert.strictEqual(shell.shellToolbar.railSet, 'main')
+    await takeOver.press('Done')
+    // its own button closes it
+    await the(state.takeOver).should.be.false()
+    await the(shell.shellToolbar.railSet).should.equal('main')
   })
 
-  test('a modal has its own set in the rail', async function (assert) {
+  test('a modal has its own set in the rail', async function () {
     const state = new State()
     await render(<template><Studio @state={{state}} /></template>)
     const rail = new ShellToolbarHarness()
     await new RailActionHarness('camera').press()
     const modal = new ShellSurfaceHarness('camera')
-    assert.strictEqual(modal.kind, 'modal')
+    await the(modal.kind).should.equal('modal')
     await modal.grown()
-    assert.ok(near(box(modal.element).width, 466), 'the whole screen')
-    assert.strictEqual(rail.railSet, 'modal')
-    assert.deepEqual(names(rail.setControls()), ['Back', 'Lens', 'Shutter'])
+    // the whole screen
+    await the(near(box(modal.element).width, 466)).should.be.true()
+    await the(rail.railSet).should.equal('modal')
+    await the(rail.setControlNames()).should.eql(['Back', 'Lens', 'Shutter'])
     await a11yAudit()
     await new RailButtonHarness('back').press()
-    assert.false(state.modal)
-    assert.strictEqual(rail.railSet, 'main')
+    await the(state.modal).should.be.false()
+    await the(rail.railSet).should.equal('main')
   })
 
-  test('the sidebar is the menu of the shell, and its button stays in place', async function (assert) {
+  test('the sidebar is the menu of the shell, and its button stays in place', async function () {
     const state = new State()
     await render(<template><Studio @state={{state}} /></template>)
-    const shell = new AppShellHarness('app')
+    const shell = new ShellPage('app')
     const rail = shell.shellToolbar
     const sidebar = new SidebarHarness('nav')
-    assert.dom(shell.element).doesNotIncludeText('All posts', 'closed')
-    await click(rail.setControls()[0]!)
+    // closed
+    await shell.textOf().should.not.include('All posts')
+    await rail.press('Toggle Sidebar')
 
     const menu = new ShellSurfaceHarness({ within: shell })
-    assert.strictEqual(menu.kind, 'menu')
-    assert.dom(menu.element).includesText('All posts')
-    assert.ok(near(box(menu.element).width, 466), 'full bleed, under the rail')
-    assert.ok(near(box(menu.inner).width, 382), 'its rows stay in the page')
-    assert.strictEqual(rail.railSet, 'menu')
+    await the(menu.kind).should.equal('menu')
+    await menu.textOf().should.include('All posts')
+    // full bleed, under the rail
+    await the(near(box(menu.element).width, 466)).should.be.true()
+    // its rows stay in the page
+    await the(near(box(menu.inner).width, 382)).should.be.true()
+    await the(rail.railSet).should.equal('menu')
     const [toggle] = rail.setControls()
-    assert.dom(toggle).hasAttribute('aria-expanded', 'true')
-    assert.strictEqual(rail.kept.length, 2, 'the menu button of each set')
-    assert.true(rail.kept.includes(toggle!), 'stays where it is')
-    assert.true(sidebar.exists)
+    await rail.attributeOf(toggle!, 'aria-expanded').should.equal('true')
+    // the menu button of each set
+    await the(rail.kept.length).should.equal(2)
+    // stays where it is
+    await the(rail.kept.includes(toggle!)).should.be.true()
+    await the(sidebar.exists).should.be.true()
     await a11yAudit()
 
-    await click(toggle!)
-    assert.false(menu.exists, 'the same button closes it')
-    assert.strictEqual(rail.railSet, 'main')
+    await rail.press('Toggle Sidebar')
+    // the same button closes it
+    await the(menu.exists).should.be.false()
+    await the(rail.railSet).should.equal('main')
   })
 
-  test('Escape goes back one level: context menu, modal, menu', async function (assert) {
+  test('Escape goes back one level: context menu, modal, menu', async function () {
     const state = new State()
     await render(<template><Studio @state={{state}} /></template>)
     const rail = new ShellToolbarHarness()
-    await click(rail.setControls()[0]!)
+    await rail.press('Toggle Sidebar')
     state.modal = true
     await settled()
-    assert.strictEqual(rail.railSet, 'modal')
+    await the(rail.railSet).should.equal('modal')
     const lens = new RailGroupHarness('lens')
     await lens.toggleMenu()
-    assert.true(lens.isMenuOpen)
+    await the(lens.isMenuOpen).should.be.true()
 
     await escape()
-    assert.false(lens.isMenuOpen, 'the context menu first')
-    assert.true(state.modal)
+    // the context menu first
+    await the(lens.isMenuOpen).should.be.false()
+    await the(state.modal).should.be.true()
     await escape()
-    assert.false(state.modal, 'then the modal')
-    assert.strictEqual(rail.railSet, 'menu')
+    // then the modal
+    await the(state.modal).should.be.false()
+    await the(rail.railSet).should.equal('menu')
     await escape()
-    assert.strictEqual(rail.railSet, 'main', 'then the menu')
+    // then the menu
+    await the(rail.railSet).should.equal('main')
   })
 
-  test("a context menu lists its group's other commands first", async function (assert) {
+  test("a context menu lists its group's other commands first", async function () {
     const state = new State()
     await render(<template><Studio @state={{state}} /></template>)
     const post = new RailGroupHarness('post')
     await post.toggleMenu()
-    const items = Array.from(document.querySelectorAll<HTMLElement>('[role="menuitem"]'))
-    assert.deepEqual(names(items), ['New post', 'Preview', 'Pin'])
+    await post.read('menuItems').should.eql(['New post', 'Preview', 'Pin'])
     await a11yAudit()
-    await click(items[2]!)
-    assert.deepEqual(state.picked, ['pin'])
-    assert.false(post.isMenuOpen, 'a pick closes it')
+    await post.pick('Pin')
+    await the(state.picked).should.eql(['pin'])
+    // a pick closes it
+    await the(post.isMenuOpen).should.be.false()
 
     await post.toggleMenu()
-    await click(document.querySelector<HTMLElement>('[role="menuitem"]')!)
-    assert.true(state.sheet, 'a row of the group runs that command')
+    await post.pick('New post')
+    // a row of the group runs that command
+    await the(state.sheet).should.be.true()
   })
 
-  test('a group with no push is directly under the lead controls, and the tabs start the bottom part', async function (assert) {
+  test('a group with no push is directly under the lead controls, and the tabs start the bottom part', async function () {
     const state = new State()
     await render(<template><Studio @state={{state}} /></template>)
     const rail = new ShellToolbarHarness()
     await rail.moved()
     const [lead, group, tabs, action] = rail.setControls().map(box)
-    assert.ok(near(group!.top, lead!.bottom + 12), 'the group is 12 px under the menu button')
-    assert.ok(near(tabs!.bottom, action!.top - 12), 'the tabs are 12 px over the main action')
-    assert.ok(tabs!.top - group!.bottom > 12, 'the free room is between the group and the tabs')
+    // the group is 12 px under the menu button
+    await the(near(group!.top, lead!.bottom + 12)).should.be.true()
+    // the tabs are 12 px over the main action
+    await the(near(tabs!.bottom, action!.top - 12)).should.be.true()
+    // the free room is between the group and the tabs
+    await the(tabs!.top - group!.bottom > 12).should.be.true()
   })
 
-  test('ShellMenuItems give the menu set its controls, after the trigger', async function (assert) {
+  test('ShellMenuItems give the menu set its controls, after the trigger', async function () {
     const state = new State()
     state.menuItems = true
     await render(<template><Studio @state={{state}} /></template>)
-    const shell = new AppShellHarness('app')
+    const shell = new ShellPage('app')
     const rail = shell.shellToolbar
-    assert.deepEqual(names(rail.setControls('main')).at(-1), 'New at a cafe')
-    assert.false(shell.main.contains(new RailButtonHarness('settings').element), 'not in place')
+    await the(rail.setControlNames('main').at(-1)).should.eql('New at a cafe')
+    // not in place
+    await the(shell.main.contains(new RailButtonHarness('settings').element)).should.be.false()
     await rail.moved()
     const mainAction = box(new RailActionHarness('camera').element)
 
-    await click(rail.setControls()[0]!)
-    assert.strictEqual(rail.railSet, 'menu')
-    assert.deepEqual(names(rail.setControls()), [
+    await rail.press('Toggle Sidebar')
+    await the(rail.railSet).should.equal('menu')
+    await the(rail.setControlNames()).should.eql([
       'Toggle Sidebar',
       'Settings',
       'Search',
       'New at a cafe',
     ])
     const menuAction = new RailActionHarness('menu-camera')
-    assert.true(menuAction.isKept, 'the main action of the menu set does not animate again')
-    assert.true(new RailActionHarness('camera').isKept, 'and that of the page does not')
-    assert.false(new RailButtonHarness('settings').isKept, 'a control of the menu only does')
+    // the main action of the menu set does not animate again
+    await the(menuAction.isKept).should.be.true()
+    // and that of the page does not
+    await the(new RailActionHarness('camera').isKept).should.be.true()
+    // a control of the menu only does
+    await the(new RailButtonHarness('settings').isKept).should.be.false()
     await rail.moved()
     const kept = box(menuAction.element)
-    assert.ok(near(kept.top, mainAction.top) && near(kept.left, mainAction.left), 'same place')
+    // same place
+    await the(near(kept.top, mainAction.top) && near(kept.left, mainAction.left)).should.be.true()
     const search = box(new RailButtonHarness('search').element)
-    assert.ok(near(search.bottom, kept.top - 12), 'push starts the bottom part of the menu set')
+    // push starts the bottom part of the menu set
+    await the(near(search.bottom, kept.top - 12)).should.be.true()
     await a11yAudit()
 
     await menuAction.press()
-    assert.true(state.modal, 'a control of the menu set works')
+    // a control of the menu set works
+    await the(state.modal).should.be.true()
   })
 
-  test('ShellMenuItems render nothing when the menu is not a surface of the shell', async function (assert) {
+  test('ShellMenuItems render nothing when the menu is not a surface of the shell', async function () {
     const state = new State()
     state.menuItems = true
     await render(<template><Studio @state={{state}} /></template>)
-    assert.true(new RailButtonHarness('settings').exists)
+    await the(new RailButtonHarness('settings').exists).should.be.true()
     posture.set(P.openLandscape)
     await settled()
-    assert.false(new RailButtonHarness('settings').exists, 'open: the menu is a column')
+    // open: the menu is a column
+    await the(new RailButtonHarness('settings').exists).should.be.false()
     posture.set(P.phone)
     await settled()
-    assert.false(new RailButtonHarness('settings').exists, 'no strip: no menu set')
+    // no strip: no menu set
+    await the(new RailButtonHarness('settings').exists).should.be.false()
   })
 
-  test('a main action with no push stays in its place in the order, at the top', async function (assert) {
+  test('a main action with no push stays in its place in the order, at the top', async function () {
     await render(
       <template>
         <AppShell @name="app" as |shell|>
@@ -539,14 +566,16 @@ module('Integration | components | shell | closed in portrait', function (hooks)
         </AppShell>
       </template>,
     )
-    const shell = box(new AppShellHarness('app').element)
+    const shell = box(new ShellPage('app').element)
     const action = box(new RailActionHarness('top').element)
-    assert.ok(near(action.top - shell.top, 174), 'at the top of the rail')
+    // at the top of the rail
+    await the(near(action.top - shell.top, 174)).should.be.true()
     const tabs = box(new RailTabsHarness().element)
-    assert.ok(near(shell.bottom - tabs.bottom, 25), 'the tabs are at the bottom')
+    // the tabs are at the bottom
+    await the(near(shell.bottom - tabs.bottom, 25)).should.be.true()
   })
 
-  test('ShellModalItems give the rail set of a modal its controls, from in the modal', async function (assert) {
+  test('ShellModalItems give the rail set of a modal its controls, from in the modal', async function () {
     const state = new State()
     await render(
       <template>
@@ -572,21 +601,40 @@ module('Integration | components | shell | closed in portrait', function (hooks)
     state.modal = true
     await settled()
     const rail = new ShellToolbarHarness()
-    assert.strictEqual(rail.railSet, 'modal')
-    assert.deepEqual(
+    await the(rail.railSet).should.equal('modal')
+    await the(
       rail.setControls('modal').map(control => control.getAttribute('data-test-jn-name')),
-      ['back', 'shutter'],
-    )
+    ).should.eql(['back', 'shutter'])
     await new RailButtonHarness('back').press()
-    assert.false(state.modal, 'a control of the set works')
+    // a control of the set works
+    await the(state.modal).should.be.false()
 
     posture.set(P.phone)
     state.modal = true
     await settled()
-    assert.false(new RailButtonHarness('back').exists, 'no strip: nothing, the modal has its own')
+    // no strip: nothing, the modal has its own
+    await the(new RailButtonHarness('back').exists).should.be.false()
   })
 
-  test('the scroll fade marks the shell, for the fade of the content at its edges', async function (assert) {
+  test('UseShell gives the shell to a component that is not in the block of the shell', async function () {
+    const Where: TOC<{ Args: Record<string, never> }> = <template>
+      <UseShell as |shell|><p>{{shell.chrome}}</p></UseShell>
+    </template>
+    await render(
+      <template>
+        <AppShell @name="app" as |shell|><shell.Main><Where /></shell.Main></AppShell>
+      </template>,
+    )
+    const shell = new ShellPage('app')
+    await shell.textOf('main').should.equal('rail')
+    posture.set(P.desktop)
+    await settled()
+    // it follows the posture
+    await shell.textOf('main').should.equal('bar')
+    await a11yAudit()
+  })
+
+  test('the scroll fade marks the shell, for the fade of the content at its edges', async function () {
     await render(
       <template>
         <AppShell @name="app" @scrollFade={{true}} as |shell|>
@@ -594,17 +642,19 @@ module('Integration | components | shell | closed in portrait', function (hooks)
         </AppShell>
       </template>,
     )
-    const shell = new AppShellHarness('app')
-    assert.dom(shell.element).hasAttribute('data-scroll-fade')
-    assert.notStrictEqual(getComputedStyle(shell.main).maskImage, 'none', 'the content fades')
+    const shell = new ShellPage('app')
+    await shell.attributeOf('element', 'data-scroll-fade').should.not.be.null()
+    // the content fades
+    await shell.styleOf('main', 'mask-image').should.not.equal('none')
   })
 
-  test('a touch changes the attributes that drive the motion', async function (assert) {
+  test('a touch changes the attributes that drive the motion', async function () {
     const state = new State()
     await render(<template><Studio @state={{state}} /></template>)
     const rail = new ShellToolbarHarness()
-    const action = new RailActionHarness('camera').element
-    const { left, top, width, height } = action.getBoundingClientRect()
+    const camera = new RailActionHarness('camera')
+    const action = camera.element
+    const { left, top, width, height } = await camera.boxOf()
     const touch = (type: string, target: Element) =>
       target.dispatchEvent(
         new PointerEvent(type, {
@@ -616,86 +666,98 @@ module('Integration | components | shell | closed in portrait', function (hooks)
       )
     // A touch in the strip has <html> as its target.
     touch('pointerdown', document.documentElement)
-    assert.dom(action).hasAttribute('data-down', '', 'down under the finger')
+    // down under the finger
+    await camera.attributeOf('element', 'data-down').should.equal('')
     await waitUntil(() => new DOMMatrix(getComputedStyle(action).transform).a < 0.95)
-    assert.ok(true, 'it gets small on a transition')
+    // it gets small on a transition
     touch('pointerup', document.documentElement)
     await settled()
-    assert.dom(action).doesNotHaveAttribute('data-down')
-    assert.true(state.modal)
-    assert.strictEqual(rail.railSet, 'modal', 'data-on moved to the set of the modal')
-    assert.strictEqual(new ShellSurfaceHarness('camera').element.dataset['state'], 'open')
-    assert.ok(
-      getComputedStyle(action).getPropertyValue('--jn-spring-bouncy').startsWith('linear('),
-      'the spring token is defined',
-    )
+    await camera.attributeOf('element', 'data-down').should.be.null()
+    await the(state.modal).should.be.true()
+    // data-on moved to the set of the modal
+    await the(rail.railSet).should.equal('modal')
+    await new ShellSurfaceHarness('camera').read('isOpen').should.be.true()
+    // the spring token is defined
+    await camera.styleOf('element', '--jn-spring-bouncy').should.match(/^\s*linear\(/)
   })
 
-  test('a context menu is in the document, in the place of its group', async function (assert) {
+  test('a context menu is in the document, in the place of its group', async function () {
     const state = new State()
     await render(<template><Studio @state={{state}} /></template>)
-    const shell = new AppShellHarness('app')
+    const shell = new ShellPage('app')
     const post = new RailGroupHarness('post')
     await shell.shellToolbar.moved()
     const group = box(post.element)
     await post.toggleMenu()
-    assert.true(post.isMenuOpen)
-    assert.strictEqual(shell.element.dataset['overlay'], 'contextMenu', 'the machine knows it')
+    await the(post.isMenuOpen).should.be.true()
+    // the machine knows it
+    await shell.read('overlay').should.equal('contextMenu')
     const menu = post.menu!
-    assert.dom(menu).hasAttribute('role', 'menu')
-    assert.true(shell.element.contains(menu), 'in the document of the shell')
-    assert.false(menu.matches(':popover-open'), 'not in the top layer')
+    await post.attributeOf('menu', 'role').should.equal('menu')
+    // in the document of the shell
+    await the(shell.element.contains(menu)).should.be.true()
+    // not in the top layer
+    await the(menu.matches(':popover-open')).should.be.false()
     await Promise.all(menu.getAnimations().map(animation => animation.finished))
     const at = box(menu)
-    assert.ok(near(at.width, 250), 'its own width')
-    assert.ok(near(at.top, group.top), 'the top of its group')
-    assert.ok(near(at.right, group.right), 'the outer edge of its group: it grows into the page')
-    assert.strictEqual(getComputedStyle(post.element).visibility, 'hidden', 'the group is gone')
-    assert.true(menu.contains(document.activeElement), 'focus is in it')
-    assert.ok(
-      Number(getComputedStyle(menu.parentElement!).zIndex) >
-        Number(getComputedStyle(new RailActionHarness('camera').element).zIndex),
-      'over the controls of the rail',
-    )
+    // its own width
+    await the(near(at.width, 250)).should.be.true()
+    // the top of its group
+    await the(near(at.top, group.top)).should.be.true()
+    // the outer edge of its group: it grows into the page
+    await the(near(at.right, group.right)).should.be.true()
+    // the group is gone
+    await post.styleOf('element', 'visibility').should.equal('hidden')
+    // focus is in it
+    await the(menu.contains(shell.focused)).should.be.true()
+    // over the controls of the rail
+    const over = Number(await post.styleOf(menu.parentElement, 'z-index'))
+    const under = Number(await new RailActionHarness('camera').styleOf('element', 'z-index'))
+    await the(over > under).should.be.true()
 
-    await triggerKeyEvent(document.activeElement!, 'keydown', 'ArrowDown')
-    assert.dom(document.activeElement).hasText('Preview', 'the arrow keys move in it')
+    await triggerKeyEvent(shell.focused!, 'keydown', 'ArrowDown')
+    // the arrow keys move in it
+    await shell.textOf(shell.focused).should.equal('Preview')
     await a11yAudit()
     await escape()
-    assert.false(post.isMenuOpen)
-    assert.strictEqual(post.menu, null)
-    assert.strictEqual(getComputedStyle(post.element).visibility, 'visible', 'the group is back')
-    assert.false(state.sheet, 'Escape runs no command')
+    await the(post.isMenuOpen).should.be.false()
+    await the(post.menu).should.be.null()
+    // the group is back
+    await post.styleOf('element', 'visibility').should.equal('visible')
+    // Escape runs no command
+    await the(state.sheet).should.be.false()
   })
 
-  test('a press outside a context menu closes it and does nothing more', async function (assert) {
+  test('a press outside a context menu closes it and does nothing more', async function () {
     const state = new State()
     await render(<template><Studio @state={{state}} /></template>)
     const rail = new ShellToolbarHarness()
     const post = new RailGroupHarness('post')
     await post.toggleMenu()
     await rail.tap(new RailActionHarness('camera').element)
-    assert.false(post.isMenuOpen, 'closed')
-    assert.false(state.modal, 'the control under the finger did not run')
+    // closed
+    await the(post.isMenuOpen).should.be.false()
+    // the control under the finger did not run
+    await the(state.modal).should.be.false()
   })
 
-  test('the mirror of a take-over shows a video that plays in it', async function (assert) {
+  test('the mirror of a take-over shows a video that plays in it', async function () {
     const state = new State()
     const camera = new FakeCamera()
     try {
       await render(<template><Viewfinder @state={{state}} @play={{camera.play}} /></template>)
-      const shell = new AppShellHarness('app')
+      const shell = new ShellPage('app')
       state.takeOver = true
       await settled()
       const takeOver = new ShellSurfaceHarness('camera')
       await takeOver.grown()
-      assert.strictEqual(shell.railBackdrop, 'mirror')
-      assert.dom(shell.mirrorCopy).includesText('Step 1', 'the content of a step with no video')
+      await the(shell.railBackdrop).should.equal('mirror')
+      // the content of a step with no video
+      await shell.textOf('mirrorCopy').should.include('Step 1')
       const stack = takeOver.element.parentElement!
-      assert.ok(
-        Number(getComputedStyle(shell.mirror!).zIndex) > Number(getComputedStyle(stack).zIndex),
-        'the mirror is over the background of the take-over',
-      )
+      // the mirror is over the background of the take-over
+      const mirrorZ = Number(await shell.styleOf('mirror', 'z-index'))
+      await the(mirrorZ > Number(await shell.styleOf(stack, 'z-index'))).should.be.true()
 
       // The video comes later, as a camera does.
       state.modal = true
@@ -703,87 +765,93 @@ module('Integration | components | shell | closed in portrait', function (hooks)
       await waitUntil(() => (shell.mirrorMedia?.width ?? 0) > 0, { timeout: 4000 })
       const canvas = shell.mirrorMedia!
       const at = box(canvas)
-      assert.ok(near(at.left, box(shell.element).left + 382), 'in the strip')
-      assert.ok(near(at.width, 84) && near(at.height, 678), 'it fills the strip')
+      // in the strip
+      await the(near(at.left, box(shell.element).left + 382)).should.be.true()
+      // it fills the strip
+      await the(near(at.width, 84) && near(at.height, 678)).should.be.true()
       await waitUntil(() => redOf(canvas) > 200, { timeout: 4000 })
-      assert.ok(true, 'its pixels are the picture of the video')
+      // its pixels are the picture of the video
     } finally {
       camera.stop()
     }
   })
 
-  test('the mirror shows the video of a take-over that is open from the start', async function (assert) {
+  test('the mirror shows the video of a take-over that is open from the start', async function () {
     const state = new State()
     state.takeOver = true
     state.modal = true
     const camera = new FakeCamera()
     try {
       await render(<template><Viewfinder @state={{state}} @play={{camera.play}} /></template>)
-      const shell = new AppShellHarness('app')
+      const shell = new ShellPage('app')
       await waitUntil(() => (shell.mirrorMedia?.width ?? 0) > 0, { timeout: 4000 })
       await waitUntil(() => redOf(shell.mirrorMedia!) > 200, { timeout: 4000 })
-      assert.ok(true, 'the strip shows the picture of the video')
+      // the strip shows the picture of the video
     } finally {
       camera.stop()
     }
   })
 
-  test('the splash covers the whole screen until the app is ready', async function (assert) {
+  test('the splash covers the whole screen until the app is ready', async function () {
     const state = new State()
     state.ready = false
     await render(<template><Studio @state={{state}} /></template>)
     const splash = new ShellSplashHarness()
-    assert.true(splash.exists)
-    assert.ok(near(box(splash.element).width, 466), 'the strip too')
+    await the(splash.exists).should.be.true()
+    // the strip too
+    await the(near(box(splash.element).width, 466)).should.be.true()
     await a11yAudit()
     state.ready = true
     await settled()
-    assert.false(splash.exists)
+    await the(splash.exists).should.be.false()
   })
 
-  test('the mirror backdrop is a copy of the content in the strip, and a surface can make its own choice', async function (assert) {
+  test('the mirror backdrop is a copy of the content in the strip, and a surface can make its own choice', async function () {
     const state = new State()
     await render(<template><Studio @state={{state}} /></template>)
-    const shell = new AppShellHarness('app')
-    assert.strictEqual(shell.railBackdrop, 'none')
-    assert.strictEqual(shell.mirror, null, 'no copy with no mirror')
-    assert.strictEqual(
-      getComputedStyle(shell.shellToolbar.element, '::before').backdropFilter,
-      'none',
-    )
+    const shell = new ShellPage('app')
+    await the(shell.railBackdrop).should.equal('none')
+    // no copy with no mirror
+    await the(shell.mirror).should.be.null()
+    await shell.shellToolbar.styleOf('element', 'backdrop-filter', '::before').should.equal('none')
 
     state.backdrop = 'mirror'
     await settled()
-    assert.strictEqual(shell.railBackdrop, 'mirror')
+    await the(shell.railBackdrop).should.equal('mirror')
     const mirror = shell.mirror!
-    assert.true(mirror.inert, 'inert')
-    assert.dom(mirror).hasAttribute('aria-hidden', 'true')
-    assert.strictEqual(getComputedStyle(mirror).pointerEvents, 'none')
-    assert.ok(near(box(mirror).left, box(shell.element).left + 382), 'in the strip')
-    assert.ok(shell.main.compareDocumentPosition(mirror) & Node.DOCUMENT_POSITION_FOLLOWING)
-    assert.dom(shell.mirrorCopy).includesText('Posts', 'the content, again')
-    assert.strictEqual(
-      mirror.querySelectorAll('[tabindex], [name], [data-test-jn], [data-jn-rail-button]').length,
-      0,
-      'nothing in it is active or found by a harness',
-    )
-    assert.ok(
-      getComputedStyle(shell.shellToolbar.element, '::before').backdropFilter.includes('blur'),
-    )
+    // inert
+    await the(mirror.inert).should.be.true()
+    await shell.attributeOf('mirror', 'aria-hidden').should.equal('true')
+    await shell.styleOf('mirror', 'pointer-events').should.equal('none')
+    // in the strip
+    await the(near(box(mirror).left, box(shell.element).left + 382)).should.be.true()
+    await the(
+      Boolean(shell.main.compareDocumentPosition(mirror) & Node.DOCUMENT_POSITION_FOLLOWING),
+    ).should.be.true()
+    // the content, again
+    await shell.textOf('mirrorCopy').should.include('Posts')
+    // nothing in it is active or found by a harness
+    await shell.read('mirrorActiveParts').should.equal(0)
+    await shell.shellToolbar
+      .styleOf('element', 'backdrop-filter', '::before')
+      .should.include('blur')
 
     state.backdrop = 'none'
     state.takeOver = true
     await settled()
-    assert.strictEqual(new ShellSurfaceHarness('preview').railBackdrop, 'mirror')
-    assert.strictEqual(shell.railBackdrop, 'mirror', 'the surface on top decides')
-    assert.dom(shell.mirrorCopy).includesText('Done', 'the mirror shows what is on top')
+    await the(new ShellSurfaceHarness('preview').railBackdrop).should.equal('mirror')
+    // the surface on top decides
+    await the(shell.railBackdrop).should.equal('mirror')
+    // the mirror shows what is on top
+    await shell.textOf('mirrorCopy').should.include('Done')
     state.takeOver = false
     await settled()
-    assert.strictEqual(shell.railBackdrop, 'none')
-    assert.strictEqual(shell.mirror, null, 'the copy is gone')
+    await the(shell.railBackdrop).should.equal('none')
+    // the copy is gone
+    await the(shell.mirror).should.be.null()
   })
 
-  test('a mirror source by selector is found when it comes into the content later', async function (assert) {
+  test('a mirror source by selector is found when it comes into the content later', async function () {
     const rows = new Rows()
     const some = (count: number) => count > 40
     await render(
@@ -796,22 +864,25 @@ module('Integration | components | shell | closed in portrait', function (hooks)
         </AppShell>
       </template>,
     )
-    const shell = new AppShellHarness('app')
-    assert.strictEqual(shell.mirrorMedia, null, 'no video yet: no canvas')
-    assert.dom(shell.mirrorCopy).includesText('Posts', 'the content in its place')
+    const shell = new ShellPage('app')
+    // no video yet: no canvas
+    await the(shell.mirrorMedia).should.be.null()
+    // the content in its place
+    await shell.textOf('mirrorCopy').should.include('Posts')
 
     rows.count = 41
     await settled()
     await waitUntil(() => shell.mirrorMedia !== null)
-    assert.ok(true, 'the video is drawn in a canvas when it comes')
+    // the video is drawn in a canvas when it comes
 
     rows.count = 40
     await settled()
     await waitUntil(() => shell.mirrorMedia === null)
-    assert.dom(shell.mirrorCopy).includesText('Posts', 'and the content again when it goes')
+    // and the content again when it goes
+    await shell.textOf('mirrorCopy').should.include('Posts')
   })
 
-  test('the mirror lays out as the content does, follows its scroll, and is made again after a change', async function (assert) {
+  test('the mirror lays out as the content does, follows its scroll, and is made again after a change', async function () {
     const rows = new Rows()
     const list = (count: number) => Array.from({ length: count }, (_, index) => index + 1)
     await render(
@@ -831,32 +902,25 @@ module('Integration | components | shell | closed in portrait', function (hooks)
         </AppShell>
       </template>,
     )
-    const shell = new AppShellHarness('app')
+    const shell = new ShellPage('app')
     const copy = shell.mirrorCopy!
-    const hidden = copy.querySelector('#only-desktop')!
-    assert.strictEqual(
-      getComputedStyle(hidden).display,
-      'none',
-      'a part hidden by its id stays hidden',
-    )
-    assert.strictEqual(
-      copy.scrollHeight,
-      shell.main.scrollHeight,
-      'the copy is as tall as the content',
-    )
-    assert
-      .dom('input', copy)
-      .doesNotHaveAttribute('name', 'a form in it does not submit a second time')
+    // a part hidden by its id stays hidden
+    await shell.styleOf(shell.inMirror('#only-desktop'), 'display').should.equal('none')
+    // the copy is as tall as the content
+    await the(copy.scrollHeight).should.equal(shell.main.scrollHeight)
+    // a form in it does not submit a second time
+    await shell.read('mirrorInputNames').should.eql([null])
 
     shell.main.scrollTop = 300
     await waitUntil(() => new DOMMatrix(getComputedStyle(copy).transform).m42 === -300)
-    assert.ok(true, 'the copy moves with the scroll of the content')
+    // the copy moves with the scroll of the content
 
     rows.count = 41
     await settled()
-    assert.dom(copy).doesNotIncludeText('Post 41', 'not at once')
+    // not at once
+    await shell.textOf('mirrorCopy').should.not.include('Post 41')
     await waitUntil(() => copy.textContent.includes('Post 41'), { timeout: 2000 })
-    assert.strictEqual(copy.scrollHeight, shell.main.scrollHeight)
+    await the(copy.scrollHeight).should.equal(shell.main.scrollHeight)
     // The mirror has each id of the content a second time, so that it lays out the same. It is
     // inert and hidden, so the audit does not look in it.
     await a11yAudit({
@@ -865,7 +929,7 @@ module('Integration | components | shell | closed in portrait', function (hooks)
     })
   })
 
-  test('the edge of a video is drawn in the mirror, turned over, until the mirror goes', async function (assert) {
+  test('the edge of a video is drawn in the mirror, turned over, until the mirror goes', async function () {
     const state = new State()
     state.backdrop = 'mirror'
     await render(
@@ -888,10 +952,10 @@ module('Integration | components | shell | closed in portrait', function (hooks)
         </AppShell>
       </template>,
     )
-    const shell = new AppShellHarness('app')
-    const camera = shell.main.querySelector('video')!
+    const shell = new ShellPage('app')
+    const camera = shell.video
     const canvas = shell.mirrorMedia!
-    assert.dom(canvas).hasTagName('canvas')
+    await shell.tagNameOf('mirrorMedia').should.equal('canvas')
     const context = canvas.getContext('2d')!
     const drawn: number[][] = []
     const transforms: number[][] = []
@@ -902,12 +966,14 @@ module('Integration | components | shell | closed in portrait', function (hooks)
     }
 
     await frames(2)
-    assert.strictEqual(drawn.length, 0, 'no loop while the video has no frames')
+    // no loop while the video has no frames
+    await the(drawn.length).should.equal(0)
     Object.defineProperty(camera, 'videoWidth', { value: 1280 })
     Object.defineProperty(camera, 'videoHeight', { value: 720 })
     camera.dispatchEvent(new Event('loadedmetadata'))
     await frames(3)
-    assert.ok(drawn.length >= 3, 'a frame each animation frame')
+    // a frame each animation frame
+    await the(drawn.length >= 3).should.be.true()
     const crop = mirrorCrop({
       mediaWidth: 1280,
       mediaHeight: 720,
@@ -916,18 +982,21 @@ module('Integration | components | shell | closed in portrait', function (hooks)
       strip: 84,
       side: 'right',
     })
-    assert.deepEqual(drawn[0], [...crop, 0, 0, 42, 339], 'the edge of the page, at half size')
-    assert.deepEqual(transforms[0], [-1, 0, 0, 1, 42, 0], 'turned over')
+    // the edge of the page, at half size
+    await the(drawn[0]).should.eql([...crop, 0, 0, 42, 339])
+    // turned over
+    await the(transforms[0]).should.eql([-1, 0, 0, 1, 42, 0])
 
     state.backdrop = 'none'
     await settled()
-    assert.strictEqual(shell.mirror, null)
+    await the(shell.mirror).should.be.null()
     const count = drawn.length
     await frames(3)
-    assert.strictEqual(drawn.length, count, 'the loop stopped')
+    // the loop stopped
+    await the(drawn.length).should.equal(count)
   })
 
-  test('the crop of the mirror is the edge of a cover box, for a strip at each side', function (assert) {
+  test('the crop of the mirror is the edge of a cover box, for a strip at each side', async function () {
     const input = { mediaWidth: 1280, mediaHeight: 720, boxWidth: 382, boxHeight: 678, strip: 84 }
     // The video covers the box at 678 / 720: 1205 px wide, 412 px of it off each side.
     const scale = 678 / 720
@@ -935,12 +1004,14 @@ module('Integration | components | shell | closed in portrait', function (hooks)
     const close = (actual: number[], expected: number[]) =>
       actual.every((value, index) => Math.abs(value - expected[index]!) < 0.001)
     const right = mirrorCrop({ ...input, side: 'right' })
-    assert.true(close(right, [(382 - 84 + off) / scale, 0, 84 / scale, 720]), 'the last 84 px')
+    // the last 84 px
+    await the(close(right, [(382 - 84 + off) / scale, 0, 84 / scale, 720])).should.be.true()
     const left = mirrorCrop({ ...input, side: 'left' })
-    assert.true(close(left, [off / scale, 0, 84 / scale, 720]), 'the first 84 px')
+    // the first 84 px
+    await the(close(left, [off / scale, 0, 84 / scale, 720])).should.be.true()
   })
 
-  test('with reduced motion there are no springs and no scale', async function (assert) {
+  test('with reduced motion there are no springs and no scale', async function () {
     const original = window.matchMedia
     window.matchMedia = ((query: string) =>
       /prefers-reduced-motion/.test(query)
@@ -954,22 +1025,24 @@ module('Integration | components | shell | closed in portrait', function (hooks)
     try {
       const state = new State()
       await render(<template><Studio @state={{state}} /></template>)
-      const shell = new AppShellHarness('app')
-      assert.true(shell.reducedMotion)
+      const shell = new ShellPage('app')
+      await the(shell.reducedMotion).should.be.true()
       state.sheet = true
       await settled()
       const sheet = new ShellSurfaceHarness('new-post')
-      assert.strictEqual(getComputedStyle(sheet.element).animationName, 'jn-shell-fade-in')
+      await sheet.styleOf('element', 'animation-name').should.equal('jn-shell-fade-in')
       const hidden = shell.shellToolbar.setControls('modal')
-      assert.strictEqual(hidden.length, 0)
+      await the(hidden.length).should.equal(0)
       const control = shell.shellToolbar.setControls()[0]!
-      assert.notOk(getComputedStyle(control).transitionProperty.includes('transform'))
+      await shell.shellToolbar
+        .styleOf(control, 'transition-property')
+        .should.not.include('transform')
     } finally {
       window.matchMedia = original
     }
   })
 
-  test('nested roots give one rail, and the phone that opens gets floating controls', async function (assert) {
+  test('nested roots give one rail, and the phone that opens gets floating controls', async function () {
     await render(
       <template>
         <AppShell @name="app" @fullscreen={{true}} as |shell|>
@@ -989,22 +1062,27 @@ module('Integration | components | shell | closed in portrait', function (hooks)
         </AppShell>
       </template>,
     )
-    const shell = new AppShellHarness('app')
-    assert.strictEqual(document.querySelectorAll('[data-jn-shell-toolbar]').length, 1, 'one rail')
-    assert.deepEqual(names(shell.shellToolbar.setControls()), ['Menu', 'Mail', 'Send'])
+    const shell = new ShellPage('app')
+    // one rail
+    await the(ShellToolbarHarness.findAll()).should.have.length(1)
+    await the(shell.shellToolbar.setControlNames()).should.eql(['Menu', 'Mail', 'Send'])
 
     posture.set(P.openPortrait)
     await settled()
-    assert.strictEqual(shell.chrome, 'floating')
+    await the(shell.chrome).should.equal('floating')
     await shell.shellToolbar.moved()
     const root = box(shell.element)
     const menu = box(new RailButtonHarness('menu').element)
     const group = box(shell.shellToolbar.setControls()[1]!)
     const action = box(new RailActionHarness('send').element)
-    assert.ok(menu.left < root.left + 40 && menu.top < root.top + 40, 'the menu at the top left')
-    assert.ok(near(group.top, menu.top), 'the commands in the same row')
-    assert.ok(group.right <= root.right - 148 + 1, 'and clear of the clock in the corner')
-    assert.ok(action.bottom > root.bottom - 60 && action.right > root.right - 40, 'bottom right')
+    // the menu at the top left
+    await the(menu.left < root.left + 40 && menu.top < root.top + 40).should.be.true()
+    // the commands in the same row
+    await the(near(group.top, menu.top)).should.be.true()
+    // and clear of the clock in the corner
+    await the(group.right <= root.right - 148 + 1).should.be.true()
+    // bottom right
+    await the(action.bottom > root.bottom - 60 && action.right > root.right - 40).should.be.true()
     await a11yAudit()
   })
 })
@@ -1013,18 +1091,22 @@ module('Integration | components | shell | closed in landscape, turned', functio
   setupRenderingTest(hooks)
   setupDevicePosture(hooks, P.closedLandscapeLeft)
 
-  test('the strip at the left: the rail is first, and the page starts after it', async function (assert) {
+  test('the strip at the left: the rail is first, and the page starts after it', async function () {
     const state = new State()
     await render(<template><Studio @state={{state}} /></template>)
-    const shell = new AppShellHarness('app')
+    const shell = new ShellPage('app')
     const root = box(shell.element)
-    assert.strictEqual(shell.stripSide, 'left')
-    assert.ok(near(root.width, 678), 'the document is wider by the strip')
-    assert.ok(near(box(shell.shellToolbar.element).left, root.left))
-    assert.ok(box(shell.main).left >= root.left + 84 - 1, 'the page is after the strip')
+    await the(shell.stripSide).should.equal('left')
+    // the document is wider by the strip
+    await the(near(root.width, 678)).should.be.true()
+    await the(near(box(shell.shellToolbar.element).left, root.left)).should.be.true()
+    // the page is after the strip
+    await the(box(shell.main).left >= root.left + 84 - 1).should.be.true()
     const first = shell.shellToolbar.setControls()[0]!
-    assert.ok(near(box(first).top, root.top + 82), 'the top for this posture')
-    assert.ok(near(box(first).left + box(first).width / 2, root.left + 84 - 36), 'mirrored')
+    // the top for this posture
+    await the(near(box(first).top, root.top + 82)).should.be.true()
+    // mirrored
+    await the(near(box(first).left + box(first).width / 2, root.left + 84 - 36)).should.be.true()
   })
 })
 
@@ -1032,29 +1114,31 @@ module('Integration | components | shell | open in landscape', function (hooks) 
   setupRenderingTest(hooks)
   setupDevicePosture(hooks, P.openLandscape)
 
-  test('the rail is in the strip, and the menu button floats at the top left of the page', async function (assert) {
+  test('the rail is in the strip, and the menu button floats at the top left of the page', async function () {
     const state = new State()
     await render(<template><Studio @state={{state}} /></template>)
-    const shell = new AppShellHarness('app')
+    const shell = new ShellPage('app')
     const rail = shell.shellToolbar
-    assert.strictEqual(shell.chrome, 'rail')
-    assert.strictEqual(shell.posture, 'openLandscape')
+    await the(shell.chrome).should.equal('rail')
+    await the(shell.posture).should.equal('openLandscape')
     await rail.moved()
     const root = box(shell.element)
     const [lead, group] = rail.setControls().map(box)
-    assert.ok(near(lead!.left, root.left + 20) && near(lead!.top, root.top + 24), 'on the page')
-    assert.ok(near(group!.top, root.top + 124), 'the group is the first control of the strip')
-    assert.ok(near(group!.left + group!.width / 2, root.left + 867 + 36), 'on the centre line')
-    assert.ok(
-      getComputedStyle(shell.main).maskImage.includes('linear-gradient'),
-      'the content fades under the floating button',
-    )
+    // on the page
+    await the(near(lead!.left, root.left + 20) && near(lead!.top, root.top + 24)).should.be.true()
+    // the group is the first control of the strip
+    await the(near(group!.top, root.top + 124)).should.be.true()
+    // on the centre line
+    await the(near(group!.left + group!.width / 2, root.left + 867 + 36)).should.be.true()
+    // the content fades under the floating button
+    await shell.styleOf('main', 'mask-image').should.include('linear-gradient')
 
     // A touch on the floating button finds it by its rectangle, as one in the strip does.
     const trigger = rail.setControls()[0]!
     const was = trigger.getAttribute('aria-expanded')
     await rail.tap(trigger)
-    assert.notStrictEqual(trigger.getAttribute('aria-expanded'), was, 'the button works')
+    // the button works
+    await the(trigger.getAttribute('aria-expanded')).should.not.equal(was)
   })
 })
 
@@ -1062,39 +1146,41 @@ module('Integration | components | shell | a desktop', function (hooks) {
   setupRenderingTest(hooks)
   setupDevicePosture(hooks, P.desktop)
 
-  test('nothing floats: the controls are in place, with their names', async function (assert) {
+  test('nothing floats: the controls are in place, with their names', async function () {
     const state = new State()
     await render(<template><Studio @state={{state}} /></template>)
-    const shell = new AppShellHarness('app')
-    assert.strictEqual(shell.chrome, 'bar')
-    assert.false(shell.hasShellToolbar)
-    assert.false(shell.isFullscreen)
-    const newPost = new RailGroupHarness('post').element.querySelector('button')!
-    assert.true(shell.main.contains(newPost), 'in place')
-    const label = newPost.querySelector('[data-jn-rail-label]')!
-    assert.ok(box(label).width > 20, 'the name shows')
+    const shell = new ShellPage('app')
+    await the(shell.chrome).should.equal('bar')
+    await the(shell.hasShellToolbar).should.be.false()
+    await the(shell.isFullscreen).should.be.false()
+    const newPost = new RailGroupHarness('post').command('New post')
+    // in place
+    await the(shell.main.contains(newPost)).should.be.true()
+    // the name shows
+    await the(box(shell.labelOf(newPost)).width > 20).should.be.true()
 
     await new RailActionHarness('camera').press()
     const modal = new ShellSurfaceHarness('camera')
-    assert.true(modal.element.contains(new RailButtonHarness('back').element), 'its set is in it')
+    // its set is in it
+    await the(modal.element.contains(new RailButtonHarness('back').element)).should.be.true()
     await a11yAudit()
     await escape()
-    assert.false(state.modal)
+    await the(state.modal).should.be.false()
   })
 })
 
 module('Integration | components | shell | boot', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('the viewport value and the head script', function (assert) {
-    assert.strictEqual(
-      SHELL_VIEWPORT,
+  test('the viewport value and the head script', async function () {
+    await the(SHELL_VIEWPORT).should.equal(
       'width=device-width, initial-scale=1, minimum-scale=1, shrink-to-fit=no, viewport-fit=cover',
     )
     const root = document.documentElement.style
     try {
       new Function(SHELL_HEAD_SCRIPT)()
-      assert.strictEqual(root.getPropertyValue('--jn-shell-strip'), '0px', 'no strip in a tab')
+      // no strip in a tab
+      await the(root.getPropertyValue('--jn-shell-strip')).should.equal('0px')
     } finally {
       for (const name of ['strip', 'page-width', 'height'])
         root.removeProperty(`--jn-shell-${name}`)

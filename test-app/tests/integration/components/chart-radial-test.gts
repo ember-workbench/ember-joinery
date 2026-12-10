@@ -3,13 +3,14 @@ import { setupRenderingTest } from 'test-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import type { TOC } from '@ember/component/template-only'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
+import { the } from '@ember-joinery/test-support'
 import {
   ChartContainer,
   ChartTooltipContent,
   type ChartConfig,
   type PolarLabelContentSignature,
 } from '@ember-joinery/chart'
-import { PolarChartHarness } from '@ember-joinery/chart/test-support'
+import { RadialChartHarness } from 'test-app/tests/helpers/harnesses/components/chart-radial'
 
 // The data and config of shadcn's radial charts (registry/new-york-v4/charts/chart-radial-*).
 const chartData = [
@@ -73,7 +74,7 @@ const shapeClass = 'first:fill-muted last:fill-background'
 module('Integration | components | chart-radial', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a radial bar chart draws the bars and tracks recharts draws', async function (assert) {
+  test('a radial bar chart draws the bars and tracks recharts draws', async function () {
     await render(
       <template>
         <ChartContainer @config={{chartConfig}} @name="radial" style={{square}} as |chart|>
@@ -87,9 +88,9 @@ module('Integration | components | chart-radial', function (hooks) {
         </ChartContainer>
       </template>,
     )
-    const chart = new PolarChartHarness('radial')
-    assert.strictEqual(chart.layout, 'radial')
-    assert.deepEqual(chart.ring, {
+    const chart = new RadialChartHarness('radial')
+    await chart.read('layout').should.equal('radial')
+    await chart.read('ring').should.eql({
       cx: 125,
       cy: 125,
       innerRadius: 30,
@@ -97,28 +98,28 @@ module('Integration | components | chart-radial', function (hooks) {
       startAngle: 0,
       endAngle: 360,
     })
-    assert.deepEqual(chart.categories, [38, 54, 70, 86, 102], 'a ring per browser, out from 30px')
+    // a ring per browser, out from 30px
+    await chart.read('categories').should.eql([38, 54, 70, 86, 102])
     const bars = chart.radialBars('visitors')
-    assert.strictEqual(bars.length, 5)
-    assert.dom(bars[0]).hasAttribute('d', RECHARTS.simple[0]!, 'the largest goes all the way round')
-    assert.dom(bars[1]).hasAttribute('d', RECHARTS.simple[1]!)
-    assert
-      .dom(bars[1])
-      .hasAttribute('fill', 'var(--color-safari)', "a row's fill colours its bar")
-      .hasClass('recharts-radial-bar-sector')
-      .hasClass('recharts-sector')
+    await the(bars).should.have.length(5)
+    // the largest goes all the way round
+    await chart.attributeOf(bars[0]!, 'd').should.equal(RECHARTS.simple[0]!)
+    await chart.attributeOf(bars[1]!, 'd').should.equal(RECHARTS.simple[1]!)
+    // a row's fill colours its bar
+    await chart.attributeOf(bars[1]!, 'fill').should.equal('var(--color-safari)')
+    await chart.classesOf(bars[1]!).should.include('recharts-radial-bar-sector')
+    await chart.classesOf(bars[1]!).should.include('recharts-sector')
     const tracks = chart.backgroundSectors
-    assert.strictEqual(tracks.length, 5, 'a track behind each bar')
-    assert.dom(tracks[0]).hasAttribute('d', RECHARTS.simple[0]!).hasAttribute('fill', '#eee')
-    assert.notStrictEqual(
-      getComputedStyle(tracks[1]!).fill,
-      'rgb(238, 238, 238)',
-      "the chart's CSS fills the tracks with --muted",
-    )
+    // a track behind each bar
+    await the(tracks).should.have.length(5)
+    await chart.attributeOf(tracks[0]!, 'd').should.equal(RECHARTS.simple[0]!)
+    await chart.attributeOf(tracks[0]!, 'fill').should.equal('#eee')
+    // the chart's CSS fills the tracks with --muted
+    await chart.styleOf(tracks[1]!, 'fill').should.not.equal('rgb(238, 238, 238)')
     await a11yAudit()
   })
 
-  test('a grid, labels along the bars, and start and end angles', async function (assert) {
+  test('a grid, labels along the bars, and start and end angles', async function () {
     await render(
       <template>
         <ChartContainer @config={{chartConfig}} @name="grid" style={{square}} as |chart|>
@@ -148,40 +149,36 @@ module('Integration | components | chart-radial', function (hooks) {
         </ChartContainer>
       </template>,
     )
-    const grid = new PolarChartHarness('grid')
-    assert.deepEqual(grid.polarGrid!.radii, [37, 51, 65, 79, 93], "a ring at each band's middle")
-    assert.strictEqual(
-      grid.polarGrid!.angles.length,
-      14,
-      "a spoke at each of the angle axis's ticks (0 to 260)",
-    )
-    assert.dom(grid.radialBars('visitors')[0]).hasAttribute('d', RECHARTS.grid[0]!)
-    assert.strictEqual(grid.backgroundSectors.length, 0, 'no tracks without @background')
+    const grid = new RadialChartHarness('grid')
+    // a ring at each band's middle
+    await the(grid.polarGrid!.radii).should.eql([37, 51, 65, 79, 93])
+    // a spoke at each of the angle axis's ticks (0 to 260)
+    await the(grid.polarGrid!.angles).should.have.length(14)
+    await grid.attributeOf(grid.radialBars('visitors')[0]!, 'd').should.equal(RECHARTS.grid[0]!)
+    // no tracks without @background
+    await the(grid.backgroundSectors).should.have.length(0)
 
-    const label = new PolarChartHarness('label')
-    assert.dom(label.radialBars('visitors')[1]).hasAttribute('d', RECHARTS.label.second)
-    assert.deepEqual(label.labels('visitors'), ['chrome', 'safari', 'firefox', 'edge', 'other'])
-    const [first] = Array.from(
-      label.surface.querySelectorAll<SVGTextElement>('[data-test-jn-part="label"]'),
-    )
-    assert
-      .dom(first)
-      .hasClass('recharts-radial-bar-label')
-      .hasClass('capitalize')
-      .hasAttribute('font-size', '11')
-      .hasAttribute('dominant-baseline', 'central')
-      .hasAttribute('fill', 'var(--color-chrome)')
-    const arc = first!.querySelector('defs path')!
-    assert.strictEqual(
-      arc.getAttribute('d'),
-      RECHARTS.label.arc,
-      "the arc it runs along, from the bar's start",
-    )
-    assert.dom(first!.querySelector('textPath')).hasAttribute('href', `#${arc.id}`)
+    const label = new RadialChartHarness('label')
+    await label
+      .attributeOf(label.radialBars('visitors')[1]!, 'd')
+      .should.equal(RECHARTS.label.second)
+    await label
+      .read('labels', 'visitors')
+      .should.eql(['chrome', 'safari', 'firefox', 'edge', 'other'])
+    const first = label.barLabels[0]!
+    await label.classesOf(first).should.include('recharts-radial-bar-label')
+    await label.classesOf(first).should.include('capitalize')
+    await label.attributeOf(first, 'font-size').should.equal('11')
+    await label.attributeOf(first, 'dominant-baseline').should.equal('central')
+    await label.attributeOf(first, 'fill').should.equal('var(--color-chrome)')
+    const arc = label.arcOf(first)!
+    // the arc it runs along, from the bar's start
+    await label.attributeOf(arc, 'd').should.equal(RECHARTS.label.arc)
+    await label.attributeOf(label.textPathOf(first), 'href').should.equal(`#${arc.id}`)
     await a11yAudit()
   })
 
-  test('stacked bars with rounded corners, and a Label in the middle', async function (assert) {
+  test('stacked bars with rounded corners, and a Label in the middle', async function () {
     await render(
       <template>
         <ChartContainer @config={{stackedConfig}} @name="stacked" style={{square}} as |chart|>
@@ -217,29 +214,33 @@ module('Integration | components | chart-radial', function (hooks) {
         </ChartContainer>
       </template>,
     )
-    const chart = new PolarChartHarness('stacked')
-    assert.dom(chart.radialBars('mobile')[0]).hasAttribute('d', RECHARTS.stacked.mobile)
-    assert
-      .dom(chart.radialBars('desktop')[0])
-      .hasAttribute(
-        'd',
-        RECHARTS.stacked.desktop,
-        "stacked on mobile's, and cut at the end of the angle axis, as recharts cuts it",
-      )
-    assert.dom(chart.seriesFor('mobile').element).hasClass('stroke-transparent')
-    assert.dom(chart.radialBars('mobile')[0]).hasAttribute('fill', 'var(--color-mobile)')
-    const total = chart.radiusAxis!.querySelector('[data-total]')!
-    assert.dom(total).hasAttribute('x', '125').hasAttribute('y', '125', "handed the chart's centre")
-    assert.deepEqual(chart.radiusTicks, [], 'no ticks')
-    assert.dom(chart.radiusAxis!.querySelector('line')).doesNotExist('no axis line')
+    const chart = new RadialChartHarness('stacked')
+    await chart
+      .attributeOf(chart.radialBars('mobile')[0]!, 'd')
+      .should.equal(RECHARTS.stacked.mobile)
+    // stacked on mobile's, and cut at the end of the angle axis, as recharts cuts it
+    await chart
+      .attributeOf(chart.radialBars('desktop')[0]!, 'd')
+      .should.equal(RECHARTS.stacked.desktop)
+    await chart.classesOf(chart.seriesFor('mobile').element).should.include('stroke-transparent')
+    await chart
+      .attributeOf(chart.radialBars('mobile')[0]!, 'fill')
+      .should.equal('var(--color-mobile)')
+    await chart.attributeOf('total', 'x').should.equal('125')
+    // handed the chart's centre
+    await chart.attributeOf('total', 'y').should.equal('125')
+    // no ticks
+    await chart.read('radiusTicks').should.eql([])
+    // no axis line
+    await chart.locate('radiusAxisLine').should.be.absent()
 
     await chart.hover(0)
-    assert.deepEqual(chart.tooltip?.names, ['Desktop', 'Mobile'])
-    assert.deepEqual(chart.tooltip?.entryValues, ['1,260', '570'])
+    await the(chart.tooltip?.names).should.eql(['Desktop', 'Mobile'])
+    await the(chart.tooltip?.entryValues).should.eql(['1,260', '570'])
     await a11yAudit()
   })
 
-  test("a grid's rings at given radii, with classes on each", async function (assert) {
+  test("a grid's rings at given radii, with classes on each", async function () {
     const data = [{ browser: 'safari', visitors: 200, fill: 'var(--color-safari)' }]
     await render(
       <template>
@@ -264,24 +265,21 @@ module('Integration | components | chart-radial', function (hooks) {
         </ChartContainer>
       </template>,
     )
-    const chart = new PolarChartHarness('text')
+    const chart = new RadialChartHarness('text')
     const grid = chart.polarGrid!
-    assert.deepEqual(grid.radii, [90, 80])
-    assert.dom(grid.rings[0]).hasAttribute('stroke', 'none').hasClass('first:fill-muted')
-    assert.strictEqual(
-      grid.rings[0]!.parentElement!.children.length,
-      2,
-      'the two rings alone in their group, so first: and last: pick them',
-    )
-    assert.deepEqual(grid.spokes, [])
-    assert
-      .dom(chart.radialBars('visitors')[0])
-      .hasAttribute('d', RECHARTS.text, 'corners rounded by at most half the bar')
-    assert.dom(chart.backgroundSectors[0]).hasAttribute('d', RECHARTS.text)
+    await the(grid.radii).should.eql([90, 80])
+    await chart.attributeOf(grid.rings[0]!, 'stroke').should.equal('none')
+    await chart.classesOf(grid.rings[0]!).should.include('first:fill-muted')
+    // the two rings alone in their group, so first: and last: pick them
+    await the(grid.rings[0]!.parentElement!.children.length).should.equal(2)
+    await the(grid.spokes).should.eql([])
+    // corners rounded by at most half the bar
+    await chart.attributeOf(chart.radialBars('visitors')[0]!, 'd').should.equal(RECHARTS.text)
+    await chart.attributeOf(chart.backgroundSectors[0]!, 'd').should.equal(RECHARTS.text)
     await a11yAudit()
   })
 
-  test('the tooltip finds the bar under the pointer, and the keyboard steps through them', async function (assert) {
+  test('the tooltip finds the bar under the pointer, and the keyboard steps through them', async function () {
     await render(
       <template>
         <ChartContainer @config={{chartConfig}} @name="tooltip" style={{square}} as |chart|>
@@ -295,25 +293,24 @@ module('Integration | components | chart-radial', function (hooks) {
         </ChartContainer>
       </template>,
     )
-    const chart = new PolarChartHarness('tooltip')
+    const chart = new RadialChartHarness('tooltip')
     await chart.hover(2)
-    assert.deepEqual(chart.tooltip?.names, ['Firefox'], "named by the row's browser")
-    assert.deepEqual(chart.tooltip?.entryValues, ['187'])
+    // named by the row's browser
+    await the(chart.tooltip?.names).should.eql(['Firefox'])
+    await the(chart.tooltip?.entryValues).should.eql(['187'])
     const indicator = chart.tooltip!.items[0]!.indicator!
-    assert.true(
-      indicator.getAttribute('style')!.includes('var(--color-firefox)'),
-      "the indicator takes the row's fill",
-    )
-    assert
-      .dom(chart.cursor)
-      .hasClass('recharts-sector', "a ring cursor through the bar (recharts')")
+    // the indicator takes the row's fill
+    await chart.attributeOf(indicator, 'style').should.include('var(--color-firefox)')
+    // a ring cursor through the bar (recharts')
+    await chart.classesOf('cursor').should.include('recharts-sector')
     await chart.unhover()
-    assert.false(chart.isTooltipVisible)
+    await chart.read('isTooltipVisible').should.be.false()
 
     await chart.focus()
-    assert.deepEqual(chart.tooltip?.names, ['Chrome'], 'focus shows the first bar')
+    // focus shows the first bar
+    await the(chart.tooltip?.names).should.eql(['Chrome'])
     await chart.press('ArrowRight')
-    assert.deepEqual(chart.tooltip?.names, ['Safari'])
+    await the(chart.tooltip?.names).should.eql(['Safari'])
     await a11yAudit()
   })
 })

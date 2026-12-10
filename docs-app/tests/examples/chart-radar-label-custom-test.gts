@@ -3,15 +3,8 @@ import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { CardHarness } from '@ember-joinery/test-support'
-import { PolarChartHarness } from '@ember-joinery/chart/test-support'
 import ChartRadarLabelCustom from 'docs-app/examples/chart-radar-label-custom'
-
-/** The radar, with the first label on its angle axis. */
-class LabelledRadar extends PolarChartHarness {
-  get firstAngleLabel(): SVGTextElement {
-    return this.angleAxis!.querySelector('text')!
-  }
-}
+import { LabelledRadar } from 'docs-app/tests/helpers/harnesses/examples/chart-radar-label-custom'
 
 module('Example | chart-radar-label-custom', function (hooks) {
   setupRenderingTest(hooks)

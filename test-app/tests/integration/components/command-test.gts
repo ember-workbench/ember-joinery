@@ -1,6 +1,6 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
-import { click, render } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { on } from '@ember/modifier'
 import { fn } from '@ember/helper'
 import { tracked } from '@glimmer/tracking'
@@ -8,7 +8,9 @@ import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { Calendar, Circle, Settings, Smile, User, Zap } from 'lucide'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
 import { Command, CommandDialog, Icon } from '@ember-joinery/ember'
-import { CommandDialogHarness, CommandHarness, IconHarness } from '@ember-joinery/test-support'
+import { IconHarness, the } from '@ember-joinery/test-support'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
+import { CommandParts, PaletteHarness } from 'test-app/tests/helpers/harnesses/components/command'
 
 /** Ends a dialog's entrance animation, so it is measured where it rests. */
 function settle(element: Element | null): void {
@@ -27,7 +29,7 @@ class Open {
 module('Integration | components | command', function (hooks) {
   setupRenderingTest(hooks)
 
-  test("it renders upstream's parts, with their classes and data attributes", async function (assert) {
+  test("it renders upstream's parts, with their classes and data attributes", async function () {
     await render(
       <template>
         <Command @name="demo" class="max-w-sm" as |c|>
@@ -50,66 +52,56 @@ module('Integration | components | command', function (hooks) {
         </Command>
       </template>,
     )
-    const command = new CommandHarness('demo')
-    assert.dom(command.element).hasClass('jn-command').hasClass('max-w-sm', 'yours adds to it')
-    assert.dom(command.element).hasAttribute('data-slot', 'command').hasAttribute('cmdk-root', '')
+    const command = new CommandParts('demo')
+    await command.classesOf('element').should.include('jn-command')
+    // yours adds to it
+    await command.classesOf('element').should.include('max-w-sm')
+    await command.attributeOf('element', 'data-slot').should.equal('command')
+    await command.attributeOf('element', 'cmdk-root').should.equal('')
 
-    const wrapper = command.input.closest('[data-slot="command-input-wrapper"]')!
-    assert.dom(wrapper).hasClass('jn-command-input-wrapper')
-    const group = command.input.parentElement!
-    assert
-      .dom(group)
-      .hasClass('jn-input-group')
-      .hasClass('jn-command-input-group')
-      .hasClass('group/input-group')
-      .hasAttribute('data-slot', 'input-group')
-      .hasAttribute('role', 'group')
-    assert
-      .dom(command.input)
-      .hasClass('jn-command-input')
-      .hasAttribute('data-slot', 'command-input')
-      .hasAttribute('placeholder', 'Type a command or search...')
-    const addon = group.querySelector('[data-slot="input-group-addon"]')!
-    assert
-      .dom(addon)
-      .hasClass('jn-input-group-addon')
-      .hasClass('jn-input-group-addon-align-inline-start')
-      .hasAttribute('data-align', 'inline-start')
-    assert.dom('svg', addon).hasClass('jn-command-input-icon').hasClass('lucide')
+    await command.classesOf('inputWrapper').should.include('jn-command-input-wrapper')
+    await command.classesOf('inputGroup').should.include('jn-input-group')
+    await command.classesOf('inputGroup').should.include('jn-command-input-group')
+    await command.classesOf('inputGroup').should.include('group/input-group')
+    await command.attributeOf('inputGroup', 'data-slot').should.equal('input-group')
+    await command.attributeOf('inputGroup', 'role').should.equal('group')
+    await command.classesOf('input').should.include('jn-command-input')
+    await command.attributeOf('input', 'data-slot').should.equal('command-input')
+    await command.attributeOf('input', 'placeholder').should.equal('Type a command or search...')
+    await command.classesOf('addon').should.include('jn-input-group-addon')
+    await command.classesOf('addon').should.include('jn-input-group-addon-align-inline-start')
+    await command.attributeOf('addon', 'data-align').should.equal('inline-start')
+    await command.classesOf('addonIcon').should.include('jn-command-input-icon')
+    await command.classesOf('addonIcon').should.include('lucide')
 
-    assert.dom(command.list).hasClass('jn-command-list').hasAttribute('data-slot', 'command-list')
+    await command.classesOf('list').should.include('jn-command-list')
+    await command.attributeOf('list', 'data-slot').should.equal('command-list')
     for (const element of command.groups) {
-      assert.dom(element).hasClass('jn-command-group').hasAttribute('data-slot', 'command-group')
+      await command.classesOf(element).should.include('jn-command-group')
+      await command.attributeOf(element, 'data-slot').should.equal('command-group')
     }
-    assert
-      .dom(command.separators[0])
-      .hasClass('jn-command-separator')
-      .hasAttribute('data-slot', 'command-separator')
+    await command.classesOf(command.separators[0]!).should.include('jn-command-separator')
+    await command.attributeOf(command.separators[0]!, 'data-slot').should.equal('command-separator')
     for (const item of command.items) {
-      assert
-        .dom(item)
-        .hasClass('jn-command-item')
-        .hasClass('group/command-item')
-        .hasAttribute('data-slot', 'command-item')
-      assert.dom('svg.jn-command-item-indicator', item).exists('each item ends in a check')
+      await command.classesOf(item).should.include('jn-command-item')
+      await command.classesOf(item).should.include('group/command-item')
+      await command.attributeOf(item, 'data-slot').should.equal('command-item')
+      // each item ends in a check
+      await command.locate(command.checkOf(item)).should.not.be.absent()
     }
-    assert.deepEqual(
-      command.itemValues,
-      ['Calendar', 'Search Emoji', 'Profile ⌘P'],
-      'values are their text, its spaces collapsed',
-    )
-    const shortcut = command.item('Profile ⌘P').querySelector('[data-slot="command-shortcut"]')!
-    assert.dom(shortcut).hasClass('jn-command-shortcut').hasText('⌘P')
+    // values are their text, its spaces collapsed
+    await command.read('itemValues').should.eql(['Calendar', 'Search Emoji', 'Profile ⌘P'])
+    const shortcut = command.shortcutOf('Profile ⌘P')
+    await command.classesOf(shortcut).should.include('jn-command-shortcut')
+    await command.textOf(shortcut).should.equal('⌘P')
 
     await command.search('zzz')
-    assert
-      .dom(command.empty)
-      .hasClass('jn-command-empty')
-      .hasAttribute('data-slot', 'command-empty')
+    await command.classesOf('empty').should.include('jn-command-empty')
+    await command.attributeOf('empty', 'data-slot').should.equal('command-empty')
     await a11yAudit()
   })
 
-  test('its style sheet styles it, without Tailwind', async function (assert) {
+  test('its style sheet styles it, without Tailwind', async function () {
     await render(
       <template>
         <Command class="w-96" as |c|>
@@ -132,92 +124,112 @@ module('Integration | components | command', function (hooks) {
         </Command>
       </template>,
     )
-    const command = new CommandHarness()
-    const root = getComputedStyle(command.element)
-    assert.strictEqual(root.display, 'flex')
-    assert.strictEqual(root.flexDirection, 'column')
-    assert.strictEqual(root.overflow, 'hidden')
-    assert.strictEqual(root.paddingTop, '4px', 'p-1')
-    assert.strictEqual(root.borderTopLeftRadius, '14px', 'rounded-xl!')
-    assert.false(transparent(root.backgroundColor), 'bg-popover')
+    const command = new CommandParts()
+    await command.styleOf('element', 'display').should.equal('flex')
+    await command.styleOf('element', 'flex-direction').should.equal('column')
+    await command.styleOf('element', 'overflow').should.equal('hidden')
+    // p-1
+    await command.styleOf('element', 'padding-top').should.equal('4px')
+    // rounded-xl!
+    await command.styleOf('element', 'border-top-left-radius').should.equal('14px')
+    // bg-popover
+    await the(transparent(await command.styleOf('element', 'background-color'))).should.be.false()
 
-    const wrapper = getComputedStyle(command.input.closest('.jn-command-input-wrapper')!)
-    assert.strictEqual(wrapper.paddingTop, '4px', 'p-1')
-    assert.strictEqual(wrapper.paddingBottom, '0px', 'pb-0')
-    const group = command.input.parentElement!
-    const groupStyle = getComputedStyle(group)
-    assert.strictEqual(groupStyle.display, 'flex')
-    assert.strictEqual(groupStyle.height, '32px', 'h-8!')
-    assert.strictEqual(groupStyle.borderTopLeftRadius, '10px', 'rounded-lg!')
-    assert.notOk(/\d+px [1-9]/.test(groupStyle.boxShadow), 'shadow-none!: every shadow is empty')
-    assert.strictEqual(getComputedStyle(command.input).fontSize, '14px', 'text-sm')
-    const addon = group.querySelector<HTMLElement>('.jn-input-group-addon')!
-    assert.strictEqual(getComputedStyle(addon).paddingLeft, '8px', 'ps-2!')
-    assert.strictEqual(getComputedStyle(addon).order, '-9999', 'order-first')
-    const icon = addon.querySelector('svg')!
-    assert.strictEqual(getComputedStyle(icon).width, '16px', 'size-4')
-    assert.strictEqual(getComputedStyle(icon).opacity, '0.5')
-    assert.ok(
-      icon.getBoundingClientRect().left < command.input.getBoundingClientRect().left,
-      'the icon comes first',
-    )
+    // p-1
+    await command.styleOf('inputWrapper', 'padding-top').should.equal('4px')
+    // pb-0
+    await command.styleOf('inputWrapper', 'padding-bottom').should.equal('0px')
+    await command.styleOf('inputGroup', 'display').should.equal('flex')
+    // h-8!
+    await command.styleOf('inputGroup', 'height').should.equal('32px')
+    // rounded-lg!
+    await command.styleOf('inputGroup', 'border-top-left-radius').should.equal('10px')
+    const shadow = await command.styleOf('inputGroup', 'box-shadow')
+    // shadow-none!: every shadow is empty
+    await the(/\d+px [1-9]/.test(shadow)).should.be.false()
+    // text-sm
+    await command.styleOf('input', 'font-size').should.equal('14px')
+    // ps-2!
+    await command.styleOf('addon', 'padding-left').should.equal('8px')
+    // order-first
+    await command.styleOf('addon', 'order').should.equal('-9999')
+    // size-4
+    await command.styleOf('addonIcon', 'width').should.equal('16px')
+    await command.styleOf('addonIcon', 'opacity').should.equal('0.5')
+    const input = await command.boxOf('input')
+    // the icon comes first
+    await the((await command.boxOf('addonIcon')).left).should.be.below(input.left)
 
-    const list = getComputedStyle(command.list)
-    assert.strictEqual(list.maxHeight, '288px', 'max-h-72')
-    assert.strictEqual(list.overflowY, 'auto')
+    // max-h-72
+    await command.styleOf('list', 'max-height').should.equal('288px')
+    await command.styleOf('list', 'overflow-y').should.equal('auto')
 
     const [suggestions] = command.groups
-    assert.strictEqual(getComputedStyle(suggestions!).paddingTop, '4px', 'p-1')
-    const heading = getComputedStyle(suggestions!.querySelector('[cmdk-group-heading]')!)
-    assert.strictEqual(heading.fontSize, '12px', 'text-xs')
-    assert.strictEqual(heading.fontWeight, '500', 'font-medium')
-    assert.strictEqual(heading.paddingLeft, '8px', 'px-2')
-    assert.strictEqual(heading.paddingTop, '6px', 'py-1.5')
+    // p-1
+    await command.styleOf(suggestions!, 'padding-top').should.equal('4px')
+    const heading = command.headingOf(suggestions!)
+    // text-xs
+    await command.styleOf(heading, 'font-size').should.equal('12px')
+    // font-medium
+    await command.styleOf(heading, 'font-weight').should.equal('500')
+    // px-2
+    await command.styleOf(heading, 'padding-left').should.equal('8px')
+    // py-1.5
+    await command.styleOf(heading, 'padding-top').should.equal('6px')
 
     const separator = command.separators[0]!
-    assert.strictEqual(getComputedStyle(separator).height, '1px', 'h-px')
-    assert.strictEqual(getComputedStyle(separator).marginLeft, '-4px', '-mx-1')
-    assert.false(transparent(getComputedStyle(separator).backgroundColor), 'bg-border')
+    // h-px
+    await command.styleOf(separator, 'height').should.equal('1px')
+    // -mx-1
+    await command.styleOf(separator, 'margin-left').should.equal('-4px')
+    // bg-border
+    await the(transparent(await command.styleOf(separator, 'background-color'))).should.be.false()
 
     const calendar = command.item('Calendar')
-    const item = getComputedStyle(calendar)
-    assert.strictEqual(item.display, 'flex')
-    assert.strictEqual(item.alignItems, 'center')
-    assert.strictEqual(item.columnGap, '8px', 'gap-2')
-    assert.strictEqual(item.paddingLeft, '8px', 'px-2')
-    assert.strictEqual(item.paddingTop, '6px', 'py-1.5')
-    assert.strictEqual(item.fontSize, '14px', 'text-sm')
-    assert.strictEqual(item.borderTopLeftRadius, '6px', 'rounded-sm')
-    assert.false(transparent(item.backgroundColor), 'the selected item is bg-muted')
-    assert.strictEqual(getComputedStyle(calendar.querySelector('svg')!).width, '16px', 'size-4')
-    const indicator = getComputedStyle(calendar.querySelector('.jn-command-item-indicator')!)
-    assert.strictEqual(indicator.opacity, '0', 'the check shows only when checked')
+    await command.styleOf(calendar, 'display').should.equal('flex')
+    await command.styleOf(calendar, 'align-items').should.equal('center')
+    // gap-2
+    await command.styleOf(calendar, 'column-gap').should.equal('8px')
+    // px-2
+    await command.styleOf(calendar, 'padding-left').should.equal('8px')
+    // py-1.5
+    await command.styleOf(calendar, 'padding-top').should.equal('6px')
+    // text-sm
+    await command.styleOf(calendar, 'font-size').should.equal('14px')
+    // rounded-sm
+    await command.styleOf(calendar, 'border-top-left-radius').should.equal('6px')
+    // the selected item is bg-muted
+    await the(transparent(await command.styleOf(calendar, 'background-color'))).should.be.false()
+    // size-4
+    await command.styleOf(command.iconOf('Calendar'), 'width').should.equal('16px')
+    // the check shows only when checked
+    await command.styleOf(command.indicatorOf('Calendar'), 'opacity').should.equal('0')
 
-    const disabled = getComputedStyle(command.item('Search Emoji'))
-    assert.strictEqual(disabled.opacity, '0.5')
-    assert.strictEqual(disabled.pointerEvents, 'none')
-    assert.true(transparent(disabled.backgroundColor))
+    const disabled = command.item('Search Emoji')
+    await command.styleOf(disabled, 'opacity').should.equal('0.5')
+    await command.styleOf(disabled, 'pointer-events').should.equal('none')
+    await the(transparent(await command.styleOf(disabled, 'background-color'))).should.be.true()
 
-    const withShortcut = command.item('Settings ⌘S')
-    assert.strictEqual(
-      getComputedStyle(withShortcut.querySelector('.jn-command-item-indicator')!).display,
-      'none',
-      'an item with a shortcut has no check',
-    )
-    const shortcut = getComputedStyle(withShortcut.querySelector('.jn-command-shortcut')!)
-    assert.strictEqual(shortcut.fontSize, '12px', 'text-xs')
-    assert.strictEqual(shortcut.letterSpacing, '1.2px', 'tracking-widest')
-    assert.true(parseFloat(shortcut.marginLeft) > 0, 'ms-auto pushes it to the end')
+    // an item with a shortcut has no check
+    await command.styleOf(command.indicatorOf('Settings ⌘S'), 'display').should.equal('none')
+    const shortcut = command.shortcutOf('Settings ⌘S')
+    // text-xs
+    await command.styleOf(shortcut, 'font-size').should.equal('12px')
+    // tracking-widest
+    await command.styleOf(shortcut, 'letter-spacing').should.equal('1.2px')
+    const margin = parseFloat(await command.styleOf(shortcut, 'margin-left'))
+    // ms-auto pushes it to the end
+    await the(margin).should.be.above(0)
 
     await command.search('zzz')
-    const empty = getComputedStyle(command.empty!)
-    assert.strictEqual(empty.paddingTop, '24px', 'py-6')
-    assert.strictEqual(empty.textAlign, 'center')
-    assert.strictEqual(empty.fontSize, '14px')
+    // py-6
+    await command.styleOf('empty', 'padding-top').should.equal('24px')
+    await command.styleOf('empty', 'text-align').should.equal('center')
+    await command.styleOf('empty', 'font-size').should.equal('14px')
     await a11yAudit()
   })
 
-  test('it filters, ranks and chooses as the primitive does', async function (assert) {
+  test('it filters, ranks and chooses as the primitive does', async function () {
     const chosen: string[] = []
     const choose = (value: string) => chosen.push(value)
     await render(
@@ -235,20 +247,20 @@ module('Integration | components | command', function (hooks) {
         </Command>
       </template>,
     )
-    const command = new CommandHarness()
-    assert.strictEqual(command.selected, 'Calendar')
+    const command = new CommandParts()
+    await command.read('selected').should.equal('Calendar')
     await command.search('calc')
-    assert.deepEqual(command.itemValues, ['Calculator'])
+    await command.read('itemValues').should.eql(['Calculator'])
     await command.press('Enter')
-    assert.deepEqual(chosen, ['Calculator'])
+    await the(chosen).should.eql(['Calculator'])
     await command.clear()
     await command.press('End')
-    assert.strictEqual(command.selected, 'Calculator')
-    assert.strictEqual(command.status, '3 results')
+    await command.read('selected').should.equal('Calculator')
+    await command.read('status').should.equal('3 results')
     await a11yAudit()
   })
 
-  test('the search icon and the check take icons of your own, and the addon focuses the input', async function (assert) {
+  test('the search icon and the check take icons of your own, and the addon focuses the input', async function () {
     await render(
       <template>
         <Command as |c|>
@@ -259,33 +271,27 @@ module('Integration | components | command', function (hooks) {
         </Command>
       </template>,
     )
-    const command = new CommandHarness()
-    const addon = command.input.parentElement!.querySelector<HTMLElement>('.jn-input-group-addon')!
-    const search = new IconHarness({ within: addon })
-    assert.dom(search.element).hasClass('jn-command-input-icon')
-    assert.strictEqual(
-      addon.querySelector('svg')!.innerHTML.includes('path'),
-      true,
-      "lucide's zap is drawn",
-    )
-    const indicator = command.item('Apple').querySelector('.jn-command-item-indicator')!
-    assert.dom(indicator.querySelector('circle')).exists("lucide's circle is drawn")
-    assert.strictEqual(
-      getComputedStyle(indicator).opacity,
-      '1',
-      'group-data-[checked=true]: the check shows',
-    )
+    const command = new CommandParts()
+    const search = new IconHarness({ within: command.addon })
+    await search.classesOf().should.include('jn-command-input-icon')
+    // lucide's zap is drawn
+    await the(command.addonIcon.innerHTML).should.include('path')
+    const indicator = command.indicatorOf('Apple')
+    // lucide's circle is drawn
+    await command.locate(command.checkCircleOf('Apple')).should.not.be.absent()
+    // group-data-[checked=true]: the check shows
+    await command.styleOf(indicator, 'opacity').should.equal('1')
 
-    await click(addon)
-    assert.true(command.hasFocus)
+    await command.locate('addon').click()
+    await command.read('hasFocus').should.be.true()
     await a11yAudit()
   })
 
-  test('CommandDialog: a command a third of the way down the page, with no close button', async function (assert) {
+  test('CommandDialog: a command a third of the way down the page, with no close button', async function () {
     const state = new Open()
     await render(
       <template>
-        <button type="button" {{on "click" (fn state.setOpen true)}}>Open Menu</button>
+        <button type="button" data-test-open {{on "click" (fn state.setOpen true)}}>Open Menu</button>
         <CommandDialog @open={{state.open}} @onOpenChange={{state.setOpen}} @name="palette">
           <Command as |c|>
             <c.Input placeholder="Type a command or search..." />
@@ -300,48 +306,46 @@ module('Integration | components | command', function (hooks) {
         </CommandDialog>
       </template>,
     )
-    const palette = new CommandDialogHarness('palette')
-    await click('button')
-    assert.true(palette.isOpen)
+    const palette = new PaletteHarness('palette')
+    await new FixtureHarness('open').locate().click()
+    await palette.read('isOpen').should.be.true()
     const content = palette.content!
     settle(content)
-    assert
-      .dom(content)
-      .hasClass('jn-dialog-content')
-      .hasClass('jn-command-dialog')
-      .hasAttribute('data-slot', 'dialog-content')
-    assert.strictEqual(palette.closeButton, null, 'upstream shows none')
-    assert.strictEqual(palette.label, 'Command Palette')
-    assert.strictEqual(palette.descriptionText, 'Search for a command to run...')
-    const header = content.querySelector<HTMLElement>('[data-slot="dialog-header"]')!
-    assert.strictEqual(getComputedStyle(header).position, 'absolute', 'the header is sr-only')
-    assert.strictEqual(header.getBoundingClientRect().width, 1)
+    await palette.classesOf(content).should.include('jn-dialog-content')
+    await palette.classesOf(content).should.include('jn-command-dialog')
+    await palette.attributeOf(content, 'data-slot').should.equal('dialog-content')
+    // upstream shows none
+    await palette.read('closeButton').should.be.null()
+    await palette.read('label').should.equal('Command Palette')
+    await palette.read('descriptionText').should.equal('Search for a command to run...')
+    // the header is sr-only
+    await palette.styleOf('header', 'position').should.equal('absolute')
+    await the((await palette.boxOf('header')).width).should.equal(1)
 
-    const style = getComputedStyle(content)
-    const rect = content.getBoundingClientRect()
-    assert.ok(Math.abs(rect.top - window.innerHeight / 3) <= 1, 'top-1/3, translate-y-0')
-    assert.ok(
-      Math.abs(rect.left + rect.width / 2 - window.innerWidth / 2) <= 1,
-      'centred across the page',
-    )
-    assert.strictEqual(style.paddingTop, '0px', 'p-0')
-    assert.strictEqual(style.overflow, 'hidden')
-    assert.strictEqual(style.borderTopLeftRadius, '14px', 'rounded-xl!')
-    assert.strictEqual(
-      getComputedStyle(palette.command.item('Calendar')).borderTopLeftRadius,
-      '10px',
-      'in a dialog, items are rounded-lg',
-    )
-    assert.true(palette.command.hasFocus, 'focus is in the search box')
+    const rect = await palette.boxOf(content)
+    // top-1/3, translate-y-0
+    await the(Math.abs(rect.top - window.innerHeight / 3)).should.not.be.above(1)
+    // centred across the page
+    await the(Math.abs(rect.left + rect.width / 2 - window.innerWidth / 2)).should.not.be.above(1)
+    // p-0
+    await palette.styleOf(content, 'padding-top').should.equal('0px')
+    await palette.styleOf(content, 'overflow').should.equal('hidden')
+    // rounded-xl!
+    await palette.styleOf(content, 'border-top-left-radius').should.equal('14px')
+    const calendar = palette.command.item('Calendar')
+    // in a dialog, items are rounded-lg
+    await palette.styleOf(calendar, 'border-top-left-radius').should.equal('10px')
+    // focus is in the search box
+    await palette.command.read('hasFocus').should.be.true()
     await a11yAudit()
 
     await palette.command.search('emoji')
     await palette.pressEscape()
-    assert.false(state.open)
-    assert.dom('button').isFocused()
+    await the(state.open).should.be.false()
+    await new FixtureHarness('open').isFocusedAt().should.be.true()
   })
 
-  test('CommandDialog: @hotkey, @title, @description and @showCloseButton', async function (assert) {
+  test('CommandDialog: @hotkey, @title, @description and @showCloseButton', async function () {
     await render(
       <template>
         <CommandDialog
@@ -359,22 +363,24 @@ module('Integration | components | command', function (hooks) {
         </CommandDialog>
       </template>,
     )
-    const palette = new CommandDialogHarness()
+    const palette = new PaletteHarness()
     await palette.pressHotkey('mod+j')
-    assert.true(palette.isOpen)
-    assert.strictEqual(palette.label, 'Palette')
-    assert.strictEqual(palette.descriptionText, 'Run something')
-    assert.dom(palette.closeButton).hasText('Dismiss')
+    await palette.read('isOpen').should.be.true()
+    await palette.read('label').should.equal('Palette')
+    await palette.read('descriptionText').should.equal('Run something')
+    await palette.textOf('closeButton').should.equal('Dismiss')
     await a11yAudit()
 
     await palette.command.press('Enter')
-    assert.false(palette.isOpen, 'choosing closes it')
+    // choosing closes it
+    await palette.read('isOpen').should.be.false()
     await palette.pressHotkey('mod+j')
     await palette.close()
-    assert.false(palette.isOpen, 'the close button closes it')
+    // the close button closes it
+    await palette.read('isOpen').should.be.false()
   })
 
-  test('RTL: the icon starts the input, and shortcuts end the items, on the left', async function (assert) {
+  test('RTL: the icon starts the input, and shortcuts end the items, on the left', async function () {
     await render(
       <template>
         <DirectionProvider @dir="rtl">
@@ -391,20 +397,17 @@ module('Integration | components | command', function (hooks) {
         </DirectionProvider>
       </template>,
     )
-    const command = new CommandHarness()
-    const addon = command.input.parentElement!.querySelector<HTMLElement>('.jn-input-group-addon')!
-    assert.strictEqual(getComputedStyle(addon).paddingRight, '8px', 'ps-2 is on the right')
-    assert.ok(
-      addon.getBoundingClientRect().left > command.input.getBoundingClientRect().left,
-      'the icon is at the right, where the line starts',
-    )
+    const command = new CommandParts()
+    // ps-2 is on the right
+    await command.styleOf('addon', 'padding-right').should.equal('8px')
+    const input = await command.boxOf('input')
+    // the icon is at the right, where the line starts
+    await the((await command.boxOf('addon')).left).should.be.above(input.left)
     const item = command.items[0]!
-    const shortcut = item.querySelector('.jn-command-shortcut')!
-    assert.ok(
-      shortcut.getBoundingClientRect().left <
-        item.querySelector('span')!.getBoundingClientRect().left,
-      'the shortcut is at the left, where the line ends',
-    )
+    const label = await command.boxOf(command.labelOf(item))
+    const shortcut = await command.boxOf(command.shortcutOf(command.itemValues[0]!))
+    // the shortcut is at the left, where the line ends
+    await the(shortcut.left).should.be.below(label.left)
     await a11yAudit()
   })
 })

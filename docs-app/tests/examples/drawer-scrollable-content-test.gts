@@ -2,27 +2,9 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { ButtonHarness, DrawerHarness, tab, the } from '@ember-joinery/test-support'
+import { ButtonHarness, tab, the } from '@ember-joinery/test-support'
 import DrawerScrollableContent from 'docs-app/examples/drawer-scrollable-content'
-
-/** The drawer, with the text that scrolls and the footer below it. */
-class ScrollableDrawer extends DrawerHarness {
-  get scroller(): HTMLElement {
-    return this.content!.querySelector<HTMLElement>('.overflow-y-auto')!
-  }
-
-  get paragraphs(): HTMLElement[] {
-    return Array.from(this.scroller.querySelectorAll('p'))
-  }
-
-  get scrolls(): boolean {
-    return this.scroller.scrollHeight > this.scroller.clientHeight
-  }
-
-  get footerElement(): HTMLElement {
-    return this.content!.querySelector<HTMLElement>('[data-slot="drawer-footer"]')!
-  }
-}
+import { ScrollableDrawer } from 'docs-app/tests/helpers/harnesses/examples/drawer-scrollable-content'
 
 module('Example | drawer-scrollable-content', function (hooks) {
   setupRenderingTest(hooks)

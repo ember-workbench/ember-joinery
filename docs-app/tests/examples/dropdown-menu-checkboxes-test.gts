@@ -2,15 +2,8 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { DropdownMenuHarness } from '@ember-joinery/test-support'
 import DropdownMenuCheckboxes from 'docs-app/examples/dropdown-menu-checkboxes'
-
-/** The menu, with the check mark of each item. */
-class CheckboxMenu extends DropdownMenuHarness {
-  checkMark(item: string): SVGElement | null {
-    return this.item(item).querySelector('svg')
-  }
-}
+import { CheckboxMenu } from 'docs-app/tests/helpers/harnesses/examples/dropdown-menu-checkboxes'
 
 module('Example | dropdown-menu-checkboxes', function (hooks) {
   setupRenderingTest(hooks)

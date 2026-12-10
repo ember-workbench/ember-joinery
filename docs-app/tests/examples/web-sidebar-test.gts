@@ -1,119 +1,18 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { click, getRootElement, render, settled, waitUntil } from '@ember/test-helpers'
+import { render, waitUntil, settled } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
 import {
-  AppShellHarness,
-  BreadcrumbHarness,
-  ButtonHarness,
-  CardHarness,
-  CommandDialogHarness,
-  DropdownMenuHarness,
   EmptyHarness,
-  Harness,
-  PageHarness,
-  SidebarHarness,
   TableHarness,
-  child,
+  the,
   POSTURE_INPUTS,
   setupDevicePosture,
-  the,
 } from '@ember-joinery/test-support'
 import WebSidebar from 'docs-app/examples/web-sidebar'
-import { Example } from 'docs-app/components/example'
-
-/** The guide's example block: its width switcher, and the frame that it renders in. */
-class ExampleBlock extends Harness {
-  override get element(): HTMLElement {
-    return getRootElement() as HTMLElement
-  }
-
-  /** The body of the frame at `width` once it shows `ready`, or `null` until then. */
-  frameBody(width: number, ready: string): HTMLElement | null {
-    const frame = this.element.querySelector<HTMLIFrameElement>(`iframe[width="${width}"]`)
-    const body = frame?.contentDocument?.body
-    return body?.querySelector(ready) ? body : null
-  }
-
-  /** Shows the example at `width`, and gives the body of its frame once it shows `ready`. */
-  async showAt(width: number, ready: string): Promise<HTMLElement> {
-    await click(this.element.querySelector(`[data-test-example-width="${width}"]`)!)
-    await waitUntil(() => this.frameBody(width, ready))
-    return this.frameBody(width, ready)!
-  }
-}
-
-/** Renders the example in its 375px frame, and gives the body of the frame's document. */
-async function phoneFrame(name: string): Promise<HTMLElement> {
-  await render(
-    <template>
-      <Example @name={{name}} @title={{name}} @block={{true}} @blockHeight={{800}} />
-    </template>,
-  )
-  return new ExampleBlock().showAt(375, '[data-jn-page-title]')
-}
-
-/** The shell, as a page object: the sidebar's provider is its root, and the frame is in it. */
-class Shell extends SidebarHarness {
-  @child(AppShellHarness) declare frame: AppShellHarness
-  @child(PageHarness) declare page: PageHarness
-  @child(BreadcrumbHarness) declare breadcrumb: BreadcrumbHarness
-  @child(CommandDialogHarness) declare search: CommandDialogHarness
-
-  /** The cards of the page. */
-  get cards(): CardHarness[] {
-    return this.page.findAll(CardHarness)
-  }
-
-  /** The number of `<main>` and of `<h1>` elements in the shell. */
-  count(tag: 'main' | 'h1'): number {
-    return this.element.querySelectorAll(tag).length
-  }
-
-  /** A button of the header, by the start of its accessible name. */
-  headerButton(label: string): ButtonHarness {
-    const buttons = this.frame.findAll(ButtonHarness)
-    return buttons.find(
-      button => this.frame.header.contains(button.element) && button.label.startsWith(label),
-    )!
-  }
-
-  /** The workspace switcher, in the sidebar's header. */
-  get workspace(): DropdownMenuHarness {
-    return this.findAll(DropdownMenuHarness)[0]!
-  }
-
-  /** The user menu, in the sidebar's footer. */
-  get user(): DropdownMenuHarness {
-    return this.findAll(DropdownMenuHarness)[1]!
-  }
-
-  /** Whether the Sidebar is inside the frame's sidebar region. */
-  get sidebarInRegion(): boolean {
-    return this.frame.sidebar.contains(this.container)
-  }
-
-  /** Whether the trigger is inside the frame's header. */
-  get triggerInHeader(): boolean {
-    return this.frame.header.contains(this.trigger)
-  }
-
-  /** Whether the trigger is 44px high or more. */
-  get isTriggerTall(): boolean {
-    return this.trigger.getBoundingClientRect().height >= 44
-  }
-}
-
-/** The accessible name of each element: its `aria-label`, else its text. */
-const railNames = (elements: Iterable<Element>) =>
-  [...elements].map(
-    element =>
-      element.getAttribute('aria-label') || (element.textContent ?? '').replace(/\s+/g, ' ').trim(),
-  )
-
-/** The names of the buttons in `region`. */
-const buttonNames = (region: Element) => railNames(region.querySelectorAll('button'))
+import { phoneFrame, Shell } from 'docs-app/tests/helpers/harnesses/examples/web-sidebar'
+import { Region } from 'docs-app/tests/helpers/harnesses/examples/region'
 
 module('Example | web-sidebar', function (hooks) {
   setupRenderingTest(hooks)
@@ -269,23 +168,25 @@ module('Example | web-sidebar', function (hooks) {
 module('Example | web-sidebar | on the Duo', function (hooks) {
   setupRenderingTest(hooks)
   // Open in landscape, the page is 867px wide: the shell shows its columns, and the strip has the rail.
-  const rail = setupDevicePosture(hooks, POSTURE_INPUTS.openLandscape)
+  const posture = setupDevicePosture(hooks, POSTURE_INPUTS.openLandscape)
 
-  test('the sidebar trigger and the page action go to the rail, and come back without it', async function (assert) {
+  test('the sidebar trigger and the page action go to the rail, and come back without it', async function () {
     await render(<template><WebSidebar /></template>)
     const app = new Shell()
+    const header = new Region(() => app.frame.header)
+    const main = new Region(() => app.frame.main)
     await app.menuButton('Shipments').click()
-    assert.true(app.frame.hasShellToolbar)
-    assert.deepEqual(railNames(app.frame.shellToolbar.controls), ['Toggle Sidebar'])
-    assert.deepEqual(railNames(app.frame.shellToolbar.items), ['New shipment'])
-    assert.notOk(buttonNames(app.frame.header).includes('Toggle Sidebar'), 'not in the header')
-    assert.notOk(buttonNames(app.frame.main).includes('New shipment'), 'not in the page')
+    await app.frame.read('hasShellToolbar').should.be.true()
+    await app.frame.shellToolbar.read('controlNames').should.eql(['Toggle Sidebar'])
+    await app.frame.shellToolbar.read('itemNames').should.eql(['New shipment'])
+    await header.read('buttons').should.not.include('Toggle Sidebar')
+    await main.read('buttons').should.not.include('New shipment')
     await a11yAudit()
 
-    rail.set(undefined)
+    posture.set(undefined)
     await settled()
-    assert.false(app.frame.hasShellToolbar)
-    assert.ok(buttonNames(app.frame.header).includes('Toggle Sidebar'), 'back in the header')
-    assert.ok(buttonNames(app.frame.main).includes('New shipment'), 'back in the page')
+    await app.frame.read('hasShellToolbar').should.be.false()
+    await header.read('buttons').should.include('Toggle Sidebar')
+    await main.read('buttons').should.include('New shipment')
   })
 })

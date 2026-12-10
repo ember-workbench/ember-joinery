@@ -2,30 +2,13 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import {
-  BreadcrumbHarness,
-  ButtonHarness,
-  DropdownMenuHarness,
-  child,
-} from '@ember-joinery/test-support'
+import { BreadcrumbHarness, DropdownMenuHarness, child } from '@ember-joinery/test-support'
 import BreadcrumbDemo from 'docs-app/examples/breadcrumb-demo'
+import { EllipsisButton } from 'docs-app/tests/helpers/harnesses/examples/breadcrumb-demo'
 
 /** The breadcrumb, with the menu its collapsed crumbs are in. */
 class CollapsedBreadcrumb extends BreadcrumbHarness {
   @child(DropdownMenuHarness) declare menu: DropdownMenuHarness
-}
-
-/** The ghost button that holds the collapsed crumbs. */
-class EllipsisButton extends ButtonHarness {
-  /** The ellipsis inside the button. */
-  get ellipsis(): HTMLElement | null {
-    return this.element.querySelector('[data-slot="breadcrumb-ellipsis"]')
-  }
-
-  /** The hidden text that names the button. */
-  get hiddenName(): HTMLElement | null {
-    return this.element.querySelector('.sr-only')
-  }
 }
 
 module('Example | breadcrumb-demo', function (hooks) {

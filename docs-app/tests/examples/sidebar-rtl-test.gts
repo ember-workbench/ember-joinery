@@ -2,22 +2,17 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { DropdownMenuHarness, SidebarHarness } from '@ember-joinery/test-support'
+import { DropdownMenuHarness } from '@ember-joinery/test-support'
 import SidebarRtl from 'docs-app/examples/sidebar-rtl'
+import { RtlSidebar } from 'docs-app/tests/helpers/harnesses/examples/sidebar-rtl'
 
 /** The avatar's initials, upstream's 4.34:1 (see the Avatar page's Accessibility notes). */
 const ALL_BUT_CONTRAST = { rules: { 'color-contrast': { enabled: false } } }
+
 const BUT_THE_INITIALS = {
   include: [['#ember-testing-container']],
   exclude: [['[data-slot="avatar-fallback"]']],
   runOnly: ['color-contrast'],
-}
-
-/** The sidebar, with the chevron of each menu button. */
-class RtlSidebar extends SidebarHarness {
-  chevronOf(label: string): SVGElement {
-    return this.menuButton(label).element.querySelectorAll('svg')[1]!
-  }
 }
 
 module('Example | sidebar-rtl', function (hooks) {

@@ -3,21 +3,8 @@ import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { CardHarness, the } from '@ember-joinery/test-support'
-import { ChartHarness } from '@ember-joinery/chart/test-support'
 import ChartPieDonutText from 'docs-app/examples/chart-pie-donut-text'
-
-/** The donut, with the two lines of text in its hole. */
-class DonutChartHarness extends ChartHarness {
-  /** The total, the first line. */
-  get centerTotal(): SVGTSpanElement | null {
-    return this.seriesFor('visitors').element.querySelectorAll('tspan')[0] ?? null
-  }
-
-  /** The caption, the second line. */
-  get centerCaption(): SVGTSpanElement | null {
-    return this.seriesFor('visitors').element.querySelectorAll('tspan')[1] ?? null
-  }
-}
+import { DonutChartHarness } from 'docs-app/tests/helpers/harnesses/examples/chart-pie-donut-text'
 
 module('Example | chart-pie-donut-text', function (hooks) {
   setupRenderingTest(hooks)

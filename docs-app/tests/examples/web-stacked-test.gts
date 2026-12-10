@@ -1,43 +1,13 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { click, getRootElement, render, settled, waitUntil } from '@ember/test-helpers'
+import { render, waitUntil, settled } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import {
-  AppShellHarness,
-  CardHarness,
-  DropdownMenuHarness,
-  EmptyHarness,
-  Harness,
-  PageHarness,
-  SheetHarness,
-  child,
-  setupSystemRail,
-  the,
-} from '@ember-joinery/test-support'
+import { EmptyHarness, the, POSTURE_INPUTS, setupDevicePosture } from '@ember-joinery/test-support'
 import WebStacked from 'docs-app/examples/web-stacked'
 import { Example } from 'docs-app/components/example'
-
-const texts = (links: Iterable<Element>) => [...links].map(link => link.textContent?.trim())
-
-/** The guide's example frame, with its width switcher. */
-class Frame extends Harness {
-  override get element(): HTMLElement {
-    return getRootElement() as HTMLElement
-  }
-
-  /** The document of the frame at 375px, once it shows. */
-  get phoneDocument(): Document | null | undefined {
-    return this.element.querySelector<HTMLIFrameElement>('iframe[width="375"]')?.contentDocument
-  }
-
-  /** Shows the example at 375px, and waits for the page title in the frame. */
-  async showPhone(): Promise<HTMLElement> {
-    await click(this.element.querySelector('[data-test-example-width="375"]')!)
-    await waitUntil(() => this.phoneDocument?.querySelector('[data-jn-page-title]'))
-    return this.phoneDocument!.body
-  }
-}
+import { Frame, Shell } from 'docs-app/tests/helpers/harnesses/examples/web-stacked'
+import { Region } from 'docs-app/tests/helpers/harnesses/examples/region'
 
 /** Renders the example in its 375px frame, and gives the body of the frame's document. */
 async function phoneFrame(name: string): Promise<HTMLElement> {
@@ -48,69 +18,6 @@ async function phoneFrame(name: string): Promise<HTMLElement> {
   )
   return new Frame().showPhone()
 }
-
-/** The shell, as a page object: the frame, its page, the phone's menu and the user menu. */
-class Shell extends AppShellHarness {
-  @child(PageHarness) declare page: PageHarness
-  @child(SheetHarness) declare menu: SheetHarness
-  @child(DropdownMenuHarness) declare user: DropdownMenuHarness
-
-  /** The cards of the page. */
-  get cards(): CardHarness[] {
-    return this.page.findAll(CardHarness)
-  }
-
-  /** The number of `<main>` and of `<h1>` elements in the shell. */
-  count(tag: 'main' | 'h1'): number {
-    return this.element.querySelectorAll(tag).length
-  }
-
-  /** The primary navigation, in the header. */
-  get nav(): HTMLElement {
-    return this.header.querySelector<HTMLElement>('nav[aria-label="Primary"]')!
-  }
-
-  /** The links of the primary navigation. */
-  get navLinks(): HTMLAnchorElement[] {
-    return [...this.nav.querySelectorAll<HTMLAnchorElement>('a')]
-  }
-
-  /** The text of each link of the primary navigation. */
-  get navTexts(): (string | undefined)[] {
-    return texts(this.navLinks)
-  }
-
-  /** The links of the navigation in the phone's menu. */
-  get menuLinks(): HTMLAnchorElement[] {
-    return [...this.menu.content!.querySelectorAll<HTMLAnchorElement>('nav a')]
-  }
-
-  /** The text of each link in the phone's menu. */
-  get menuTexts(): (string | undefined)[] {
-    return texts(this.menuLinks)
-  }
-
-  /** A link of the primary navigation, by its text. */
-  link(label: string, within: Element = this.nav): HTMLAnchorElement {
-    const links = [...within.querySelectorAll<HTMLAnchorElement>('a')]
-    return links.find(link => link.textContent?.trim() === label)!
-  }
-
-  /** Clicks a link of the primary navigation, or of the element given, by its text. */
-  async follow(label: string, within: Element = this.nav): Promise<void> {
-    await click(this.link(label, within))
-  }
-}
-
-/** The accessible name of each element: its `aria-label`, else its text. */
-const railNames = (elements: Iterable<Element>) =>
-  [...elements].map(
-    element =>
-      element.getAttribute('aria-label') || (element.textContent ?? '').replace(/\s+/g, ' ').trim(),
-  )
-
-/** The names of the buttons in `region`. */
-const buttonNames = (region: Element) => railNames(region.querySelectorAll('button'))
 
 module('Example | web-stacked', function (hooks) {
   setupRenderingTest(hooks)
@@ -213,22 +120,24 @@ module('Example | web-stacked', function (hooks) {
 
 module('Example | web-stacked | on the Duo', function (hooks) {
   setupRenderingTest(hooks)
-  const rail = setupSystemRail(hooks)
+  const posture = setupDevicePosture(hooks, POSTURE_INPUTS.closedPortrait)
 
-  test('the menu button and New project go to the rail, and come back without it', async function (assert) {
+  test('the menu button and New project go to the rail, and come back without it', async function () {
     await render(<template><WebStacked /></template>)
     const app = new Shell()
-    assert.true(app.hasShellToolbar)
-    assert.deepEqual(railNames(app.shellToolbar.controls), ['Open menu'])
-    assert.deepEqual(railNames(app.shellToolbar.items), ['New project'])
-    assert.notOk(buttonNames(app.header).includes('Open menu'), 'not in the header')
-    assert.notOk(buttonNames(app.main).includes('New project'), 'not in the page')
+    const header = new Region(() => app.header)
+    const main = new Region(() => app.main)
+    await app.read('hasShellToolbar').should.be.true()
+    await app.shellToolbar.read('controlNames').should.eql(['Open menu'])
+    await app.shellToolbar.read('itemNames').should.eql(['New project'])
+    await header.read('buttons').should.not.include('Open menu')
+    await main.read('buttons').should.not.include('New project')
     await a11yAudit()
 
-    rail.set(false)
+    posture.set(undefined)
     await settled()
-    assert.false(app.hasShellToolbar)
-    assert.ok(buttonNames(app.header).includes('Open menu'), 'back in the header')
-    assert.ok(buttonNames(app.main).includes('New project'), 'back in the page')
+    await app.read('hasShellToolbar').should.be.false()
+    await header.read('buttons').should.include('Open menu')
+    await main.read('buttons').should.include('New project')
   })
 })

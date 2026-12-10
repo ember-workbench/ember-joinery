@@ -1,22 +1,11 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { click, render } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { isScrollLocked } from '@ember-joinery/primitives/scroll-lock'
-import { DocumentHarness, Harness, the } from '@ember-joinery/test-support'
+import { DocumentHarness, the } from '@ember-joinery/test-support'
 import ScrollLockPanel from 'docs-app/examples/scroll-lock-panel'
-
-class ScrollLockPanelHarness extends Harness {
-  static override component = 'scroll-lock-panel'
-
-  get panel() {
-    return this.queryPart('panel')
-  }
-
-  async toggle() {
-    await click(this.part('toggle'))
-  }
-}
+import { ScrollLockPanelHarness } from 'docs-app/tests/helpers/harnesses/examples/scroll-lock-panel'
 
 /** A wheel turned over an element; whether the page cancelled it. */
 function wheel(element: Element, deltaY: number): boolean {

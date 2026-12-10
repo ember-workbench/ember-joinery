@@ -3,16 +3,9 @@ import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import { AccordionHarness, the } from '@ember-joinery/test-support'
+import { the } from '@ember-joinery/test-support'
 import AccordionRtl from 'docs-app/examples/accordion-rtl'
-
-/** The accordion, with the chevron that shows on each trigger. */
-class RtlAccordion extends AccordionHarness {
-  chevron(value: string): SVGSVGElement | null {
-    const icons = [...this.trigger(value).querySelectorAll('svg')]
-    return icons.find(svg => getComputedStyle(svg).display !== 'none') ?? null
-  }
-}
+import { RtlAccordion } from 'docs-app/tests/helpers/harnesses/examples/accordion-rtl'
 
 module('Example | accordion-rtl', function (hooks) {
   setupRenderingTest(hooks)

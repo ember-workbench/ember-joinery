@@ -2,26 +2,9 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import {
-  CheckboxHarness,
-  FieldSetHarness,
-  InputHarness,
-  SelectHarness,
-  the,
-} from '@ember-joinery/test-support'
+import { CheckboxHarness, InputHarness, SelectHarness, the } from '@ember-joinery/test-support'
 import FieldDemo from 'docs-app/examples/field-demo'
-
-/** A field set, with the field sets beside it. */
-class FieldSet extends FieldSetHarness {
-  /** This field set and the ones beside it, in order. */
-  get siblings(): HTMLElement[] {
-    return [
-      ...this.element.parentElement!.querySelectorAll<HTMLElement>(
-        ':scope > [data-test-jn="field-set"]',
-      ),
-    ]
-  }
-}
+import { FieldSet } from 'docs-app/tests/helpers/harnesses/examples/field-demo'
 
 module('Example | field-demo', function (hooks) {
   setupRenderingTest(hooks)

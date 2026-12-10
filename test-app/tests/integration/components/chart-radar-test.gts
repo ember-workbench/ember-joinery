@@ -11,7 +11,8 @@ import {
   type ChartConfig,
   type PolarAngleAxisTickArgs,
 } from '@ember-joinery/chart'
-import { PolarChartHarness } from '@ember-joinery/chart/test-support'
+import { the } from '@ember-joinery/test-support'
+import { Radar } from 'test-app/tests/helpers/harnesses/components/chart-radar'
 
 // The data and config of shadcn's radar charts (registry/new-york-v4/charts/chart-radar-*).
 const desktopData = [
@@ -102,7 +103,7 @@ const tenAround = { top: 10, right: 10, bottom: 10, left: 10 }
 module('Integration | components | chart-radar', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a radar chart draws the grid, polygon and angle axis recharts draws', async function (assert) {
+  test('a radar chart draws the grid, polygon and angle axis recharts draws', async function () {
     await render(
       <template>
         <ChartContainer @config={{chartConfig}} @name="radar" style={{square}} as |chart|>
@@ -115,71 +116,69 @@ module('Integration | components | chart-radar', function (hooks) {
         </ChartContainer>
       </template>,
     )
-    const chart = new PolarChartHarness('radar')
-    assert.strictEqual(chart.width, 229)
-    assert.strictEqual(chart.layout, 'centric')
-    assert.false(chart.isPie, "centric like a pie's, but not a pie chart")
-    assert.deepEqual(
-      chart.ring,
-      { cx: 114.5, cy: 114.5, innerRadius: 0, outerRadius: 87.6, startAngle: 90, endAngle: -270 },
-      "the ring: 80% of the largest radius the margins leave, from 12 o'clock clockwise",
-    )
-    assert.deepEqual(chart.categories, [90, 30, -30, -90, -150, -210], 'a spoke per month')
+    const chart = new Radar('radar')
+    await chart.read('width').should.equal(229)
+    await chart.read('layout').should.equal('centric')
+    // centric like a pie's, but not a pie chart
+    await chart.read('isPie').should.be.false()
+    // the ring: 80% of the largest radius the margins leave, from 12 o'clock clockwise
+    await chart.read('ring').should.eql({
+      cx: 114.5,
+      cy: 114.5,
+      innerRadius: 0,
+      outerRadius: 87.6,
+      startAngle: 90,
+      endAngle: -270,
+    })
+    // a spoke per month
+    await chart.read('categories').should.eql([90, 30, -30, -90, -150, -210])
 
     const radar = chart.seriesFor('desktop')
-    assert.strictEqual(radar.type, 'radar')
-    assert
-      .dom(chart.polygon('desktop'))
-      .hasAttribute('d', RECHARTS.default.polygon)
-      .hasAttribute('fill', 'var(--color-desktop)')
-      .hasAttribute('fill-opacity', '0.6')
-      .hasClass('recharts-polygon')
-      .doesNotHaveAttribute('stroke')
-    assert.dom(radar.element).hasClass('recharts-radar')
+    await the<string>(radar.type).should.equal('radar')
+    await chart.attributeOf(chart.polygon('desktop'), 'd').should.equal(RECHARTS.default.polygon)
+    await chart.attributeOf(chart.polygon('desktop'), 'fill').should.equal('var(--color-desktop)')
+    await chart.attributeOf(chart.polygon('desktop'), 'fill-opacity').should.equal('0.6')
+    await chart.classesOf(chart.polygon('desktop')).should.include('recharts-polygon')
+    await chart.attributeOf(chart.polygon('desktop'), 'stroke').should.be.null()
+    await chart.classesOf(radar.element).should.include('recharts-radar')
 
     const grid = chart.polarGrid!
-    assert.strictEqual(grid.type, 'polygon')
-    assert.deepEqual(
-      grid.radii,
-      [0, 21.9, 43.8, 65.69999999999999, 87.6],
-      "a ring at each of the radius axis's nice ticks (0 to 320)",
-    )
-    assert
-      .dom(grid.rings[1])
-      .hasAttribute('d', RECHARTS.default.ring)
-      .hasAttribute('stroke', '#ccc')
-    assert.deepEqual(grid.angles, [90, 30, -30, -90, -150, -210], 'a spoke at each month')
-    assert.dom(grid.spokes[0]).hasAttribute('x2', '114.5').hasAttribute('y2', '26.900000000000006')
-    assert.notStrictEqual(
-      getComputedStyle(grid.rings[1]!).stroke,
-      'rgb(204, 204, 204)',
-      "the chart's CSS turns the grid's #ccc into --border",
-    )
+    await the(grid.type).should.equal('polygon')
+    // a ring at each of the radius axis's nice ticks (0 to 320)
+    await the(grid.radii).should.eql([0, 21.9, 43.8, 65.69999999999999, 87.6])
+    await chart.attributeOf(grid.rings[1]!, 'd').should.equal(RECHARTS.default.ring)
+    await chart.attributeOf(grid.rings[1]!, 'stroke').should.equal('#ccc')
+    // a spoke at each month
+    await the(grid.angles).should.eql([90, 30, -30, -90, -150, -210])
+    await chart.attributeOf(grid.spokes[0]!, 'x2').should.equal('114.5')
+    await chart.attributeOf(grid.spokes[0]!, 'y2').should.equal('26.900000000000006')
+    // the chart's CSS turns the grid's #ccc into --border
+    await chart.styleOf(grid.rings[1]!, 'stroke').should.not.equal('rgb(204, 204, 204)')
 
-    assert.deepEqual(chart.angleTicks, ['January', 'February', 'March', 'April', 'May', 'June'])
-    const texts = Array.from(chart.angleAxis!.querySelectorAll('text'))
-    assert.deepEqual(
+    await chart
+      .read('angleTicks')
+      .should.eql(['January', 'February', 'March', 'April', 'May', 'June'])
+    const texts = chart.angleTexts
+    // each label at its tick mark's end, anchored away from the ring
+    await the(
       texts.map(text => [
         text.getAttribute('x'),
         text.getAttribute('y'),
         text.getAttribute('text-anchor'),
-        text.querySelector('tspan')!.getAttribute('dy'),
+        chart.tspanOf(text).getAttribute('dy'),
         text.textContent,
       ]),
-      RECHARTS.default.ticks,
-      "each label at its tick mark's end, anchored away from the ring",
-    )
-    assert
-      .dom(texts[0])
-      .hasAttribute('fill', '#808080')
-      .hasClass('recharts-polar-angle-axis-tick-value')
-    const axisLine = chart.angleAxis!.querySelector('.recharts-polar-angle-axis-line')!
-    assert.dom(axisLine).hasAttribute('d', RECHARTS.default.axisLine).doesNotHaveAttribute('stroke')
-    assert.deepEqual(chart.dots('desktop'), [], 'no dots by default')
+    ).should.eql(RECHARTS.default.ticks)
+    await chart.attributeOf(texts[0]!, 'fill').should.equal('#808080')
+    await chart.classesOf(texts[0]).should.include('recharts-polar-angle-axis-tick-value')
+    await chart.attributeOf('angleAxisLine', 'd').should.equal(RECHARTS.default.axisLine)
+    await chart.attributeOf('angleAxisLine', 'stroke').should.be.null()
+    // no dots by default
+    await chart.read('dots', 'desktop').should.eql([])
     await a11yAudit()
   })
 
-  test("a radar's dots, and the grid's circles, spokes and rings", async function (assert) {
+  test("a radar's dots, and the grid's circles, spokes and rings", async function () {
     await render(
       <template>
         <ChartContainer @config={{chartConfig}} @name="dots" style={{square}} as |chart|>
@@ -210,37 +209,36 @@ module('Integration | components | chart-radar', function (hooks) {
         </ChartContainer>
       </template>,
     )
-    const dots = new PolarChartHarness('dots')
-    assert.deepEqual(
+    const dots = new Radar('dots')
+    // a dot at each point
+    await the(
       dots.dots('desktop').map(circle => [circle.getAttribute('cx'), circle.getAttribute('cy')]),
-      RECHARTS.dots,
-      'a dot at each point',
-    )
-    assert
-      .dom(dots.dots('desktop')[0])
-      .hasClass('recharts-radar-dot')
-      .hasAttribute('r', '4')
-      .hasAttribute('fill', 'var(--color-desktop)')
-      .hasAttribute('fill-opacity', '1')
+    ).should.eql(RECHARTS.dots)
+    await dots.classesOf(dots.dots('desktop')[0]).should.include('recharts-radar-dot')
+    await dots.attributeOf(dots.dots('desktop')[0]!, 'r').should.equal('4')
+    await dots.attributeOf(dots.dots('desktop')[0]!, 'fill').should.equal('var(--color-desktop)')
+    await dots.attributeOf(dots.dots('desktop')[0]!, 'fill-opacity').should.equal('1')
     const circles = dots.polarGrid!
-    assert.strictEqual(circles.type, 'circle')
-    assert.deepEqual(circles.spokes, [], 'no spokes')
-    assert
-      .dom(circles.rings[4])
-      .hasAttribute('r', '87.6')
-      .hasClass('recharts-polar-grid-concentric-circle')
+    await the(circles.type).should.equal('circle')
+    // no spokes
+    await the(circles.spokes).should.eql([])
+    await dots.attributeOf(circles.rings[4]!, 'r').should.equal('87.6')
+    await dots.classesOf(circles.rings[4]).should.include('recharts-polar-grid-concentric-circle')
 
-    const custom = new PolarChartHarness('custom').polarGrid!
-    assert.deepEqual(custom.radii, [90], 'one ring, at the radius given')
-    assert.dom(custom.rings[0]).hasAttribute('stroke-width', '1')
+    const custom = new Radar('custom').polarGrid!
+    // one ring, at the radius given
+    await the(custom.radii).should.eql([90])
+    await dots.attributeOf(custom.rings[0]!, 'stroke-width').should.equal('1')
 
-    const filled = new PolarChartHarness('filled').polarGrid!
-    assert.dom(filled.rings[2]).hasClass('opacity-20', "the grid's class on each ring")
-    assert.dom(filled.spokes[2]).hasClass('opacity-20', '…and on each spoke, as recharts puts it')
+    const filled = new Radar('filled').polarGrid!
+    // the grid's class on each ring
+    await dots.classesOf(filled.rings[2]).should.include('opacity-20')
+    // …and on each spoke, as recharts puts it
+    await dots.classesOf(filled.spokes[2]).should.include('opacity-20')
     await a11yAudit()
   })
 
-  test('two radars, a legend and lines only', async function (assert) {
+  test('two radars, a legend and lines only', async function () {
     await render(
       <template>
         <ChartContainer @config={{chartConfig}} @name="multiple" style={{square}} as |chart|>
@@ -270,28 +268,25 @@ module('Integration | components | chart-radar', function (hooks) {
         </ChartContainer>
       </template>,
     )
-    const chart = new PolarChartHarness('multiple')
-    assert.deepEqual(
-      chart.series.map(series => series.key),
-      ['desktop', 'mobile'],
-    )
-    assert.dom(chart.polygon('mobile')).hasAttribute('fill', 'var(--color-mobile)')
-    assert.deepEqual(chart.legend?.labels, ['Desktop', 'Mobile'], 'the legend names each radar')
-    const wrapper = chart.wrapper.querySelector<HTMLElement>('.recharts-legend-wrapper')!
-    assert.true(wrapper.style.bottom === '5px', 'the legend sits in the bottom margin')
+    const chart = new Radar('multiple')
+    await the(chart.series.map(series => series.key)).should.eql(['desktop', 'mobile'])
+    await chart.attributeOf(chart.polygon('mobile'), 'fill').should.equal('var(--color-mobile)')
+    // the legend names each radar
+    await the(chart.legend?.labels).should.eql(['Desktop', 'Mobile'])
+    // the legend sits in the bottom margin
+    await the(chart.legendWrapper!.style.bottom).should.equal('5px')
 
-    const lines = new PolarChartHarness('lines')
-    assert
-      .dom(lines.polygon('mobile'))
-      .hasAttribute('fill-opacity', '0')
-      .hasAttribute('stroke', 'var(--color-mobile)')
-      .hasAttribute('stroke-width', '2')
-    assert.strictEqual(lines.polarGrid!.spokes.length, 0)
-    assert.deepEqual(lines.angleTicks, [], 'no angle axis drawn without one')
+    const lines = new Radar('lines')
+    await lines.attributeOf(lines.polygon('mobile'), 'fill-opacity').should.equal('0')
+    await lines.attributeOf(lines.polygon('mobile'), 'stroke').should.equal('var(--color-mobile)')
+    await lines.attributeOf(lines.polygon('mobile'), 'stroke-width').should.equal('2')
+    await the(lines.polarGrid!.spokes).should.have.length(0)
+    // no angle axis drawn without one
+    await lines.read('angleTicks').should.eql([])
     await a11yAudit()
   })
 
-  test('the geometry matches recharts with two radars and a margin', async function (assert) {
+  test('the geometry matches recharts with two radars and a margin', async function () {
     const Tick: TOC<{ Args: PolarAngleAxisTickArgs; Element: SVGElement }> = <template>
       <text x={{@x}} y={{@y}} text-anchor={{@textAnchor}} stroke={{@stroke}}>
         <tspan>{{@value}}</tspan>
@@ -315,28 +310,35 @@ module('Integration | components | chart-radar', function (hooks) {
         </ChartContainer>
       </template>,
     )
-    const custom = new PolarChartHarness('custom')
-    assert.dom(custom.polygon('desktop')).hasAttribute('d', RECHARTS.labelCustom.desktop)
-    const texts = Array.from(custom.angleAxis!.querySelectorAll('text'))
-    assert.deepEqual(
+    const custom = new Radar('custom')
+    await custom
+      .attributeOf(custom.polygon('desktop'), 'd')
+      .should.equal(RECHARTS.labelCustom.desktop)
+    const texts = custom.angleTexts
+    // a custom tick is handed where recharts puts its label
+    await the(
       texts.map(text => [
         text.getAttribute('x'),
         text.getAttribute('y'),
         text.getAttribute('text-anchor'),
       ]),
-      RECHARTS.labelCustom.ticks,
-      'a custom tick is handed where recharts puts its label',
-    )
-    assert.dom(texts[0]).hasAttribute('stroke', 'none').hasText('January')
-    assert.deepEqual(custom.angleTicks[1], 'February', 'the harness reads a custom tick too')
+    ).should.eql(RECHARTS.labelCustom.ticks)
+    await custom.attributeOf(texts[0]!, 'stroke').should.equal('none')
+    await custom.textOf(texts[0]).should.equal('January')
+    // the harness reads a custom tick too
+    await the(custom.angleTicks[1]).should.eql('February')
 
-    const multiple = new PolarChartHarness('multiple')
-    assert.dom(multiple.polygon('desktop')).hasAttribute('d', RECHARTS.multiple.desktop)
-    assert.dom(multiple.polygon('mobile')).hasAttribute('d', RECHARTS.multiple.mobile)
+    const multiple = new Radar('multiple')
+    await multiple
+      .attributeOf(multiple.polygon('desktop'), 'd')
+      .should.equal(RECHARTS.multiple.desktop)
+    await multiple
+      .attributeOf(multiple.polygon('mobile'), 'd')
+      .should.equal(RECHARTS.multiple.mobile)
     await a11yAudit()
   })
 
-  test("a radius axis at an angle, with recharts' labels", async function (assert) {
+  test("a radius axis at an angle, with recharts' labels", async function () {
     await render(
       <template>
         <ChartContainer @config={{chartConfig}} @name="radius" style={{square}} as |chart|>
@@ -354,24 +356,22 @@ module('Integration | components | chart-radar', function (hooks) {
         </ChartContainer>
       </template>,
     )
-    const chart = new PolarChartHarness('radius')
-    assert.deepEqual(chart.radiusTicks, ['0', '80', '160', '240', '320'])
-    const texts = Array.from(chart.radiusAxis!.querySelectorAll('text'))
-    assert.deepEqual(
-      texts.map(text => [text.getAttribute('transform'), text.textContent]),
+    const chart = new Radar('radius')
+    await chart.read('radiusTicks').should.eql(['0', '80', '160', '240', '320'])
+    const texts = chart.radiusTexts
+    // each label along the axis, turned to read across it
+    await the(texts.map(text => [text.getAttribute('transform'), text.textContent])).should.eql(
       RECHARTS.radius,
-      'each label along the axis, turned to read across it',
     )
-    assert
-      .dom(texts[1])
-      .hasAttribute('text-anchor', 'middle')
-      .hasAttribute('fill', 'var(--foreground)')
-    assert.dom(chart.radiusAxis!.querySelector('.recharts-polar-radius-axis-line')).doesNotExist()
-    assert.deepEqual(chart.angleTicks, [], 'no angle axis: the chart numbers the rows')
+    await chart.attributeOf(texts[1]!, 'text-anchor').should.equal('middle')
+    await chart.attributeOf(texts[1]!, 'fill').should.equal('var(--foreground)')
+    await chart.locate('radiusAxisLine').should.be.absent()
+    // no angle axis: the chart numbers the rows
+    await chart.read('angleTicks').should.eql([])
     await a11yAudit()
   })
 
-  test('the tooltip follows the pointer round the chart, with active dots', async function (assert) {
+  test('the tooltip follows the pointer round the chart, with active dots', async function () {
     await render(
       <template>
         <ChartContainer @config={{chartConfig}} @name="tooltip" style={{square}} as |chart|>
@@ -387,36 +387,33 @@ module('Integration | components | chart-radar', function (hooks) {
         </ChartContainer>
       </template>,
     )
-    const chart = new PolarChartHarness('tooltip')
-    assert.false(chart.isTooltipVisible)
+    const chart = new Radar('tooltip')
+    await chart.read('isTooltipVisible').should.be.false()
     await chart.hover(1)
-    assert.true(chart.isTooltipVisible)
-    assert.strictEqual(chart.tooltip?.label, 'February')
-    assert.deepEqual(chart.tooltip?.names, ['Desktop', 'Mobile'], 'sorted by name')
-    assert.deepEqual(chart.tooltip?.entryValues, ['305', '200'])
-    assert.strictEqual(chart.activeDots.length, 2, 'a dot on each radar at the row')
-    assert
-      .dom(chart.activeDots[0])
-      .hasAttribute('stroke', '#fff')
-      .hasAttribute('fill', 'var(--color-desktop)')
-      .hasAttribute('r', '4')
-    assert
-      .dom(chart.cursor)
-      .hasClass('recharts-curve')
-      .hasAttribute(
-        'd',
-        'M114.5,114.5L190.36382537151684,70.70000000000002',
-        "a cursor along the row's spoke, recharts' default",
-      )
+    await chart.read('isTooltipVisible').should.be.true()
+    await the(chart.tooltip?.label).should.equal('February')
+    // sorted by name
+    await the(chart.tooltip?.names).should.eql(['Desktop', 'Mobile'])
+    await the(chart.tooltip?.entryValues).should.eql(['305', '200'])
+    // a dot on each radar at the row
+    await chart.read('activeDots').should.have.length(2)
+    await chart.attributeOf(chart.activeDots[0]!, 'stroke').should.equal('#fff')
+    await chart.attributeOf(chart.activeDots[0]!, 'fill').should.equal('var(--color-desktop)')
+    await chart.attributeOf(chart.activeDots[0]!, 'r').should.equal('4')
+    await chart.classesOf('cursor').should.include('recharts-curve')
+    // a cursor along the row's spoke, recharts' default
+    await chart
+      .attributeOf('cursor', 'd')
+      .should.equal('M114.5,114.5L190.36382537151684,70.70000000000002')
     await chart.hover(3)
-    assert.strictEqual(chart.tooltip?.label, 'April')
+    await the(chart.tooltip?.label).should.equal('April')
     await chart.unhover()
-    assert.false(chart.isTooltipVisible)
-    assert.strictEqual(chart.activeDots.length, 0)
+    await chart.read('isTooltipVisible').should.be.false()
+    await chart.read('activeDots').should.have.length(0)
     await a11yAudit()
   })
 
-  test('the keyboard moves the tooltip from row to row', async function (assert) {
+  test('the keyboard moves the tooltip from row to row', async function () {
     await render(
       <template>
         <ChartContainer @config={{chartConfig}} @name="keys" style={{square}} as |chart|>
@@ -428,31 +425,35 @@ module('Integration | components | chart-radar', function (hooks) {
         </ChartContainer>
       </template>,
     )
-    const chart = new PolarChartHarness('keys')
-    assert.dom(chart.surface).hasAttribute('role', 'application').hasAttribute('tabindex', '0')
+    const chart = new Radar('keys')
+    await chart.attributeOf('surface', 'role').should.equal('application')
+    await chart.attributeOf('surface', 'tabindex').should.equal('0')
     await chart.focus()
-    assert.strictEqual(chart.tooltip?.label, 'January', 'focus shows the first row')
+    // focus shows the first row
+    await the(chart.tooltip?.label).should.equal('January')
     const [point] = chart.seriesFor('desktop').points
-    assert.true(
-      Math.abs(chart.tooltipPosition!.y - (point!.y + 10)) < 1,
-      "the tooltip points at the radar's point on the row, 10px below it",
-    )
+    // the tooltip points at the radar's point on the row, 10px below it
+    await the(Math.abs(chart.tooltipPosition!.y - (point!.y + 10)) < 1).should.be.true()
     await chart.press('ArrowRight')
-    assert.strictEqual(chart.tooltip?.label, 'February')
+    await the(chart.tooltip?.label).should.equal('February')
     await chart.press('ArrowLeft')
-    assert.strictEqual(chart.tooltip?.label, 'January')
+    await the(chart.tooltip?.label).should.equal('January')
     await chart.press('ArrowLeft')
-    assert.strictEqual(chart.tooltip?.label, 'January', 'it stops at the first row')
+    // it stops at the first row
+    await the(chart.tooltip?.label).should.equal('January')
     await chart.press('Enter')
-    assert.false(chart.isTooltipVisible, 'Enter hides it')
+    // Enter hides it
+    await chart.read('isTooltipVisible').should.be.false()
     await chart.press('Enter')
-    assert.true(chart.isTooltipVisible, 'and shows it again')
+    // and shows it again
+    await chart.read('isTooltipVisible').should.be.true()
     await chart.blur()
-    assert.false(chart.isTooltipVisible, 'leaving the chart hides it')
+    // leaving the chart hides it
+    await chart.read('isTooltipVisible').should.be.false()
     await a11yAudit()
   })
 
-  test('@accessibilityLayer={{false}} and @defaultIndex', async function (assert) {
+  test('@accessibilityLayer={{false}} and @defaultIndex', async function () {
     await render(
       <template>
         <ChartContainer @config={{chartConfig}} @name="quiet" style={{square}} as |chart|>
@@ -464,13 +465,15 @@ module('Integration | components | chart-radar', function (hooks) {
         </ChartContainer>
       </template>,
     )
-    const chart = new PolarChartHarness('quiet')
-    assert.dom(chart.surface).doesNotHaveAttribute('role').doesNotHaveAttribute('tabindex')
-    assert.strictEqual(chart.tooltip?.label, 'March', 'the row it starts at')
+    const chart = new Radar('quiet')
+    await chart.attributeOf('surface', 'role').should.be.null()
+    await chart.attributeOf('surface', 'tabindex').should.be.null()
+    // the row it starts at
+    await the(chart.tooltip?.label).should.equal('March')
     await a11yAudit()
   })
 
-  test('right to left, the chart draws as in left to right, as recharts does (RTL)', async function (assert) {
+  test('right to left, the chart draws as in left to right, as recharts does (RTL)', async function () {
     await render(
       <template>
         <ChartContainer @config={{chartConfig}} @name="ltr" style={{square}} as |chart|>
@@ -492,25 +495,25 @@ module('Integration | components | chart-radar', function (hooks) {
         </DirectionProvider>
       </template>,
     )
-    const chart = new PolarChartHarness('rtl')
-    const ltr = new PolarChartHarness('ltr')
-    assert
-      .dom(chart.polygon('desktop'))
-      .hasAttribute('d', ltr.polygon('desktop').getAttribute('d')!, 'the same polygon')
-    assert.deepEqual(chart.categories, [90, 30, -30, -90, -150, -210], 'clockwise from the top')
-    assert.strictEqual(
-      getComputedStyle(chart.legend!.element).direction,
-      'rtl',
-      'the legend lays out right to left',
-    )
+    const chart = new Radar('rtl')
+    const ltr = new Radar('ltr')
+    // the same polygon
+    await chart
+      .attributeOf(chart.polygon('desktop'), 'd')
+      .should.equal(ltr.polygon('desktop').getAttribute('d')!)
+    // clockwise from the top
+    await chart.read('categories').should.eql([90, 30, -30, -90, -150, -210])
+    // the legend lays out right to left
+    await ltr.styleOf(chart.legend!.element, 'direction').should.equal('rtl')
     await chart.focus()
     await chart.press('ArrowRight')
-    assert.strictEqual(chart.tooltip?.label, 'February', 'ArrowRight moves on to the next row')
-    assert.strictEqual(getComputedStyle(chart.tooltip!.element).direction, 'rtl')
+    // ArrowRight moves on to the next row
+    await the(chart.tooltip?.label).should.equal('February')
+    await ltr.styleOf(chart.tooltip!.element, 'direction').should.equal('rtl')
     await a11yAudit()
   })
 
-  test('PolarChartHarness reads the chart outside a container', async function (assert) {
+  test('PolarChartHarness reads the chart outside a container', async function () {
     const side = 229
     await render(
       <template>
@@ -528,10 +531,11 @@ module('Integration | components | chart-radar', function (hooks) {
         </ChartContainer>
       </template>,
     )
-    const chart = new PolarChartHarness()
-    assert.strictEqual(chart.width, 229, 'a fixed size')
-    assert.dom(chart.surface.querySelector('title')).hasText('Visitors')
-    assert.dom(chart.polygon('desktop')).hasAttribute('d', RECHARTS.default.polygon)
+    const chart = new Radar()
+    // a fixed size
+    await chart.read('width').should.equal(229)
+    await chart.textOf('surfaceTitle').should.equal('Visitors')
+    await chart.attributeOf(chart.polygon('desktop'), 'd').should.equal(RECHARTS.default.polygon)
     await a11yAudit()
   })
 })

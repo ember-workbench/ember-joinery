@@ -12,6 +12,8 @@ import {
   type ChartConfig,
 } from '@ember-joinery/chart'
 import { ChartHarness } from '@ember-joinery/chart/test-support'
+import { the } from '@ember-joinery/test-support'
+import { LegendHarness } from 'test-app/tests/helpers/harnesses/components/chart-series'
 
 // The data of shadcn's bar and pie chart examples.
 const chartData = [
@@ -38,7 +40,7 @@ function probe(colors: string[], key: string) {
 module('Integration | components | chart series', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('chart.Series gives the config: the colours in the first render, the labels in the tooltip and the legend', async function (assert) {
+  test('chart.Series gives the config: the colours in the first render, the labels in the tooltip and the legend', async function () {
     const colors: string[] = []
     const record = probe(colors, 'desktop')
     await render(
@@ -57,17 +59,18 @@ module('Integration | components | chart series', function (hooks) {
       </template>,
     )
     const chart = new ChartHarness()
-    assert.deepEqual(colors, ['#2563eb'], 'the colour is there when the first render ends')
-    assert.strictEqual(chart.color('desktop'), '#2563eb')
-    assert.strictEqual(chart.color('mobile'), '#60a5fa')
-    assert.deepEqual(chart.legend?.labels, ['Desktop', 'Mobile'])
+    // the colour is there when the first render ends
+    await the(colors).should.eql(['#2563eb'])
+    await chart.read('color', 'desktop').should.equal('#2563eb')
+    await chart.read('color', 'mobile').should.equal('#60a5fa')
+    await the(chart.legend?.labels).should.eql(['Desktop', 'Mobile'])
     await chart.hover(1)
-    assert.deepEqual(chart.tooltip?.names, ['Desktop', 'Mobile'])
+    await the(chart.tooltip?.names).should.eql(['Desktop', 'Mobile'])
     await chart.unhover()
     await a11yAudit()
   })
 
-  test('chart.Series renders no DOM, and the colour style follows the block', async function (assert) {
+  test('chart.Series renders no DOM, and the colour style follows the block', async function () {
     await render(
       <template>
         <ChartContainer @name="series" style="width: 300px" as |chart|>
@@ -80,15 +83,12 @@ module('Integration | components | chart series', function (hooks) {
     )
     const chart = new ChartHarness('series')
     const elements = [...chart.element.children]
-    assert.deepEqual(
-      elements.map(element => element.tagName),
-      ['DIV', 'STYLE'],
-      "recharts' wrapper, then the colour style",
-    )
+    // recharts' wrapper, then the colour style
+    await the(elements.map(element => element.tagName)).should.eql(['DIV', 'STYLE'])
     await a11yAudit()
   })
 
-  test('a declaration replaces the @config entry of its key', async function (assert) {
+  test('a declaration replaces the @config entry of its key', async function () {
     const config = {
       desktop: { label: 'Desktop', color: '#ff0000', icon: TrendingUp },
       mobile: { label: 'Mobile', color: '#00ff00' },
@@ -106,19 +106,18 @@ module('Integration | components | chart series', function (hooks) {
       </template>,
     )
     const chart = new ChartHarness()
-    assert.strictEqual(chart.color('desktop'), '#0000ff', 'the colour of the declaration')
-    assert.strictEqual(chart.color('mobile'), '#00ff00', 'the colour of @config')
+    // the colour of the declaration
+    await chart.read('color', 'desktop').should.equal('#0000ff')
+    // the colour of @config
+    await chart.read('color', 'mobile').should.equal('#00ff00')
     const legend = chart.legend!
-    assert.deepEqual(legend.labels, ['Computer', 'Mobile'])
-    assert.notStrictEqual(
-      legend.items[0]!.swatch,
-      null,
-      'the whole entry is replaced: the icon of @config is gone',
-    )
+    await legend.read('labels').should.eql(['Computer', 'Mobile'])
+    // the whole entry is replaced: the icon of @config is gone
+    await the(legend.items[0]!.swatch).should.not.be.null()
     await a11yAudit()
   })
 
-  test('a declaration with an @icon puts the icon in place of the legend swatch', async function (assert) {
+  test('a declaration with an @icon puts the icon in place of the legend swatch', async function () {
     await render(
       <template>
         <ChartContainer style="width: 400px" as |chart|>
@@ -135,13 +134,14 @@ module('Integration | components | chart series', function (hooks) {
         </ChartContainer>
       </template>,
     )
-    const legend = new ChartHarness().legend!
-    assert.strictEqual(legend.items[0]!.swatch, null, 'an icon in place of the swatch')
-    assert.dom(legend.element.querySelector('svg')).exists()
+    const legend = new LegendHarness()
+    // an icon in place of the swatch
+    await the(legend.items[0]!.swatch).should.be.null()
+    await legend.locate('icon').should.not.be.absent()
     await a11yAudit()
   })
 
-  test('a declaration that the block adds, changes or removes later changes the config', async function (assert) {
+  test('a declaration that the block adds, changes or removes later changes the config', async function () {
     class State {
       @tracked showMobile = false
       @tracked desktopLabel = 'Desktop'
@@ -168,28 +168,29 @@ module('Integration | components | chart series', function (hooks) {
       </template>,
     )
     const chart = new ChartHarness()
-    assert.deepEqual(chart.legend?.labels, ['Desktop', ''], 'no config entry for mobile: no label')
-    assert.strictEqual(chart.color('mobile'), '')
+    // no config entry for mobile: no label
+    await the(chart.legend?.labels).should.eql(['Desktop', ''])
+    await chart.read('color', 'mobile').should.equal('')
 
     state.showMobile = true
     await rerender()
-    assert.deepEqual(chart.legend?.labels, ['Desktop', 'Mobile'])
-    assert.strictEqual(chart.color('mobile'), '#00ff00')
+    await the(chart.legend?.labels).should.eql(['Desktop', 'Mobile'])
+    await chart.read('color', 'mobile').should.equal('#00ff00')
 
     state.desktopLabel = 'Computer'
     state.desktopColor = '#0000ff'
     await rerender()
-    assert.deepEqual(chart.legend?.labels, ['Computer', 'Mobile'])
-    assert.strictEqual(chart.color('desktop'), '#0000ff')
+    await the(chart.legend?.labels).should.eql(['Computer', 'Mobile'])
+    await chart.read('color', 'desktop').should.equal('#0000ff')
 
     state.showMobile = false
     await rerender()
-    assert.deepEqual(chart.legend?.labels, ['Computer', ''])
-    assert.strictEqual(chart.color('mobile'), '')
+    await the(chart.legend?.labels).should.eql(['Computer', ''])
+    await chart.read('color', 'mobile').should.equal('')
     await a11yAudit()
   })
 
-  test('pie categories with @theme colours take the dark colour in the dark theme', async function (assert) {
+  test('pie categories with @theme colours take the dark colour in the dark theme', async function () {
     class Theme {
       @tracked dark = false
     }
@@ -213,21 +214,24 @@ module('Integration | components | chart series', function (hooks) {
     const fills = () => chart.sectors('visitors').map(sector => getComputedStyle(sector).fill)
     const swatches = () =>
       chart.legend!.items.map(item => getComputedStyle(item.swatch!).backgroundColor)
-    assert.deepEqual(chart.legend!.labels, ['Chrome', 'Safari'], 'the labels of the categories')
-    assert.deepEqual(fills(), ['rgb(255, 0, 0)', 'rgb(0, 255, 0)'], 'the light colours')
-    assert.deepEqual(swatches(), ['rgb(255, 0, 0)', 'rgb(0, 255, 0)'])
+    // the labels of the categories
+    await the(chart.legend!.labels).should.eql(['Chrome', 'Safari'])
+    // the light colours
+    await the(fills()).should.eql(['rgb(255, 0, 0)', 'rgb(0, 255, 0)'])
+    await the(swatches()).should.eql(['rgb(255, 0, 0)', 'rgb(0, 255, 0)'])
 
     theme.dark = true
     await rerender()
-    assert.deepEqual(fills(), ['rgb(0, 0, 255)', 'rgb(255, 255, 0)'], 'the dark colours')
-    assert.deepEqual(swatches(), ['rgb(0, 0, 255)', 'rgb(255, 255, 0)'])
+    // the dark colours
+    await the(fills()).should.eql(['rgb(0, 0, 255)', 'rgb(255, 255, 0)'])
+    await the(swatches()).should.eql(['rgb(0, 0, 255)', 'rgb(255, 255, 0)'])
 
     theme.dark = false
     await rerender()
     await a11yAudit()
   })
 
-  test('a chart with @config and no declaration renders as before', async function (assert) {
+  test('a chart with @config and no declaration renders as before', async function () {
     const config = {
       desktop: { label: 'Desktop', color: '#2563eb' },
     } satisfies ChartConfig
@@ -242,8 +246,8 @@ module('Integration | components | chart series', function (hooks) {
       </template>,
     )
     const chart = new ChartHarness()
-    assert.strictEqual(chart.color('desktop'), '#2563eb')
-    assert.deepEqual(chart.legend?.labels, ['Desktop'])
+    await chart.read('color', 'desktop').should.equal('#2563eb')
+    await the(chart.legend?.labels).should.eql(['Desktop'])
     await a11yAudit()
   })
 })

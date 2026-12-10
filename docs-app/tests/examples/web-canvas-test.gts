@@ -1,120 +1,12 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { click, render, settled, waitUntil } from '@ember/test-helpers'
+import { render, waitUntil, settled } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import {
-  AppShellHarness,
-  ButtonHarness,
-  CardHarness,
-  DocumentHarness,
-  DropdownMenuHarness,
-  ToolbarHarness,
-  child,
-  setupSystemRail,
-  the,
-} from '@ember-joinery/test-support'
+import { the, POSTURE_INPUTS, setupDevicePosture } from '@ember-joinery/test-support'
 import WebCanvas from 'docs-app/examples/web-canvas'
-import { Example } from 'docs-app/components/example'
-
-/** The `aria-label` of each element, or its text. */
-const names = (elements: Element[]) =>
-  elements.map(element => element.getAttribute('aria-label') ?? element.textContent!.trim())
-
-/** The names of the buttons in an element. */
-const buttons = (within: Element) => names([...within.querySelectorAll('button')])
-
-const text = (element: Element | null) => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
-
-/** The guide's example frame: its width switcher, and the page in its 375px frame. */
-class GuideFrame extends DocumentHarness {
-  get phone(): HTMLIFrameElement | null {
-    return this.element.querySelector<HTMLIFrameElement>('iframe[width="375"]')
-  }
-
-  /** Shows the example at 375px, and gives the frame's body once `ready` renders in it. */
-  async phoneBody(ready: string): Promise<HTMLElement> {
-    await click(this.element.querySelector<HTMLElement>('[data-test-example-width="375"]')!)
-    await waitUntil(() => this.phone?.contentDocument?.querySelector(ready))
-    return this.phone!.contentDocument!.body
-  }
-}
-
-/** The example in the guide's frame at 375px, as its width switcher shows it: the frame's body. */
-async function phoneFrame(name: string): Promise<HTMLElement> {
-  await render(
-    <template>
-      <Example @name={{name}} @title={{name}} @block={{true}} @blockHeight={{800}} />
-    </template>,
-  )
-  return new GuideFrame().phoneBody('[data-canvas-column]')
-}
-
-/** The workspace, as a page object: the board, its columns and the floating controls. */
-class Canvas extends AppShellHarness {
-  @child(ToolbarHarness) declare tools: ToolbarHarness
-
-  /** The title of the board: the shell's one `<h1>`. */
-  get heading(): HTMLElement {
-    return this.header.querySelector('h1')!
-  }
-
-  /** The region that scrolls. */
-  get board(): HTMLElement {
-    return this.main.querySelector<HTMLElement>('[role="region"]')!
-  }
-
-  get columns(): HTMLElement[] {
-    return [...this.board.querySelectorAll<HTMLElement>('[data-canvas-column]')]
-  }
-
-  get columnNames(): string[] {
-    return this.columns.map(column => text(column.querySelector('h2 span')))
-  }
-
-  /** The titles of the cards in a column. */
-  cards(column: string): string[] {
-    const element = this.columns[this.columnNames.indexOf(column)]!
-    return this.findAll(CardHarness)
-      .filter(card => element.contains(card.element))
-      .map(card => card.title)
-  }
-
-  /** The "Move to" menu of a card. */
-  moveMenu(title: string): DropdownMenuHarness {
-    return this.findAll(CardHarness)
-      .find(card => card.title === title)!
-      .find(DropdownMenuHarness)
-  }
-
-  /** Whether the cards overflow the board, down. */
-  get boardScrollsDown(): boolean {
-    return this.board.scrollHeight > this.board.clientHeight
-  }
-
-  /** Whether the columns overflow the board, sideways. */
-  get boardScrollsSideways(): boolean {
-    return this.board.scrollWidth > this.board.clientWidth
-  }
-
-  /** The height of the first tool. */
-  get firstToolHeight(): number {
-    return this.tools.controls[0]!.getBoundingClientRect().height
-  }
-
-  get zoom(): HTMLElement {
-    return this.main.querySelector<HTMLElement>('[data-canvas-zoom]')!
-  }
-
-  button(name: string): ButtonHarness {
-    return new ButtonHarness({ name, within: this })
-  }
-
-  /** Takes away the glass that the test's wrapper asks for. */
-  removeGlass(): void {
-    this.element.closest('[data-jn-material]')!.removeAttribute('data-jn-material')
-  }
-}
+import { phoneFrame, Canvas } from 'docs-app/tests/helpers/harnesses/examples/web-canvas'
+import { Region } from 'docs-app/tests/helpers/harnesses/examples/region'
 
 module('Example | web-canvas', function (hooks) {
   setupRenderingTest(hooks)
@@ -144,7 +36,7 @@ module('Example | web-canvas', function (hooks) {
     await shell.tools.focus()
     await shell.tools.press('ArrowDown')
     await shell.tools.read('focusedLabel').should.equal('Pan')
-    await click(shell.tools.focused!)
+    await shell.locate(shell.tools.focused!).click()
     // the tool is picked
     await shell.tools.attributeOf('focused', 'aria-pressed').should.equal('true')
 
@@ -230,20 +122,25 @@ module('Example | web-canvas', function (hooks) {
 
 module('Example | web-canvas | on the Duo', function (hooks) {
   setupRenderingTest(hooks)
-  const rail = setupSystemRail(hooks)
+  const posture = setupDevicePosture(hooks, POSTURE_INPUTS.closedPortrait)
 
-  test('the Share action goes to the rail, and comes back without it', async function (assert) {
+  test('the Share action goes to the rail, and comes back without it', async function () {
     await render(<template><WebCanvas /></template>)
     const app = new Canvas()
-    assert.true(app.hasShellToolbar)
-    assert.deepEqual(app.shellToolbar.controls, [], 'the app has no controls for the rail')
-    assert.deepEqual(names(app.shellToolbar.items), ['Share'], 'the main action is in the rail')
-    assert.deepEqual(buttons(app.header), [], 'and not in the header')
+    const header = new Region(() => app.header)
+    await app.read('hasShellToolbar').should.be.true()
+    // the app has no controls for the rail
+    await app.shellToolbar.read('controls').should.eql([])
+    // the main action is in the rail
+    await app.shellToolbar.read('itemNames').should.eql(['Share'])
+    // and not in the header
+    await header.read('buttons').should.eql([])
     await a11yAudit()
 
-    rail.set(false)
+    posture.set(undefined)
     await settled()
-    assert.false(app.hasShellToolbar)
-    assert.deepEqual(buttons(app.header), ['Share'], 'the main action is back in the header')
+    await app.read('hasShellToolbar').should.be.false()
+    // the main action is back in the header
+    await header.read('buttons').should.eql(['Share'])
   })
 })

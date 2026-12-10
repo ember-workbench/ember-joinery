@@ -1,21 +1,10 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { click, render } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { Harness, the } from '@ember-joinery/test-support'
+import { the } from '@ember-joinery/test-support'
 import DomContextIndependent from 'docs-app/examples/dom-context-independent'
-
-class StoreHarness extends Harness {
-  static component = 'store'
-
-  get count() {
-    return Number(this.part('count').textContent)
-  }
-
-  async act() {
-    await click(this.part('action'))
-  }
-}
+import { StoreHarness } from 'docs-app/tests/helpers/harnesses/examples/dom-context-independent'
 
 module('Example | dom-context-independent', function (hooks) {
   setupRenderingTest(hooks)

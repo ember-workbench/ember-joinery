@@ -130,7 +130,6 @@ Extend `Harness`. Name the component that it drives in `static component` (its `
 value). Read state through ARIA. Drive the component as a user does:
 
 ```ts
-import { click } from '@ember/test-helpers'
 import { Harness } from '@ember-joinery/test-support'
 
 export class DisclosureHarness extends Harness {
@@ -145,7 +144,7 @@ export class DisclosureHarness extends Harness {
   }
 
   async toggle(): Promise<void> {
-    await click(this.trigger)
+    await this.locate('trigger').click()
   }
 }
 ```
@@ -228,7 +227,7 @@ group of radio buttons has one stop. It skips hidden, inert and disabled element
 next test. `ToasterHarness` reads the toasts:
 
 ```ts
-import { ToasterHarness, setupToaster } from '@ember-joinery/test-support'
+import { ButtonHarness, ToasterHarness, setupToaster } from '@ember-joinery/test-support'
 
 module('saving', function (hooks) {
   setupRenderingTest(hooks)
@@ -236,7 +235,7 @@ module('saving', function (hooks) {
 
   test('it says so', async function () {
     await render(<template><SaveButton /><Toaster /></template>)
-    await click('[data-test-save]')
+    await new ButtonHarness().click()
     await new ToasterHarness().toast().read('title').should.equal('Saved')
   })
 })

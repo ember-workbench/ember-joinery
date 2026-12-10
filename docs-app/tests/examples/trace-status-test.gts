@@ -2,15 +2,8 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { TraceHarness, type TraceLineHarness } from '@ember-joinery/test-support'
 import TraceStatus from 'docs-app/examples/trace-status'
-
-/** The trace, with the spinner of each line. */
-class StatusTrace extends TraceHarness {
-  spinnerOf(line: TraceLineHarness): SVGSVGElement {
-    return line.icons[0]!.querySelector('svg')!
-  }
-}
+import { StatusTrace } from 'docs-app/tests/helpers/harnesses/examples/trace-status'
 
 module('Example | trace-status', function (hooks) {
   setupRenderingTest(hooks)

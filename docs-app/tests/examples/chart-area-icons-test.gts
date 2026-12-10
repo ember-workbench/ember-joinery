@@ -3,15 +3,8 @@ import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { CardHarness, the } from '@ember-joinery/test-support'
-import { ChartLegendHarness } from '@ember-joinery/chart/test-support'
 import ChartAreaIcons from 'docs-app/examples/chart-area-icons'
-
-/** The legend, with the icons that it shows in place of swatches. */
-class IconLegendHarness extends ChartLegendHarness {
-  get icons(): SVGSVGElement[] {
-    return [...this.element.querySelectorAll('svg')]
-  }
-}
+import { IconLegendHarness } from 'docs-app/tests/helpers/harnesses/examples/chart-area-icons'
 
 module('Example | chart-area-icons', function (hooks) {
   setupRenderingTest(hooks)

@@ -4,12 +4,11 @@ import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
 import { Button, Popover } from '@ember-joinery/ember'
-import { ButtonHarness, PopoverHarness, tab } from '@ember-joinery/test-support'
+import { ButtonHarness, PopoverHarness, tab, the } from '@ember-joinery/test-support'
+import { Popover_ } from 'test-app/tests/helpers/harnesses/components/popover'
 
 /** A rendered length in pixels. */
 const px = (value: string) => Number.parseFloat(value)
-
-const rect = (element: Element) => element.getBoundingClientRect()
 
 /** The colour a token resolves to, as computed styles report colours. */
 function token(name: string): string {
@@ -29,7 +28,7 @@ function finishAnimations(element: Element) {
 module('Integration | components | popover', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it renders upstream’s classes and slots, with a Button of your own as the trigger', async function (assert) {
+  test('it renders upstream’s classes and slots, with a Button of your own as the trigger', async function () {
     await render(
       <template>
         <Popover @name="dimensions" as |p|>
@@ -43,40 +42,34 @@ module('Integration | components | popover', function (hooks) {
         </Popover>
       </template>,
     )
-    const popover = new PopoverHarness('dimensions')
+    const popover = new Popover_('dimensions')
     const button = new ButtonHarness()
-    assert.strictEqual(popover.trigger, button.element, 'the Button is the trigger')
-    assert
-      .dom(popover.trigger)
-      .hasAttribute('data-slot', 'button', 'it keeps its own slot, as upstream’s asChild does')
-      .hasAttribute('aria-haspopup', 'dialog')
-      .hasAttribute('aria-expanded', 'false')
-      .hasAttribute('type', 'button')
+    // the Button is the trigger
+    await popover.read('trigger').should.equal(button.element)
+    // it keeps its own slot, as upstream’s asChild does
+    await popover.attributeOf('trigger', 'data-slot').should.equal('button')
+    await popover.attributeOf('trigger', 'aria-haspopup').should.equal('dialog')
+    await popover.attributeOf('trigger', 'aria-expanded').should.equal('false')
+    await popover.attributeOf('trigger', 'type').should.equal('button')
 
     await popover.open()
-    const content = popover.content!
-    assert
-      .dom(content)
-      .hasClass('jn-popover-content')
-      .hasAttribute('data-slot', 'popover-content')
-      .hasAttribute('data-state', 'open')
-      .hasAttribute('data-side', 'bottom')
-      .hasAttribute('data-align', 'center')
-    assert.dom('[data-slot="popover-header"]', content).hasClass('jn-popover-header')
-    assert
-      .dom('[data-slot="popover-title"]', content)
-      .hasClass('jn-popover-title')
-      .hasTagName('div')
-    assert
-      .dom('[data-slot="popover-description"]', content)
-      .hasClass('jn-popover-description')
-      .hasTagName('p')
-    assert.strictEqual(popover.label, 'Dimensions', 'the Title names it')
-    assert.strictEqual(popover.description, 'Set the dimensions for the layer.')
+    await popover.classesOf('content').should.include('jn-popover-content')
+    await popover.attributeOf('content', 'data-slot').should.equal('popover-content')
+    await popover.attributeOf('content', 'data-state').should.equal('open')
+    await popover.attributeOf('content', 'data-side').should.equal('bottom')
+    await popover.attributeOf('content', 'data-align').should.equal('center')
+    await popover.classesOf('header').should.include('jn-popover-header')
+    await popover.classesOf('titleElement').should.include('jn-popover-title')
+    await popover.tagNameOf('titleElement').should.equal('div')
+    await popover.classesOf('descriptionElement').should.include('jn-popover-description')
+    await popover.tagNameOf('descriptionElement').should.equal('p')
+    // the Title names it
+    await popover.read('label').should.equal('Dimensions')
+    await popover.read('description').should.equal('Set the dimensions for the layer.')
     await a11yAudit()
   })
 
-  test('its style sheet sizes, colours and places it, without Tailwind', async function (assert) {
+  test('its style sheet sizes, colours and places it, without Tailwind', async function () {
     await render(
       <template>
         <div style="position: fixed; top: 200px; left: 400px">
@@ -92,39 +85,42 @@ module('Integration | components | popover', function (hooks) {
         </div>
       </template>,
     )
-    const popover = new PopoverHarness()
-    const content = popover.content!
-    finishAnimations(content)
-    const style = getComputedStyle(content)
-    assert.strictEqual(style.width, '288px', 'w-72')
-    assert.strictEqual(style.paddingTop, '10px', 'p-2.5')
-    assert.strictEqual(style.borderTopLeftRadius, '10px', 'rounded-lg')
-    assert.strictEqual(style.display, 'flex')
-    assert.strictEqual(style.overflow, 'visible', 'not the browser’s popover overflow')
-    assert.strictEqual(style.backgroundColor, token('--popover'), 'bg-popover')
-    assert.strictEqual(style.color, token('--popover-foreground'), 'text-popover-foreground')
-    assert.notStrictEqual(style.boxShadow, 'none', 'shadow-md and its ring')
-    assert.strictEqual(px(style.fontSize), 14, 'text-sm')
-    assert.ok(style.transformOrigin, 'from Radix’s custom property')
-    const title = popover.queryPart('title')!
-    assert.strictEqual(getComputedStyle(title).fontWeight, '500', 'font-medium')
-    assert.strictEqual(
-      getComputedStyle(content.querySelector('p')!).color,
-      token('--muted-foreground'),
-      'the description is muted',
-    )
+    const popover = new Popover_()
+    finishAnimations(popover.content!)
+    // w-72
+    await popover.styleOf('content', 'width').should.equal('288px')
+    // p-2.5
+    await popover.styleOf('content', 'padding-top').should.equal('10px')
+    // rounded-lg
+    await popover.styleOf('content', 'border-top-left-radius').should.equal('10px')
+    await popover.styleOf('content', 'display').should.equal('flex')
+    // not the browser’s popover overflow
+    await popover.styleOf('content', 'overflow').should.equal('visible')
+    // bg-popover
+    await popover.styleOf('content', 'background-color').should.equal(token('--popover'))
+    // text-popover-foreground
+    await popover.styleOf('content', 'color').should.equal(token('--popover-foreground'))
+    // shadow-md and its ring
+    await popover.styleOf('content', 'box-shadow').should.not.equal('none')
+    // text-sm
+    await the(px(await popover.styleOf('content', 'font-size'))).should.equal(14)
+    // from Radix’s custom property
+    await the(Boolean(await popover.styleOf('content', 'transform-origin'))).should.be.true()
+    // font-medium
+    await popover.styleOf(popover.queryPart('title'), 'font-weight').should.equal('500')
+    // the description is muted
+    await popover.styleOf('descriptionElement', 'color').should.equal(token('--muted-foreground'))
 
-    const t = rect(popover.trigger)
-    const c = rect(content)
-    assert.true(Math.abs(c.top - (t.bottom + 4)) <= 1, `4px below its trigger (${c.top})`)
-    assert.true(
-      Math.abs(c.left + c.width / 2 - (t.left + t.width / 2)) <= 1,
-      'centred, as upstream’s default align',
-    )
+    const t = await popover.boxOf('trigger')
+    const c = await popover.boxOf('content')
+    // 4px below its trigger
+    await the(Math.abs(c.top - (t.bottom + 4))).should.not.be.above(1)
+    // centred, as upstream’s default align
+    await the(Math.abs(c.left + c.width / 2 - (t.left + t.width / 2))).should.not.be.above(1)
     await a11yAudit()
   })
 
-  test('@align and @side, and right to left', async function (assert) {
+  test('@align and @side, and right to left', async function () {
     await render(
       <template>
         <div style="position: fixed; top: 200px; left: 400px">
@@ -139,17 +135,15 @@ module('Integration | components | popover', function (hooks) {
     )
     const popover = new PopoverHarness()
     finishAnimations(popover.content!)
-    const t = rect(popover.trigger)
-    const c = rect(popover.content!)
-    assert.true(
-      Math.abs(c.right - t.right) <= 1,
-      `start is the right edge, right to left (${c.left}–${c.right} vs ${t.left}–${t.right})`,
-    )
-    assert.strictEqual(popover.align, 'start')
+    const t = await popover.boxOf('trigger')
+    const c = await popover.boxOf('content')
+    // start is the right edge, right to left
+    await the(Math.abs(c.right - t.right)).should.not.be.above(1)
+    await popover.read('align').should.equal('start')
     await a11yAudit()
   })
 
-  test('keyboard: focus moves in, Tab goes round inside, Escape closes it and focus returns', async function (assert) {
+  test('keyboard: focus moves in, Tab goes round inside, Escape closes it and focus returns', async function () {
     await render(
       <template>
         <Popover as |p|>
@@ -161,19 +155,20 @@ module('Integration | components | popover', function (hooks) {
         </Popover>
       </template>,
     )
-    const popover = new PopoverHarness()
+    const popover = new Popover_()
     await popover.open()
-    assert.dom('#one').isFocused()
+    await popover.isFocusedAt(popover.button('one')).should.be.true()
     await tab()
     await tab()
-    assert.dom('#one').isFocused('Tab goes round')
+    // Tab goes round
+    await popover.isFocusedAt(popover.button('one')).should.be.true()
     await popover.pressEscape()
-    assert.false(popover.isOpen)
-    assert.dom(popover.trigger).isFocused()
+    await popover.read('isOpen').should.be.false()
+    await popover.isFocusedAt('trigger').should.be.true()
     await a11yAudit()
   })
 
-  test('the Trigger part renders upstream’s slot', async function (assert) {
+  test('the Trigger part renders upstream’s slot', async function () {
     await render(
       <template>
         <Popover as |p|>
@@ -183,9 +178,10 @@ module('Integration | components | popover', function (hooks) {
         </Popover>
       </template>,
     )
-    const popover = new PopoverHarness()
-    assert.dom(popover.trigger).hasAttribute('data-slot', 'popover-trigger').hasTagName('button')
-    assert.dom('[data-slot="popover-anchor"]').exists()
+    const popover = new Popover_()
+    await popover.attributeOf('trigger', 'data-slot').should.equal('popover-trigger')
+    await popover.tagNameOf('trigger').should.equal('button')
+    await popover.locate('anchor').should.not.be.absent()
     await a11yAudit()
   })
 })

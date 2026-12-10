@@ -1,182 +1,12 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import {
-  click,
-  focus,
-  getRootElement,
-  render,
-  settled,
-  triggerKeyEvent,
-  waitUntil,
-} from '@ember/test-helpers'
+import { render, waitUntil, settled } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import {
-  ButtonHarness,
-  DocumentHarness,
-  InputHarness,
-  SplitViewHarness,
-  TitleBarHarness,
-  ToolbarHarness,
-  WindowFrameHarness,
-  child,
-  the,
-  setupSystemRail,
-} from '@ember-joinery/test-support'
+import { the, POSTURE_INPUTS, setupDevicePosture } from '@ember-joinery/test-support'
 import MacosThreePane from 'docs-app/examples/macos-three-pane'
-import { Example } from 'docs-app/components/example'
-
-const text = (element: Element | null | undefined) =>
-  (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
-
-/** The shell, as a page object: the window is its root. */
-class Shell extends WindowFrameHarness {
-  @child(TitleBarHarness) declare bar: TitleBarHarness
-  @child(ToolbarHarness) declare toolbar: ToolbarHarness
-  @child(SplitViewHarness) declare view: SplitViewHarness
-
-  /** The links of the mailboxes, in order. */
-  get links(): HTMLElement[] {
-    return [...this.view.sidebar.querySelectorAll<HTMLElement>('a')]
-  }
-
-  /** The text of each mailbox link, in order. */
-  get linkTexts(): string[] {
-    return this.links.map(text)
-  }
-
-  link(name: string): HTMLElement {
-    return this.links.find(link => text(link) === name)!
-  }
-
-  /** Opens a mailbox with its link. */
-  async openMailbox(name: string): Promise<void> {
-    await click(this.link(name))
-  }
-
-  /** The list of messages: a listbox. */
-  get list(): HTMLElement {
-    return this.view.content.querySelector<HTMLElement>('[role="listbox"]')!
-  }
-
-  get options(): HTMLElement[] {
-    return [...this.list.querySelectorAll<HTMLElement>('[role="option"]')]
-  }
-
-  /** The text of each option in the list, in order. */
-  get optionTexts(): string[] {
-    return this.options.map(text)
-  }
-
-  /** The subject of each message in the list, in order. */
-  get subjects(): string[] {
-    return this.options.map(option => text(option.querySelector('[data-subject]')))
-  }
-
-  /** The option of the selected message. */
-  get selectedOption(): HTMLElement | null {
-    return this.list.querySelector<HTMLElement>('[aria-selected="true"]')
-  }
-
-  /** The subject of the selected message. */
-  get selected(): string {
-    return text(this.selectedOption?.querySelector('[data-subject]'))
-  }
-
-  /** The option that the list says is active, by its `aria-activedescendant`. */
-  get activeDescendant(): string | null {
-    return this.list.getAttribute('aria-activedescendant')
-  }
-
-  /** Moves focus to the list. */
-  async focusList(): Promise<void> {
-    await focus(this.list)
-  }
-
-  /** Presses a key in the list. */
-  async pressInList(key: 'ArrowDown' | 'ArrowUp' | 'Home' | 'End'): Promise<void> {
-    await triggerKeyEvent(this.list, 'keydown', key)
-  }
-
-  /** Selects a message with a click on its option. */
-  async pick(index: number): Promise<void> {
-    await click(this.options[index]!)
-  }
-
-  /** The subject of the message that the detail shows. */
-  get subject(): string {
-    return text(this.view.detail.querySelector('h2'))
-  }
-
-  /** The search field of the title bar. */
-  get search(): InputHarness {
-    return new InputHarness({ within: this.bar.trailing! })
-  }
-
-  /** An action of the toolbar, by its name. */
-  tool(label: string): ButtonHarness {
-    return this.toolbar.findAll(ButtonHarness).find(button => button.label === label)!
-  }
-
-  /** The back button of the column that a phone shows. Each column after the first has one. */
-  get back(): ButtonHarness {
-    return this.view
-      .findAll(ButtonHarness)
-      .find(
-        button =>
-          button.element.hasAttribute('data-jn-split-view-back') &&
-          button.element.getClientRects().length > 0,
-      )!
-  }
-
-  /** The height of the back button, which grows in a transition. */
-  get backHeight(): number {
-    return this.back.element.getBoundingClientRect().height
-  }
-
-  /** The button in the title bar that hides and shows the mailboxes. */
-  get sidebarButton(): ButtonHarness {
-    return new ButtonHarness({ within: this.bar.leading! })
-  }
-
-  /** The number of `main` landmarks in the window. */
-  get mainLandmarks(): number {
-    return this.element.querySelectorAll('main').length
-  }
-
-  /** The number of `h1` headings in the window. */
-  get topHeadings(): number {
-    return this.element.querySelectorAll('h1').length
-  }
-}
-
-/** The guide's example: its width switcher, and the frame that shows the example at 375px. */
-class ExampleFrame extends DocumentHarness {
-  get phoneWidth(): HTMLElement | null {
-    return getRootElement().querySelector('[data-test-example-width="375"]')
-  }
-
-  get phone(): HTMLIFrameElement | null {
-    return getRootElement().querySelector('iframe[width="375"]')
-  }
-
-  /** Switches to 375px, and gives the frame's body once `selector` is in it. */
-  async phoneBody(selector: string): Promise<HTMLElement> {
-    await click(this.phoneWidth!)
-    await waitUntil(() => this.phone?.contentDocument?.querySelector(selector))
-    return this.phone!.contentDocument!.body
-  }
-}
-
-/** The example in the guide's frame at 375px, as its width switcher shows it: the frame's body. */
-async function phoneFrame(name: string): Promise<HTMLElement> {
-  await render(
-    <template>
-      <Example @name={{name}} @title={{name}} @block={{true}} @blockHeight={{760}} />
-    </template>,
-  )
-  return new ExampleFrame().phoneBody('[data-jn-split-view]')
-}
+import { Shell, phoneFrame } from 'docs-app/tests/helpers/harnesses/examples/macos-three-pane'
+import { Region } from 'docs-app/tests/helpers/harnesses/examples/region'
 
 module('Example | macos-three-pane', function (hooks) {
   setupRenderingTest(hooks)
@@ -318,31 +148,34 @@ module('Example | macos-three-pane', function (hooks) {
   })
 })
 
-/** The names of a rail's elements: their `aria-label`, or their text. */
-const names = (elements: Element[]) =>
-  elements.map(element => element.getAttribute('aria-label') ?? element.textContent!.trim())
-
 module('Example | macos-three-pane | on the Duo', function (hooks) {
   setupRenderingTest(hooks)
-  const rail = setupSystemRail(hooks)
+  const posture = setupDevicePosture(hooks, POSTURE_INPUTS.closedPortrait)
 
-  test('the sidebar button and the message toolbar go to the rail, and back without it', async function (assert) {
+  test('the sidebar button and the message toolbar go to the rail, and back without it', async function () {
     await render(<template><MacosThreePane /></template>)
     const app = new Shell()
-    assert.true(app.hasShellToolbar, 'the window renders the rail')
-    assert.deepEqual(names(app.shellToolbar.controls), ['Toggle sidebar'])
-    assert.deepEqual(names(app.shellToolbar.items), ['Message'], 'the toolbar, whole')
-    assert.true(app.shellToolbar.element.contains(app.toolbar.element))
-    assert.dom(app.toolbar.element).hasAttribute('aria-orientation', 'vertical')
-    assert.dom('[aria-label="Toggle sidebar"]', app.bar.element).doesNotExist()
-    assert.dom('[aria-label="Reply"]', app.bar.element).doesNotExist()
+    const bar = new Region(() => app.bar.element)
+    // the window renders the rail
+    await app.read('hasShellToolbar').should.be.true()
+    await app.shellToolbar.read('controlNames').should.eql(['Toggle sidebar'])
+    // the toolbar, whole
+    await app.shellToolbar.read('itemNames').should.eql(['Message'])
+    await new Region(() => app.shellToolbar.element)
+      .read('holds', app.toolbar.element)
+      .should.be.true()
+    await app.toolbar.read('orientation').should.equal('vertical')
+    await bar.read('hasLabel', 'Toggle sidebar').should.be.false()
+    await bar.read('hasLabel', 'Reply').should.be.false()
     await a11yAudit()
 
-    rail.set(false)
+    posture.set(undefined)
     await settled()
-    assert.false(app.hasShellToolbar)
-    assert.dom('[aria-label="Toggle sidebar"]', app.bar.leading!).exists('back in the title bar')
-    assert.true(app.bar.center!.contains(app.toolbar.element), 'the toolbar is back')
-    assert.dom(app.toolbar.element).hasAttribute('aria-orientation', 'horizontal')
+    await app.read('hasShellToolbar').should.be.false()
+    // back in the title bar
+    await new Region(() => app.bar.leading).read('hasLabel', 'Toggle sidebar').should.be.true()
+    // the toolbar is back
+    await new Region(() => app.bar.center).read('holds', app.toolbar.element).should.be.true()
+    await app.toolbar.read('orientation').should.equal('horizontal')
   })
 })

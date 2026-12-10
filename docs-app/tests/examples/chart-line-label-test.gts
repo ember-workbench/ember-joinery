@@ -3,15 +3,8 @@ import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { CardHarness, the } from '@ember-joinery/test-support'
-import { ChartHarness } from '@ember-joinery/chart/test-support'
 import ChartLineLabel from 'docs-app/examples/chart-line-label'
-
-/** The chart, with the first label of its label list. */
-class LabelledChart extends ChartHarness {
-  get firstLabel(): SVGTextElement {
-    return this.surface.querySelector('.recharts-label-list text')!
-  }
-}
+import { LabelledChart } from 'docs-app/tests/helpers/harnesses/examples/chart-line-label'
 
 module('Example | chart-line-label', function (hooks) {
   setupRenderingTest(hooks)

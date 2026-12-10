@@ -6,7 +6,8 @@ import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { File, Trash } from 'lucide'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
 import { Icon, Menubar } from '@ember-joinery/ember'
-import { MenubarHarness, pressKey } from '@ember-joinery/test-support'
+import { pressKey, the } from '@ember-joinery/test-support'
+import { MenubarPartsHarness } from 'test-app/tests/helpers/harnesses/components/menubar'
 
 /** A rendered length in pixels. */
 const px = (value: string) => Number.parseFloat(value)
@@ -38,7 +39,7 @@ class State {
 module('Integration | components | menubar', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it renders upstream’s classes and slots', async function (assert) {
+  test('it renders upstream’s classes and slots', async function () {
     const state = new State()
     await render(
       <template>
@@ -71,67 +72,62 @@ module('Integration | components | menubar', function (hooks) {
         </Menubar>
       </template>,
     )
-    const menubar = new MenubarHarness('app')
-    assert.dom(menubar.element).hasClass('jn-menubar').hasAttribute('data-slot', 'menubar')
+    const menubar = new MenubarPartsHarness('app')
+    await menubar.classesOf('element').should.include('jn-menubar')
+    await menubar.attributeOf('element', 'data-slot').should.equal('menubar')
     const file = menubar.menu('File')
-    assert
-      .dom(file.trigger)
-      .hasClass('jn-menubar-trigger')
-      .hasAttribute('data-slot', 'menubar-trigger')
+    await menubar.classesOf(file.trigger).should.include('jn-menubar-trigger')
+    await menubar.attributeOf(file.trigger, 'data-slot').should.equal('menubar-trigger')
     await file.open()
     const content = file.content!
-    assert
-      .dom(content)
-      .hasClass('jn-menubar-content')
-      .hasClass('jn-menu-target')
-      .doesNotHaveClass('jn-menu-translucent', 'shadcn’s default menu colour drops it')
-      .hasAttribute('data-slot', 'menubar-content')
-      .hasAttribute('data-side', 'bottom')
-      .hasAttribute('data-align', 'start')
-    assert.dom('[data-slot="menubar-group"]', content).hasAttribute('role', 'group')
-    assert.dom('[data-slot="menubar-label"]', content).hasClass('jn-menubar-label')
-    assert
-      .dom(file.item('New Tab'))
-      .hasClass('jn-menubar-item')
-      .hasClass('group/menubar-item')
-      .hasAttribute('data-slot', 'menubar-item')
-      .hasAttribute('data-variant', 'default')
-    assert
-      .dom('[data-slot="menubar-shortcut"]', file.item('New Tab'))
-      .hasClass('jn-menubar-shortcut')
-    assert.strictEqual(file.shortcut('New Tab'), '⌘T')
-    assert.dom('[data-slot="menubar-separator"]', content).hasClass('jn-menubar-separator')
-    assert
-      .dom(file.item('Bookmarks Bar'))
-      .hasClass('jn-menubar-checkbox-item')
-      .hasAttribute('data-slot', 'menubar-checkbox-item')
-    assert
-      .dom('.jn-menubar-checkbox-item-indicator', file.item('Bookmarks Bar'))
-      .doesNotHaveAttribute('data-slot', 'as upstream’s, its indicator has no slot')
-    assert.dom('[data-slot="menubar-radio-group"]', content).exists()
-    assert.dom(file.item('Benoit')).hasClass('jn-menubar-radio-item')
-    assert.dom('.jn-menubar-radio-item-indicator svg', file.item('Benoit')).exists()
-    assert
-      .dom(file.item('Share'))
-      .hasClass('jn-menubar-sub-trigger')
-      .hasAttribute('data-slot', 'menubar-sub-trigger')
-    assert
-      .dom('svg.jn-rtl-flip', file.item('Share'))
-      .hasClass('jn-size-4', 'upstream sizes the menubar’s chevron with a class')
-    assert.strictEqual(file.variant('Delete'), 'destructive')
+    await menubar.classesOf(content).should.include('jn-menubar-content')
+    await menubar.classesOf(content).should.include('jn-menu-target')
+    // shadcn’s default menu colour drops it
+    await menubar.classesOf(content).should.not.include('jn-menu-translucent')
+    await menubar.attributeOf(content, 'data-slot').should.equal('menubar-content')
+    await menubar.attributeOf(content, 'data-side').should.equal('bottom')
+    await menubar.attributeOf(content, 'data-align').should.equal('start')
+    await menubar.attributeOf(menubar.slot(content, 'menubar-group'), 'role').should.equal('group')
+    await menubar
+      .classesOf(menubar.slot(content, 'menubar-label'))
+      .should.include('jn-menubar-label')
+    await menubar.classesOf(file.item('New Tab')).should.include('jn-menubar-item')
+    await menubar.classesOf(file.item('New Tab')).should.include('group/menubar-item')
+    await menubar.attributeOf(file.item('New Tab'), 'data-slot').should.equal('menubar-item')
+    await menubar.attributeOf(file.item('New Tab'), 'data-variant').should.equal('default')
+    await menubar
+      .classesOf(menubar.slot(file.item('New Tab'), 'menubar-shortcut'))
+      .should.include('jn-menubar-shortcut')
+    await the(file.shortcut('New Tab')).should.equal('⌘T')
+    await menubar
+      .classesOf(menubar.slot(content, 'menubar-separator'))
+      .should.include('jn-menubar-separator')
+    await menubar.classesOf(file.item('Bookmarks Bar')).should.include('jn-menubar-checkbox-item')
+    await menubar
+      .attributeOf(file.item('Bookmarks Bar'), 'data-slot')
+      .should.equal('menubar-checkbox-item')
+    const check = menubar.checkIndicatorOf(file.item('Bookmarks Bar'))
+    // as upstream’s, its indicator has no slot
+    await menubar.attributeOf(check, 'data-slot').should.be.null()
+    await menubar.locate(menubar.slot(content, 'menubar-radio-group')).should.not.be.absent()
+    await menubar.classesOf(file.item('Benoit')).should.include('jn-menubar-radio-item')
+    await menubar.locate(menubar.radioIconOf(file.item('Benoit'))).should.not.be.absent()
+    await menubar.classesOf(file.item('Share')).should.include('jn-menubar-sub-trigger')
+    await menubar.attributeOf(file.item('Share'), 'data-slot').should.equal('menubar-sub-trigger')
+    // upstream sizes the menubar’s chevron with a class
+    await menubar.classesOf(menubar.chevronOf(file.item('Share'))).should.include('jn-size-4')
+    await the(file.variant('Delete')).should.equal('destructive')
     await a11yAudit()
 
     const share = file.sub('Share')
     await share.open()
-    assert
-      .dom(share.content)
-      .hasClass('jn-menubar-sub-content')
-      .hasClass('jn-menu-target')
-      .hasAttribute('data-slot', 'menubar-sub-content')
+    await menubar.classesOf(share.content).should.include('jn-menubar-sub-content')
+    await menubar.classesOf(share.content).should.include('jn-menu-target')
+    await menubar.attributeOf(share.content, 'data-slot').should.equal('menubar-sub-content')
     await a11yAudit()
   })
 
-  test('its style sheet sizes, colours and places it, without Tailwind', async function (assert) {
+  test('its style sheet sizes, colours and places it, without Tailwind', async function () {
     await render(
       <template>
         <div style="position: fixed; top: 100px; left: 200px">
@@ -160,92 +156,120 @@ module('Integration | components | menubar', function (hooks) {
         </div>
       </template>,
     )
-    const menubar = new MenubarHarness()
+    const menubar = new MenubarPartsHarness()
     const bar = getComputedStyle(menubar.element)
-    assert.strictEqual(bar.display, 'flex', 'flex')
-    assert.strictEqual(bar.alignItems, 'center', 'items-center')
-    assert.strictEqual(bar.height, '32px', 'h-8')
-    assert.strictEqual(bar.paddingTop, '3px', 'p-[3px]')
-    assert.strictEqual(bar.borderTopWidth, '1px', 'border')
-    assert.strictEqual(bar.borderTopLeftRadius, '10px', 'rounded-lg')
-    assert.strictEqual(bar.columnGap, '2px', 'gap-0.5')
+    // flex
+    await the(bar.display).should.equal('flex')
+    // items-center
+    await the(bar.alignItems).should.equal('center')
+    // h-8
+    await the(bar.height).should.equal('32px')
+    // p-[3px]
+    await the(bar.paddingTop).should.equal('3px')
+    // border
+    await the(bar.borderTopWidth).should.equal('1px')
+    // rounded-lg
+    await the(bar.borderTopLeftRadius).should.equal('10px')
+    // gap-0.5
+    await the(bar.columnGap).should.equal('2px')
 
     const file = menubar.menu('File')
     const trigger = getComputedStyle(file.trigger)
-    assert.strictEqual(trigger.paddingInlineStart, '6px', 'px-1.5')
-    assert.strictEqual(trigger.paddingTop, '2px', 'py-[2px]')
-    assert.strictEqual(px(trigger.fontSize), 14, 'text-sm')
-    assert.strictEqual(trigger.fontWeight, '500', 'font-medium')
-    assert.strictEqual(trigger.userSelect, 'none', 'select-none')
-    assert.strictEqual(trigger.backgroundColor, token('--muted'), 'aria-expanded:bg-muted')
+    // px-1.5
+    await the(trigger.paddingInlineStart).should.equal('6px')
+    // py-[2px]
+    await the(trigger.paddingTop).should.equal('2px')
+    // text-sm
+    await the(px(trigger.fontSize)).should.equal(14)
+    // font-medium
+    await the(trigger.fontWeight).should.equal('500')
+    // select-none
+    await the(trigger.userSelect).should.equal('none')
+    // aria-expanded:bg-muted
+    await the(trigger.backgroundColor).should.equal(token('--muted'))
 
     const content = file.content!
     finishAnimations(content)
     const style = getComputedStyle(content)
-    assert.strictEqual(style.minWidth, '144px', 'min-w-36')
-    assert.strictEqual(style.paddingTop, '4px', 'p-1')
-    assert.strictEqual(style.borderTopLeftRadius, '10px', 'rounded-lg')
-    assert.strictEqual(style.backgroundColor, token('--popover'), 'bg-popover')
-    assert.notStrictEqual(style.boxShadow, 'none', 'shadow-md and its ring')
-    assert.strictEqual(style.overflow, 'hidden')
+    // min-w-36
+    await the(style.minWidth).should.equal('144px')
+    // p-1
+    await the(style.paddingTop).should.equal('4px')
+    // rounded-lg
+    await the(style.borderTopLeftRadius).should.equal('10px')
+    // bg-popover
+    await the(style.backgroundColor).should.equal(token('--popover'))
+    // shadow-md and its ring
+    await the(style.boxShadow).should.not.equal('none')
+    await the(style.overflow).should.equal('hidden')
     const t = rect(file.trigger)
     const c = rect(content)
-    assert.true(Math.abs(c.top - (t.bottom + 8)) <= 1, `8px below its trigger (${c.top})`)
-    assert.true(Math.abs(c.left - (t.left - 4)) <= 1, `4px before its start (${c.left})`)
+    // 8px below its trigger
+    await the(Math.abs(c.top - (t.bottom + 8)) <= 1).should.be.true()
+    // 4px before its start
+    await the(Math.abs(c.left - (t.left - 4)) <= 1).should.be.true()
 
-    const label = getComputedStyle(content.querySelector('[data-slot="menubar-label"]')!)
-    assert.strictEqual(px(label.fontSize), 14, 'the label is text-sm')
-    assert.strictEqual(label.fontWeight, '500', 'font-medium')
+    const label = getComputedStyle(menubar.slot(content, 'menubar-label')!)
+    // the label is text-sm
+    await the(px(label.fontSize)).should.equal(14)
+    // font-medium
+    await the(label.fontWeight).should.equal('500')
 
     const item = getComputedStyle(file.item('New File'))
-    assert.strictEqual(item.display, 'flex')
-    assert.strictEqual(item.paddingInlineStart, '6px', 'px-1.5')
-    assert.strictEqual(item.paddingTop, '4px', 'py-1')
-    assert.strictEqual(item.columnGap, '6px', 'gap-1.5')
-    assert.strictEqual(item.borderTopLeftRadius, '8px', 'rounded-md')
-    assert.strictEqual(
-      getComputedStyle(file.item('New File').querySelector('svg')!).width,
-      '16px',
-      'its icon is size-4',
-    )
-    assert.strictEqual(getComputedStyle(file.item('Reload')).paddingInlineStart, '28px', 'ps-7')
-    assert.strictEqual(getComputedStyle(file.item('Force Reload')).opacity, '0.5')
-    const shortcut = file.item('New File').querySelector('[data-slot="menubar-shortcut"]')!
-    assert.strictEqual(px(getComputedStyle(shortcut).fontSize), 12, 'text-xs')
-    assert.true(
+    await the(item.display).should.equal('flex')
+    // px-1.5
+    await the(item.paddingInlineStart).should.equal('6px')
+    // py-1
+    await the(item.paddingTop).should.equal('4px')
+    // gap-1.5
+    await the(item.columnGap).should.equal('6px')
+    // rounded-md
+    await the(item.borderTopLeftRadius).should.equal('8px')
+    // its icon is size-4
+    await menubar.styleOf(menubar.iconOf(file.item('New File')), 'width').should.equal('16px')
+    // ps-7
+    await the(getComputedStyle(file.item('Reload')).paddingInlineStart).should.equal('28px')
+    await the(getComputedStyle(file.item('Force Reload')).opacity).should.equal('0.5')
+    const shortcut = menubar.slot(file.item('New File'), 'menubar-shortcut')!
+    // text-xs
+    await the(px(getComputedStyle(shortcut).fontSize)).should.equal(12)
+    // at the item’s end (ms-auto)
+    await the(
       Math.abs(rect(shortcut).right - (rect(file.item('New File')).right - 6)) <= 1,
-      'at the item’s end (ms-auto)',
-    )
-    const separator = getComputedStyle(content.querySelector('[data-slot="menubar-separator"]')!)
-    assert.strictEqual(separator.height, '1px')
-    assert.strictEqual(separator.marginTop, '4px', 'my-1')
-    assert.strictEqual(separator.backgroundColor, token('--border'))
+    ).should.be.true()
+    const separator = getComputedStyle(menubar.slot(content, 'menubar-separator')!)
+    await the(separator.height).should.equal('1px')
+    // my-1
+    await the(separator.marginTop).should.equal('4px')
+    await the(separator.backgroundColor).should.equal(token('--border'))
 
     const checkbox = file.item('Full URLs')
-    assert.strictEqual(getComputedStyle(checkbox).paddingInlineStart, '28px', 'ps-7')
-    const indicator = checkbox.querySelector<HTMLElement>('.jn-menubar-checkbox-item-indicator')!
-    assert.strictEqual(getComputedStyle(indicator).position, 'absolute')
-    assert.true(
-      Math.abs(rect(indicator).left - (rect(checkbox).left + 6)) <= 1,
-      'the check at the start: start-1.5',
-    )
-    assert.strictEqual(rect(indicator).width, 16, 'size-4')
+    // ps-7
+    await the(getComputedStyle(checkbox).paddingInlineStart).should.equal('28px')
+    const indicator = menubar.checkIndicatorOf(checkbox)!
+    await the(getComputedStyle(indicator).position).should.equal('absolute')
+    // the check at the start: start-1.5
+    await the(Math.abs(rect(indicator).left - (rect(checkbox).left + 6)) <= 1).should.be.true()
+    // size-4
+    await the(rect(indicator).width).should.equal(16)
 
-    assert.strictEqual(getComputedStyle(file.item('Delete')).color, token('--destructive'))
-    const chevron = file.item('Share').querySelector('svg.jn-rtl-flip')!
-    assert.strictEqual(rect(chevron).width, 16, 'size-4')
-    assert.true(
+    await the(getComputedStyle(file.item('Delete')).color).should.equal(token('--destructive'))
+    const chevron = menubar.chevronOf(file.item('Share'))!
+    // size-4
+    await the(rect(chevron).width).should.equal(16)
+    // the chevron at the end (ms-auto)
+    await the(
       Math.abs(rect(chevron).right - (rect(file.item('Share')).right - 6)) <= 1,
-      'the chevron at the end (ms-auto)',
-    )
+    ).should.be.true()
     await file.sub('Share').open()
     const sub = file.sub('Share').content!
     finishAnimations(sub)
-    assert.strictEqual(getComputedStyle(sub).minWidth, '128px', 'min-w-32')
+    // min-w-32
+    await the(getComputedStyle(sub).minWidth).should.equal('128px')
     await a11yAudit()
   })
 
-  test('the keyboard, with upstream’s look for the focused item', async function (assert) {
+  test('the keyboard, with upstream’s look for the focused item', async function () {
     await render(
       <template>
         <Menubar as |bar|>
@@ -263,25 +287,25 @@ module('Integration | components | menubar', function (hooks) {
         </Menubar>
       </template>,
     )
-    const menubar = new MenubarHarness()
+    const menubar = new MenubarPartsHarness()
     const file = menubar.menu('File')
     await file.openWithKeyboard()
-    assert.strictEqual(file.highlighted, 'New Tab')
+    await the(file.highlighted).should.equal('New Tab')
     const item = file.item('New Tab')
-    assert.strictEqual(getComputedStyle(item).backgroundColor, token('--accent'), 'focus:bg-accent')
-    assert.strictEqual(
-      getComputedStyle(item.querySelector('[data-slot="menubar-shortcut"]')!).color,
-      token('--accent-foreground'),
-      'its shortcut turns too',
-    )
+    // focus:bg-accent
+    await the(getComputedStyle(item).backgroundColor).should.equal(token('--accent'))
+    // its shortcut turns too
+    await menubar
+      .styleOf(menubar.slot(item, 'menubar-shortcut'), 'color')
+      .should.equal(token('--accent-foreground'))
     await pressKey('ArrowRight')
-    assert.strictEqual(menubar.openMenu, 'Edit')
+    await menubar.read('openMenu').should.equal('Edit')
     await menubar.pressEscape()
-    assert.dom(menubar.trigger('Edit')).isFocused()
+    await menubar.isFocusedAt(menubar.trigger('Edit')).should.be.true()
     await a11yAudit()
   })
 
-  test('right to left: the content lines up with the trigger’s right, and the chevron turns', async function (assert) {
+  test('right to left: the content lines up with the trigger’s right, and the chevron turns', async function () {
     await render(
       <template>
         <div style="position: fixed; top: 100px; left: 400px">
@@ -303,26 +327,25 @@ module('Integration | components | menubar', function (hooks) {
         </div>
       </template>,
     )
-    const file = new MenubarHarness().menu('ملف')
+    const menubar = new MenubarPartsHarness()
+    const file = menubar.menu('ملف')
     const content = file.content!
     finishAnimations(content)
-    assert.true(
-      Math.abs(rect(content).right - (rect(file.trigger).right + 4)) <= 1,
-      'its start is the right edge, 4px past the trigger’s',
-    )
-    assert.strictEqual(getComputedStyle(file.item('إعادة تحميل')).paddingRight, '28px', 'ps-7')
+    // its start is the right edge, 4px past the trigger’s
+    await the(Math.abs(rect(content).right - (rect(file.trigger).right + 4)) <= 1).should.be.true()
+    // ps-7
+    await the(getComputedStyle(file.item('إعادة تحميل')).paddingRight).should.equal('28px')
     const checkbox = file.item('عناوين URL الكاملة')
-    const indicator = checkbox.querySelector('.jn-menubar-checkbox-item-indicator')!
-    assert.true(
-      Math.abs(rect(indicator).right - (rect(checkbox).right - 6)) <= 1,
-      'the check on the right',
-    )
-    const chevron = file.item('مشاركة').querySelector('svg.jn-rtl-flip')!
-    assert.strictEqual(getComputedStyle(chevron).rotate, '180deg', 'the chevron points left')
+    const indicator = menubar.checkIndicatorOf(checkbox)!
+    // the check on the right
+    await the(Math.abs(rect(indicator).right - (rect(checkbox).right - 6)) <= 1).should.be.true()
+    const chevron = menubar.chevronOf(file.item('مشاركة'))!
+    // the chevron points left
+    await the(getComputedStyle(chevron).rotate).should.equal('180deg')
     await a11yAudit()
   })
 
-  test('the trigger and item modifiers style your own elements', async function (assert) {
+  test('the trigger and item modifiers style your own elements', async function () {
     await render(
       <template>
         <Menubar as |bar|>
@@ -335,21 +358,18 @@ module('Integration | components | menubar', function (hooks) {
         </Menubar>
       </template>,
     )
-    const mine = new MenubarHarness().menu('Mine')
-    assert
-      .dom(mine.trigger)
-      .hasClass('jn-menubar-trigger')
-      .hasAttribute('data-slot', 'menubar-trigger')
+    const menubar = new MenubarPartsHarness()
+    const mine = menubar.menu('Mine')
+    await menubar.classesOf(mine.trigger).should.include('jn-menubar-trigger')
+    await menubar.attributeOf(mine.trigger, 'data-slot').should.equal('menubar-trigger')
     await mine.open()
-    assert
-      .dom(mine.item('A link'))
-      .hasClass('jn-menubar-item')
-      .hasAttribute('data-slot', 'menubar-item')
-      .hasAttribute('data-inset', 'true')
+    await menubar.classesOf(mine.item('A link')).should.include('jn-menubar-item')
+    await menubar.attributeOf(mine.item('A link'), 'data-slot').should.equal('menubar-item')
+    await menubar.attributeOf(mine.item('A link'), 'data-inset').should.equal('true')
     await a11yAudit()
   })
 
-  test('@as renders a part as another element, styled the same', async function (assert) {
+  test('@as renders a part as another element, styled the same', async function () {
     await render(
       <template>
         <Menubar @as="span" as |bar|>
@@ -367,39 +387,39 @@ module('Integration | components | menubar', function (hooks) {
         </Menubar>
       </template>,
     )
-    const menubar = new MenubarHarness()
-    assert
-      .dom(menubar.element)
-      .hasTagName('span')
-      .hasClass('jn-menubar')
-      .hasAttribute('role', 'menubar')
-    assert.strictEqual(getComputedStyle(menubar.element).height, '32px', 'h-8')
+    const menubar = new MenubarPartsHarness()
+    await menubar.tagNameOf('element').should.equal('span')
+    await menubar.classesOf('element').should.include('jn-menubar')
+    await menubar.attributeOf('element', 'role').should.equal('menubar')
+    // h-8
+    await the(getComputedStyle(menubar.element).height).should.equal('32px')
     const file = menubar.menu('File')
-    assert
-      .dom(file.trigger)
-      .hasTagName('span')
-      .hasClass('jn-menubar-trigger')
-      .hasAttribute('data-slot', 'menubar-trigger')
-      .hasAttribute('role', 'menuitem')
-    assert.strictEqual(getComputedStyle(file.trigger).paddingInlineStart, '6px', 'px-1.5')
+    await menubar.tagNameOf(file.trigger).should.equal('span')
+    await menubar.classesOf(file.trigger).should.include('jn-menubar-trigger')
+    await menubar.attributeOf(file.trigger, 'data-slot').should.equal('menubar-trigger')
+    await menubar.attributeOf(file.trigger, 'role').should.equal('menuitem')
+    // px-1.5
+    await the(getComputedStyle(file.trigger).paddingInlineStart).should.equal('6px')
     await a11yAudit()
 
     await file.open()
     const content = file.content!
-    assert.dom('section[data-slot="menubar-group"]', content).exists()
-    assert.dom('span[data-slot="menubar-label"]', content).hasText('Tabs')
-    assert
-      .dom(file.item('New Tab'))
-      .hasTagName('span')
-      .hasClass('jn-menubar-item')
-      .hasAttribute('data-slot', 'menubar-item')
-      .hasAttribute('role', 'menuitem')
-    assert.dom('span[data-slot="menubar-separator"]', content).hasAttribute('role', 'separator')
-    assert
-      .dom(file.item('Bookmarks Bar'))
-      .hasTagName('span')
-      .hasAttribute('data-slot', 'menubar-checkbox-item')
-      .hasAttribute('aria-checked', 'true')
+    await menubar.tagNameOf(menubar.slot(content, 'menubar-group')).should.equal('section')
+    const label = menubar.slot(content, 'menubar-label')
+    await menubar.tagNameOf(label).should.equal('span')
+    await menubar.textOf(label).should.equal('Tabs')
+    await menubar.tagNameOf(file.item('New Tab')).should.equal('span')
+    await menubar.classesOf(file.item('New Tab')).should.include('jn-menubar-item')
+    await menubar.attributeOf(file.item('New Tab'), 'data-slot').should.equal('menubar-item')
+    await menubar.attributeOf(file.item('New Tab'), 'role').should.equal('menuitem')
+    const separator = menubar.slot(content, 'menubar-separator')
+    await menubar.tagNameOf(separator).should.equal('span')
+    await menubar.attributeOf(separator, 'role').should.equal('separator')
+    await menubar.tagNameOf(file.item('Bookmarks Bar')).should.equal('span')
+    await menubar
+      .attributeOf(file.item('Bookmarks Bar'), 'data-slot')
+      .should.equal('menubar-checkbox-item')
+    await menubar.attributeOf(file.item('Bookmarks Bar'), 'aria-checked').should.equal('true')
     await a11yAudit()
   })
 })

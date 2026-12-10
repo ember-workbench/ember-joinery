@@ -1,93 +1,19 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { click, getRootElement, render, settled, waitUntil } from '@ember/test-helpers'
+import { render, settled } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
 import {
-  AppShellHarness,
   ButtonHarness,
-  DocumentHarness,
   InputHarness,
-  PageHarness,
   SwitchHarness,
-  child,
-  setupSystemRail,
   the,
+  POSTURE_INPUTS,
+  setupDevicePosture,
 } from '@ember-joinery/test-support'
 import WebSettings from 'docs-app/examples/web-settings'
-import { Example } from 'docs-app/components/example'
-
-const text = (element: Element | null) => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
-
-/** The guide's example: its width switcher, and the frame that shows the example at 375px. */
-class ExampleFrame extends DocumentHarness {
-  get phoneWidth(): HTMLElement | null {
-    return getRootElement().querySelector('[data-test-example-width="375"]')
-  }
-
-  get phone(): HTMLIFrameElement | null {
-    return getRootElement().querySelector('iframe[width="375"]')
-  }
-
-  /** Switches to 375px, and gives the frame's body once `selector` is in it. */
-  async phoneBody(selector: string): Promise<HTMLElement> {
-    await click(this.phoneWidth!)
-    await waitUntil(() => this.phone?.contentDocument?.querySelector(selector))
-    return this.phone!.contentDocument!.body
-  }
-}
-
-/** The example in the guide's frame at 375px, as its width switcher shows it: the frame's body. */
-async function phoneFrame(name: string): Promise<HTMLElement> {
-  await render(
-    <template>
-      <Example @name={{name}} @title={{name}} @block={{true}} @blockHeight={{800}} />
-    </template>,
-  )
-  return new ExampleFrame().phoneBody('[data-jn-app-shell-sidebar] a')
-}
-
-/** The shell, as a page object: its sub-navigation and the page it shows. */
-class Settings extends AppShellHarness {
-  @child(PageHarness) declare page: PageHarness
-
-  get links(): HTMLAnchorElement[] {
-    return [...this.sidebar.querySelectorAll('a')]
-  }
-
-  /** The text of each link in the sub-navigation. */
-  get linkLabels(): string[] {
-    return this.links.map(text)
-  }
-
-  get current(): string {
-    return text(this.sidebar.querySelector('[aria-current="page"]'))
-  }
-
-  /** The titles of the annotated sections on the page. */
-  get sections(): string[] {
-    return [...this.page.body.querySelectorAll('section h2')].map(text)
-  }
-
-  async pick(label: string): Promise<void> {
-    await click(this.links.find(link => text(link) === label)!)
-  }
-
-  /** Takes away the glass that the test's wrapper asks for. */
-  removeGlass(): void {
-    this.element.closest('[data-jn-material]')!.removeAttribute('data-jn-material')
-  }
-}
-
-/** The accessible name of each element: its `aria-label`, else its text. */
-const railNames = (elements: Iterable<Element>) =>
-  [...elements].map(
-    element =>
-      element.getAttribute('aria-label') || (element.textContent ?? '').replace(/\s+/g, ' ').trim(),
-  )
-
-/** The names of the buttons in `region`. */
-const buttonNames = (region: Element) => railNames(region.querySelectorAll('button'))
+import { phoneFrame, Settings } from 'docs-app/tests/helpers/harnesses/examples/web-settings'
+import { Region } from 'docs-app/tests/helpers/harnesses/examples/region'
 
 module('Example | web-settings', function (hooks) {
   setupRenderingTest(hooks)
@@ -184,20 +110,22 @@ module('Example | web-settings', function (hooks) {
 
 module('Example | web-settings | on the Duo', function (hooks) {
   setupRenderingTest(hooks)
-  const rail = setupSystemRail(hooks)
+  const posture = setupDevicePosture(hooks, POSTURE_INPUTS.closedPortrait)
 
-  test('the page has no controls or actions for the rail, and the rail does no harm', async function (assert) {
+  test('the page has no controls or actions for the rail, and the rail does no harm', async function () {
     await render(<template><WebSettings /></template>)
     const app = new Settings()
-    assert.true(app.hasShellToolbar)
-    assert.deepEqual(app.shellToolbar.controls, [], 'no controls in the rail')
-    assert.deepEqual(app.shellToolbar.items, [], 'no items in the rail')
-    assert.ok(buttonNames(app.main).includes('Save changes'), 'Save stays on the page')
+    const main = new Region(() => app.main)
+    await app.read('hasShellToolbar').should.be.true()
+    await app.shellToolbar.read('controls').should.eql([])
+    await app.shellToolbar.read('items').should.eql([])
+    // Save stays on the page
+    await main.read('buttons').should.include('Save changes')
     await a11yAudit()
 
-    rail.set(false)
+    posture.set(undefined)
     await settled()
-    assert.false(app.hasShellToolbar)
-    assert.ok(buttonNames(app.main).includes('Save changes'))
+    await app.read('hasShellToolbar').should.be.false()
+    await main.read('buttons').should.include('Save changes')
   })
 })

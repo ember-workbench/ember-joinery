@@ -2,16 +2,9 @@ import { module, test } from 'qunit'
 import { flexAlignment, setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { MessageHarness, the } from '@ember-joinery/test-support'
+import { the } from '@ember-joinery/test-support'
 import MessageHeaderFooter from 'docs-app/examples/message-header-footer'
-
-/** A message, with the time in its footer. */
-class ChatMessage extends MessageHarness {
-  /** The time in the footer. */
-  get time(): HTMLElement | null {
-    return this.footer.querySelector('span')
-  }
-}
+import { ChatMessage } from 'docs-app/tests/helpers/harnesses/examples/message-header-footer'
 
 module('Example | message-header-footer', function (hooks) {
   setupRenderingTest(hooks)

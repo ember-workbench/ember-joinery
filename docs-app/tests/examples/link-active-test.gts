@@ -1,24 +1,9 @@
 import { module, test } from 'qunit'
 import { setupApplicationTest } from 'docs-app/tests/helpers'
-import { currentURL, visit, waitFor } from '@ember/test-helpers'
+import { currentURL, visit, waitUntil } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { DocumentHarness, LinkHarness, the } from '@ember-joinery/test-support'
-
-/** The page, with the example's links. */
-class ExamplePage extends DocumentHarness {
-  get example(): HTMLElement {
-    return this.element.querySelector<HTMLElement>('[data-test-example="link-active"]')!
-  }
-
-  /** The example's links, by their text. */
-  get links(): Record<string, LinkHarness> {
-    return Object.fromEntries(
-      LinkHarness.findAll()
-        .filter(link => this.example.contains(link.element))
-        .map(link => [link.text, link]),
-    )
-  }
-}
+import { the } from '@ember-joinery/test-support'
+import { ExamplePage } from 'docs-app/tests/helpers/harnesses/examples/link-active'
 
 module('Example | link-active', function (hooks) {
   // Active links depend on the router's URL, so this visits the page the example is on.
@@ -26,7 +11,7 @@ module('Example | link-active', function (hooks) {
 
   test('the link to this page is active, and red', async function () {
     await visit('/primitives/link.md')
-    await waitFor('[data-test-example="link-active"] [data-test-jn="link"]')
+    await waitUntil(() => new ExamplePage().hasLinks)
     const { 'This page': here, 'Related page': related } = new ExamplePage().links
 
     await here!.read('isCurrent').should.be.true()

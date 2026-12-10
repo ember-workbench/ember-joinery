@@ -1,24 +1,30 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
-import { blur, click, find, focus, render, settled } from '@ember/test-helpers'
+import { render, settled } from '@ember/test-helpers'
 import { fn } from '@ember/helper'
 import { on } from '@ember/modifier'
 import { tracked } from '@glimmer/tracking'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { focusElement, focusFirst, focusable, restoreFocus } from '@ember-joinery/primitives/focus'
+import { the } from '@ember-joinery/test-support'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
 
 function ids(elements: Element[]): string[] {
   return elements.map(element => element.id)
 }
 
+/** The test's own element with this `id`, as a harness. */
+const fixture = (id: string) => FixtureHarness.byId(id)
+
+/** The test's own element with this `id`. */
 function byId(id: string): HTMLElement {
-  return find(`#${id}`) as HTMLElement
+  return fixture(id).element
 }
 
 module('Integration | primitives | focus', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('focusable finds what can take focus, and skips what is hidden, disabled or inert', async function (assert) {
+  test('focusable finds what can take focus, and skips what is hidden, disabled or inert', async function () {
     await render(
       <template>
         <div id="container">
@@ -48,7 +54,7 @@ module('Integration | primitives | focus', function (hooks) {
     )
     const container = byId('container')
 
-    assert.deepEqual(ids(focusable.findAll({ container })), [
+    await the(ids(focusable.findAll({ container }))).should.eql([
       'button',
       'input',
       'link',
@@ -57,40 +63,41 @@ module('Integration | primitives | focus', function (hooks) {
       'open-summary',
       'in-open-details',
     ])
-    assert.deepEqual(
+    // with includeProgrammaticallyFocusable, tabindex="-1" counts too
+    await the(
       ids(focusable.findAll({ container, includeProgrammaticallyFocusable: true })),
-      [
-        'button',
-        'input',
-        'link',
-        'tabbable-div',
-        'programmatic',
-        'summary',
-        'open-summary',
-        'in-open-details',
-      ],
-      'with includeProgrammaticallyFocusable, tabindex="-1" counts too',
-    )
-    assert.deepEqual(
+    ).should.eql([
+      'button',
+      'input',
+      'link',
+      'tabbable-div',
+      'programmatic',
+      'summary',
+      'open-summary',
+      'in-open-details',
+    ])
+    // `accept` filters the results
+    await the(
       ids(focusable.findAll({ container, accept: element => element.tagName === 'BUTTON' })),
-      ['button', 'in-open-details'],
-      '`accept` filters the results',
-    )
+    ).should.eql(['button', 'in-open-details'])
 
-    assert.true(focusable.isFocusable(byId('button')))
-    assert.true(focusable.isFocusable(byId('programmatic')), 'programmatic focus counts by default')
-    assert.false(
+    await the(focusable.isFocusable(byId('button'))).should.be.true()
+    // programmatic focus counts by default
+    await the(focusable.isFocusable(byId('programmatic'))).should.be.true()
+    await the(
       focusable.isFocusable(byId('programmatic'), { includeProgrammaticallyFocusable: false }),
-    )
+    ).should.be.false()
     for (const id of ['disabled', 'hidden', 'not-displayed', 'invisible', 'inert', 'in-fieldset']) {
-      assert.false(focusable.isFocusable(byId(id)), `${id} can't take focus`)
+      // ${id} can't take focus
+      await the(focusable.isFocusable(byId(id))).should.be.false()
     }
-    assert.false(focusable.isFocusable(byId('in-closed-details')))
-    assert.false(focusable.isFocusable(document.createElement('button')), 'not in the page')
+    await the(focusable.isFocusable(byId('in-closed-details'))).should.be.false()
+    // not in the page
+    await the(focusable.isFocusable(document.createElement('button'))).should.be.false()
     await a11yAudit()
   })
 
-  test('focusable finds the first, the last, and the ones before and after an element', async function (assert) {
+  test('focusable finds the first, the last, and the ones before and after an element', async function () {
     await render(
       <template>
         <div id="container">
@@ -105,31 +112,24 @@ module('Integration | primitives | focus', function (hooks) {
       </template>,
     )
     const container = byId('container')
-    assert.strictEqual(focusable.findFirst({ container })?.id, 'a')
-    assert.strictEqual(focusable.findLast({ container })?.id, 'd')
-    assert.strictEqual(focusable.findNext({ container, currentElement: byId('b') })?.id, 'c')
-    assert.strictEqual(
-      focusable.findNext({ container, currentElement: byId('text') })?.id,
-      'c',
-      'from an element that takes no focus',
-    )
-    assert.strictEqual(focusable.findPrev({ container, currentElement: byId('text') })?.id, 'b')
-    assert.strictEqual(
-      focusable.findNext({ container, currentElement: byId('group') })?.id,
+    await the(focusable.findFirst({ container })?.id).should.equal('a')
+    await the(focusable.findLast({ container })?.id).should.equal('d')
+    await the(focusable.findNext({ container, currentElement: byId('b') })?.id).should.equal('c')
+    // from an element that takes no focus
+    await the(focusable.findNext({ container, currentElement: byId('text') })?.id).should.equal('c')
+    await the(focusable.findPrev({ container, currentElement: byId('text') })?.id).should.equal('b')
+    // from a container, its own first child comes next
+    await the(focusable.findNext({ container, currentElement: byId('group') })?.id).should.equal(
       'b',
-      'from a container, its own first child comes next',
     )
-    assert.strictEqual(focusable.findNext({ container, currentElement: byId('d') }), undefined)
-    assert.strictEqual(focusable.findPrev({ container, currentElement: byId('a') }), undefined)
-    assert.strictEqual(
-      focusable.findFirst({ container: byId('text') }),
-      undefined,
-      'nothing to find',
-    )
+    await the(focusable.findNext({ container, currentElement: byId('d') })).should.be.undefined()
+    await the(focusable.findPrev({ container, currentElement: byId('a') })).should.be.undefined()
+    // nothing to find
+    await the(focusable.findFirst({ container: byId('text') })).should.be.undefined()
     await a11yAudit()
   })
 
-  test("focusFirst and focusElement work in a frame, whose focus is its own document's", async function (assert) {
+  test("focusFirst and focusElement work in a frame, whose focus is its own document's", async function () {
     await render(
       <template>
         <iframe id="frame" title="A frame"></iframe>
@@ -141,15 +141,18 @@ module('Integration | primitives | focus', function (hooks) {
     const one = frame.getElementById('one')!
     const two = frame.getElementById('two')!
 
-    assert.true(focusElement(one), 'an element of the frame takes focus')
-    assert.strictEqual(frame.activeElement, one)
-    assert.true(focusFirst([two]), 'focus moves on from the element focused in the frame')
-    assert.strictEqual(frame.activeElement, two)
-    assert.false(focusFirst([two, one]), 'and stops at the element focused there')
-    assert.strictEqual(frame.activeElement, two)
+    // an element of the frame takes focus
+    await the(focusElement(one)).should.be.true()
+    await the(frame.activeElement).should.equal(one)
+    // focus moves on from the element focused in the frame
+    await the(focusFirst([two])).should.be.true()
+    await the(frame.activeElement).should.equal(two)
+    // and stops at the element focused there
+    await the(focusFirst([two, one])).should.be.false()
+    await the(frame.activeElement).should.equal(two)
   })
 
-  test('focusFirst focuses the first candidate that takes focus, and stops at the focused one', async function (assert) {
+  test('focusFirst focuses the first candidate that takes focus, and stops at the focused one', async function () {
     await render(
       <template>
         <button id="a" type="button" disabled>A</button>
@@ -158,22 +161,25 @@ module('Integration | primitives | focus', function (hooks) {
         <input id="name" aria-label="Name" value="Ada" />
       </template>,
     )
-    assert.true(focusFirst([null, byId('a'), byId('b'), byId('c')]))
-    assert.dom('#b').isFocused('the disabled one is passed over')
+    await the(focusFirst([null, byId('a'), byId('b'), byId('c')])).should.be.true()
+    // the disabled one is passed over
+    await fixture('b').isFocusedAt().should.be.true()
 
-    assert.false(focusFirst([byId('b'), byId('c')]), 'it stops at the element already focused')
-    assert.dom('#b').isFocused()
+    // it stops at the element already focused
+    await the(focusFirst([byId('b'), byId('c')])).should.be.false()
+    await fixture('b').isFocusedAt().should.be.true()
 
-    assert.true(focusElement(byId('name'), { select: true }))
+    await the(focusElement(byId('name'), { select: true })).should.be.true()
     // Not `input`: a local of that name would be what <input> means in the template above.
     const field = byId('name') as HTMLInputElement
-    assert.strictEqual(field.selectionStart, 0)
-    assert.strictEqual(field.selectionEnd, 3, 'select: true selects the text')
-    assert.false(focusElement(null))
+    await the(field.selectionStart).should.equal(0)
+    // select: true selects the text
+    await the(field.selectionEnd).should.equal(3)
+    await the(focusElement(null)).should.be.false()
     await a11yAudit()
   })
 
-  test('restoreFocus moves focus within when the focused element is removed', async function (assert) {
+  test('restoreFocus moves focus within when the focused element is removed', async function () {
     class State {
       @tracked items = ['Apple', 'Banana', 'Cherry']
       remove = (item: string) => (this.items = this.items.filter(other => other !== item))
@@ -195,22 +201,25 @@ module('Integration | primitives | focus', function (hooks) {
       </template>,
     )
 
-    await focus('#Cherry')
-    await focus('#Banana')
-    await click('#Banana')
-    assert.dom('#Banana').doesNotExist()
-    assert.dom('#Cherry').isFocused('to the element focused before it, which is still there')
+    await fixture('Cherry').locate().focus()
+    await fixture('Banana').locate().focus()
+    await fixture('Banana').locate().click()
+    await fixture('Banana').locate().should.be.absent()
+    // to the element focused before it, which is still there
+    await fixture('Cherry').isFocusedAt().should.be.true()
 
-    await click('#Cherry')
-    assert.dom('#Apple').isFocused('with no history left, to the first focusable element')
+    await fixture('Cherry').locate().click()
+    // with no history left, to the first focusable element
+    await fixture('Apple').isFocusedAt().should.be.true()
 
     state.items = [...state.items, 'Damson']
     await settled()
-    assert.dom('#Apple').isFocused('adding elements moves nothing')
+    // adding elements moves nothing
+    await fixture('Apple').isFocusedAt().should.be.true()
     await a11yAudit()
   })
 
-  test('restoreFocus leaves focus alone when the user moved it away', async function (assert) {
+  test('restoreFocus leaves focus alone when the user moved it away', async function () {
     class State {
       @tracked items = ['Apple', 'Banana']
     }
@@ -226,21 +235,23 @@ module('Integration | primitives | focus', function (hooks) {
       </template>,
     )
 
-    await focus('#Banana')
-    await blur('#Banana')
+    await fixture('Banana').locate().focus()
+    await fixture('Banana').locate().blur()
     state.items = ['Apple']
     await settled()
-    assert.strictEqual(document.activeElement, document.body, 'blurred focus stays blurred')
+    // blurred focus stays blurred
+    await the(document.activeElement).should.equal(document.body)
 
-    await focus('#Apple')
-    await focus('#outside')
+    await fixture('Apple').locate().focus()
+    await fixture('outside').locate().focus()
     state.items = []
     await settled()
-    assert.dom('#outside').isFocused('focus outside stays outside')
+    // focus outside stays outside
+    await fixture('outside').isFocusedAt().should.be.true()
     await a11yAudit()
   })
 
-  test('restoreFocus prefers `preferred`, and onRestore can take over', async function (assert) {
+  test('restoreFocus prefers `preferred`, and onRestore can take over', async function () {
     class State {
       @tracked items = ['Apple', 'Banana', 'Cherry']
       @tracked preferred: HTMLElement | null = null
@@ -264,23 +275,26 @@ module('Integration | primitives | focus', function (hooks) {
     state.preferred = byId('Cherry')
     await settled()
 
-    await focus('#Apple')
-    await focus('#Banana')
+    await fixture('Apple').locate().focus()
+    await fixture('Banana').locate().focus()
     state.items = ['Apple', 'Cherry']
     await settled()
-    assert.strictEqual(state.handled, 'Cherry')
-    assert.dom('#Cherry').isFocused('the preferred element comes before the history')
+    await the(state.handled).should.equal('Cherry')
+    // the preferred element comes before the history
+    await fixture('Cherry').isFocusedAt().should.be.true()
 
     state.allow = false
-    await focus('#Apple')
+    await fixture('Apple').locate().focus()
     state.items = ['Cherry']
     await settled()
-    assert.strictEqual(state.handled, 'Cherry', 'onRestore hears where focus would go')
-    assert.strictEqual(document.activeElement, document.body, 'and returning false keeps it there')
+    // onRestore hears where focus would go
+    await the(state.handled).should.equal('Cherry')
+    // and returning false keeps it there
+    await the(document.activeElement).should.equal(document.body)
     await a11yAudit()
   })
 
-  test('restoreFocus returns focus outside when its own element is removed', async function (assert) {
+  test('restoreFocus returns focus outside when its own element is removed', async function () {
     class State {
       @tracked open = false
       toggle = () => (this.open = !this.open)
@@ -300,16 +314,18 @@ module('Integration | primitives | focus', function (hooks) {
       </template>,
     )
 
-    await click('#trigger')
-    await focus('#item')
-    await click('#item')
-    assert.dom('#item').doesNotExist()
-    assert.dom('#trigger').isFocused('back to what was focused before it')
+    await fixture('trigger').locate().click()
+    await fixture('item').locate().focus()
+    await fixture('item').locate().click()
+    await fixture('item').locate().should.be.absent()
+    // back to what was focused before it
+    await fixture('trigger').isFocusedAt().should.be.true()
 
-    await click('#trigger')
-    assert.dom('#trigger').isFocused()
-    await click('#trigger')
-    assert.dom('#trigger').isFocused('closing it while focus was outside moves nothing')
+    await fixture('trigger').locate().click()
+    await fixture('trigger').isFocusedAt().should.be.true()
+    await fixture('trigger').locate().click()
+    // closing it while focus was outside moves nothing
+    await fixture('trigger').isFocusedAt().should.be.true()
     await a11yAudit()
   })
 })

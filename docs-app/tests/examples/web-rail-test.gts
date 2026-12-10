@@ -1,125 +1,18 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { click, getRootElement, render, settled, waitUntil } from '@ember/test-helpers'
+import { render, settled } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
 import {
-  AppShellHarness,
   EmptyHarness,
-  Harness,
-  ItemHarness,
-  NavigationBarHarness,
-  NavigationStackHarness,
-  PageHarness,
-  TabBarHarness,
   TooltipHarness,
-  child,
-  setupSystemRail,
   the,
+  POSTURE_INPUTS,
+  setupDevicePosture,
 } from '@ember-joinery/test-support'
 import WebRail from 'docs-app/examples/web-rail'
-import { Example } from 'docs-app/components/example'
-
-/** The guide's example block: its width switcher, and the frame that it renders in. */
-class ExampleBlock extends Harness {
-  override get element(): HTMLElement {
-    return getRootElement() as HTMLElement
-  }
-
-  /** The body of the frame at `width` once it shows `ready`, or `null` until then. */
-  frameBody(width: number, ready: string): HTMLElement | null {
-    const frame = this.element.querySelector<HTMLIFrameElement>(`iframe[width="${width}"]`)
-    const body = frame?.contentDocument?.body
-    return body?.querySelector(ready) ? body : null
-  }
-
-  /** Shows the example at `width`, and gives the body of its frame once it shows `ready`. */
-  async showAt(width: number, ready: string): Promise<HTMLElement> {
-    await click(this.element.querySelector(`[data-test-example-width="${width}"]`)!)
-    await waitUntil(() => this.frameBody(width, ready))
-    return this.frameBody(width, ready)!
-  }
-}
-
-/** Renders the example in its 375px frame, and gives the body of the frame's document. */
-async function phoneFrame(name: string): Promise<HTMLElement> {
-  await render(
-    <template>
-      <Example @name={{name}} @title={{name}} @block={{true}} @blockHeight={{800}} />
-    </template>,
-  )
-  return new ExampleBlock().showAt(375, '[data-test-jn="tab-bar"]')
-}
-
-/** The shell, as a page object: the frame is its root. */
-class Shell extends AppShellHarness {
-  @child(PageHarness) declare page: PageHarness
-  @child(TabBarHarness) declare tabs: TabBarHarness
-  @child(NavigationStackHarness) declare stack: NavigationStackHarness
-  @child(NavigationBarHarness) declare bar: NavigationBarHarness
-
-  /** The number of `<main>` and of `<h1>` elements in the shell. */
-  count(tag: 'main' | 'h1'): number {
-    return this.element.querySelectorAll(tag).length
-  }
-
-  /** The items of the page. */
-  get items(): ItemHarness[] {
-    return this.page.findAll(ItemHarness)
-  }
-
-  /** The text of a link, without the count at its end. */
-  label(link: Element): string {
-    return link.querySelector('span')!.textContent!.trim()
-  }
-
-  /** The rail: the list of the apps. */
-  get rail(): HTMLElement {
-    return this.sidebar.querySelector<HTMLElement>('ul[aria-label="Apps"]')!
-  }
-
-  /** The first-tier links, in the rail. */
-  get apps(): HTMLElement[] {
-    return [...this.rail.querySelectorAll<HTMLElement>('a')]
-  }
-
-  /** The second-tier list: beside the rail, or the first screen of a phone's tab. */
-  get viewList(): HTMLElement {
-    const region = this.has('sidebar') ? this.sidebar : this.main
-    return region.querySelector<HTMLElement>('ul:not([aria-label="Apps"])')!
-  }
-
-  get views(): HTMLElement[] {
-    return [...this.viewList.querySelectorAll<HTMLElement>('a')]
-  }
-
-  get appLabels(): string[] {
-    return this.apps.map(link => this.label(link))
-  }
-
-  get viewLabels(): string[] {
-    return this.views.map(link => this.label(link))
-  }
-
-  link(links: HTMLElement[], text: string): HTMLElement {
-    return links.find(link => this.label(link) === text)!
-  }
-
-  /** Whether the tab bar is inside the footer. */
-  get tabBarInFooter(): boolean {
-    return this.footer.contains(this.tabs.element)
-  }
-}
-
-/** The accessible name of each element: its `aria-label`, else its text. */
-const railNames = (elements: Iterable<Element>) =>
-  [...elements].map(
-    element =>
-      element.getAttribute('aria-label') || (element.textContent ?? '').replace(/\s+/g, ' ').trim(),
-  )
-
-/** The names of the buttons in `region`. */
-const buttonNames = (region: Element) => railNames(region.querySelectorAll('button'))
+import { phoneFrame, Shell } from 'docs-app/tests/helpers/harnesses/examples/web-rail'
+import { Region } from 'docs-app/tests/helpers/harnesses/examples/region'
 
 module('Example | web-rail', function (hooks) {
   setupRenderingTest(hooks)
@@ -150,7 +43,7 @@ module('Example | web-rail', function (hooks) {
     await tip.read('text').should.equal('Mail')
     await tip.blur()
 
-    await click(app.link(app.apps, 'Files'))
+    await app.locate(app.link(app.apps, 'Files')).click()
     await app.attributeOf(app.link(app.apps, 'Files'), 'aria-current').should.equal('page')
     await app.attributeOf(app.link(app.apps, 'Mail'), 'aria-current').should.be.null()
     // the second tier changes with the app
@@ -159,7 +52,7 @@ module('Example | web-rail', function (hooks) {
     await app.page.read('title').should.equal('Recent')
     await app.textOf('header').should.include('Upload')
 
-    await click(app.link(app.views, 'Trash'))
+    await app.locate(app.link(app.views, 'Trash')).click()
     await app.page.read('title').should.equal('Trash')
     await app.page.find(EmptyHarness).read('title').should.equal('Trash is empty')
     await a11yAudit()
@@ -187,7 +80,7 @@ module('Example | web-rail', function (hooks) {
     // a touch target of 44px
     await the((await app.boxOf(row)).height >= 44).should.be.true()
 
-    await click(row)
+    await app.locate(row).click()
     // a view is on the stack
     await app.stack.read('depth').should.equal(1)
     await app.bar.read('title').should.equal('Today')
@@ -241,20 +134,22 @@ module('Example | web-rail', function (hooks) {
 
 module('Example | web-rail | on the Duo', function (hooks) {
   setupRenderingTest(hooks)
-  const rail = setupSystemRail(hooks)
+  const posture = setupDevicePosture(hooks, POSTURE_INPUTS.closedPortrait)
 
-  test('the header action goes to the rail, and comes back without it', async function (assert) {
+  test('the header action goes to the rail, and comes back without it', async function () {
     await render(<template><WebRail /></template>)
     const app = new Shell()
-    assert.true(app.hasShellToolbar)
-    assert.deepEqual(app.shellToolbar.controls, [], 'no controls: the app has no trigger')
-    assert.deepEqual(railNames(app.shellToolbar.items), ['New message'])
-    assert.notOk(buttonNames(app.header).includes('New message'), 'not in the header')
+    const header = new Region(() => app.header)
+    await app.read('hasShellToolbar').should.be.true()
+    // no controls: the app has no trigger
+    await app.shellToolbar.read('controls').should.eql([])
+    await app.shellToolbar.read('itemNames').should.eql(['New message'])
+    await header.read('buttons').should.not.include('New message')
     await a11yAudit()
 
-    rail.set(false)
+    posture.set(undefined)
     await settled()
-    assert.false(app.hasShellToolbar)
-    assert.ok(buttonNames(app.header).includes('New message'), 'back in the header')
+    await app.read('hasShellToolbar').should.be.false()
+    await header.read('buttons').should.include('New message')
   })
 })

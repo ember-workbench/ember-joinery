@@ -4,15 +4,8 @@ import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import { DatePickerHarness } from '@ember-joinery/power-calendar/test-support'
 import PowerDatePickerRtl from 'docs-app/examples/power-date-picker-rtl'
-
-/** A date picker, with the chevron in its trigger. */
-class DatePicker extends DatePickerHarness {
-  get chevron(): SVGElement | null {
-    return this.trigger.querySelector('svg')
-  }
-}
+import { DatePicker } from 'docs-app/tests/helpers/harnesses/examples/power-date-picker-rtl'
 
 module('Example | power-date-picker-rtl', function (hooks) {
   setupRenderingTest(hooks)

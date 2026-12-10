@@ -6,39 +6,19 @@ import {
   ButtonHarness,
   DropdownMenuHarness,
   EmptyHarness,
-  InputGroupHarness,
   MessageHarness,
   MessageScrollerHarness,
   the,
 } from '@ember-joinery/test-support'
 import { chatTiming } from 'docs-app/examples/chat/scripted-chat'
 import MessageScrollerDemo from 'docs-app/examples/message-scroller-demo'
+import { Composer } from 'docs-app/tests/helpers/harnesses/examples/message-scroller-demo'
 
 /** Two positions within a pixel: the test container's scale rounds a scroll to its pixels. */
 const near = (actual: number, expected: number) => Math.abs(actual - expected) <= 1
 
 /** The button with this accessible name. */
 const button = (label: string) => ButtonHarness.findAll().find(button => button.label === label)!
-
-/** The composer: its next message, and its layout. */
-class Composer extends InputGroupHarness {
-  /** The next message that Send sends. */
-  get nextMessage(): HTMLElement {
-    return this.element.querySelector<HTMLElement>('[data-status]')!
-  }
-
-  /**
-   * Whether the composer stacks its block-end addon below its 56px text (a column, as upstream's
-   * does), rather than squeezing both into one row.
-   */
-  get stacks(): boolean {
-    const addon = this.addon('block-end')
-    return (
-      getComputedStyle(this.element).flexDirection === 'column' &&
-      this.element.offsetHeight >= 56 + addon.offsetHeight
-    )
-  }
-}
 
 /**
  * The composer's menu. Its trigger, the "Add files" button, sits inside the InputGroup (the

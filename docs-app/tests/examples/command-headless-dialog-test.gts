@@ -1,20 +1,10 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { click, getRootElement, render } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { CommandDialogHarness, DocumentHarness } from '@ember-joinery/test-support'
+import { CommandDialogHarness } from '@ember-joinery/test-support'
 import CommandHeadlessDialog from 'docs-app/examples/command-headless-dialog'
-
-/** The example's page: the button that opens the palette, and the line that shows the command that ran. */
-class ExamplePage extends DocumentHarness {
-  get openButton(): HTMLButtonElement {
-    return getRootElement().querySelector('button')!
-  }
-
-  get ran(): HTMLElement | null {
-    return getRootElement().querySelector('[data-test-ran]')
-  }
-}
+import { ExamplePage } from 'docs-app/tests/helpers/harnesses/examples/command-headless-dialog'
 
 module('Example | command-headless-dialog', function (hooks) {
   setupRenderingTest(hooks)
@@ -38,7 +28,7 @@ module('Example | command-headless-dialog', function (hooks) {
     await palette.read('isOpen').should.be.false()
     await page.textOf('ran').should.equal('Toggle Theme')
 
-    await click(page.openButton)
+    await page.locate(page.openButton).click()
     // the button opens it too
     await palette.read('isOpen').should.be.true()
     await palette.pressEscape()

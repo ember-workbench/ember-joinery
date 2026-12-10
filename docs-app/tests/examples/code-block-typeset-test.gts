@@ -2,27 +2,8 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { CodeBlockHarness } from '@ember-joinery/code-block/test-support'
 import CodeBlockTypeset from 'docs-app/examples/code-block-typeset'
-
-/** The code block, with the article around it and its neighbours. */
-class ArticleCodeBlock extends CodeBlockHarness {
-  get article(): HTMLElement {
-    return this.element.parentElement!
-  }
-
-  get heading(): HTMLElement | null {
-    return this.article.querySelector('h3')
-  }
-
-  get before(): Element | null {
-    return this.element.previousElementSibling
-  }
-
-  get after(): Element | null {
-    return this.element.nextElementSibling
-  }
-}
+import { ArticleCodeBlock } from 'docs-app/tests/helpers/harnesses/examples/code-block-typeset'
 
 module('Example | code-block-typeset', function (hooks) {
   setupRenderingTest(hooks)

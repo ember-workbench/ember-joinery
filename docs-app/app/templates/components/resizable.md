@@ -29,7 +29,7 @@ Import Joinery's CSS once (see [Installation](/getting-started/installation.md))
 the components where you use them:
 
 ```gts
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@ember-joinery/ember'
+import { Button, ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@ember-joinery/ember'
 ```
 
 ## Usage
@@ -99,7 +99,7 @@ import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@ember-joi
 <template>
   <ResizablePanelGroup @defaultLayout={{this.saved}} @onLayoutChanged={{this.save}}>
     <ResizablePanel @id="nav" @minSize="15%" @collapsible={{true}} as |panel|>
-      <button type="button" {{on "click" panel.collapse}}>Hide</button>
+      <Button @variant="ghost" {{on "click" panel.collapse}}>Hide</Button>
     </ResizablePanel>
     <ResizableHandle aria-label="Resize the navigation" />
     <ResizablePanel @id="main">…</ResizablePanel>

@@ -8,7 +8,7 @@ import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { Form, type ErrorMap } from '@ember-formwright/ember'
 import { CurrencyHarness, FormHarness, field } from '@ember-formwright/test-support'
 import { FieldGroup, InputGroup, Rating, Slider } from '@ember-joinery/ember'
-import { RatingHarness, SliderHarness } from '@ember-joinery/test-support'
+import { RatingHarness, SliderHarness, the } from '@ember-joinery/test-support'
 import { JoineryFieldLayout, setupJoineryForms } from '@ember-joinery/formwright'
 import {
   CheckboxFieldHarness,
@@ -27,6 +27,7 @@ import {
   ToggleFieldHarness,
   ToggleGroupFieldHarness,
 } from '@ember-joinery/formwright/test-support'
+import { ControlsPageHarness } from 'test-app/tests/helpers/harnesses/formwright/controls'
 
 const languages = [
   { value: 'en', label: 'English' },
@@ -110,11 +111,17 @@ const requireTasks = (model: Settings): ErrorMap =>
 module('Integration | formwright | controls', function (hooks) {
   setupRenderingTest(hooks)
 
+  // A harness made when the test starts, so that `should` can wrap its readers.
+  let page: ControlsPageHarness
+  hooks.beforeEach(function () {
+    page = new ControlsPageHarness()
+  })
+
   hooks.before(function () {
     setupJoineryForms()
   })
 
-  test("select is Joinery's Select, its trigger the field wide and named by the label", async function (assert) {
+  test("select is Joinery's Select, its trigger the field wide and named by the label", async function () {
     const model = new Settings()
     await render(
       <template>
@@ -135,31 +142,31 @@ module('Integration | formwright | controls', function (hooks) {
     )
     const form = new SettingsForm()
     const trigger = form.language.control
-    assert.dom(trigger).hasAttribute('role', 'combobox')
-    assert.dom(trigger).hasClass('jn-select-trigger')
-    assert.strictEqual(form.language.text, 'Select')
-    assert.strictEqual(form.language.value, null)
-    assert.strictEqual(
-      trigger.getBoundingClientRect().width,
-      form.language.element.querySelector('[data-slot="field"]')!.getBoundingClientRect().width,
-      'a vertical field stretches the trigger, as upstream does',
+    await page.attributeOf(trigger, 'role').should.equal('combobox')
+    await page.classesOf(trigger).should.include('jn-select-trigger')
+    await the(form.language.text).should.equal('Select')
+    await the(form.language.value).should.equal(null)
+    // a vertical field stretches the trigger, as upstream does
+    await the(trigger.getBoundingClientRect().width).should.equal(
+      page.slot('field', form.language.element)!.getBoundingClientRect().width,
     )
 
     await form.submit()
-    assert.deepEqual(form.language.errors, ['Choose a language.'])
-    assert.dom(trigger).hasAttribute('aria-invalid', 'true')
+    await the(form.language.errors).should.eql(['Choose a language.'])
+    await page.attributeOf(trigger, 'aria-invalid').should.equal('true')
 
     await form.language.open()
-    assert.deepEqual(form.language.options, ['en', 'fr', 'de'])
+    await the(form.language.options).should.eql(['en', 'fr', 'de'])
     await form.language.select('fr')
-    assert.strictEqual(model.language, 'fr', 'it stores the key')
-    assert.strictEqual(form.language.value, 'fr')
-    assert.strictEqual(form.language.text, 'French')
-    assert.false(form.language.isInvalid)
+    // it stores the key
+    await the(model.language).should.equal('fr')
+    await the(form.language.value).should.equal('fr')
+    await the(form.language.text).should.equal('French')
+    await the(form.language.isInvalid).should.be.false()
     await a11yAudit()
   })
 
-  test('a select writes its own items with a block', async function (assert) {
+  test('a select writes its own items with a block', async function () {
     const model = new Settings()
     model.language = 'auto'
     await render(
@@ -185,15 +192,17 @@ module('Integration | formwright | controls', function (hooks) {
       </template>,
     )
     const form = new SettingsForm()
-    assert.strictEqual(form.language.text, 'Auto', 'a key from the block shows its item')
+    // a key from the block shows its item
+    await the(form.language.text).should.equal('Auto')
     await form.language.select('de')
-    assert.strictEqual(model.language, 'de')
+    await the(model.language).should.equal('de')
     await form.language.select('auto')
-    assert.strictEqual(model.language, 'auto', 'an item with no option behind it stores its key')
+    // an item with no option behind it stores its key
+    await the(model.language).should.equal('auto')
     await a11yAudit()
   })
 
-  test("native-select is Joinery's Native Select, with Formwright's harness", async function (assert) {
+  test("native-select is Joinery's Native Select, with Formwright's harness", async function () {
     const model = new Settings()
     await render(
       <template>
@@ -210,15 +219,16 @@ module('Integration | formwright | controls', function (hooks) {
       </template>,
     )
     const form = new SettingsForm()
-    assert.dom(form.nativeLanguage.control).hasClass('jn-native-select')
-    assert.deepEqual(form.nativeLanguage.options, ['en', 'fr', 'de'])
+    await page.classesOf(form.nativeLanguage.control).should.include('jn-native-select')
+    await the(form.nativeLanguage.options).should.eql(['en', 'fr', 'de'])
     await form.nativeLanguage.select('de')
-    assert.deepEqual(model.nativeLanguage, languages[2], 'it stores the option')
-    assert.strictEqual(form.nativeLanguage.value, 'de')
+    // it stores the option
+    await the(model.nativeLanguage).should.eql(languages[2])
+    await the(form.nativeLanguage.value).should.equal('de')
     await a11yAudit()
   })
 
-  test('radio is a Radio Group in a FieldSet; the arrow keys move between choices', async function (assert) {
+  test('radio is a Radio Group in a FieldSet; the arrow keys move between choices', async function () {
     const model = new Settings()
     await render(
       <template>
@@ -236,25 +246,27 @@ module('Integration | formwright | controls', function (hooks) {
       </template>,
     )
     const form = new SettingsForm()
-    const set = form.plan.element.querySelector<HTMLElement>('fieldset')!
-    assert.dom(set).hasAttribute('data-slot', 'field-set')
-    assert.dom(set.firstElementChild).hasAttribute('data-slot', 'field-legend')
-    assert.dom(set.firstElementChild).hasAttribute('data-variant', 'legend')
-    assert.dom(set.firstElementChild).hasText('Plan')
-    assert.dom('[role="radiogroup"]').exists()
-    assert.strictEqual(getComputedStyle(set).rowGap, '12px', 'a set of radios sits closer, gap-3')
-    assert.deepEqual(form.plan.options, ['starter', 'pro'])
-    assert.dom('[data-slot="field-description"]', set).exists({ count: 3 })
+    const set = page.fieldsetOf(form.plan.element)!
+    await page.attributeOf(set, 'data-slot').should.equal('field-set')
+    await page.attributeOf(set.firstElementChild, 'data-slot').should.equal('field-legend')
+    await page.attributeOf(set.firstElementChild, 'data-variant').should.equal('legend')
+    await page.textOf(set.firstElementChild).should.equal('Plan')
+    await page.locate(page.radioGroup).should.not.be.absent()
+    // a set of radios sits closer, gap-3
+    await the(getComputedStyle(set).rowGap).should.equal('12px')
+    await the(form.plan.options).should.eql(['starter', 'pro'])
+    await the(page.slots('field-description', set)).should.have.length(3)
 
     await form.plan.select('pro')
-    assert.strictEqual(model.plan, 'pro')
-    assert.strictEqual(form.plan.value, 'pro')
+    await the(model.plan).should.equal('pro')
+    await the(form.plan.value).should.equal('pro')
     await form.plan.radioGroup.press('ArrowUp')
-    assert.strictEqual(model.plan, 'starter', 'the arrow keys choose too')
+    // the arrow keys choose too
+    await the(model.plan).should.equal('starter')
     await a11yAudit()
   })
 
-  test('a radio group shows its choices as cards with @variant="card"', async function (assert) {
+  test('a radio group shows its choices as cards with @variant="card"', async function () {
     const model = new Settings()
     await render(
       <template>
@@ -275,19 +287,16 @@ module('Integration | formwright | controls', function (hooks) {
       </template>,
     )
     const form = new SettingsForm()
-    assert.dom('legend').hasAttribute('data-variant', 'label')
-    assert.dom('label[data-slot="field-label"] > [data-slot="field"]').exists({ count: 2 })
-    assert.dom('[data-slot="field-title"]').doesNotExist()
-    const pro = form.element.querySelector<HTMLElement>('[data-test-fw-option="pro"]')!
-    assert.dom(pro).hasAttribute('aria-labelledby')
+    await page.attributeOf(page.legendOf(), 'data-variant').should.equal('label')
+    await the(page.cardFields).should.have.length(2)
+    await page.locate(page.slot('field-title')).should.be.absent()
+    const pro = page.optionOf('pro', form.element)!
+    await page.attributeOf(pro, 'aria-labelledby').should.not.be.null()
     await form.plan.select('pro')
-    assert.strictEqual(model.plan, 'pro')
-    const card = pro.closest('label')!
-    assert.notStrictEqual(
-      getComputedStyle(card).borderTopWidth,
-      '0px',
-      'a choice card has a border',
-    )
+    await the(model.plan).should.equal('pro')
+    const card = page.cardOf(pro)!
+    // a choice card has a border
+    await the(getComputedStyle(card).borderTopWidth).should.not.equal('0px')
     // A chosen card's description is upstream's muted text on the card's tint, under AA's
     // 4.5:1 (see the Forms page's Accessibility notes): every rule but colour contrast, then
     // colour contrast on all but it.
@@ -303,7 +312,7 @@ module('Integration | formwright | controls', function (hooks) {
     )
   })
 
-  test('checkbox-group is Checkboxes in a FieldGroup, and @max caps them', async function (assert) {
+  test('checkbox-group is Checkboxes in a FieldGroup, and @max caps them', async function () {
     const model = new Settings()
     await render(
       <template>
@@ -321,30 +330,31 @@ module('Integration | formwright | controls', function (hooks) {
       </template>,
     )
     const form = new SettingsForm()
-    assert.dom('[data-slot="checkbox-group"]').hasClass('jn-field-group')
-    const set = form.tasks.element.querySelector<HTMLElement>('fieldset')!
-    assert.strictEqual(getComputedStyle(set).rowGap, '12px')
-    const label = form.element.querySelector<HTMLElement>('[data-slot="checkbox-group"] label')!
-    assert.strictEqual(getComputedStyle(label).fontWeight, '400', "a choice's label is font-normal")
+    await page.classesOf(page.slot('checkbox-group')).should.include('jn-field-group')
+    const set = page.fieldsetOf(form.tasks.element)!
+    await the(getComputedStyle(set).rowGap).should.equal('12px')
+    const label = page.checkboxGroupLabelOf(form.element)!
+    // a choice's label is font-normal
+    await the(getComputedStyle(label).fontWeight).should.equal('400')
 
     await form.submit()
-    assert.deepEqual(form.tasks.errors, ['Choose at least one.'])
-    assert
-      .dom('[data-slot="checkbox-group"] [data-slot="field"][data-invalid="true"]')
-      .exists({ count: 3 })
+    await the(form.tasks.errors).should.eql(['Choose at least one.'])
+    await the(page.invalidChoiceFields).should.have.length(3)
 
     await form.tasks.toggle('email')
-    assert.deepEqual(model.tasks, ['email'])
-    assert.deepEqual(form.tasks.value, ['email'])
-    assert.true(await form.tasks.isOptionDisabled('push'), '@max is reached')
-    assert.true(await form.tasks.isOptionDisabled('sms'), 'a disabled option')
+    await the(model.tasks).should.eql(['email'])
+    await the(form.tasks.value).should.eql(['email'])
+    // @max is reached
+    await the(await form.tasks.isOptionDisabled('push')).should.be.true()
+    // a disabled option
+    await the(await form.tasks.isOptionDisabled('sms')).should.be.true()
     await form.tasks.select([])
-    assert.deepEqual(model.tasks, [])
-    assert.false(await form.tasks.isOptionDisabled('push'))
+    await the(model.tasks).should.eql([])
+    await the(await form.tasks.isOptionDisabled('push')).should.be.false()
     await a11yAudit()
   })
 
-  test('toggle-group is a Toggle Group, single or multiple by the value', async function (assert) {
+  test('toggle-group is a Toggle Group, single or multiple by the value', async function () {
     const model = new Settings()
     await render(
       <template>
@@ -358,29 +368,30 @@ module('Integration | formwright | controls', function (hooks) {
       </template>,
     )
     const form = new SettingsForm()
-    assert.dom('fieldset legend', form.size.element).hasText('Size')
-    assert
-      .dom('[data-test-fw-option="m"]', form.size.element)
-      .hasAttribute('aria-label', 'm', "with a block, each item is named by its option's label")
-    assert.dom('[data-test-fw-option="m"]', form.marks.element).doesNotHaveAttribute('aria-label')
+    await page.textOf(page.legendOf(form.size.element)).should.equal('Size')
+    // with a block, each item is named by its option's label
+    await page.attributeOf(page.optionOf('m', form.size.element), 'aria-label').should.equal('m')
+    await page.attributeOf(page.optionOf('m', form.marks.element), 'aria-label').should.be.null()
     await form.size.toggle('m')
-    assert.strictEqual(model.size, 'm')
-    assert.deepEqual(form.size.value, ['m'])
+    await the(model.size).should.equal('m')
+    await the(form.size.value).should.eql(['m'])
     await form.size.toggle('l')
-    assert.strictEqual(model.size, 'l', 'a single group keeps one')
+    // a single group keeps one
+    await the(model.size).should.equal('l')
 
     await form.marks.select(['s', 'l'])
-    assert.deepEqual(model.marks, ['s', 'l'])
-    assert.deepEqual(form.marks.value, ['s', 'l'])
+    await the(model.marks).should.eql(['s', 'l'])
+    await the(form.marks.value).should.eql(['s', 'l'])
 
-    assert.false(form.bold.value)
+    await the(form.bold.value).should.be.false()
     await form.bold.toggle()
-    assert.true(model.bold)
-    assert.dom(form.bold.control).hasText('Bold', 'a toggle shows its label without a block')
+    await the(model.bold).should.be.true()
+    // a toggle shows its label without a block
+    await page.textOf(form.bold.control).should.equal('Bold')
     await a11yAudit()
   })
 
-  test('slider is a Slider, a number or a range', async function (assert) {
+  test('slider is a Slider, a number or a range', async function () {
     const model = new Settings()
     await render(
       <template>
@@ -391,18 +402,20 @@ module('Integration | formwright | controls', function (hooks) {
       </template>,
     )
     const form = new SettingsForm()
-    assert.deepEqual(form.volume.value, [50])
+    await the(form.volume.value).should.eql([50])
     await form.volume.press('ArrowRight')
-    assert.strictEqual(model.volume, 60, 'it stores a number, in steps of @step')
-    assert.deepEqual(form.price.value, [20, 80])
+    // it stores a number, in steps of @step
+    await the(model.volume).should.equal(60)
+    await the(form.price.value).should.eql([20, 80])
     await form.price.press('ArrowLeft', 1)
-    assert.deepEqual(model.price, [20, 79], 'a range stores a list')
-    assert.deepEqual(form.price.slider.labels, ['Price, Minimum', 'Price, Maximum'])
-    assert.deepEqual(form.volume.slider.labels, ['Volume'])
+    // a range stores a list
+    await the(model.price).should.eql([20, 79])
+    await the(form.price.slider.labels).should.eql(['Price, Minimum', 'Price, Maximum'])
+    await the(form.volume.slider.labels).should.eql(['Volume'])
     await a11yAudit()
   })
 
-  test("a slider's hint and errors describe each thumb, aria-invalid while the field is", async function (assert) {
+  test("a slider's hint and errors describe each thumb, aria-invalid while the field is", async function () {
     const model = new Settings()
     const requireLoud = (settings: Settings): ErrorMap =>
       settings.volume >= 60 ? {} : { volume: ['Turn it up to at least 60.'] }
@@ -425,41 +438,44 @@ module('Integration | formwright | controls', function (hooks) {
       </template>,
     )
     const form = new SettingsForm()
-    const hintOf = (field: SliderFieldHarness): string =>
-      field.element.querySelector('[data-test-fw-hint]')!.id
-    const errorsOf = (field: SliderFieldHarness): string =>
-      field.element.querySelector('[data-test-fw-errors]')!.id
-    const [volumeThumb] = form.volume.slider.thumbs
-    assert.strictEqual(form.volume.control, volumeThumb, "the field's id is on its first thumb")
-    assert.dom(form.volume.control).hasAttribute('role', 'slider')
+    const hintOf = (field: SliderFieldHarness): string => page.hintOf(field.element)!.id
+    const errorsOf = (field: SliderFieldHarness): string => page.errorsOf(field.element)!.id
+    const volumeThumb = form.volume.slider.thumbs[0]!
+    // the field's id is on its first thumb
+    await the(form.volume.control).should.equal(volumeThumb)
+    await page.attributeOf(form.volume.control, 'role').should.equal('slider')
     for (const thumb of [...form.volume.slider.thumbs, ...form.price.slider.thumbs]) {
       const field = form.volume.element.contains(thumb) ? form.volume : form.price
-      assert.dom(thumb).hasAttribute('aria-describedby', hintOf(field), 'its hint describes it')
-      assert.dom(thumb).doesNotHaveAttribute('aria-invalid')
+      // its hint describes it
+      await page.attributeOf(thumb, 'aria-describedby').should.equal(hintOf(field))
+      await page.attributeOf(thumb, 'aria-invalid').should.be.null()
     }
 
     await form.submit()
-    assert.true(form.volume.isInvalid)
-    assert.deepEqual(form.volume.errors, ['Turn it up to at least 60.'])
-    assert
-      .dom(volumeThumb)
-      .hasAttribute('aria-describedby', `${hintOf(form.volume)} ${errorsOf(form.volume)}`)
-      .hasAttribute('aria-invalid', 'true')
-    assert.dom(volumeThumb).isFocused('a failed submit focuses the invalid slider')
+    await the(form.volume.isInvalid).should.be.true()
+    await the(form.volume.errors).should.eql(['Turn it up to at least 60.'])
+    await page
+      .attributeOf(volumeThumb, 'aria-describedby')
+      .should.equal(`${hintOf(form.volume)} ${errorsOf(form.volume)}`)
+    await page.attributeOf(volumeThumb, 'aria-invalid').should.equal('true')
+    // a failed submit focuses the invalid slider
+    await page.isFocusedAt(volumeThumb).should.be.true()
     for (const thumb of form.price.slider.thumbs) {
-      assert.dom(thumb).doesNotHaveAttribute('aria-invalid', 'a valid range is not invalid')
+      // a valid range is not invalid
+      await page.attributeOf(thumb, 'aria-invalid').should.be.null()
     }
     await a11yAudit()
 
     await form.volume.press('ArrowRight')
-    assert.strictEqual(model.volume, 60)
-    assert.false(form.volume.isInvalid, 'its error clears as it is fixed')
-    assert.dom(volumeThumb).hasAttribute('aria-describedby', hintOf(form.volume))
-    assert.dom(volumeThumb).doesNotHaveAttribute('aria-invalid')
+    await the(model.volume).should.equal(60)
+    // its error clears as it is fixed
+    await the(form.volume.isInvalid).should.be.false()
+    await page.attributeOf(volumeThumb, 'aria-describedby').should.equal(hintOf(form.volume))
+    await page.attributeOf(volumeThumb, 'aria-invalid').should.be.null()
     await a11yAudit()
   })
 
-  test("a slider field renders Joinery's Slider markup", async function (assert) {
+  test("a slider field renders Joinery's Slider markup", async function () {
     const model = new Settings()
     await render(
       <template>
@@ -471,12 +487,12 @@ module('Integration | formwright | controls', function (hooks) {
     )
     const form = new SettingsForm()
     const markup = (root: HTMLElement): string[] =>
-      [root, ...root.querySelectorAll<HTMLElement>('[data-slot]')].map(
+      [root, ...page.slotted(root)].map(
         element => `${element.dataset['slot']}: ${rendering(element).classes.join(' ')}`,
       )
     const plain = new SliderHarness('plain')
-    assert.deepEqual(markup(form.price.slider.element), markup(plain.element))
-    assert.deepEqual(markup(plain.element), [
+    await the(markup(form.price.slider.element)).should.eql(markup(plain.element))
+    await the(markup(plain.element)).should.eql([
       'slider: jn-slider',
       'slider-track: jn-slider-track',
       'slider-range: jn-slider-range',
@@ -486,7 +502,7 @@ module('Integration | formwright | controls', function (hooks) {
     await a11yAudit()
   })
 
-  test('rating is a Rating, named by the label: a star picks it, and the same star clears it', async function (assert) {
+  test('rating is a Rating, named by the label: a star picks it, and the same star clears it', async function () {
     const model = new Settings()
     await render(
       <template>
@@ -497,33 +513,38 @@ module('Integration | formwright | controls', function (hooks) {
     )
     const form = new SettingsForm()
     const { rating } = form.stars
-    assert.strictEqual(form.stars.control, rating.element, "the field's id is on the Rating")
-    assert.dom(rating.element).hasAttribute('role', 'radiogroup')
-    assert.strictEqual(rating.label, 'Stars', "the field's label names its group")
-    assert
-      .dom('[data-slot="field-set"]', form.stars.element)
-      .doesNotExist('which is the only group: the field is a Field, not a FieldSet around it')
-    assert.deepEqual(form.stars.options, [1, 2, 3, 4, 5])
-    assert.strictEqual(form.stars.value, null, 'no rating to start with')
-    assert.strictEqual(rating.labelOf(3), '3 stars')
+    // the field's id is on the Rating
+    await the(form.stars.control).should.equal(rating.element)
+    await rating.attributeOf('element', 'role').should.equal('radiogroup')
+    // the field's label names its group
+    await the(rating.label).should.equal('Stars')
+    // which is the only group: the field is a Field, not a FieldSet around it
+    await page.locate(page.slot('field-set', form.stars.element)).should.be.absent()
+    await the(form.stars.options).should.eql([1, 2, 3, 4, 5])
+    // no rating to start with
+    await the(form.stars.value).should.equal(null)
+    await the(rating.labelOf(3)).should.equal('3 stars')
 
     await form.stars.select(4)
-    assert.strictEqual(model.stars, 4, 'it stores the rating picked')
-    assert.strictEqual(form.stars.stars, '★ ★ ★ ★ ☆')
-    assert.dom(rating.input(4)).isChecked()
+    // it stores the rating picked
+    await the(model.stars).should.equal(4)
+    await the(form.stars.stars).should.equal('★ ★ ★ ★ ☆')
+    await the((rating.input(4) as HTMLInputElement).checked).should.be.true()
 
     await form.stars.focus()
     await form.stars.press('ArrowRight')
-    assert.strictEqual(model.stars, 5, 'the arrow keys move between the stars, and pick them')
-    assert.strictEqual(rating.focused, 5)
+    // the arrow keys move between the stars, and pick them
+    await the(model.stars).should.equal(5)
+    await the(rating.focused).should.equal(5)
 
     await form.stars.select(5)
-    assert.strictEqual(model.stars, null, 'picking the rating already picked clears it')
-    assert.strictEqual(form.stars.stars, '☆ ☆ ☆ ☆ ☆')
+    // picking the rating already picked clears it
+    await the(model.stars).should.equal(null)
+    await the(form.stars.stars).should.equal('☆ ☆ ☆ ☆ ☆')
     await a11yAudit()
   })
 
-  test('a rating takes half stars with @step, and as many as @max', async function (assert) {
+  test('a rating takes half stars with @step, and as many as @max', async function () {
     const model = new Settings()
     model.stars = 2.5
     await render(
@@ -534,16 +555,16 @@ module('Integration | formwright | controls', function (hooks) {
       </template>,
     )
     const form = new SettingsForm()
-    assert.deepEqual(form.stars.options, [0.5, 1, 1.5, 2, 2.5, 3])
-    assert.strictEqual(form.stars.value, 2.5)
-    assert.dom(form.stars.rating.item(2.5)).hasAttribute('data-half', 'start')
-    assert.dom(form.stars.rating.item(3)).hasAttribute('data-half', 'end')
+    await the(form.stars.options).should.eql([0.5, 1, 1.5, 2, 2.5, 3])
+    await the(form.stars.value).should.equal(2.5)
+    await page.attributeOf(form.stars.rating.item(2.5), 'data-half').should.equal('start')
+    await page.attributeOf(form.stars.rating.item(3), 'data-half').should.equal('end')
     await form.stars.select(1.5)
-    assert.strictEqual(model.stars, 1.5)
+    await the(model.stars).should.equal(1.5)
     await a11yAudit()
   })
 
-  test("a rating's hint and errors describe each radio, aria-invalid while the field is", async function (assert) {
+  test("a rating's hint and errors describe each radio, aria-invalid while the field is", async function () {
     const model = new Settings()
     const requireStars = (settings: Settings): ErrorMap =>
       settings.stars ? {} : { stars: ['Rate it, please.'] }
@@ -559,35 +580,37 @@ module('Integration | formwright | controls', function (hooks) {
       </template>,
     )
     const form = new SettingsForm()
-    const hint = form.stars.element.querySelector('[data-test-fw-hint]')!.id
-    const errors = (): string => form.stars.element.querySelector('[data-test-fw-errors]')!.id
+    const hint = page.hintOf(form.stars.element)!.id
+    const errors = (): string => page.errorsOf(form.stars.element)!.id
     const radios = form.stars.rating.options.map(value => form.stars.rating.input(value))
     for (const radio of radios) {
-      assert.dom(radio).hasAttribute('aria-describedby', hint, 'its hint describes each radio')
-      assert.dom(radio).doesNotHaveAttribute('aria-invalid')
+      // its hint describes each radio
+      await page.attributeOf(radio, 'aria-describedby').should.equal(hint)
+      await page.attributeOf(radio, 'aria-invalid').should.be.null()
     }
 
     await form.submit()
-    assert.true(form.stars.isInvalid)
-    assert.deepEqual(form.stars.errors, ['Rate it, please.'])
+    await the(form.stars.isInvalid).should.be.true()
+    await the(form.stars.errors).should.eql(['Rate it, please.'])
     for (const radio of radios) {
-      assert
-        .dom(radio)
-        .hasAttribute('aria-describedby', `${hint} ${errors()}`)
-        .hasAttribute('aria-invalid', 'true')
+      await page.attributeOf(radio, 'aria-describedby').should.equal(`${hint} ${errors()}`)
+      await page.attributeOf(radio, 'aria-invalid').should.equal('true')
     }
-    assert.dom(radios[0]).isFocused('a failed submit focuses the first star')
+    // a failed submit focuses the first star
+    await page.isFocusedAt(radios[0]).should.be.true()
     await a11yAudit()
 
     await form.stars.select(3)
-    assert.false(form.stars.isInvalid, 'its error clears as it is fixed')
+    // its error clears as it is fixed
+    await the(form.stars.isInvalid).should.be.false()
     for (const radio of radios) {
-      assert.dom(radio).hasAttribute('aria-describedby', hint).doesNotHaveAttribute('aria-invalid')
+      await page.attributeOf(radio, 'aria-describedby').should.equal(hint)
+      await page.attributeOf(radio, 'aria-invalid').should.be.null()
     }
     await a11yAudit()
   })
 
-  test("a rating field renders Joinery's Rating markup", async function (assert) {
+  test("a rating field renders Joinery's Rating markup", async function () {
     const model = new Settings()
     model.stars = 2
     await render(
@@ -601,11 +624,11 @@ module('Integration | formwright | controls', function (hooks) {
     const form = new SettingsForm()
     const plain = new RatingHarness('plain')
     const markup = (root: HTMLElement): string[] =>
-      [root, ...root.querySelectorAll<HTMLElement>('[data-slot]')].map(
+      [root, ...page.slotted(root)].map(
         element => `${element.dataset['slot']}: ${rendering(element).classes.join(' ')}`,
       )
-    assert.deepEqual(markup(form.stars.rating.element), markup(plain.element))
-    assert.deepEqual(markup(plain.element).slice(0, 3), [
+    await the(markup(form.stars.rating.element)).should.eql(markup(plain.element))
+    await the(markup(plain.element).slice(0, 3)).should.eql([
       'rating: jn-rating',
       'rating-items: jn-rating-items',
       'rating-item: jn-rating-item',
@@ -627,21 +650,21 @@ module('Integration | formwright | controls', function (hooks) {
     const shape = (harness: RatingHarness): string[] =>
       harness.items.flatMap(item => [
         attributesOf(item),
-        attributesOf(item.querySelector('input')!),
-        item
-          .querySelector('label')!
+        attributesOf(page.inputOf(item)!),
+        page
+          .labelOf(item)!
           // Before Ember 7.1 `As` renders through a classic component, whose id is Ember's own.
           .innerHTML.replace(/ id="ember\d+"/g, '')
           .replace(/<!---->/g, '')
           .replace(/\s+/g, ' ')
           .replace(/> | </g, m => m.trim()),
       ])
-    assert.deepEqual(shape(form.stars.rating), shape(plain))
-    assert.dom(form.stars.rating.element).hasAttribute('data-size', 'default')
+    await the(shape(form.stars.rating)).should.eql(shape(plain))
+    await page.attributeOf(form.stars.rating.element, 'data-size').should.equal('default')
     await a11yAudit()
   })
 
-  test("in a vertical field each control is the field wide, through its own root's box", async function (assert) {
+  test("in a vertical field each control is the field wide, through its own root's box", async function () {
     const model = new Settings()
     const group = new Group()
     await render(
@@ -677,29 +700,29 @@ module('Integration | formwright | controls', function (hooks) {
     )
     const form = new SettingsForm()
     const width = (element: Element): number => element.getBoundingClientRect().width
-    const fieldWidth = (): number => width(form.bio.element.querySelector('[data-slot="field"]')!)
+    const fieldWidth = (): number => width(page.slot('field', form.bio.element)!)
     const controls = (): [string, Element][] => [
       ['select', form.language.selectHarness.trigger],
-      ['combobox', form.framework.element.querySelector('.jn-combobox-input')!],
+      ['combobox', page.comboboxInputOf(form.framework.element)!],
       ['date picker', form.dob.control],
     ]
-    assert.strictEqual(width(form.bio.control), fieldWidth(), 'an input is the field wide')
-    for (const [name, control] of controls()) {
-      assert.strictEqual(width(control), fieldWidth(), `and so is a ${name}`)
+    // an input is the field wide
+    await the(width(form.bio.control)).should.equal(fieldWidth())
+    for (const [, control] of controls()) {
+      // and so is this control
+      await the(width(control)).should.equal(fieldWidth())
     }
 
     group.wide = true
     await settled()
-    for (const [name, control] of controls()) {
-      assert.true(
-        width(control) < fieldWidth() / 2,
-        `responsive, in a group 28rem wide, a ${name} sizes to its content`,
-      )
+    for (const [, control] of controls()) {
+      // responsive, in a group 28rem wide, this control sizes to its content
+      await the(width(control) < fieldWidth() / 2).should.be.true()
     }
     await a11yAudit()
   })
 
-  test('input-otp is an Input OTP, in groups', async function (assert) {
+  test('input-otp is an Input OTP, in groups', async function () {
     const model = new Settings()
     await render(
       <template>
@@ -711,17 +734,18 @@ module('Integration | formwright | controls', function (hooks) {
       </template>,
     )
     const form = new SettingsForm()
-    assert.strictEqual(form.code.otp.slots.length, 6)
-    assert.strictEqual(form.code.otp.groups.length, 2)
-    assert.strictEqual(form.code.otp.separators.length, 1)
+    await the(form.code.otp.slots.length).should.equal(6)
+    await the(form.code.otp.groups.length).should.equal(2)
+    await the(form.code.otp.separators.length).should.equal(1)
     await form.code.fillIn('123456')
-    assert.strictEqual(model.code, '123456')
-    assert.true(form.code.isComplete)
-    assert.strictEqual(form.code.otp.label, 'Code', 'its label names it')
+    await the(model.code).should.equal('123456')
+    await the(form.code.isComplete).should.be.true()
+    // its label names it
+    await the(form.code.otp.label).should.equal('Code')
     await a11yAudit()
   })
 
-  test('combobox is a Combobox that filters the options', async function (assert) {
+  test('combobox is a Combobox that filters the options', async function () {
     const model = new Settings()
     await render(
       <template>
@@ -739,14 +763,14 @@ module('Integration | formwright | controls', function (hooks) {
     )
     const form = new SettingsForm()
     await form.framework.typeIn('fr')
-    assert.deepEqual(form.framework.items, ['French'])
+    await the(form.framework.items).should.eql(['French'])
     await form.framework.select('French')
-    assert.strictEqual(model.framework, 'fr')
-    assert.strictEqual(form.framework.value, 'French')
+    await the(model.framework).should.equal('fr')
+    await the(form.framework.value).should.equal('French')
     await a11yAudit()
   })
 
-  test("date-picker is upstream's Date Picker: a Popover's Calendar", async function (assert) {
+  test("date-picker is upstream's Date Picker: a Popover's Calendar", async function () {
     const model = new Settings()
     await render(
       <template>
@@ -756,17 +780,18 @@ module('Integration | formwright | controls', function (hooks) {
       </template>,
     )
     const form = new SettingsForm()
-    assert.true(form.dob.isEmpty)
-    assert.strictEqual(form.dob.text, 'Pick a date')
+    await the(form.dob.isEmpty).should.be.true()
+    await the(form.dob.text).should.equal('Pick a date')
     await form.dob.pick('2026-11-10')
-    assert.strictEqual(model.dob?.toDateString(), new Date(2026, 10, 10).toDateString())
-    assert.strictEqual(form.dob.text, 'November 10, 2026')
-    assert.false(form.dob.datePicker.isOpen, 'picking a day closes it')
-    assert.false(form.dob.isEmpty)
+    await the(model.dob?.toDateString()).should.equal(new Date(2026, 10, 10).toDateString())
+    await the(form.dob.text).should.equal('November 10, 2026')
+    // picking a day closes it
+    await the(form.dob.datePicker.isOpen).should.be.false()
+    await the(form.dob.isEmpty).should.be.false()
     await a11yAudit()
   })
 
-  test("number, currency and textarea are Joinery's Input and Textarea", async function (assert) {
+  test("number, currency and textarea are Joinery's Input and Textarea", async function () {
     const model = new Settings()
     await render(
       <template>
@@ -791,28 +816,30 @@ module('Integration | formwright | controls', function (hooks) {
       </template>,
     )
     const form = new SettingsForm()
-    assert.dom(form.seats.control).hasClass('jn-input').hasAttribute('type', 'number')
-    assert.dom(form.seats.control).hasAttribute('autocomplete', 'off')
+    await page.classesOf(form.seats.control).should.include('jn-input')
+    await page.attributeOf(form.seats.control, 'type').should.equal('number')
+    await page.attributeOf(form.seats.control, 'autocomplete').should.equal('off')
     await form.seats.fillIn(4)
-    assert.strictEqual(model.seats, 4)
+    await the(model.seats).should.equal(4)
     await form.seats.fillIn('')
-    assert.strictEqual(model.seats, null)
+    await the(model.seats).should.equal(null)
 
-    assert.dom(form.budget.control).hasClass('jn-input').hasClass('fw-currency')
-    assert.strictEqual(form.budget.value, '€1,200.00')
+    await page.classesOf(form.budget.control).should.include('jn-input')
+    await page.classesOf(form.budget.control).should.include('fw-currency')
+    await the(form.budget.value).should.equal('€1,200.00')
     await form.budget.fillIn('99.5')
-    assert.strictEqual(model.budget, 99.5)
+    await the(model.budget).should.equal(99.5)
 
-    assert.dom(form.bio.control).hasClass('jn-input-group-textarea')
-    assert.dom(form.bio.control).hasAttribute('data-slot', 'input-group-control')
-    assert.dom(form.bio.control).hasAttribute('rows', '4')
+    await page.classesOf(form.bio.control).should.include('jn-input-group-textarea')
+    await page.attributeOf(form.bio.control, 'data-slot').should.equal('input-group-control')
+    await page.attributeOf(form.bio.control, 'rows').should.equal('4')
     await form.bio.fillIn('Hello')
-    assert.strictEqual(model.bio, 'Hello')
-    assert.dom('[data-slot="input-group"]').hasText('5/100')
+    await the(model.bio).should.equal('Hello')
+    await page.textOf(page.slot('input-group')).should.equal('5/100')
     await a11yAudit()
   })
 
-  test("Glint checks a field against the args of Joinery's control of its name", async function (assert) {
+  test("Glint checks a field against the args of Joinery's control of its name", async function () {
     // Formwright's own textarea takes no @rows, @autocomplete or @group. Joinery declares its
     // names, so Glint checks each field against Joinery's control.
     const model = new Settings()
@@ -837,17 +864,16 @@ module('Integration | formwright | controls', function (hooks) {
       </template>,
     )
     const form = new SettingsForm()
-    assert
-      .dom(form.about.control)
-      .hasTagName('textarea')
-      .hasAttribute('rows', '6')
-      .hasAttribute('autocomplete', 'off')
-      .hasAttribute('maxlength', '200')
-    assert.dom(form.bio.control).hasAttribute('rows', '3').hasClass('jn-input-group-textarea')
+    await page.tagNameOf(form.about.control).should.equal('textarea')
+    await page.attributeOf(form.about.control, 'rows').should.equal('6')
+    await page.attributeOf(form.about.control, 'autocomplete').should.equal('off')
+    await page.attributeOf(form.about.control, 'maxlength').should.equal('200')
+    await page.attributeOf(form.bio.control, 'rows').should.equal('3')
+    await page.classesOf(form.bio.control).should.include('jn-input-group-textarea')
     await a11yAudit()
   })
 
-  test("a textarea field's @showCount puts its count in an Input Group, as Formwright's shows one", async function (assert) {
+  test("a textarea field's @showCount puts its count in an Input Group, as Formwright's shows one", async function () {
     const model = new Settings()
     await render(
       <template>
@@ -864,23 +890,25 @@ module('Integration | formwright | controls', function (hooks) {
       </template>,
     )
     const form = new SettingsForm()
-    const group = form.bio.element.querySelector('[data-slot="input-group"]')!
-    assert.dom(form.bio.control).hasClass('jn-input-group-textarea')
-    assert.dom(form.bio.control).hasAttribute('data-slot', 'input-group-control')
-    assert.true(group.contains(form.bio.control), 'the textarea is in the group')
-    const count = group.querySelector('[data-test-fw-count]')!
-    assert.dom(count).hasText('0 / 100').hasAttribute('aria-live', 'polite')
+    const group = page.slot('input-group', form.bio.element)!
+    await page.classesOf(form.bio.control).should.include('jn-input-group-textarea')
+    await page.attributeOf(form.bio.control, 'data-slot').should.equal('input-group-control')
+    // the textarea is in the group
+    await the(group.contains(form.bio.control)).should.be.true()
+    const count = page.characterCountOf(group)!
+    await page.textOf(count).should.equal('0 / 100')
+    await page.attributeOf(count, 'aria-live').should.equal('polite')
     await form.bio.fillIn('Hello')
-    assert.strictEqual(model.bio, 'Hello')
-    assert.dom(count).hasText('5 / 100', 'it counts as you type')
+    await the(model.bio).should.equal('Hello')
+    // it counts as you type
+    await page.textOf(count).should.equal('5 / 100')
     await form.about.fillIn('Hi')
-    assert
-      .dom('[data-test-fw-count]', form.about.element)
-      .hasText('2', 'with no @maxLength, the length')
+    // with no @maxLength, the length
+    await page.textOf(page.characterCountOf(form.about.element)).should.equal('2')
     await a11yAudit()
   })
 
-  test("in an inline form's callout, a select, a combobox and a date picker open and pick in it", async function (assert) {
+  test("in an inline form's callout, a select, a combobox and a date picker open and pick in it", async function () {
     const model = new Settings()
     await render(
       <template>
@@ -904,33 +932,34 @@ module('Integration | formwright | controls', function (hooks) {
       </template>,
     )
     const form = new SettingsForm()
-    const calloutOf = (harness: { element: Element }): Element | null =>
-      harness.element.querySelector('.fw-callout')
-    const isOpen = (harness: { element: Element }): boolean =>
-      calloutOf(harness)?.matches(':popover-open') ?? false
+    const isOpen = (harness: { element: Element }): boolean => page.isCalloutOpen(harness.element)
 
     await form.language.edit()
-    assert.true(isOpen(form.language), "the select's callout opens")
+    // the select's callout opens
+    await the(isOpen(form.language)).should.be.true()
     await form.language.select('fr')
-    assert.true(isOpen(form.language), 'and stays open while its list picks, over it')
+    // and stays open while its list picks, over it
+    await the(isOpen(form.language)).should.be.true()
     await form.language.commit()
-    assert.strictEqual(model.language, 'fr')
+    await the(model.language).should.equal('fr')
 
     await form.framework.edit()
     await form.framework.select('German')
-    assert.true(isOpen(form.framework), "a combobox's list picks in its callout too")
+    // a combobox's list picks in its callout too
+    await the(isOpen(form.framework)).should.be.true()
     await form.framework.commit()
-    assert.strictEqual(model.framework, 'de')
+    await the(model.framework).should.equal('de')
 
     await form.dob.edit()
     await form.dob.pick('2026-11-10')
-    assert.true(isOpen(form.dob), "and a date picker's calendar")
+    // and a date picker's calendar
+    await the(isOpen(form.dob)).should.be.true()
     await form.dob.commit()
-    assert.strictEqual(model.dob?.toDateString(), new Date(2026, 10, 10).toDateString())
+    await the(model.dob?.toDateString()).should.equal(new Date(2026, 10, 10).toDateString())
     await a11yAudit()
   })
 
-  test('readonly and disabled reach every control, each as it can take them', async function (assert) {
+  test('readonly and disabled reach every control, each as it can take them', async function () {
     const model = new Settings()
     const mode = new Mode()
     await render(
@@ -1008,73 +1037,84 @@ module('Integration | formwright | controls', function (hooks) {
       form.code,
       form.dob,
     ] as const
-    const options = (harness: { element: Element }) => [
-      ...harness.element.querySelectorAll<HTMLElement>('[data-test-fw-option]'),
-    ]
+    const options = (harness: { element: Element }) => [...page.optionsOf(harness.element)]
 
     mode.readonly = true
     await settled()
     for (const harness of textual) {
-      assert.dom(harness.control).hasAttribute('readonly', '', `${harness.path} is read-only`)
-      assert.dom(harness.control).isNotDisabled(`${harness.path} still takes focus`)
+      // the field is read-only
+      await page.attributeOf(harness.control, 'readonly').should.equal('')
+      // the field still takes focus
+      await the((harness.control as HTMLButtonElement).disabled).should.be.false()
     }
-    assert
-      .dom(form.framework.control)
-      .hasAttribute('readonly', '', "a combobox's input is read-only")
-      .hasAttribute('aria-readonly', 'true')
-      .isNotDisabled()
+    // a combobox's input is read-only
+    await page.attributeOf(form.framework.control, 'readonly').should.equal('')
+    await page.attributeOf(form.framework.control, 'aria-readonly').should.equal('true')
+    await the((form.framework.control as HTMLButtonElement).disabled).should.be.false()
     for (const harness of pressable) {
-      assert
-        .dom(harness.control)
-        .isDisabled(`${harness.path}, which can't be read-only, is disabled`)
+      // the field, which can't be read-only, is disabled
+      await the((harness.control as HTMLButtonElement).disabled).should.be.true()
     }
-    assert.true(form.plan.radioGroup.isDisabled, 'a radio group is disabled')
+    // a radio group is disabled
+    await the(form.plan.radioGroup.isDisabled).should.be.true()
     for (const option of [...options(form.tasks), ...options(form.size)]) {
-      assert.dom(option).isDisabled('so are a checkbox group and a toggle group')
+      // so are a checkbox group and a toggle group
+      await the((option as HTMLButtonElement).disabled).should.be.true()
     }
-    assert.true(form.volume.slider.isDisabled, 'and a slider')
-    assert.true(form.stars.rating.isReadonly, 'a rating is read-only')
-    assert.false(form.stars.rating.isDisabled, 'and its stars still take focus')
+    // and a slider
+    await the(form.volume.slider.isDisabled).should.be.true()
+    // a rating is read-only
+    await the(form.stars.rating.isReadonly).should.be.true()
+    // and its stars still take focus
+    await the(form.stars.rating.isDisabled).should.be.false()
     await form.stars.select(2)
-    assert.strictEqual(model.stars, null, 'but picking one changes nothing')
-    assert.dom('[data-slot="field"][data-disabled="true"]').doesNotExist('no field looks disabled')
+    // but picking one changes nothing
+    await the(model.stars).should.equal(null)
+    // no field looks disabled
+    await page.locate(page.disabledField).should.be.absent()
     await a11yAudit()
 
     mode.readonly = false
     mode.disabled = true
     await settled()
     for (const harness of [...textual, form.framework, ...pressable]) {
-      assert.dom(harness.control).isDisabled(`${harness.path} is disabled`)
+      // the field is disabled
+      await the((harness.control as HTMLButtonElement).disabled).should.be.true()
     }
-    assert.true(form.plan.radioGroup.isDisabled)
+    await the(form.plan.radioGroup.isDisabled).should.be.true()
     for (const option of [...options(form.tasks), ...options(form.size)]) {
-      assert.dom(option).isDisabled()
+      await the((option as HTMLButtonElement).disabled).should.be.true()
     }
-    assert.true(form.volume.slider.isDisabled)
-    assert.true(form.stars.rating.isDisabled)
-    assert.true(form.plan.isDisabled)
+    await the(form.volume.slider.isDisabled).should.be.true()
+    await the(form.stars.rating.isDisabled).should.be.true()
+    await the(form.plan.isDisabled).should.be.true()
     for (const harness of [...textual, form.framework, ...pressable, form.volume, form.stars]) {
-      assert
-        .dom(harness.element.querySelector('[data-slot="field"]'))
-        .hasAttribute('data-disabled', 'true', `${harness.path}'s Field looks disabled`)
+      // the field's Field looks disabled
+      await page
+        .attributeOf(page.slot('field', harness.element), 'data-disabled')
+        .should.equal('true')
     }
     for (const harness of [form.plan, form.tasks, form.size]) {
-      assert
-        .dom(harness.element.querySelector('[data-slot="field-set"]'))
-        .hasAttribute('data-disabled', 'true', `and ${harness.path}'s FieldSet`)
+      // and the field's FieldSet
+      await page
+        .attributeOf(page.slot('field-set', harness.element), 'data-disabled')
+        .should.equal('true')
     }
     await a11yAudit()
 
     mode.disabled = false
     await settled()
     for (const harness of [...textual, form.framework]) {
-      assert.dom(harness.control).isNotDisabled().doesNotHaveAttribute('readonly')
+      await the((harness.control as HTMLButtonElement).disabled).should.be.false()
+      await page.attributeOf(harness.control, 'readonly').should.be.null()
     }
-    for (const harness of pressable) assert.dom(harness.control).isNotDisabled()
-    assert.false(form.plan.radioGroup.isDisabled)
-    assert.false(form.volume.slider.isDisabled)
-    assert.false(form.stars.rating.isDisabled)
-    assert.false(form.stars.rating.isReadonly)
+    for (const harness of pressable) {
+      await the((harness.control as HTMLButtonElement).disabled).should.be.false()
+    }
+    await the(form.plan.radioGroup.isDisabled).should.be.false()
+    await the(form.volume.slider.isDisabled).should.be.false()
+    await the(form.stars.rating.isDisabled).should.be.false()
+    await the(form.stars.rating.isReadonly).should.be.false()
     await a11yAudit()
   })
 })

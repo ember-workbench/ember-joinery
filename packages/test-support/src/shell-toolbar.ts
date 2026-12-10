@@ -1,4 +1,4 @@
-import { settled } from '@ember/test-helpers'
+import { click, settled } from '@ember/test-helpers'
 import { Harness } from './harness.ts'
 import type { RailSetName } from './-private/shell-toolbar.ts'
 import { accessibleName } from './-private/checkable.ts'
@@ -10,6 +10,15 @@ import { accessibleName } from './-private/checkable.ts'
  *   const rail = new AppShellHarness('app').toolbar
  *   assert.deepEqual(rail.items.map(item => item.textContent), ['New post'])
  */
+/** The name of a control of the rail: its own, that of its tab list, or its text. */
+function nameOf(control: HTMLElement): string {
+  return (
+    control.getAttribute('aria-label') ??
+    control.querySelector('[role="tablist"]')?.getAttribute('aria-label') ??
+    accessibleName(control)
+  )
+}
+
 export class ShellToolbarHarness extends Harness {
   static override component = 'shell-toolbar'
 
@@ -26,6 +35,16 @@ export class ShellToolbarHarness extends Harness {
   /** What the pages put in it with `<ShellToolbarItems>`, in order. */
   get items(): HTMLElement[] {
     return this.#children('items')
+  }
+
+  /** The accessible name of each of the app's controls, in order. */
+  get controlNames(): string[] {
+    return this.controls.map(nameOf)
+  }
+
+  /** The accessible name of each item of the pages, in order. */
+  get itemNames(): string[] {
+    return this.items.map(nameOf)
   }
 
   /** Where it is: `rail` (in the strip), `floating` (on the content) or `docked` (a column). */
@@ -51,9 +70,26 @@ export class ShellToolbarHarness extends Harness {
     )
   }
 
+  /** The accessible name of each control of a set (the one that shows by default), in order. */
+  setControlNames(set: RailSetName = this.railSet): string[] {
+    return this.setControls(set).map(nameOf)
+  }
+
+  /** Presses the control with this name in the set that shows, as a mouse does. */
+  async press(name: string): Promise<void> {
+    const control = this.setControls().find(control => nameOf(control) === name)
+    if (!control) throw new Error(`Joinery harness: no control "${name}" in ${this}`)
+    await click(control)
+  }
+
   /** The controls that stay in place while the set changes. */
   get kept(): HTMLElement[] {
     return Array.from(this.element.querySelectorAll<HTMLElement>('[data-keep]'))
+  }
+
+  /** The accessible name of each control that stays in place, in order. */
+  get keptNames(): string[] {
+    return this.kept.map(nameOf)
   }
 
   /** Waits until each control is in its place: a control moves on a transition. */

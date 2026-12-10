@@ -1,6 +1,6 @@
 {
   "name": "@ember-joinery/auth",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Sign-in for Ember in shadcn/ui's look: one session API for Auth0, OIDC, Clerk, Supabase, Firebase, WorkOS, ember-simple-auth and cookie sessions with passkeys, and the sign-in form, user menu and passkey list.",
   "keywords": [
     "ember-addon",

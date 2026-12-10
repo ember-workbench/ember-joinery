@@ -1,21 +1,9 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { click, getRootElement, render } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { ResizableHarness } from '@ember-joinery/test-support'
 import ResizableHeadless from 'docs-app/examples/resizable-headless'
-
-/** The layout, with the saved sizes that the example shows under it. */
-class SavedLayout extends ResizableHarness {
-  get saved(): HTMLOutputElement {
-    return getRootElement().querySelector('output')!
-  }
-
-  /** Presses the Hide button in the file list. */
-  async hideFiles(): Promise<void> {
-    await click(this.panel('files').querySelector('button')!)
-  }
-}
+import { SavedLayout } from 'docs-app/tests/helpers/harnesses/examples/resizable-headless'
 
 module('Example | resizable-headless', function (hooks) {
   setupRenderingTest(hooks)

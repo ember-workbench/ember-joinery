@@ -1,29 +1,16 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { getRootElement, render } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import {
   ButtonHarness,
   FieldHarness,
   FieldSetHarness,
-  Harness,
   InputHarness,
   the,
 } from '@ember-joinery/test-support'
 import FieldResponsive from 'docs-app/examples/field-responsive'
-
-/** The test's root, with the box that sets the example's width. */
-class Page extends Harness {
-  override get element(): HTMLElement {
-    return getRootElement() as HTMLElement
-  }
-
-  /** Sets the width of the box, and waits for the next frame. */
-  async resize(width: string): Promise<void> {
-    this.element.querySelector<HTMLElement>('[data-test-width]')!.style.width = width
-    await new Promise(requestAnimationFrame)
-  }
-}
+import { Page } from 'docs-app/tests/helpers/harnesses/examples/field-responsive'
 
 module('Example | field-responsive', function (hooks) {
   setupRenderingTest(hooks)

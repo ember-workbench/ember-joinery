@@ -4,14 +4,15 @@ import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
 import { Button, Toolbar } from '@ember-joinery/ember'
-import { ToolbarHarness, tab } from '@ember-joinery/test-support'
+import { ToolbarHarness, tab, the } from '@ember-joinery/test-support'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
 
 const box = (element: Element) => element.getBoundingClientRect()
 
 module('Integration | components | toolbar', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it renders a toolbar with its groups, a separator and its controls', async function (assert) {
+  test('it renders a toolbar with its groups, a separator and its controls', async function () {
     await render(
       <template>
         <Toolbar @name="format" aria-label="Text formatting" as |t|>
@@ -26,45 +27,37 @@ module('Integration | components | toolbar', function (hooks) {
       </template>,
     )
     const toolbar = new ToolbarHarness('format')
-    assert
-      .dom(toolbar.element)
-      .hasTagName('div')
-      .hasClass('jn-toolbar')
-      .hasAttribute('role', 'toolbar')
-      .hasAttribute('aria-orientation', 'horizontal')
-      .hasAttribute('data-slot', 'toolbar')
-      .hasAttribute('data-size', 'default')
-    assert.strictEqual(toolbar.label, 'Text formatting')
-    assert.strictEqual(toolbar.orientation, 'horizontal')
-    assert.strictEqual(toolbar.size, 'default')
-    assert.deepEqual(toolbar.labels, ['Bold', 'Italic', 'Share'])
-    assert.strictEqual(toolbar.groups.length, 1)
-    assert
-      .dom(toolbar.groups[0])
-      .hasClass('jn-toolbar-group')
-      .hasAttribute('role', 'group')
-      .hasAttribute('aria-label', 'Style')
-    assert.strictEqual(toolbar.separators.length, 1)
-    assert
-      .dom(toolbar.separators[0])
-      .hasClass('jn-toolbar-separator')
-      .hasAttribute('role', 'separator')
-      .hasAttribute('aria-orientation', 'vertical', 'the line in a row is vertical')
-    assert.strictEqual(
-      getComputedStyle(toolbar.element).display,
-      'flex',
-      'the style sheet lays it out',
-    )
-    assert.strictEqual(getComputedStyle(toolbar.element).minHeight, '40px')
+    await toolbar.tagNameOf('element').should.equal('div')
+    await toolbar.classesOf('element').should.include('jn-toolbar')
+    await toolbar.attributeOf('element', 'role').should.equal('toolbar')
+    await toolbar.attributeOf('element', 'aria-orientation').should.equal('horizontal')
+    await toolbar.attributeOf('element', 'data-slot').should.equal('toolbar')
+    await toolbar.attributeOf('element', 'data-size').should.equal('default')
+    await toolbar.read('label').should.equal('Text formatting')
+    await toolbar.read('orientation').should.equal('horizontal')
+    await toolbar.read('size').should.equal('default')
+    await toolbar.read('labels').should.eql(['Bold', 'Italic', 'Share'])
+    await the(toolbar.groups.length).should.equal(1)
+    await toolbar.classesOf(toolbar.groups[0] ?? null).should.include('jn-toolbar-group')
+    await toolbar.attributeOf(toolbar.groups[0] ?? null, 'role').should.equal('group')
+    await toolbar.attributeOf(toolbar.groups[0] ?? null, 'aria-label').should.equal('Style')
+    await the(toolbar.separators.length).should.equal(1)
+    await toolbar.classesOf(toolbar.separators[0] ?? null).should.include('jn-toolbar-separator')
+    await toolbar.attributeOf(toolbar.separators[0] ?? null, 'role').should.equal('separator')
+    // the line in a row is vertical
+    await toolbar
+      .attributeOf(toolbar.separators[0] ?? null, 'aria-orientation')
+      .should.equal('vertical')
+    // the style sheet lays it out
+    await the(getComputedStyle(toolbar.element).display).should.equal('flex')
+    await the(getComputedStyle(toolbar.element).minHeight).should.equal('40px')
     const [, , share] = toolbar.controls
-    assert.ok(
-      box(toolbar.element).right - box(share!).right < 2,
-      'the spacer pushes what follows to the end',
-    )
+    // the spacer pushes what follows to the end
+    await the(box(toolbar.element).right - box(share!).right < 2).should.be.true()
     await a11yAudit()
   })
 
-  test('its controls share one tab stop, and the arrow keys move between them', async function (assert) {
+  test('its controls share one tab stop, and the arrow keys move between them', async function () {
     await render(
       <template>
         <button type="button">Before</button>
@@ -74,35 +67,44 @@ module('Integration | components | toolbar', function (hooks) {
           <Button disabled {{t.item focusable=false}}>Off</Button>
           <Button {{t.item}}>Three</Button>
         </Toolbar>
-        <button type="button">After</button>
+        <button type="button" data-test-after>After</button>
       </template>,
     )
     const toolbar = new ToolbarHarness()
     await toolbar.focus()
-    assert.strictEqual(toolbar.focusedLabel, 'One', 'Tab enters on the first control')
+    // Tab enters on the first control
+    await toolbar.read('focusedLabel').should.equal('One')
     await toolbar.press('ArrowRight')
-    assert.strictEqual(toolbar.focusedLabel, 'Two')
+    await toolbar.read('focusedLabel').should.equal('Two')
     await toolbar.press('ArrowRight')
-    assert.strictEqual(toolbar.focusedLabel, 'Three', 'it skips a control that cannot take focus')
+    // it skips a control that cannot take focus
+    await toolbar.read('focusedLabel').should.equal('Three')
     await toolbar.press('ArrowRight')
-    assert.strictEqual(toolbar.focusedLabel, 'One', 'and wraps round')
+    // and wraps round
+    await toolbar.read('focusedLabel').should.equal('One')
     await toolbar.press('ArrowLeft')
-    assert.strictEqual(toolbar.focusedLabel, 'Three')
+    await toolbar.read('focusedLabel').should.equal('Three')
     await toolbar.press('Home')
-    assert.strictEqual(toolbar.focusedLabel, 'One')
+    await toolbar.read('focusedLabel').should.equal('One')
     await toolbar.press('End')
-    assert.strictEqual(toolbar.focusedLabel, 'Three')
+    await toolbar.read('focusedLabel').should.equal('Three')
     await toolbar.press('ArrowDown')
-    assert.strictEqual(toolbar.focusedLabel, 'Three', 'the other axis does nothing')
-    assert.strictEqual(toolbar.tabStop, toolbar.focused, 'the control with focus is the tab stop')
+    // the other axis does nothing
+    await toolbar.read('focusedLabel').should.equal('Three')
+    // the control with focus is the tab stop
+    await toolbar.read('tabStop').should.equal(toolbar.focused)
     await tab()
-    assert.dom(document.activeElement).hasText('After', 'Tab leaves the toolbar in one step')
+    const after = new FixtureHarness('after')
+    // Tab leaves the toolbar in one step
+    await after.isFocusedAt().should.be.true()
+    await after.textOf().should.equal('After')
     await tab({ shift: true })
-    assert.strictEqual(toolbar.focusedLabel, 'Three', 'and comes back to the control it left')
+    // and comes back to the control it left
+    await toolbar.read('focusedLabel').should.equal('Three')
     await a11yAudit()
   })
 
-  test('@loop={{false}} stops at the ends', async function (assert) {
+  test('@loop={{false}} stops at the ends', async function () {
     await render(
       <template>
         <Toolbar @loop={{false}} aria-label="Actions" as |t|>
@@ -114,13 +116,13 @@ module('Integration | components | toolbar', function (hooks) {
     const toolbar = new ToolbarHarness()
     await toolbar.focus()
     await toolbar.press('ArrowLeft')
-    assert.strictEqual(toolbar.focusedLabel, 'One')
+    await toolbar.read('focusedLabel').should.equal('One')
     await toolbar.press('End')
     await toolbar.press('ArrowRight')
-    assert.strictEqual(toolbar.focusedLabel, 'Two')
+    await toolbar.read('focusedLabel').should.equal('Two')
   })
 
-  test('a vertical toolbar is a column, and the up and down arrows move', async function (assert) {
+  test('a vertical toolbar is a column, and the up and down arrows move', async function () {
     await render(
       <template>
         <Toolbar @orientation="vertical" @size="sm" aria-label="Tools" as |t|>
@@ -131,24 +133,25 @@ module('Integration | components | toolbar', function (hooks) {
       </template>,
     )
     const toolbar = new ToolbarHarness()
-    assert.strictEqual(toolbar.orientation, 'vertical')
-    assert.strictEqual(toolbar.size, 'sm')
-    assert
-      .dom(toolbar.separators[0])
-      .doesNotHaveAttribute('aria-orientation', 'horizontal is the default of a separator')
+    await toolbar.read('orientation').should.equal('vertical')
+    await toolbar.read('size').should.equal('sm')
+    // horizontal is the default of a separator
+    await toolbar.attributeOf(toolbar.separators[0] ?? null, 'aria-orientation').should.be.null()
     const [select, draw] = toolbar.controls
-    assert.ok(box(draw!).top >= box(select!).bottom, 'the controls stack')
+    // the controls stack
+    await the(box(draw!).top >= box(select!).bottom).should.be.true()
     await toolbar.focus()
     await toolbar.press('ArrowRight')
-    assert.strictEqual(toolbar.focusedLabel, 'Select', 'left and right do nothing')
+    // left and right do nothing
+    await toolbar.read('focusedLabel').should.equal('Select')
     await toolbar.press('ArrowDown')
-    assert.strictEqual(toolbar.focusedLabel, 'Draw')
+    await toolbar.read('focusedLabel').should.equal('Draw')
     await toolbar.press('ArrowUp')
-    assert.strictEqual(toolbar.focusedLabel, 'Select')
+    await toolbar.read('focusedLabel').should.equal('Select')
     await a11yAudit()
   })
 
-  test('the thirds keep the centre centred', async function (assert) {
+  test('the thirds keep the centre centred', async function () {
     await render(
       <template>
         <Toolbar @size="lg" aria-label="Window" style="width: 600px" as |t|>
@@ -165,22 +168,24 @@ module('Integration | components | toolbar', function (hooks) {
     )
     const toolbar = new ToolbarHarness({ index: 0 })
     const middle = (element: Element) => (box(element).left + box(element).right) / 2
-    assert.ok(
-      Math.abs(middle(toolbar.part('center')) - middle(toolbar.element)) < 2,
-      'the centre third is in the middle, whatever the ends hold',
-    )
-    assert.ok(
-      box(toolbar.element).right - box(toolbar.controls.at(-1)!).right < 2,
-      'the trailing third ends at the end',
-    )
+    // the centre third is in the middle, whatever the ends hold
+    await the(
+      Boolean(Math.abs(middle(toolbar.part('center')) - middle(toolbar.element)) < 2),
+    ).should.be.true()
+    // the trailing third ends at the end
+    await the(
+      Boolean(box(toolbar.element).right - box(toolbar.controls.at(-1)!).right < 2),
+    ).should.be.true()
     const own = new ToolbarHarness('own')
-    assert.dom(own.part('leading')).hasTagName('header').hasClass('jn-toolbar-leading')
-    assert.dom(own.part('center')).hasClass('jn-toolbar-center')
-    assert.dom(own.part('trailing')).hasTagName('footer').hasClass('jn-toolbar-trailing')
+    await own.tagNameOf(own.part('leading')).should.equal('header')
+    await own.classesOf(own.part('leading')).should.include('jn-toolbar-leading')
+    await own.classesOf(own.part('center')).should.include('jn-toolbar-center')
+    await own.tagNameOf(own.part('trailing')).should.equal('footer')
+    await own.classesOf(own.part('trailing')).should.include('jn-toolbar-trailing')
     await a11yAudit()
   })
 
-  test('right to left, the left arrow moves forward', async function (assert) {
+  test('right to left, the left arrow moves forward', async function () {
     await render(
       <template>
         <DirectionProvider @dir="rtl">
@@ -193,12 +198,13 @@ module('Integration | components | toolbar', function (hooks) {
     )
     const toolbar = new ToolbarHarness()
     const [one, two] = toolbar.controls
-    assert.ok(box(one!).left > box(two!).left, 'the first control is on the right')
+    // the first control is on the right
+    await the(box(one!).left > box(two!).left).should.be.true()
     await toolbar.focus()
     await toolbar.press('ArrowLeft')
-    assert.strictEqual(toolbar.focusedLabel, 'اثنان')
+    await toolbar.read('focusedLabel').should.equal('اثنان')
     await toolbar.press('ArrowRight')
-    assert.strictEqual(toolbar.focusedLabel, 'واحد')
+    await toolbar.read('focusedLabel').should.equal('واحد')
     await a11yAudit()
   })
 })

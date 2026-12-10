@@ -1,6 +1,6 @@
 {
   "name": "@ember-joinery/code-block",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "shadcn/ui's Code Block for Ember: code, terminal output and diffs, with line numbers, a copy button and Shiki highlighting.",
   "keywords": [
     "ember-addon",

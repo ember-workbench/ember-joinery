@@ -1,17 +1,23 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
 import { unlocalized } from 'test-app/tests/helpers/pseudo'
-import { click, render } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { tracked } from '@glimmer/tracking'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { Form } from '@ember-formwright/ember'
 import { setupJoineryForms } from '@ember-joinery/formwright'
 import { messages } from '@ember-joinery/formwright/messages'
-import { ComboboxHarness, pseudoTranslator, setupTranslator } from '@ember-joinery/test-support'
+import {
+  ComboboxHarness,
+  pseudoTranslator,
+  setupTranslator,
+  the,
+} from '@ember-joinery/test-support'
+import { FormPageHarness } from 'test-app/tests/helpers/harnesses/i18n/formwright'
 
 // What a test passes in itself is written pseudo-localized, so only Joinery's own strings can
 // show up unwrapped.
-const text = () => document.querySelector('#ember-testing')!.textContent!
+const page = () => new FormPageHarness()
 const OPTIONS = [{ value: 'a', label: '⟦a⟧' }]
 
 class Model {
@@ -32,7 +38,7 @@ module('Integration | i18n | formwright', function (hooks) {
   module('with the pseudo-locale', function (hooks) {
     setupTranslator(hooks, pseudoTranslator)
 
-    test('every built-in string goes through the translator', async function (assert) {
+    test('every built-in string goes through the translator', async function () {
       const model = new Model()
       await render(
         <template>
@@ -50,14 +56,16 @@ module('Integration | i18n | formwright', function (hooks) {
           </Form>
         </template>,
       )
-      assert.deepEqual(unlocalized(), [])
+      await the(unlocalized()).should.eql([])
       await new ComboboxHarness().type('⟦zzz⟧')
-      assert.true(text().includes(pseudoTranslator.t(messages.comboboxEmpty)), 'nothing found')
-      assert.deepEqual(unlocalized(), [], 'with nothing found')
+      // nothing found
+      await page().textOf().should.include(pseudoTranslator.t(messages.comboboxEmpty))
+      // with nothing found
+      await the(unlocalized()).should.eql([])
       await a11yAudit()
     })
 
-    test('an explicit argument beats the translator', async function (assert) {
+    test('an explicit argument beats the translator', async function () {
       const model = new Model()
       await render(
         <template>
@@ -66,7 +74,7 @@ module('Integration | i18n | formwright', function (hooks) {
           </Form>
         </template>,
       )
-      assert.dom('[data-slot="popover-trigger"], button[aria-haspopup]').includesText('When')
+      await page().textOf('pickerTrigger').should.include('When')
       await a11yAudit()
     })
   })
@@ -74,7 +82,7 @@ module('Integration | i18n | formwright', function (hooks) {
   module('with a translator in German', function (hooks) {
     setupTranslator(hooks, { locale: 'de', t: pseudoTranslator.t })
 
-    test('the date picker and the currency take its locale', async function (assert) {
+    test('the date picker and the currency take its locale', async function () {
       const model = new Model()
       model.dob = new Date(2026, 2, 12)
       await render(
@@ -85,15 +93,17 @@ module('Integration | i18n | formwright', function (hooks) {
           </Form>
         </template>,
       )
-      assert.true(text().includes('12. März 2026'), text())
-      assert.dom('input[data-slot="input"]').hasValue(/^1\.200,00\s€$/)
-      await click('button[aria-haspopup]')
-      assert.dom('[role="grid"]').hasAttribute('aria-label', 'März 2026')
+      await page().textOf().should.include('12. März 2026')
+      await page()
+        .read('inputValue')
+        .should.match(/^1\.200,00\s€$/)
+      await page().locate('pickerTrigger').click()
+      await page().attributeOf('grid', 'aria-label').should.equal('März 2026')
       await a11yAudit()
     })
   })
 
-  test('with no translator, English', async function (assert) {
+  test('with no translator, English', async function () {
     const model = new Model()
     await render(
       <template>
@@ -102,7 +112,7 @@ module('Integration | i18n | formwright', function (hooks) {
         </Form>
       </template>,
     )
-    assert.true(text().includes('Pick a date'), text())
+    await page().textOf().should.include('Pick a date')
     await a11yAudit()
   })
 })

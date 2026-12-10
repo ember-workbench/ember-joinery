@@ -3,15 +3,8 @@ import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { CardHarness } from '@ember-joinery/test-support'
-import { ChartHarness } from '@ember-joinery/chart/test-support'
 import ChartPieLabelCustom from 'docs-app/examples/chart-pie-label-custom'
-
-/** A pie chart, with the text of its first label. */
-class PieChart extends ChartHarness {
-  get firstLabel(): SVGTextElement | null {
-    return this.surface.querySelector('.recharts-pie-labels text')
-  }
-}
+import { PieChart } from 'docs-app/tests/helpers/harnesses/examples/chart-pie-label-custom'
 
 module('Example | chart-pie-label-custom', function (hooks) {
   setupRenderingTest(hooks)

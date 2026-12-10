@@ -1,47 +1,41 @@
 import { module, test } from 'qunit'
+import { the } from '@ember-joinery/test-support'
+import { ProseHarness } from 'docs-app/tests/helpers/harnesses/unit/heading-anchors'
 import { linkHeadings } from 'docs-app/heading-anchors'
 
-function prose(): HTMLElement {
-  const element = document.createElement('article')
-  element.innerHTML =
-    '<h1>Title</h1><h2 id="setup">Setup</h2><p>…</p><h3 id="more">More</h3><h2>No id</h2>'
-  return element
-}
-
 module('Unit | linkHeadings', function () {
-  test('gives every h2 and h3 with an id a link to itself', function (assert) {
-    const element = prose()
-    linkHeadings(element, '')
-    assert.dom('#setup a.heading-anchor', element).hasAttribute('href', '#setup')
-    assert.dom('#more a.heading-anchor', element).hasAttribute('href', '#more')
-    assert.dom('h1 a', element).doesNotExist()
-    assert.strictEqual(element.querySelectorAll('a.heading-anchor').length, 2)
-    assert.dom('#setup a.heading-anchor', element).hasAttribute('aria-label', 'Link to “Setup”')
+  test('gives every h2 and h3 with an id a link to itself', async function () {
+    const prose = new ProseHarness()
+    linkHeadings(prose.element, '')
+    await prose.attributeOf(prose.anchorOf('setup'), 'href').should.equal('#setup')
+    await prose.attributeOf(prose.anchorOf('more'), 'href').should.equal('#more')
+    await prose.locate('titleLink').should.be.absent()
+    await prose.read('anchorCount').should.equal(2)
+    await prose.attributeOf(prose.anchorOf('setup'), 'aria-label').should.equal('Link to “Setup”')
   })
 
-  test("leaves an example's own headings alone", function (assert) {
-    const element = prose()
-    element.insertAdjacentHTML(
-      'beforeend',
-      '<figure class="example"><div><h2 id="typography">Typography</h2></div></figure>',
-    )
-    linkHeadings(element, '')
-    assert.dom('#typography a', element).doesNotExist()
-    assert.strictEqual(element.querySelectorAll('a.heading-anchor').length, 2)
+  test("leaves an example's own headings alone", async function () {
+    const prose = new ProseHarness()
+    prose.addExample()
+    linkHeadings(prose.element, '')
+    await prose.locate(prose.linkIn('typography')).should.be.absent()
+    await prose.read('anchorCount').should.equal(2)
   })
 
-  test('scrolls to the heading the hash names', function (assert) {
-    const element = prose()
+  test('scrolls to the heading the hash names', async function () {
+    const prose = new ProseHarness()
     const scrolled: string[] = []
-    element.querySelector('#more')!.scrollIntoView = () => scrolled.push('more')
-    assert.true(linkHeadings(element, '#more'), 'it found the target')
-    assert.deepEqual(scrolled, ['more'])
+    prose.heading('more')!.scrollIntoView = () => scrolled.push('more')
+    // it found the target
+    await the(linkHeadings(prose.element, '#more')).should.be.true()
+    await the(scrolled).should.eql(['more'])
   })
 
-  test('ignores a hash that names nothing, and running twice adds one link', function (assert) {
-    const element = prose()
-    assert.false(linkHeadings(element, '#nothing'), 'not there (yet)')
-    linkHeadings(element, '')
-    assert.strictEqual(element.querySelectorAll('a.heading-anchor').length, 2)
+  test('ignores a hash that names nothing, and running twice adds one link', async function () {
+    const prose = new ProseHarness()
+    // not there (yet)
+    await the(linkHeadings(prose.element, '#nothing')).should.be.false()
+    linkHeadings(prose.element, '')
+    await prose.read('anchorCount').should.equal(2)
   })
 })

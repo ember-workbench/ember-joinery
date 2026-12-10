@@ -1,6 +1,6 @@
 {
   "name": "@ember-joinery/ember",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "shadcn/ui for Ember: accessible, themeable components, each with a test harness.",
   "keywords": [
     "ember-addon",

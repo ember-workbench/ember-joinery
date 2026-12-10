@@ -2,15 +2,9 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { MarkerHarness, the } from '@ember-joinery/test-support'
+import { the } from '@ember-joinery/test-support'
 import MarkerIcon from 'docs-app/examples/marker-icon'
-
-/** A marker, with the svg in its icon. */
-class IconMarker extends MarkerHarness {
-  get svg(): SVGElement {
-    return this.icon.querySelector('svg')!
-  }
-}
+import { IconMarker } from 'docs-app/tests/helpers/harnesses/examples/marker-icon'
 
 module('Example | marker-icon', function (hooks) {
   setupRenderingTest(hooks)

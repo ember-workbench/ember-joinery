@@ -2,24 +2,9 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { ResizableHarness, the } from '@ember-joinery/test-support'
+import { the } from '@ember-joinery/test-support'
 import ResizableVertical from 'docs-app/examples/resizable-vertical'
-
-/** The layout, with its heights as layout gives them and the icon of a handle. */
-class VerticalLayout extends ResizableHarness {
-  get height(): number {
-    return this.element.offsetHeight
-  }
-
-  /** The height inside the borders. */
-  get innerHeight(): number {
-    return this.element.clientHeight
-  }
-
-  handleIcon(index = 0): Element | null {
-    return this.handle(index).querySelector('.jn-resizable-handle-icon')
-  }
-}
+import { VerticalLayout } from 'docs-app/tests/helpers/harnesses/examples/resizable-vertical'
 
 module('Example | resizable-vertical', function (hooks) {
   setupRenderingTest(hooks)

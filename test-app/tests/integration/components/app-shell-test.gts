@@ -7,26 +7,16 @@ import { DirectionProvider } from '@ember-joinery/primitives/direction'
 import { AppShell, SidebarProvider } from '@ember-joinery/ember'
 import {
   AppShellHarness,
-  SidebarHarness,
   pseudoTranslator,
   setupTranslator,
+  the,
 } from '@ember-joinery/test-support'
-
-const box = (element: Element) => element.getBoundingClientRect()
-const style = (element: Element) => getComputedStyle(element)
-
-/** A Sidebar: a page object, with the panel inside its container. */
-class Nav extends SidebarHarness {
-  /** The panel that draws the sidebar's fill (`data-slot="sidebar-inner"`). */
-  get inner(): HTMLElement {
-    return this.container!.querySelector<HTMLElement>('[data-slot="sidebar-inner"]')!
-  }
-}
+import { Nav } from 'test-app/tests/helpers/harnesses/components/app-shell'
 
 module('Integration | components | app-shell', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it renders each region as a landmark, in a grid', async function (assert) {
+  test('it renders each region as a landmark, in a grid', async function () {
     await render(
       <template>
         <AppShell @name="app" as |shell|>
@@ -39,41 +29,48 @@ module('Integration | components | app-shell', function (hooks) {
       </template>,
     )
     const shell = new AppShellHarness('app')
-    assert
-      .dom(shell.element)
-      .hasTagName('div')
-      .hasAttribute('data-jn-app-shell')
-      .hasAttribute('data-layout', 'default')
-      .hasAttribute('data-test-jn-wrapper')
-      .doesNotHaveAttribute('data-fullscreen')
-    assert.strictEqual(shell.layout, 'default')
-    assert.false(shell.isFullscreen)
-    assert.strictEqual(style(shell.element).display, 'grid')
+    await shell.tagNameOf('element').should.equal('div')
+    await shell.attributeOf('element', 'data-jn-app-shell').should.not.be.null()
+    await shell.attributeOf('element', 'data-layout').should.equal('default')
+    await shell.attributeOf('element', 'data-test-jn-wrapper').should.not.be.null()
+    await shell.attributeOf('element', 'data-fullscreen').should.be.null()
+    await shell.read('layout').should.equal('default')
+    await shell.read('isFullscreen').should.be.false()
+    await shell.styleOf('element', 'display').should.equal('grid')
 
-    assert.dom(shell.header).hasTagName('header').hasText('Acme')
-    assert.dom(shell.sidebar).hasTagName('nav').hasAttribute('aria-label', 'Main')
-    assert.dom(shell.main).hasTagName('main').hasAttribute('tabindex', '-1')
-    assert.dom(shell.aside).hasTagName('aside').hasAttribute('aria-label', 'Details')
-    assert.dom(shell.footer).hasTagName('footer').hasText('Status')
+    await shell.tagNameOf('header').should.equal('header')
+    await shell.textOf('header').should.equal('Acme')
+    await shell.tagNameOf('sidebar').should.equal('nav')
+    await shell.attributeOf('sidebar', 'aria-label').should.equal('Main')
+    await shell.tagNameOf('main').should.equal('main')
+    await shell.attributeOf('main', 'tabindex').should.equal('-1')
+    await shell.tagNameOf('aside').should.equal('aside')
+    await shell.attributeOf('aside', 'aria-label').should.equal('Details')
+    await shell.tagNameOf('footer').should.equal('footer')
+    await shell.textOf('footer').should.equal('Status')
 
-    assert.ok(box(shell.header).bottom <= box(shell.main).top + 1, 'the header is over the content')
-    assert.ok(box(shell.sidebar).right <= box(shell.main).left + 1, 'the sidebar is before it')
-    assert.ok(box(shell.aside).left >= box(shell.main).right - 1, 'the aside is after it')
-    assert.strictEqual(
-      style(shell.footer).gridRowStart,
-      'footer',
-      'the footer is the last row (it sticks to the bottom of a short window, over the content)',
-    )
-    assert.ok(
-      box(shell.sidebar).top >= box(shell.header).bottom - 1,
-      'the sidebar starts under the header',
-    )
-    assert.strictEqual(style(shell.header).position, 'sticky', 'the header sticks')
-    assert.strictEqual(style(shell.footer).position, 'sticky', 'the footer sticks')
+    const header = await shell.boxOf('header')
+    const sidebar = await shell.boxOf('sidebar')
+    const main = await shell.boxOf('main')
+    const aside = await shell.boxOf('aside')
+    // the header is over the content
+    await the(header.bottom).should.not.be.above(main.top + 1)
+    // the sidebar is before it
+    await the(sidebar.right).should.not.be.above(main.left + 1)
+    // the aside is after it
+    await the(aside.left).should.not.be.below(main.right - 1)
+    // the footer is the last row (it sticks to the bottom of a short window, over the content)
+    await shell.styleOf('footer', 'grid-row-start').should.equal('footer')
+    // the sidebar starts under the header
+    await the(sidebar.top).should.not.be.below(header.bottom - 1)
+    // the header sticks
+    await shell.styleOf('header', 'position').should.equal('sticky')
+    // the footer sticks
+    await shell.styleOf('footer', 'position').should.equal('sticky')
     await a11yAudit()
   })
 
-  test('it renders only the regions it is given', async function (assert) {
+  test('it renders only the regions it is given', async function () {
     await render(
       <template>
         <AppShell as |shell|>
@@ -82,20 +79,18 @@ module('Integration | components | app-shell', function (hooks) {
       </template>,
     )
     const shell = new AppShellHarness()
-    assert.true(shell.has('main'))
-    assert.false(shell.has('header'))
-    assert.false(shell.has('sidebar'))
-    assert.false(shell.has('aside'))
-    assert.false(shell.has('footer'))
-    assert.strictEqual(
-      style(shell.element).getPropertyValue('--jn-app-shell-top').trim(),
-      '0px',
-      'no header takes no room',
-    )
+    await shell.read('has', 'main').should.be.true()
+    await shell.read('has', 'header').should.be.false()
+    await shell.read('has', 'sidebar').should.be.false()
+    await shell.read('has', 'aside').should.be.false()
+    await shell.read('has', 'footer').should.be.false()
+    const top = await shell.styleOf('element', '--jn-app-shell-top')
+    // no header takes no room
+    await the(top.trim()).should.equal('0px')
     await a11yAudit()
   })
 
-  test('the alt layout runs the sidebar the full height, beside the header', async function (assert) {
+  test('the alt layout runs the sidebar the full height, beside the header', async function () {
     await render(
       <template>
         <AppShell @layout="alt" as |shell|>
@@ -106,16 +101,17 @@ module('Integration | components | app-shell', function (hooks) {
       </template>,
     )
     const shell = new AppShellHarness()
-    assert.strictEqual(shell.layout, 'alt')
-    assert.ok(
-      Math.abs(box(shell.sidebar).top - box(shell.header).top) <= 1,
-      'the sidebar starts where the header does',
-    )
-    assert.ok(box(shell.sidebar).right <= box(shell.header).left + 1, 'and is beside it')
+    await shell.read('layout').should.equal('alt')
+    const sidebar = await shell.boxOf('sidebar')
+    const header = await shell.boxOf('header')
+    // the sidebar starts where the header does
+    await the(Math.abs(sidebar.top - header.top)).should.not.be.above(1)
+    // and is beside it
+    await the(sidebar.right).should.not.be.above(header.left + 1)
     await a11yAudit()
   })
 
-  test('fullscreen fills the window, and its content scrolls under the bars', async function (assert) {
+  test('fullscreen fills the window, and its content scrolls under the bars', async function () {
     await render(
       <template>
         <AppShell @fullscreen={{true}} as |shell|>
@@ -126,30 +122,26 @@ module('Integration | components | app-shell', function (hooks) {
       </template>,
     )
     const shell = new AppShellHarness()
-    assert.true(shell.isFullscreen)
-    assert.strictEqual(style(shell.element).overflow, 'hidden', 'the shell does not scroll')
-    assert.strictEqual(style(shell.main).overflowY, 'auto', 'the content does')
-    assert
-      .dom(shell.main)
-      .hasAttribute('tabindex', '0', 'so it is in the tab order, for the keyboard to scroll it')
-    assert.ok(shell.main.scrollHeight > shell.main.clientHeight, 'and has more than fits')
-    assert.ok(
-      Math.abs(box(shell.main).top - box(shell.header).top) <= 1,
-      'the content runs under the header',
-    )
-    assert.ok(
-      Math.abs(box(shell.main).bottom - box(shell.footer).bottom) <= 1,
-      'and under the footer',
-    )
-    assert.strictEqual(
-      style(shell.main).paddingTop,
-      style(shell.header).height,
-      "padded by the header's height",
-    )
+    await shell.read('isFullscreen').should.be.true()
+    // the shell does not scroll
+    await shell.styleOf('element', 'overflow').should.equal('hidden')
+    // the content does
+    await shell.styleOf('main', 'overflow-y').should.equal('auto')
+    // so it is in the tab order, for the keyboard to scroll it
+    await shell.attributeOf('main', 'tabindex').should.equal('0')
+    // and has more than fits
+    await the(shell.main.scrollHeight).should.be.above(shell.main.clientHeight)
+    const main = await shell.boxOf('main')
+    // the content runs under the header
+    await the(Math.abs(main.top - (await shell.boxOf('header')).top)).should.not.be.above(1)
+    // and under the footer
+    await the(Math.abs(main.bottom - (await shell.boxOf('footer')).bottom)).should.not.be.above(1)
+    // padded by the header's height
+    await shell.styleOf('main', 'padding-top').should.equal(await shell.styleOf('header', 'height'))
     await a11yAudit()
   })
 
-  test('the skip link moves focus to the content', async function (assert) {
+  test('the skip link moves focus to the content', async function () {
     await render(
       <template>
         <AppShell as |shell|>
@@ -159,17 +151,17 @@ module('Integration | components | app-shell', function (hooks) {
       </template>,
     )
     const shell = new AppShellHarness()
-    assert.strictEqual(shell.skipLinkLabel, 'Skip to main content')
-    const link = shell.skipLink
-    assert.strictEqual(shell.element.firstElementChild, link, 'it is the first thing in the shell')
-    assert.strictEqual(link.getAttribute('href'), `#${shell.main.id}`)
-    assert.false(shell.mainHasFocus)
+    await shell.read('skipLinkLabel').should.equal('Skip to main content')
+    // it is the first thing in the shell
+    await the(shell.element.firstElementChild).should.equal(shell.skipLink)
+    await shell.attributeOf('skipLink', 'href').should.equal(`#${shell.main.id}`)
+    await shell.read('mainHasFocus').should.be.false()
     await shell.skipToMain()
-    assert.true(shell.mainHasFocus)
+    await shell.read('mainHasFocus').should.be.true()
     await a11yAudit()
   })
 
-  test('@skipLink={{false}} leaves it out, and @skipLinkLabel words it', async function (assert) {
+  test('@skipLink={{false}} leaves it out, and @skipLinkLabel words it', async function () {
     await render(
       <template>
         <AppShell @name="none" @skipLink={{false}} as |shell|>
@@ -180,11 +172,11 @@ module('Integration | components | app-shell', function (hooks) {
         </AppShell>
       </template>,
     )
-    assert.strictEqual(new AppShellHarness('none').skipLinkLabel, '')
-    assert.strictEqual(new AppShellHarness('worded').skipLinkLabel, 'Jump to content')
+    await new AppShellHarness('none').read('skipLinkLabel').should.equal('')
+    await new AppShellHarness('worded').read('skipLinkLabel').should.equal('Jump to content')
   })
 
-  test('its bars are materials, and its panes can be', async function (assert) {
+  test('its bars are materials, and its panes can be', async function () {
     await render(
       <template>
         <AppShell as |shell|>
@@ -197,26 +189,20 @@ module('Integration | components | app-shell', function (hooks) {
       </template>,
     )
     const shell = new AppShellHarness()
-    assert
-      .dom(shell.header)
-      .hasClass('jn-material')
-      .hasAttribute('data-material', 'bar')
-      .hasAttribute('data-scroll-edge', 'soft')
-    assert
-      .dom(shell.sidebar)
-      .hasClass('jn-material')
-      .hasAttribute('data-material', 'sidebar')
-      .hasAttribute('data-material-blending', 'behind-window')
-      .hasAttribute('aria-label', 'Sections')
-    assert.dom(shell.aside).doesNotHaveClass('jn-material')
-    assert
-      .dom(shell.footer)
-      .doesNotHaveClass('jn-material')
-      .doesNotHaveAttribute('data-scroll-edge')
+    await shell.classesOf('header').should.include('jn-material')
+    await shell.attributeOf('header', 'data-material').should.equal('bar')
+    await shell.attributeOf('header', 'data-scroll-edge').should.equal('soft')
+    await shell.classesOf('sidebar').should.include('jn-material')
+    await shell.attributeOf('sidebar', 'data-material').should.equal('sidebar')
+    await shell.attributeOf('sidebar', 'data-material-blending').should.equal('behind-window')
+    await shell.attributeOf('sidebar', 'aria-label').should.equal('Sections')
+    await shell.classesOf('aside').should.not.include('jn-material')
+    await shell.classesOf('footer').should.not.include('jn-material')
+    await shell.attributeOf('footer', 'data-scroll-edge').should.be.null()
     await a11yAudit()
   })
 
-  test('right to left, the sidebar is on the right', async function (assert) {
+  test('right to left, the sidebar is on the right', async function () {
     await render(
       <template>
         <DirectionProvider @dir="rtl">
@@ -229,12 +215,15 @@ module('Integration | components | app-shell', function (hooks) {
       </template>,
     )
     const shell = new AppShellHarness()
-    assert.ok(box(shell.sidebar).left >= box(shell.main).right - 1, 'the sidebar is on the right')
-    assert.ok(box(shell.aside).right <= box(shell.main).left + 1, 'the aside is on the left')
+    const main = await shell.boxOf('main')
+    // the sidebar is on the right
+    await the((await shell.boxOf('sidebar')).left).should.not.be.below(main.right - 1)
+    // the aside is on the left
+    await the((await shell.boxOf('aside')).right).should.not.be.above(main.left + 1)
     await a11yAudit()
   })
 
-  test('right to left, the left safe area stays on the left', async function (assert) {
+  test('right to left, the left safe area stays on the left', async function () {
     await render(
       <template>
         <DirectionProvider @dir="rtl">
@@ -251,20 +240,22 @@ module('Integration | components | app-shell', function (hooks) {
       </template>,
     )
     const shell = new AppShellHarness()
-    for (const bar of [shell.header, shell.footer]) {
-      assert.strictEqual(style(bar).paddingLeft, '40px')
-      assert.strictEqual(style(bar).paddingRight, '0px')
+    for (const bar of ['header', 'footer'] as const) {
+      await shell.styleOf(bar, 'padding-left').should.equal('40px')
+      await shell.styleOf(bar, 'padding-right').should.equal('0px')
     }
-    assert.strictEqual(style(shell.aside).paddingLeft, '40px', 'the aside is on the left')
-    assert.strictEqual(style(shell.aside).paddingRight, '0px')
-    assert.strictEqual(style(shell.sidebar).paddingLeft, '0px', 'the sidebar is on the right')
-    assert.strictEqual(style(shell.sidebar).paddingRight, '0px')
-    assert.strictEqual(style(shell.skipLink).marginLeft, '40px')
-    assert.strictEqual(style(shell.skipLink).marginRight, '0px')
+    // the aside is on the left
+    await shell.styleOf('aside', 'padding-left').should.equal('40px')
+    await shell.styleOf('aside', 'padding-right').should.equal('0px')
+    // the sidebar is on the right
+    await shell.styleOf('sidebar', 'padding-left').should.equal('0px')
+    await shell.styleOf('sidebar', 'padding-right').should.equal('0px')
+    await shell.styleOf('skipLink', 'margin-left').should.equal('40px')
+    await shell.styleOf('skipLink', 'margin-right').should.equal('0px')
     await a11yAudit()
   })
 
-  test("Joinery's Sidebar in the sidebar region starts under the header", async function (assert) {
+  test("Joinery's Sidebar in the sidebar region starts under the header", async function () {
     await render(
       <template>
         <SidebarProvider @name="nav" @cookieName={{false}} as |s|>
@@ -282,25 +273,21 @@ module('Integration | components | app-shell', function (hooks) {
     )
     const shell = new AppShellHarness()
     const nav = new Nav('nav')
-    const container = nav.container!
-    assert.strictEqual(
-      style(container).top,
-      style(shell.header).height,
-      'the fixed sidebar starts below the header',
+    // the fixed sidebar starts below the header
+    await nav.styleOf('container', 'top').should.equal(await shell.styleOf('header', 'height'))
+    // and the content is beside it
+    await the((await shell.boxOf('main')).left).should.not.be.below(
+      (await nav.boxOf('container')).right - 1,
     )
-    assert.ok(box(shell.main).left >= box(container).right - 1, 'and the content is beside it')
-    assert.strictEqual(
-      style(nav.inner).backgroundColor,
-      'rgba(0, 0, 0, 0)',
-      "in a material region, the Sidebar's panel draws no fill over the material",
-    )
+    // in a material region, the Sidebar's panel draws no fill over the material
+    await nav.styleOf('inner', 'background-color').should.equal('rgba(0, 0, 0, 0)')
     await a11yAudit()
   })
 
   module('with the pseudo-locale', function (hooks) {
     setupTranslator(hooks, pseudoTranslator)
 
-    test('every built-in string goes through the translator', async function (assert) {
+    test('every built-in string goes through the translator', async function () {
       await render(
         <template>
           <AppShell as |shell|>
@@ -310,7 +297,7 @@ module('Integration | components | app-shell', function (hooks) {
           </AppShell>
         </template>,
       )
-      assert.deepEqual(unlocalized(), [])
+      await the(unlocalized()).should.eql([])
     })
   })
 })

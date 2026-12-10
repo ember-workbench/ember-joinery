@@ -3,21 +3,9 @@ import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import {
-  ButtonHarness,
-  FieldHarness,
-  InputGroupHarness,
-  SpinnerHarness,
-  the,
-} from '@ember-joinery/test-support'
+import { ButtonHarness, FieldHarness, SpinnerHarness, the } from '@ember-joinery/test-support'
 import InputGroupRtl from 'docs-app/examples/input-group-rtl'
-
-/** An input group, with the text in its block-end addon. */
-class InputGroup extends InputGroupHarness {
-  get counter(): HTMLElement | null {
-    return this.addon('block-end').querySelector<HTMLElement>('[data-test-jn-part="text"]')
-  }
-}
+import { InputGroup } from 'docs-app/tests/helpers/harnesses/examples/input-group-rtl'
 
 module('Example | input-group-rtl', function (hooks) {
   setupRenderingTest(hooks)

@@ -28,6 +28,11 @@ overrides:
   '@ember-joinery/scene': 'workspace:*'
   '@ember-joinery/test-support': 'workspace:*'
   '@ember-joinery/tiptap': 'workspace:*'
+  # @scribe-ts/test-support 1.0.0 asks for Harnessed ^0.10.0. Its source accepts ^0.11.0 too, so
+  # one Harnessed copy serves the guide tests and the Scribe harnesses.
+  '@scribe-ts/test-support>@harnessed-ts/core': ^0.11.0
+  '@scribe-ts/test-support>@harnessed-ts/dom': ^0.11.0
+  '@scribe-ts/test-support>@harnessed-ts/should': ^0.11.0
   # Kolay pins an older @glint/template; one copy keeps template types compatible.
   '@glint/template': ^1.9.0
 

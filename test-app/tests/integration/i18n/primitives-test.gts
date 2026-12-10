@@ -1,7 +1,7 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
 import { LiveTranslator, unlocalized } from 'test-app/tests/helpers/pseudo'
-import { click, render, settled } from '@ember/test-helpers'
+import { render, settled } from '@ember/test-helpers'
 import { array } from '@ember/helper'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { Breadcrumb } from '@ember-joinery/primitives/breadcrumb'
@@ -16,7 +16,16 @@ import { Slider } from '@ember-joinery/primitives/slider'
 import { Toaster, toast } from '@ember-joinery/primitives/toast'
 import { Zoetrope } from '@ember-joinery/primitives/zoetrope'
 import { messages } from '@ember-joinery/primitives/messages'
-import { pseudoTranslator, setupToaster, setupTranslator } from '@ember-joinery/test-support'
+import {
+  BreadcrumbHarness,
+  QuestionnaireHarness,
+  pseudoTranslator,
+  setupToaster,
+  setupTranslator,
+  the,
+} from '@ember-joinery/test-support'
+import { FixtureHarness, RootHarness } from 'test-app/tests/helpers/fixture'
+import { FirstMonthHarness } from 'test-app/tests/helpers/harnesses/i18n/primitives'
 
 // What a test passes in itself is written pseudo-localized, so only Joinery's own strings can
 // show up unwrapped.
@@ -36,7 +45,7 @@ module('Integration | i18n | primitives', function (hooks) {
   module('with the pseudo-locale', function (hooks) {
     setupTranslator(hooks, pseudoTranslator)
 
-    test('every built-in string goes through the translator', async function (assert) {
+    test('every built-in string goes through the translator', async function () {
       await render(
         <template>
           <Breadcrumb><li>⟦1⟧</li></Breadcrumb>
@@ -82,11 +91,11 @@ module('Integration | i18n | primitives', function (hooks) {
       )
       toast('⟦saved⟧')
       await settled()
-      assert.deepEqual(unlocalized(undefined, DATES), [])
+      await the(unlocalized(undefined, DATES)).should.eql([])
       await a11yAudit()
     })
 
-    test('the questionnaire and the command dialog', async function (assert) {
+    test('the questionnaire and the command dialog', async function () {
       await render(
         <template>
           <Questionnaire @items={{ITEMS}} as |q|>
@@ -107,21 +116,24 @@ module('Integration | i18n | primitives', function (hooks) {
           <CommandDialog @open={{true}} />
         </template>,
       )
-      await click('[data-test-jn-part="next"]')
-      assert.deepEqual(unlocalized(), [], 'with the error shown, and the dialog open')
-      const text = document.querySelector('#ember-testing')!.textContent!
-      assert.true(text.includes(pseudoTranslator.t(messages.commandDialogTitle)), 'the dialog')
-      assert.true(text.includes(pseudoTranslator.t(messages.questionnaireRequired)), 'the error')
+      await new QuestionnaireHarness().next()
+      // with the error shown, and the dialog open
+      await the(unlocalized()).should.eql([])
+      const page = new RootHarness()
+      // the dialog
+      await page.textOf().should.include(pseudoTranslator.t(messages.commandDialogTitle))
+      // the error
+      await page.textOf().should.include(pseudoTranslator.t(messages.questionnaireRequired))
       await a11yAudit()
     })
 
-    test('an explicit argument beats the translator', async function (assert) {
+    test('an explicit argument beats the translator', async function () {
       await render(
         <template>
           <Breadcrumb @label="Mine"><li>⟦1⟧</li></Breadcrumb>
         </template>,
       )
-      assert.dom('nav').hasAttribute('aria-label', 'Mine')
+      await new BreadcrumbHarness().attributeOf('element', 'aria-label').should.equal('Mine')
       await a11yAudit()
     })
   })
@@ -129,12 +141,12 @@ module('Integration | i18n | primitives', function (hooks) {
   module('with a translator in German', function (hooks) {
     setupTranslator(hooks, { locale: 'de', t: pseudoTranslator.t })
 
-    test('the calendar takes its locale, unless @locale is given', async function (assert) {
+    test('the calendar takes its locale, unless @locale is given', async function () {
       await render(<template><Calendar @today={{today}} /></template>)
-      assert.dom('[role="grid"]').hasAttribute('aria-label', 'März 2026')
+      await new FirstMonthHarness().attributeOf('grid', 'aria-label').should.equal('März 2026')
       await a11yAudit()
       await render(<template><Calendar @today={{today}} @locale="fr" /></template>)
-      assert.dom('[role="grid"]').hasAttribute('aria-label', 'mars 2026')
+      await new FirstMonthHarness().attributeOf('grid', 'aria-label').should.equal('mars 2026')
     })
   })
 
@@ -145,7 +157,7 @@ module('Integration | i18n | primitives', function (hooks) {
       live.locale = 'en'
     })
 
-    test("the input OTP's fallback name follows it, and a name of the caller's stays", async function (assert) {
+    test("the input OTP's fallback name follows it, and a name of the caller's stays", async function () {
       await render(
         <template>
           <InputOTP @maxLength={{2}} data-test-otp="fallback" as |otp|>
@@ -156,24 +168,26 @@ module('Integration | i18n | primitives', function (hooks) {
           </InputOTP>
         </template>,
       )
-      assert.dom('[data-test-otp="fallback"]').hasAttribute('aria-label', 'One-time password')
+      const fallback = new FixtureHarness('otp', 0)
+      const own = new FixtureHarness('otp', 1)
+      await fallback.attributeOf('element', 'aria-label').should.equal('One-time password')
       live.locale = 'en-XA'
       await settled()
-      assert
-        .dom('[data-test-otp="fallback"]')
-        .hasAttribute('aria-label', pseudoTranslator.t(messages.inputOtpLabel))
-      assert.dom('[data-test-otp="own"]').hasAttribute('aria-label', '⟦code⟧')
+      await fallback
+        .attributeOf('element', 'aria-label')
+        .should.equal(pseudoTranslator.t(messages.inputOtpLabel))
+      await own.attributeOf('element', 'aria-label').should.equal('⟦code⟧')
       await a11yAudit()
     })
   })
 
-  test('with no translator, English', async function (assert) {
+  test('with no translator, English', async function () {
     await render(
       <template>
         <Breadcrumb><li>Home</li></Breadcrumb>
       </template>,
     )
-    assert.dom('nav').hasAttribute('aria-label', 'Breadcrumb')
+    await new BreadcrumbHarness().attributeOf('element', 'aria-label').should.equal('Breadcrumb')
     await a11yAudit()
   })
 })

@@ -1,26 +1,10 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { getRootElement, render } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { Harness, SeparatorHarness, the } from '@ember-joinery/test-support'
+import { SeparatorHarness, the } from '@ember-joinery/test-support'
 import SeparatorList from 'docs-app/examples/separator-list'
-
-/** The test's root, with the example's description lists. */
-class Page extends Harness {
-  override get element(): HTMLElement {
-    return getRootElement() as HTMLElement
-  }
-
-  /** The description lists, one for each item. */
-  get lists(): HTMLElement[] {
-    return [...this.element.querySelectorAll<HTMLElement>('dl')]
-  }
-
-  /** The text of each list, with its white space collapsed. */
-  get listTexts(): string[] {
-    return this.lists.map(list => list.textContent!.replace(/\s+/g, ' ').trim())
-  }
-}
+import { Page } from 'docs-app/tests/helpers/harnesses/examples/separator-list'
 
 module('Example | separator-list', function (hooks) {
   setupRenderingTest(hooks)

@@ -1,6 +1,6 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
-import { focus, render, settled } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { fn } from '@ember/helper'
 import { tracked } from '@glimmer/tracking'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
@@ -10,8 +10,11 @@ import {
   ContextMenuHarness,
   pressKey,
   setupAnchorFallback,
+  the,
   type TestHooks,
 } from '@ember-joinery/test-support'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
+import { RawContextMenuHarness } from 'test-app/tests/helpers/harnesses/primitives/context-menu'
 
 const Styles = <template>
   <style>
@@ -36,12 +39,12 @@ const Styles = <template>
   </style>
 </template>
 
-type Assert = Parameters<Parameters<typeof test>[1]>[0]
+/** The test's own element with `data-test-<id>`. */
+const fixture = (id: string) => new FixtureHarness(id)
 
-const rect = (element: Element) => element.getBoundingClientRect()
-
-function near(assert: Assert, actual: number, expected: number, message: string) {
-  assert.true(Math.abs(actual - expected) <= 1, `${message} (${actual} ≈ ${expected})`)
+/** Checks that `actual` is `expected`, give or take 1px. */
+async function near(actual: number, expected: number) {
+  await the(Math.abs(actual - expected)).should.not.be.above(1)
 }
 
 class State {
@@ -56,7 +59,7 @@ class State {
 function placementTests(hooks: TestHooks) {
   void hooks
 
-  test('it opens where the pointer is: to its right, level with it, 2px off', async function (assert) {
+  test('it opens where the pointer is: to its right, level with it, 2px off', async function () {
     await render(
       <template>
         <Styles />
@@ -71,16 +74,20 @@ function placementTests(hooks: TestHooks) {
     )
     const menu = new ContextMenuHarness()
     await menu.open({ x: 150, y: 120 })
-    const content = rect(menu.content!)
-    near(assert, content.left, 152, 'its start 2px right of the pointer')
-    near(assert, content.top, 120, 'its top level with the pointer')
-    assert.strictEqual(menu.side, 'right')
-    assert.strictEqual(menu.align, 'start')
+    const content = await menu.boxOf('content')
+    // its start 2px right of the pointer
+    await near(content.left, 152)
+    // its top level with the pointer
+    await near(content.top, 120)
+    await menu.read('side').should.equal('right')
+    await menu.read('align').should.equal('start')
 
     await menu.open({ x: 250, y: 200 })
-    assert.true(menu.isOpen)
-    near(assert, rect(menu.content!).left, 252, 'a right click while open moves it')
-    near(assert, rect(menu.content!).top, 200, 'down too')
+    await menu.read('isOpen').should.be.true()
+    // a right click while open moves it
+    await near((await menu.boxOf('content')).left, 252)
+    // down too
+    await near((await menu.boxOf('content')).top, 200)
     await a11yAudit()
   })
 }
@@ -90,7 +97,7 @@ module('Integration | primitives | context-menu', function (hooks) {
 
   placementTests(hooks)
 
-  test('a right click opens it in place of the browser’s menu, with focus on the menu', async function (assert) {
+  test('a right click opens it in place of the browser’s menu, with focus on the menu', async function () {
     const state = new State()
     await render(
       <template>
@@ -107,44 +114,45 @@ module('Integration | primitives | context-menu', function (hooks) {
         </ContextMenu>
       </template>,
     )
-    const menu = new ContextMenuHarness('page')
-    assert.dom(menu.trigger).hasTagName('span').hasAttribute('data-state', 'closed')
-    assert.strictEqual(menu.content, null)
+    const menu = new RawContextMenuHarness('page')
+    await menu.tagNameOf('trigger').should.equal('span')
+    await menu.attributeOf('trigger', 'data-state').should.equal('closed')
+    await menu.read('content').should.be.null()
 
-    const contextmenu = new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
-    menu.trigger.dispatchEvent(contextmenu)
-    await settled()
-    assert.true(contextmenu.defaultPrevented, 'the browser’s own menu doesn’t show')
-    assert.true(menu.isOpen)
-    assert.true(menu.isShown, 'in the top layer')
-    assert.deepEqual(state.changes, [true])
-    assert.dom(menu.trigger).hasAttribute('data-state', 'open')
-    assert
-      .dom(menu.content)
-      .hasAttribute('role', 'menu')
-      .hasAttribute('data-state', 'open')
-      .doesNotHaveAttribute('aria-labelledby', 'nothing names it, as in Radix')
-      .isFocused()
-    assert.deepEqual(menu.items, ['Back', 'Forward', 'Reload'])
-    assert.true(menu.isDisabled('Forward'))
+    const contextmenu = await menu.rightClick()
+    // the browser’s own menu doesn’t show
+    await the(contextmenu.defaultPrevented).should.be.true()
+    await menu.read('isOpen').should.be.true()
+    // in the top layer
+    await menu.read('isShown').should.be.true()
+    await the(state.changes).should.eql([true])
+    await menu.attributeOf('trigger', 'data-state').should.equal('open')
+    await menu.attributeOf('content', 'role').should.equal('menu')
+    await menu.attributeOf('content', 'data-state').should.equal('open')
+    // nothing names it, as in Radix
+    await menu.attributeOf('content', 'aria-labelledby').should.be.null()
+    await menu.isFocusedAt('content').should.be.true()
+    await menu.read('items').should.eql(['Back', 'Forward', 'Reload'])
+    await menu.read('isDisabled', 'Forward').should.be.true()
     await a11yAudit()
 
     await pressKey('ArrowDown')
-    assert.strictEqual(menu.highlighted, 'Back')
+    await menu.read('highlighted').should.equal('Back')
     await pressKey('ArrowDown')
-    assert.strictEqual(menu.highlighted, 'Reload', 'past the disabled item')
+    // past the disabled item
+    await menu.read('highlighted').should.equal('Reload')
     await pressKey('Enter')
-    assert.deepEqual(state.selected, ['reload'])
-    assert.false(menu.isOpen)
-    assert.deepEqual(state.changes, [true, false])
+    await the(state.selected).should.eql(['reload'])
+    await menu.read('isOpen').should.be.false()
+    await the(state.changes).should.eql([true, false])
     await a11yAudit()
   })
 
-  test('Escape closes it, and focus goes back where it was', async function (assert) {
+  test('Escape closes it, and focus goes back where it was', async function () {
     await render(
       <template>
         <Styles />
-        <button type="button" class="before">Before</button>
+        <button type="button" class="before" data-test-before>Before</button>
         <ContextMenu as |c|>
           <c.Trigger class="cm-area">Right click here</c.Trigger>
           <c.Content class="cm-content"><c.Item>Back</c.Item></c.Content>
@@ -152,19 +160,19 @@ module('Integration | primitives | context-menu', function (hooks) {
       </template>,
     )
     const menu = new ContextMenuHarness()
-    await focus('.before')
+    await fixture('before').locate().focus()
     await menu.open()
-    assert.true(menu.isOpen)
+    await menu.read('isOpen').should.be.true()
     await menu.pressEscape()
-    assert.false(menu.isOpen)
-    assert.dom('.before').isFocused()
+    await menu.read('isOpen').should.be.false()
+    await fixture('before').isFocusedAt().should.be.true()
     await menu.open()
     await menu.select('Back')
-    assert.false(menu.isOpen)
+    await menu.read('isOpen').should.be.false()
     await a11yAudit()
   })
 
-  test('a long press by touch or pen opens it; moving first, or a mouse, doesn’t', async function (assert) {
+  test('a long press by touch or pen opens it; moving first, or a mouse, doesn’t', async function () {
     await render(
       <template>
         <Styles />
@@ -174,27 +182,28 @@ module('Integration | primitives | context-menu', function (hooks) {
         </ContextMenu>
       </template>,
     )
-    const menu = new ContextMenuHarness()
+    const menu = new RawContextMenuHarness()
     await menu.longPress({ x: 160, y: 140 })
-    assert.true(menu.isOpen, 'a touch held for 700ms')
-    near(assert, rect(menu.content!).left, 162, 'at the touch')
+    // a touch held for 700ms
+    await menu.read('isOpen').should.be.true()
+    // at the touch
+    await near((await menu.boxOf('content')).left, 162)
     await menu.pressEscape()
     await menu.longPress(undefined, { pointerType: 'pen' })
-    assert.true(menu.isOpen, 'a pen')
+    // a pen
+    await menu.read('isOpen').should.be.true()
     await menu.pressEscape()
 
-    const init = { bubbles: true, clientX: 160, clientY: 140, pointerId: 1 }
-    menu.trigger.dispatchEvent(new PointerEvent('pointerdown', { ...init, pointerType: 'touch' }))
-    menu.trigger.dispatchEvent(new PointerEvent('pointermove', { ...init, pointerType: 'touch' }))
-    await settled()
-    assert.false(menu.isOpen, 'a touch that moves is a scroll')
-    menu.trigger.dispatchEvent(new PointerEvent('pointerdown', { ...init, pointerType: 'mouse' }))
-    await settled()
-    assert.false(menu.isOpen, 'a mouse held down opens nothing')
+    await menu.pointer('touch', 'pointerdown', 'pointermove')
+    // a touch that moves is a scroll
+    await menu.read('isOpen').should.be.false()
+    await menu.pointer('mouse', 'pointerdown')
+    // a mouse held down opens nothing
+    await menu.read('isOpen').should.be.false()
     await a11yAudit()
   })
 
-  test('a disabled trigger leaves the browser’s menu alone', async function (assert) {
+  test('a disabled trigger leaves the browser’s menu alone', async function () {
     await render(
       <template>
         <Styles />
@@ -204,21 +213,19 @@ module('Integration | primitives | context-menu', function (hooks) {
         </ContextMenu>
       </template>,
     )
-    const menu = new ContextMenuHarness()
-    assert.dom(menu.trigger).hasAttribute('data-disabled')
-    const contextmenu = new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
-    menu.trigger.dispatchEvent(contextmenu)
-    await settled()
-    assert.false(contextmenu.defaultPrevented)
-    assert.false(menu.isOpen)
+    const menu = new RawContextMenuHarness()
+    await menu.attributeOf('trigger', 'data-disabled').should.not.be.null()
+    const contextmenu = await menu.rightClick()
+    await the(contextmenu.defaultPrevented).should.be.false()
+    await menu.read('isOpen').should.be.false()
     await a11yAudit()
   })
 
-  test('modal (the default) or not, as a dropdown menu', async function (assert) {
+  test('modal (the default) or not, as a dropdown menu', async function () {
     await render(
       <template>
         <Styles />
-        <p class="page">The page</p>
+        <p class="page" data-test-page>The page</p>
         <ContextMenu as |c|>
           <c.Trigger class="cm-area">Right click here</c.Trigger>
           <c.Content class="cm-content"><c.Item>Back</c.Item></c.Content>
@@ -231,21 +238,21 @@ module('Integration | primitives | context-menu', function (hooks) {
     )
     const menu = new ContextMenuHarness()
     await menu.open()
-    assert.strictEqual(document.body.style.pointerEvents, 'none')
-    assert.true(isScrollLocked())
-    assert.dom('.page').hasAttribute('inert')
+    await the(document.body.style.pointerEvents).should.equal('none')
+    await the(isScrollLocked()).should.be.true()
+    await fixture('page').attributeOf('element', 'inert').should.not.be.null()
     await menu.pressEscape()
     const plain = new ContextMenuHarness('plain')
     await plain.open()
-    assert.strictEqual(document.body.style.pointerEvents, '')
-    assert.false(isScrollLocked())
-    assert.dom('.page').doesNotHaveAttribute('inert')
+    await the(document.body.style.pointerEvents).should.equal('')
+    await the(isScrollLocked()).should.be.false()
+    await fixture('page').attributeOf('element', 'inert').should.be.null()
     await plain.pressOutside()
-    assert.false(plain.isOpen)
+    await plain.read('isOpen').should.be.false()
     await a11yAudit()
   })
 
-  test('its checkbox items, radio items and submenus work as a dropdown menu’s', async function (assert) {
+  test('its checkbox items, radio items and submenus work as a dropdown menu’s', async function () {
     const state = new State()
     await render(
       <template>
@@ -272,18 +279,20 @@ module('Integration | primitives | context-menu', function (hooks) {
     )
     const menu = new ContextMenuHarness()
     await menu.open()
-    assert.deepEqual(menu.items, ['More Tools', 'Show Bookmarks', 'Pedro Duarte', 'Colm Tuite'])
-    assert.deepEqual(menu.labels, ['People'])
-    assert.true(menu.isChecked('Show Bookmarks'))
-    assert.true(menu.isChecked('Pedro Duarte'))
+    await menu
+      .read('items')
+      .should.eql(['More Tools', 'Show Bookmarks', 'Pedro Duarte', 'Colm Tuite'])
+    await menu.read('labels').should.eql(['People'])
+    await menu.read('isChecked', 'Show Bookmarks').should.be.true()
+    await menu.read('isChecked', 'Pedro Duarte').should.be.true()
     const sub = menu.sub('More Tools')
     await sub.open()
-    assert.deepEqual(sub.items, ['Save Page...'])
-    assert.strictEqual(sub.side, 'right')
+    await the(sub.items).should.eql(['Save Page...'])
+    await the(sub.side).should.equal('right')
     await a11yAudit()
     await menu.select('Show Bookmarks')
-    assert.false(state.checked)
-    assert.false(menu.isOpen)
+    await the(state.checked).should.be.false()
+    await menu.read('isOpen').should.be.false()
     await a11yAudit()
   })
 })

@@ -1,6 +1,6 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
-import { click, find, render, rerender } from '@ember/test-helpers'
+import { render, rerender } from '@ember/test-helpers'
 import { tracked } from '@glimmer/tracking'
 import { on } from '@ember/modifier'
 import type { TOC } from '@ember/component/template-only'
@@ -12,55 +12,61 @@ import {
   ratingValues,
   type RatingIconSignature,
 } from '@ember-joinery/primitives/rating'
-import { RatingHarness, tab } from '@ember-joinery/test-support'
+import { RatingHarness, tab, the } from '@ember-joinery/test-support'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
+import { RatingParts } from 'test-app/tests/helpers/harnesses/primitives/rating'
 
 module('Integration | primitives | rating', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it renders a radio group of five native radios, each named, with nothing picked', async function (assert) {
+  test('it renders a radio group of five native radios, each named, with nothing picked', async function () {
     await render(<template><Rating @name="recipe" aria-label="Rate this recipe" /></template>)
-    const rating = new RatingHarness('recipe')
-    assert
-      .dom(rating.element)
-      .hasTagName('fieldset')
-      .hasAttribute('role', 'radiogroup')
-      .hasAttribute('data-total', '5')
-      .hasAttribute('data-value', '0')
-      .doesNotHaveAttribute('aria-readonly')
-      .doesNotHaveAttribute('data-readonly')
-    assert.deepEqual(rating.options, [1, 2, 3, 4, 5])
-    assert.strictEqual(rating.value, 0)
-    assert.strictEqual(rating.stars, '☆ ☆ ☆ ☆ ☆')
-    assert.strictEqual(rating.label, 'Rate this recipe')
-    assert.deepEqual(
-      rating.options.map(value => rating.labelOf(value)),
-      ['1 star', '2 stars', '3 stars', '4 stars', '5 stars'],
-    )
+    const rating = new RatingParts('recipe')
+    await rating.tagNameOf('element').should.equal('fieldset')
+    await rating.attributeOf('element', 'role').should.equal('radiogroup')
+    await rating.attributeOf('element', 'data-total').should.equal('5')
+    await rating.attributeOf('element', 'data-value').should.equal('0')
+    await rating.attributeOf('element', 'aria-readonly').should.be.null()
+    await rating.attributeOf('element', 'data-readonly').should.be.null()
+    await rating.read('options').should.eql([1, 2, 3, 4, 5])
+    await rating.read('value').should.equal(0)
+    await rating.read('stars').should.equal('☆ ☆ ☆ ☆ ☆')
+    await rating.read('label').should.equal('Rate this recipe')
+    await the(rating.options.map(value => rating.labelOf(value))).should.eql([
+      '1 star',
+      '2 stars',
+      '3 stars',
+      '4 stars',
+      '5 stars',
+    ])
     const names = new Set(rating.options.map(value => rating.input(value).name))
-    assert.strictEqual(names.size, 1, 'its radios share a name of their own')
-    assert.dom('[aria-hidden="true"]', rating.item(1)).hasText('★', 'the default icon')
+    // its radios share a name of their own
+    await the(names.size).should.equal(1)
+    // the default icon
+    await rating.textOf(rating.iconOf(1)).should.equal('★')
     await a11yAudit()
   })
 
-  test('a click picks a rating, and a click on the same one clears it', async function (assert) {
+  test('a click picks a rating, and a click on the same one clears it', async function () {
     const changes: number[] = []
     const record = (value: number) => changes.push(value)
     await render(<template><Rating @onValueChange={{record}} aria-label="Rating" /></template>)
-    const rating = new RatingHarness()
+    const rating = new RatingParts()
     await rating.select(3)
-    assert.strictEqual(rating.value, 3)
-    assert.strictEqual(rating.stars, '★ ★ ★ ☆ ☆')
-    assert.dom(rating.input(3)).isChecked()
+    await rating.read('value').should.equal(3)
+    await rating.read('stars').should.equal('★ ★ ★ ☆ ☆')
+    await the(rating.input(3).checked).should.be.true()
     await rating.select(5)
-    assert.strictEqual(rating.stars, '★ ★ ★ ★ ★')
+    await rating.read('stars').should.equal('★ ★ ★ ★ ★')
     await rating.select(5)
-    assert.strictEqual(rating.value, 0, 'the same one again clears it')
-    assert.dom('input:checked').doesNotExist()
-    assert.deepEqual(changes, [3, 5, 0])
+    // the same one again clears it
+    await rating.read('value').should.equal(0)
+    await rating.locate('checked').should.be.absent()
+    await the(changes).should.eql([3, 5, 0])
     await a11yAudit()
   })
 
-  test('controlled: @value shows, and a pick only asks', async function (assert) {
+  test('controlled: @value shows, and a pick only asks', async function () {
     class State {
       @tracked value = 2
     }
@@ -73,19 +79,21 @@ module('Integration | primitives | rating', function (hooks) {
       </template>,
     )
     const rating = new RatingHarness()
-    assert.strictEqual(rating.value, 2)
+    await rating.read('value').should.equal(2)
     await rating.select(4)
-    assert.deepEqual(asked, [4])
-    assert.strictEqual(rating.value, 2, 'it stays at the controlled value')
-    assert.dom(rating.input(2)).isChecked('its radio is put back')
-    assert.dom(rating.input(4)).isNotChecked()
+    await the(asked).should.eql([4])
+    // it stays at the controlled value
+    await rating.read('value').should.equal(2)
+    // its radio is put back
+    await the(rating.input(2).checked).should.be.true()
+    await the(rating.input(4).checked).should.be.false()
     state.value = 4
     await rerender()
-    assert.strictEqual(rating.stars, '★ ★ ★ ★ ☆')
+    await rating.read('stars').should.equal('★ ★ ★ ★ ☆')
     await a11yAudit()
   })
 
-  test('@defaultValue, @max and two ratings on a page apart', async function (assert) {
+  test('@defaultValue, @max and two ratings on a page apart', async function () {
     await render(
       <template>
         <Rating @name="first" @defaultValue={{1}} aria-label="First" />
@@ -94,47 +102,48 @@ module('Integration | primitives | rating', function (hooks) {
     )
     const first = new RatingHarness('first')
     const second = new RatingHarness('second')
-    assert.strictEqual(first.value, 1)
-    assert.strictEqual(second.total, 7)
+    await first.read('value').should.equal(1)
+    await second.read('total').should.equal(7)
     await second.select(7)
-    assert.strictEqual(second.value, 7)
-    assert.strictEqual(first.value, 1, 'one rating leaves the other alone')
-    assert.notStrictEqual(first.input(1).name, second.input(1).name)
+    await second.read('value').should.equal(7)
+    // one rating leaves the other alone
+    await first.read('value').should.equal(1)
+    await the(first.input(1).name).should.not.equal(second.input(1).name)
     await a11yAudit()
   })
 
-  test('half ratings: @step={{0.5}} gives an item to each half', async function (assert) {
+  test('half ratings: @step={{0.5}} gives an item to each half', async function () {
     await render(
       <template><Rating @step={{0.5}} @defaultValue={{3.5}} aria-label="Rating" /></template>,
     )
     const rating = new RatingHarness()
-    assert.strictEqual(rating.total, 10)
-    assert.deepEqual(rating.options, [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5])
-    assert.strictEqual(rating.value, 3.5)
-    assert.dom(rating.element).hasAttribute('data-value', '3.5')
-    assert.strictEqual(rating.stars, '★ ★ ★ ★ ★ ★ ★ ☆ ☆ ☆')
-    assert.strictEqual(rating.labelOf(3.5), '3.5 stars')
+    await rating.read('total').should.equal(10)
+    await rating.read('options').should.eql([0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5])
+    await rating.read('value').should.equal(3.5)
+    await rating.attributeOf('element', 'data-value').should.equal('3.5')
+    await rating.read('stars').should.equal('★ ★ ★ ★ ★ ★ ★ ☆ ☆ ☆')
+    await rating.read('labelOf', 3.5).should.equal('3.5 stars')
     await rating.select(1.5)
-    assert.strictEqual(rating.value, 1.5)
+    await rating.read('value').should.equal(1.5)
     await rating.select(1.5)
-    assert.strictEqual(rating.value, 0)
+    await rating.read('value').should.equal(0)
     await a11yAudit()
   })
 
-  test('data-percent-selected says how much of each item a rating fills', async function (assert) {
+  test('data-percent-selected says how much of each item a rating fills', async function () {
     await render(<template><Rating @value={{3.5}} @interactive={{false}} /></template>)
     const rating = new RatingHarness()
-    assert.deepEqual(
-      rating.options.map(value => rating.percentOf(value)),
-      [100, 100, 100, 50, 0],
-    )
-    assert.strictEqual(ratingPercent(4, 3.25, 1), 25)
-    assert.deepEqual(ratingValues(1, 0.1).length, 10, 'steps add up without drift')
-    assert.deepEqual(ratingValues(3, 0), [])
+    await the(rating.options.map(value => rating.percentOf(value))).should.eql([
+      100, 100, 100, 50, 0,
+    ])
+    await the(ratingPercent(4, 3.25, 1)).should.equal(25)
+    // steps add up without drift
+    await the(ratingValues(1, 0.1)).should.have.length(10)
+    await the(ratingValues(3, 0)).should.eql([])
     await a11yAudit()
   })
 
-  test('a range input picks values between the items', async function (assert) {
+  test('a range input picks values between the items', async function () {
     const Icon: TOC<RatingIconSignature> = <template>{{@value}}</template>
     await render(
       <template>
@@ -145,18 +154,20 @@ module('Integration | primitives | rating', function (hooks) {
         </Rating>
       </template>,
     )
-    const rating = new RatingHarness()
+    const rating = new RatingParts()
     await rating.select(2.75)
-    assert.strictEqual(rating.value, 2.75)
-    assert.strictEqual(rating.stars, '★ ★ ☆ ☆ ☆')
-    assert.strictEqual(rating.percentOf(3), 75)
+    await rating.read('value').should.equal(2.75)
+    await rating.read('stars').should.equal('★ ★ ☆ ☆ ☆')
+    await rating.read('percentOf', 3).should.equal(75)
     await rating.select(4)
-    assert.strictEqual(rating.value, 4, 'an item still picks')
-    assert.dom('[aria-hidden="true"]', rating.item(2)).hasText('2', 'the icon component')
+    // an item still picks
+    await rating.read('value').should.equal(4)
+    // the icon component
+    await rating.textOf(rating.iconOf(2)).should.equal('2')
     await a11yAudit()
   })
 
-  test('@icon: a string, or a component told each item’s state', async function (assert) {
+  test('@icon: a string, or a component told each item’s state', async function () {
     const Face: TOC<RatingIconSignature> = <template>
       <span data-face ...attributes>{{if @isSelected "(x)" "()"}}</span>
     </template>
@@ -167,16 +178,18 @@ module('Integration | primitives | rating', function (hooks) {
       </template>,
     )
     const text = new RatingHarness('text')
-    assert.strictEqual(text.starTexts, 'x x x x x', 'each icon’s text')
-    const faces = new RatingHarness('faces')
-    assert.strictEqual(faces.starTexts, '(x) (x) () () ()')
+    // each icon’s text
+    await text.read('starTexts').should.equal('x x x x x')
+    const faces = new RatingParts('faces')
+    await faces.read('starTexts').should.equal('(x) (x) () () ()')
     await faces.select(3)
-    assert.strictEqual(faces.starTexts, '(x) (x) (x) () ()')
-    assert.dom('[data-face]', faces.item(3)).exists('the component renders in the item')
+    await faces.read('starTexts').should.equal('(x) (x) (x) () ()')
+    // the component renders in the item
+    await faces.locate(faces.faceOf(3)).should.not.be.absent()
     await a11yAudit()
   })
 
-  test('the harness fills in a number input of the block’s own for values between items', async function (assert) {
+  test('the harness fills in a number input of the block’s own for values between items', async function () {
     class State {
       @tracked value = 2
       set = (value: number) => (this.value = value)
@@ -202,31 +215,35 @@ module('Integration | primitives | rating', function (hooks) {
     )
     const rating = new RatingHarness()
     await rating.select(3.4)
-    assert.strictEqual(rating.value, 3.4)
-    assert.strictEqual(rating.percentOf(4), 40)
+    await rating.read('value').should.equal(3.4)
+    await rating.read('percentOf', 4).should.equal(40)
     await rating.select(5)
-    assert.strictEqual(rating.value, 5, 'an item still picks')
+    // an item still picks
+    await rating.read('value').should.equal(5)
     await a11yAudit()
   })
 
-  test('@readonly shows its rating but keeps it, its radios included', async function (assert) {
+  test('@readonly shows its rating but keeps it, its radios included', async function () {
     await render(
       <template><Rating @value={{2}} @readonly={{true}} aria-label="Rating" /></template>,
     )
-    const rating = new RatingHarness()
-    assert.true(rating.isReadonly)
-    assert.dom(rating.element).hasAttribute('aria-readonly', 'true').hasAttribute('data-readonly')
-    assert.dom(rating.item(1)).hasAttribute('data-readonly')
-    await click(rating.input(4))
-    assert.strictEqual(rating.value, 2)
-    assert.dom('input:checked').hasValue('2', 'the click is cancelled')
+    const rating = new RatingParts()
+    await rating.read('isReadonly').should.be.true()
+    await rating.attributeOf('element', 'aria-readonly').should.equal('true')
+    await rating.attributeOf('element', 'data-readonly').should.not.be.null()
+    await rating.attributeOf(rating.item(1), 'data-readonly').should.not.be.null()
+    await rating.clickInput(4)
+    await rating.read('value').should.equal(2)
+    // the click is cancelled
+    await the(rating.checked?.value).should.equal('2')
     await rating.focus()
     await rating.press('ArrowRight')
-    assert.dom('input:checked').hasValue('2', 'the arrow keys change nothing')
+    // the arrow keys change nothing
+    await the(rating.checked?.value).should.equal('2')
     await a11yAudit()
   })
 
-  test('@interactive={{false}} summarises itself, or shows its label block', async function (assert) {
+  test('@interactive={{false}} summarises itself, or shows its label block', async function () {
     await render(
       <template>
         <Rating @name="plain" @value={{2}} @interactive={{false}} />
@@ -243,20 +260,20 @@ module('Integration | primitives | rating', function (hooks) {
       </template>,
     )
     const plain = new RatingHarness('plain')
-    assert.true(plain.isReadonly)
-    assert.strictEqual(plain.summary, 'Rated 2 out of 5')
+    await plain.read('isReadonly').should.be.true()
+    await plain.read('summary').should.equal('Rated 2 out of 5')
     await plain.select(4)
-    assert.strictEqual(plain.value, 2)
+    await plain.read('value').should.equal(2)
     const labelled = new RatingHarness('labelled')
-    assert.strictEqual(labelled.summary, '')
-    assert.dom(labelled.part('label')).hasText('4 of 5')
+    await labelled.read('summary').should.equal('')
+    await labelled.textOf(labelled.part('label')).should.equal('4 of 5')
     const worded = new RatingHarness('worded')
-    assert.strictEqual(worded.summary, 'Note : 3 / 5')
-    assert.strictEqual(worded.labelOf(2), '2 étoiles')
+    await worded.read('summary').should.equal('Note : 3 / 5')
+    await worded.read('labelOf', 2).should.equal('2 étoiles')
     await a11yAudit()
   })
 
-  test('the <:label> block is a legend that names the group', async function (assert) {
+  test('the <:label> block is a legend that names the group', async function () {
     await render(
       <template>
         <Rating>
@@ -264,13 +281,13 @@ module('Integration | primitives | rating', function (hooks) {
         </Rating>
       </template>,
     )
-    const rating = new RatingHarness()
-    assert.dom('legend', rating.element).hasText('Rate me')
-    assert.strictEqual(rating.label, 'Rate me')
+    const rating = new RatingParts()
+    await rating.textOf('legend').should.equal('Rate me')
+    await rating.read('label').should.equal('Rate me')
     await a11yAudit()
   })
 
-  test('keyboard: Tab reaches the picked radio; the arrows move and pick; Space clears', async function (assert) {
+  test('keyboard: Tab reaches the picked radio; the arrows move and pick; Space clears', async function () {
     await render(
       <template>
         <button type="button">Before</button>
@@ -280,21 +297,25 @@ module('Integration | primitives | rating', function (hooks) {
     const rating = new RatingHarness()
     await tab()
     await tab()
-    assert.strictEqual(rating.focused, 2, 'Tab lands on the picked radio')
+    // Tab lands on the picked radio
+    await rating.read('focused').should.equal(2)
     await rating.press('ArrowRight')
-    assert.strictEqual(rating.focused, 3)
-    assert.strictEqual(rating.value, 3, 'and picks it')
+    await rating.read('focused').should.equal(3)
+    // and picks it
+    await rating.read('value').should.equal(3)
     await rating.press('ArrowLeft')
-    assert.strictEqual(rating.value, 2)
+    await rating.read('value').should.equal(2)
     await rating.press('ArrowLeft')
     await rating.press('ArrowLeft')
-    assert.strictEqual(rating.value, 5, 'going round at the start')
+    // going round at the start
+    await rating.read('value').should.equal(5)
     await rating.press(' ')
-    assert.strictEqual(rating.value, 0, 'Space on the picked one clears it')
+    // Space on the picked one clears it
+    await rating.read('value').should.equal(0)
     await a11yAudit()
   })
 
-  test('RTL: the first item is on the right, and the arrows swap', async function (assert) {
+  test('RTL: the first item is on the right, and the arrows swap', async function () {
     await render(
       <template>
         <DirectionProvider @dir="rtl">
@@ -306,17 +327,18 @@ module('Integration | primitives | rating', function (hooks) {
     )
     const rating = new RatingHarness()
     const [first, second] = rating.items
-    assert.true(
-      first!.getBoundingClientRect().left > second!.getBoundingClientRect().left,
-      'the first item on the right',
-    )
+    const firstBox = await rating.boxOf(first!)
+    const secondBox = await rating.boxOf(second!)
+    // the first item on the right
+    await the(firstBox.left > secondBox.left).should.be.true()
     await rating.focus()
     await rating.press('ArrowLeft')
-    assert.strictEqual(rating.value, 2, 'ArrowLeft moves on, right to left')
+    // ArrowLeft moves on, right to left
+    await rating.read('value').should.equal(2)
     await a11yAudit()
   })
 
-  test('in a form, @formName submits the rating; @disabled disables it', async function (assert) {
+  test('in a form, @formName submits the rating; @disabled disables it', async function () {
     class State {
       @tracked disabled = false
     }
@@ -333,18 +355,18 @@ module('Integration | primitives | rating', function (hooks) {
         </form>
       </template>,
     )
-    const formElement = find('[data-test-form]') as HTMLFormElement
-    assert.deepEqual([...new FormData(formElement).entries()], [['stars', '4']])
+    const formElement = new FixtureHarness('form').element as HTMLFormElement
+    await the([...new FormData(formElement).entries()]).should.eql([['stars', '4']])
     const rating = new RatingHarness()
     state.disabled = true
     await rerender()
-    assert.true(rating.isDisabled)
-    assert.dom(rating.element).hasAttribute('data-disabled')
-    assert.true(
+    await rating.read('isDisabled').should.be.true()
+    await rating.attributeOf('element', 'data-disabled').should.not.be.null()
+    // every radio is disabled
+    await the(
       rating.options.every(value => rating.input(value).matches(':disabled')),
-      'every radio is disabled',
-    )
-    assert.strictEqual(rating.value, 4)
+    ).should.be.true()
+    await rating.read('value').should.equal(4)
     await a11yAudit()
   })
 

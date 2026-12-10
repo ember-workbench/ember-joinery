@@ -1,105 +1,12 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { click, getRootElement, render, settled, waitUntil } from '@ember/test-helpers'
+import { render, waitUntil, settled } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import {
-  AppShellHarness,
-  ButtonHarness,
-  Harness,
-  InputHarness,
-  ProgressHarness,
-  RadioGroupHarness,
-  child,
-  setupSystemRail,
-  the,
-} from '@ember-joinery/test-support'
+import { the, POSTURE_INPUTS, setupDevicePosture } from '@ember-joinery/test-support'
 import WebOnboarding from 'docs-app/examples/web-onboarding'
-import { Example } from 'docs-app/components/example'
-
-/** The guide's example block: its width switcher, and the frame that it renders in. */
-class ExampleBlock extends Harness {
-  override get element(): HTMLElement {
-    return getRootElement() as HTMLElement
-  }
-
-  /** The body of the frame at `width` once it shows `ready`, or `null` until then. */
-  frameBody(width: number, ready: string): HTMLElement | null {
-    const frame = this.element.querySelector<HTMLIFrameElement>(`iframe[width="${width}"]`)
-    const body = frame?.contentDocument?.body
-    return body?.querySelector(ready) ? body : null
-  }
-
-  /** Shows the example at `width`, and gives the body of its frame once it shows `ready`. */
-  async showAt(width: number, ready: string): Promise<HTMLElement> {
-    await click(this.element.querySelector(`[data-test-example-width="${width}"]`)!)
-    await waitUntil(() => this.frameBody(width, ready))
-    return this.frameBody(width, ready)!
-  }
-}
-
-/** The example in the guide's frame at 375px, as its width switcher shows it: the frame's body. */
-async function phoneFrame(name: string): Promise<HTMLElement> {
-  await render(
-    <template>
-      <Example @name={{name}} @title={{name}} @block={{true}} @blockHeight={{800}} />
-    </template>,
-  )
-  return new ExampleBlock().showAt(375, '[data-onboarding-actions]')
-}
-
-/** The flow, as a page object: the step indicator, the step and the buttons. */
-class Onboarding extends AppShellHarness {
-  @child(ProgressHarness) declare progress: ProgressHarness
-  @child(RadioGroupHarness) declare plan: RadioGroupHarness
-
-  /** The polite live region: "Step 2 of 4". */
-  get status(): HTMLElement {
-    return this.main.querySelector<HTMLElement>('[role="status"]')!
-  }
-
-  get heading(): HTMLElement {
-    return this.main.querySelector('h1')!
-  }
-
-  get inputs(): InputHarness[] {
-    return this.findAll(InputHarness)
-  }
-
-  /** The bar that holds Back, Skip and Continue. */
-  get actions(): HTMLElement {
-    return this.main.querySelector<HTMLElement>('[data-onboarding-actions]')!
-  }
-
-  /** The summary of the answers on the last step. */
-  get summary(): string {
-    return (this.main.querySelector('dl')?.textContent ?? '').replace(/\s+/g, ' ').trim()
-  }
-
-  /** Whether Continue is 44px high or more. */
-  get isContinueTall(): boolean {
-    return this.button('continue').element.getBoundingClientRect().height >= 44
-  }
-
-  /** Takes away the glass that the test's wrapper asks for. */
-  removeGlass(): void {
-    this.element.closest('[data-jn-material]')!.removeAttribute('data-jn-material')
-  }
-
-  button(name: 'back' | 'skip' | 'continue' | 'add-invite'): ButtonHarness {
-    return new ButtonHarness({ name, within: this.main })
-  }
-}
-
-/** The accessible name of each element: its `aria-label`, else its text. */
-const railNames = (elements: Iterable<Element>) =>
-  [...elements].map(
-    element =>
-      element.getAttribute('aria-label') || (element.textContent ?? '').replace(/\s+/g, ' ').trim(),
-  )
-
-/** The names of the buttons in `region`. */
-const buttonNames = (region: Element) => railNames(region.querySelectorAll('button'))
+import { phoneFrame, Onboarding } from 'docs-app/tests/helpers/harnesses/examples/web-onboarding'
+import { Region } from 'docs-app/tests/helpers/harnesses/examples/region'
 
 module('Example | web-onboarding', function (hooks) {
   setupRenderingTest(hooks)
@@ -222,20 +129,22 @@ module('Example | web-onboarding', function (hooks) {
 
 module('Example | web-onboarding | on the Duo', function (hooks) {
   setupRenderingTest(hooks)
-  const rail = setupSystemRail(hooks)
+  const posture = setupDevicePosture(hooks, POSTURE_INPUTS.closedPortrait)
 
-  test('the page has no controls or actions for the rail, and the rail does no harm', async function (assert) {
+  test('the page has no controls or actions for the rail, and the rail does no harm', async function () {
     await render(<template><WebOnboarding /></template>)
     const app = new Onboarding()
-    assert.true(app.hasShellToolbar)
-    assert.deepEqual(app.shellToolbar.controls, [], 'no controls in the rail')
-    assert.deepEqual(app.shellToolbar.items, [], 'no items in the rail')
-    assert.ok(buttonNames(app.main).includes('Continue'), 'the form keeps its buttons')
+    const main = new Region(() => app.main)
+    await app.read('hasShellToolbar').should.be.true()
+    await app.shellToolbar.read('controls').should.eql([])
+    await app.shellToolbar.read('items').should.eql([])
+    // the form keeps its buttons
+    await main.read('buttons').should.include('Continue')
     await a11yAudit()
 
-    rail.set(false)
+    posture.set(undefined)
     await settled()
-    assert.false(app.hasShellToolbar)
-    assert.ok(buttonNames(app.main).includes('Continue'))
+    await app.read('hasShellToolbar').should.be.false()
+    await main.read('buttons').should.include('Continue')
   })
 })

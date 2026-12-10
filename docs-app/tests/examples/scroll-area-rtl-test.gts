@@ -3,22 +3,9 @@ import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import { ScrollAreaHarness, SeparatorHarness, the } from '@ember-joinery/test-support'
+import { SeparatorHarness, the } from '@ember-joinery/test-support'
 import ScrollAreaRtl from 'docs-app/examples/scroll-area-rtl'
-
-/** The scroll area, with its heading and the box of the heading's words. */
-class TagsArea extends ScrollAreaHarness {
-  get heading(): HTMLElement {
-    return this.viewport.querySelector('h4')!
-  }
-
-  /** Where the words of the heading are, which can be narrower than its box. */
-  get headingWords(): DOMRect {
-    const words = this.element.ownerDocument.createRange()
-    words.selectNodeContents(this.heading)
-    return words.getBoundingClientRect()
-  }
-}
+import { TagsArea } from 'docs-app/tests/helpers/harnesses/examples/scroll-area-rtl'
 
 module('Example | scroll-area-rtl', function (hooks) {
   setupRenderingTest(hooks)

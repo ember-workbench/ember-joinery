@@ -1,6 +1,6 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { click, render } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { SidebarHarness, ToasterHarness, setupToaster } from '@ember-joinery/test-support'
 import SidebarGroupAction from 'docs-app/examples/sidebar-group-action'
@@ -22,7 +22,7 @@ module('Example | sidebar-group-action', function (hooks) {
       .read('menuButtonLabels')
       .should.eql(['Design Engineering', 'Sales & Marketing', 'Travel'])
 
-    await click(action)
+    await sidebar.locate(action).click()
     const toast = new ToasterHarness().toast()
     await toast.read('title').should.equal('You clicked the group action!')
     await toast.read('position').should.equal('bottom-left')

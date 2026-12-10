@@ -1,6 +1,6 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { click, render } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { CheckboxHarness, FieldHarness, LabelHarness } from '@ember-joinery/test-support'
 import CheckboxDemo from 'docs-app/examples/checkbox-demo'
@@ -32,7 +32,7 @@ module('Example | checkbox-demo', function (hooks) {
     await card!.read('label').should.equal('Enable notifications')
     await notifications.read('label').should.equal('Enable notifications')
     await notifications.read('isChecked').should.be.false()
-    await click(card!.part('description'))
+    await card!.locate(card!.part('description')).click()
     // a press anywhere on the card checks it
     await notifications.read('isChecked').should.be.true()
     await a11yAudit()

@@ -1,7 +1,7 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
 import { unlocalized } from 'test-app/tests/helpers/pseudo'
-import { click, render, settled } from '@ember/test-helpers'
+import { render, settled } from '@ember/test-helpers'
 import { array } from '@ember/helper'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import {
@@ -25,10 +25,17 @@ import {
 import { toast } from '@ember-joinery/primitives/toast'
 import {
   DocumentFileDropHarness,
+  PaginationHarness,
+  QuestionnaireHarness,
+  SidebarHarness,
+  SpinnerHarness,
   pseudoTranslator,
   setupToaster,
   setupTranslator,
+  the,
 } from '@ember-joinery/test-support'
+import { RootHarness } from 'test-app/tests/helpers/fixture'
+import { FirstMonthHarness } from 'test-app/tests/helpers/harnesses/i18n/ember'
 import { messages } from '@ember-joinery/ember/messages'
 import { messages as primitiveMessages } from '@ember-joinery/primitives/messages'
 
@@ -46,8 +53,9 @@ const DATES = [
 ]
 const photo = new File(['photo'], 'photo.png', { type: 'image/png' })
 const noop = () => {}
-const shown = (message: Parameters<typeof pseudoTranslator.t>[0]) =>
-  document.querySelector('#ember-testing')!.textContent!.includes(pseudoTranslator.t(message))
+
+/** The page's text, to look for a message in. */
+const shown = () => new RootHarness().textOf()
 
 module('Integration | i18n | ember', function (hooks) {
   setupRenderingTest(hooks)
@@ -56,7 +64,7 @@ module('Integration | i18n | ember', function (hooks) {
   module('with the pseudo-locale', function (hooks) {
     setupTranslator(hooks, pseudoTranslator)
 
-    test('every built-in string goes through the translator', async function (assert) {
+    test('every built-in string goes through the translator', async function () {
       await render(
         <template>
           <Breadcrumb as |b|>
@@ -116,11 +124,11 @@ module('Integration | i18n | ember', function (hooks) {
         </template>,
       )
       await new DocumentFileDropHarness().drag([photo])
-      assert.deepEqual(unlocalized(undefined, DATES), [])
+      await the(unlocalized(undefined, DATES)).should.eql([])
       await a11yAudit()
     })
 
-    test('the dialogs, the sheet and the questionnaire', async function (assert) {
+    test('the dialogs, the sheet and the questionnaire', async function () {
       await render(
         <template>
           <Dialog @open={{true}} as |d|>
@@ -147,12 +155,11 @@ module('Integration | i18n | ember', function (hooks) {
           </Questionnaire>
         </template>,
       )
-      await click('[data-test-jn-part="next"]')
-      assert.true(
-        shown(messages.dialogClose),
-        'a dialog, and the questionnaire with its error shown',
-      )
-      assert.deepEqual(unlocalized(), [], 'a dialog, and the questionnaire with its error shown')
+      await new QuestionnaireHarness().next()
+      // a dialog, and the questionnaire with its error shown
+      await shown().should.include(pseudoTranslator.t(messages.dialogClose))
+      // a dialog, and the questionnaire with its error shown
+      await the(unlocalized()).should.eql([])
 
       await render(
         <template>
@@ -161,12 +168,16 @@ module('Integration | i18n | ember', function (hooks) {
           </Sheet>
         </template>,
       )
-      assert.true(shown(messages.sheetClose), 'a sheet')
-      assert.deepEqual(unlocalized(), [], 'a sheet')
+      // a sheet
+      await shown().should.include(pseudoTranslator.t(messages.sheetClose))
+      // a sheet
+      await the(unlocalized()).should.eql([])
 
       await render(<template><CommandDialog @open={{true}} /></template>)
-      assert.true(shown(primitiveMessages.commandDialogTitle), 'the command dialog')
-      assert.deepEqual(unlocalized(), [], 'the command dialog')
+      // the command dialog
+      await shown().should.include(pseudoTranslator.t(primitiveMessages.commandDialogTitle))
+      // the command dialog
+      await the(unlocalized()).should.eql([])
 
       await render(
         <template>
@@ -176,13 +187,15 @@ module('Integration | i18n | ember', function (hooks) {
           </SidebarProvider>
         </template>,
       )
-      await click('[data-sidebar="trigger"]')
-      assert.true(shown(messages.sidebarMobileTitle), 'the mobile sidebar')
-      assert.deepEqual(unlocalized(), [], 'the mobile sidebar')
+      await new SidebarHarness().toggle()
+      // the mobile sidebar
+      await shown().should.include(pseudoTranslator.t(messages.sidebarMobileTitle))
+      // the mobile sidebar
+      await the(unlocalized()).should.eql([])
       await a11yAudit()
     })
 
-    test('the components on primitives show theirs translated', async function (assert) {
+    test('the components on primitives show theirs translated', async function () {
       await render(
         <template>
           <NavigationMenu />
@@ -193,19 +206,19 @@ module('Integration | i18n | ember', function (hooks) {
       )
       toast('⟦saved⟧')
       await settled()
-      assert.deepEqual(unlocalized(), [])
+      await the(unlocalized()).should.eql([])
       await a11yAudit()
     })
 
-    test('an explicit argument beats the translator', async function (assert) {
+    test('an explicit argument beats the translator', async function () {
       await render(
         <template>
           <Spinner @label="Saving" />
           <Pagination @label="Pages" />
         </template>,
       )
-      assert.dom('[data-slot="spinner"]').hasAttribute('aria-label', 'Saving')
-      assert.dom('nav').hasAttribute('aria-label', 'Pages')
+      await new SpinnerHarness().attributeOf('element', 'aria-label').should.equal('Saving')
+      await new PaginationHarness().attributeOf('element', 'aria-label').should.equal('Pages')
       await a11yAudit()
     })
   })
@@ -213,18 +226,18 @@ module('Integration | i18n | ember', function (hooks) {
   module('with a translator in German', function (hooks) {
     setupTranslator(hooks, { locale: 'de', t: pseudoTranslator.t })
 
-    test('the calendar takes its locale, unless @locale is given', async function (assert) {
+    test('the calendar takes its locale, unless @locale is given', async function () {
       await render(<template><Calendar @today={{today}} /></template>)
-      assert.dom('[role="grid"]').hasAttribute('aria-label', 'März 2026')
+      await new FirstMonthHarness().attributeOf('grid', 'aria-label').should.equal('März 2026')
       await a11yAudit()
       await render(<template><Calendar @today={{today}} @locale="fr" /></template>)
-      assert.dom('[role="grid"]').hasAttribute('aria-label', 'mars 2026')
+      await new FirstMonthHarness().attributeOf('grid', 'aria-label').should.equal('mars 2026')
     })
   })
 
-  test('with no translator, English', async function (assert) {
+  test('with no translator, English', async function () {
     await render(<template><Spinner /></template>)
-    assert.dom('[data-slot="spinner"]').hasAttribute('aria-label', 'Loading')
+    await new SpinnerHarness().attributeOf('element', 'aria-label').should.equal('Loading')
     await a11yAudit()
   })
 })

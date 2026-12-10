@@ -10,6 +10,7 @@ import {
   IconHarness,
   KbdGroupHarness,
   KbdHarness,
+  the,
 } from '@ember-joinery/test-support'
 
 /**
@@ -39,7 +40,7 @@ function color(value: string, property: 'color' | 'backgroundColor' = 'backgroun
 module('Integration | components | kbd', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('Kbd and KbdGroup render kbd elements with upstream classes and data attributes', async function (assert) {
+  test('Kbd and KbdGroup render kbd elements with upstream classes and data attributes', async function () {
     await render(
       <template>
         <KbdGroup @name="bold">
@@ -50,28 +51,25 @@ module('Integration | components | kbd', function (hooks) {
       </template>,
     )
     const ctrl = new KbdHarness('ctrl')
-    assert
-      .dom(ctrl.element)
-      .hasTagName('kbd')
-      .hasClass('jn-kbd')
-      .hasAttribute('data-slot', 'kbd')
-      .hasAttribute('data-test-jn', 'kbd')
-    assert.strictEqual(ctrl.label, 'Ctrl')
+    await ctrl.tagNameOf().should.equal('kbd')
+    await ctrl.classesOf().should.include('jn-kbd')
+    await ctrl.attributeOf('element', 'data-slot').should.equal('kbd')
+    await ctrl.attributeOf('element', 'data-test-jn').should.equal('kbd')
+    await ctrl.read('label').should.equal('Ctrl')
 
     const bold = new KbdGroupHarness('bold')
-    assert
-      .dom(bold.element)
-      .hasTagName('kbd', 'a <kbd> of <kbd>s: one input of several keys')
-      .hasClass('jn-kbd-group')
-      .hasAttribute('data-slot', 'kbd-group')
-      .hasAttribute('data-test-jn', 'kbd-group')
-    assert.deepEqual(bold.keys, ['Ctrl', 'B'])
-    assert.strictEqual(bold.label, 'Ctrl + B')
-    assert.strictEqual(bold.kbds.length, 2)
+    // a <kbd> of <kbd>s: one input of several keys
+    await bold.tagNameOf().should.equal('kbd')
+    await bold.classesOf().should.include('jn-kbd-group')
+    await bold.attributeOf('element', 'data-slot').should.equal('kbd-group')
+    await bold.attributeOf('element', 'data-test-jn').should.equal('kbd-group')
+    await bold.read('keys').should.eql(['Ctrl', 'B'])
+    await bold.read('label').should.equal('Ctrl + B')
+    await bold.read('kbds').should.have.length(2)
     await a11yAudit(BUT_THE_KEYS)
   })
 
-  test('its style sheet sizes and colours it, without Tailwind', async function (assert) {
+  test('its style sheet sizes and colours it, without Tailwind', async function () {
     await render(
       <template>
         <Kbd @name="key">K</Kbd>
@@ -81,38 +79,45 @@ module('Integration | components | kbd', function (hooks) {
         </KbdGroup>
       </template>,
     )
-    const key = getComputedStyle(new KbdHarness('key').element)
-    assert.strictEqual(key.display, 'inline-flex')
-    assert.strictEqual(key.height, '20px', 'h-5')
-    assert.strictEqual(key.minWidth, '20px', 'min-w-5')
-    assert.strictEqual(key.width, '20px', 'w-fit, no narrower than min-w-5')
-    assert.strictEqual(px(key.paddingLeft), 4, 'px-1')
-    assert.strictEqual(key.fontSize, '12px', 'text-xs')
-    assert.strictEqual(key.fontWeight, '500', 'font-medium')
-    assert.ok(/ui-sans-serif|system-ui|sans-serif/.test(key.fontFamily), 'font-sans')
-    assert.strictEqual(key.fontStyle, 'normal')
-    assert.strictEqual(key.borderTopLeftRadius, '6px', "rounded-sm: the theme's --radius × 0.6")
-    assert.strictEqual(key.backgroundColor, color('var(--muted)'), 'bg-muted')
-    assert.strictEqual(key.color, color('var(--muted-foreground)', 'color'))
-    assert.strictEqual(key.pointerEvents, 'none')
-    assert.strictEqual(key.userSelect, 'none')
-    assert.ok(px(getComputedStyle(new KbdHarness('word').element).width) > 20, 'w-fit grows')
+    const key = new KbdHarness('key')
+    await key.styleOf('element', 'display').should.equal('inline-flex')
+    // h-5
+    await key.styleOf('element', 'height').should.equal('20px')
+    // min-w-5
+    await key.styleOf('element', 'min-width').should.equal('20px')
+    // w-fit, no narrower than min-w-5
+    await key.styleOf('element', 'width').should.equal('20px')
+    // px-1
+    await the(px(await key.styleOf('element', 'padding-left'))).should.equal(4)
+    // text-xs
+    await key.styleOf('element', 'font-size').should.equal('12px')
+    // font-medium
+    await key.styleOf('element', 'font-weight').should.equal('500')
+    // font-sans
+    await key.styleOf('element', 'font-family').should.match(/ui-sans-serif|system-ui|sans-serif/)
+    await key.styleOf('element', 'font-style').should.equal('normal')
+    // rounded-sm: the theme's --radius × 0.6
+    await key.styleOf('element', 'border-top-left-radius').should.equal('6px')
+    // bg-muted
+    await key.styleOf('element', 'background-color').should.equal(color('var(--muted)'))
+    await key.styleOf('element', 'color').should.equal(color('var(--muted-foreground)', 'color'))
+    await key.styleOf('element', 'pointer-events').should.equal('none')
+    await key.styleOf('element', 'user-select').should.equal('none')
+    // w-fit grows
+    await the(px(await new KbdHarness('word').styleOf('element', 'width'))).should.be.above(20)
 
-    const icon = new KbdHarness('icon').find(IconHarness).element
-    assert.strictEqual(
-      getComputedStyle(icon).width,
-      '12px',
-      'an svg without a size- class is size-3',
-    )
+    // an svg without a size- class is size-3
+    await new KbdHarness('icon').find(IconHarness).styleOf('element', 'width').should.equal('12px')
 
-    const group = getComputedStyle(new KbdGroupHarness('group').element)
-    assert.strictEqual(group.display, 'inline-flex')
-    assert.strictEqual(group.alignItems, 'center')
-    assert.strictEqual(group.columnGap, '4px', 'gap-1')
+    const group = new KbdGroupHarness('group')
+    await group.styleOf('element', 'display').should.equal('inline-flex')
+    await group.styleOf('element', 'align-items').should.equal('center')
+    // gap-1
+    await group.styleOf('element', 'column-gap').should.equal('4px')
     await a11yAudit(BUT_THE_KEYS)
   })
 
-  test('it takes attributes, and @as renders another tag', async function (assert) {
+  test('it takes attributes, and @as renders another tag', async function () {
     await render(
       <template>
         <Kbd @name="mine" class="mine" title="Escape">Esc</Kbd>
@@ -120,33 +125,34 @@ module('Integration | components | kbd', function (hooks) {
         <KbdGroup @name="group" @as="span"><Kbd>A</Kbd></KbdGroup>
       </template>,
     )
-    assert
-      .dom(new KbdHarness('mine').element)
-      .hasClass('mine')
-      .hasClass('jn-kbd')
-      .hasAttribute('title', 'Escape')
-    assert.dom(new KbdHarness('span').element).hasTagName('span').hasClass('jn-kbd')
-    assert.dom(new KbdGroupHarness('group').element).hasTagName('span').hasClass('jn-kbd-group')
+    const mine = new KbdHarness('mine')
+    await mine.classesOf().should.include('mine')
+    await mine.classesOf().should.include('jn-kbd')
+    await mine.attributeOf('element', 'title').should.equal('Escape')
+    const asSpan = new KbdHarness('span')
+    await asSpan.tagNameOf().should.equal('span')
+    await asSpan.classesOf().should.include('jn-kbd')
+    const group = new KbdGroupHarness('group')
+    await group.tagNameOf().should.equal('span')
+    await group.classesOf().should.include('jn-kbd-group')
     await a11yAudit(BUT_THE_KEYS)
   })
 
-  test('keyboard: keys are shown, not used, so they take no focus or presses', async function (assert) {
+  test('keyboard: keys are shown, not used, so they take no focus or presses', async function () {
     await render(
       <template>
         <Kbd @name="key">K</Kbd>
       </template>,
     )
-    const key = new KbdHarness('key').element
-    assert.strictEqual(key.tabIndex, -1, 'not in the tab order')
-    assert.strictEqual(
-      getComputedStyle(key).pointerEvents,
-      'none',
-      'a press goes to what is under it',
-    )
+    const key = new KbdHarness('key')
+    // not in the tab order
+    await the(key.element.tabIndex).should.equal(-1)
+    // a press goes to what is under it
+    await key.styleOf('element', 'pointer-events').should.equal('none')
     await a11yAudit(BUT_THE_KEYS)
   })
 
-  test('in a Button, it takes an icon’s side, and right to left the inline end is the left', async function (assert) {
+  test('in a Button, it takes an icon’s side, and right to left the inline end is the left', async function () {
     await render(
       <template>
         <Button @name="ltr" @variant="outline">Accept
@@ -163,19 +169,20 @@ module('Integration | components | kbd', function (hooks) {
       ['rtl', false],
     ] as const) {
       const button = new ButtonHarness(name)
-      const box = button.element.getBoundingClientRect()
-      const kbd = button.find(KbdHarness).element.getBoundingClientRect()
-      assert.strictEqual(kbd.left > box.left + box.width / 2, onTheRight, `${name}: the key's side`)
+      const box = await button.boxOf()
+      const kbd = await button.find(KbdHarness).boxOf()
+      // the key's side, for each direction
+      await the(kbd.left > box.left + box.width / 2).should.equal(onTheRight)
     }
     // has-data-[icon=inline-end]:pe-2 puts the narrower padding beside the key.
-    assert.strictEqual(px(getComputedStyle(new ButtonHarness('ltr').element).paddingRight), 8)
-    assert.strictEqual(px(getComputedStyle(new ButtonHarness('rtl').element).paddingLeft), 8)
+    await the(px(await new ButtonHarness('ltr').styleOf('element', 'padding-right'))).should.equal(
+      8,
+    )
+    await the(px(await new ButtonHarness('rtl').styleOf('element', 'padding-left'))).should.equal(8)
 
     const [ctrl, b] = new KbdGroupHarness('rtl-group').kbds
-    assert.ok(
-      ctrl!.element.getBoundingClientRect().left > b!.element.getBoundingClientRect().left,
-      'right to left, the first key is on the right',
-    )
+    // right to left, the first key is on the right
+    await the((await ctrl!.boxOf()).left).should.be.above((await b!.boxOf()).left)
     await a11yAudit(BUT_THE_KEYS)
   })
 })

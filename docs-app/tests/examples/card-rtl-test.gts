@@ -3,21 +3,9 @@ import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import { ButtonHarness, CardHarness, InputHarness, child, the } from '@ember-joinery/test-support'
+import { the } from '@ember-joinery/test-support'
 import CardRtl from 'docs-app/examples/card-rtl'
-
-/** The login card, in Arabic: a page object, with its fields and buttons declared. */
-class LoginCard extends CardHarness {
-  @child(ButtonHarness, { index: 0 }) declare signUp: ButtonHarness
-  @child(InputHarness, { index: 0 }) declare email: InputHarness
-  @child(InputHarness, { index: 1 }) declare password: InputHarness
-  @child(ButtonHarness, { index: 1 }) declare login: ButtonHarness
-
-  /** The "Forgot your password?" link. */
-  get forgot(): HTMLAnchorElement {
-    return this.content.querySelector('a')!
-  }
-}
+import { LoginCard } from 'docs-app/tests/helpers/harnesses/examples/card-rtl'
 
 module('Example | card-rtl', function (hooks) {
   setupRenderingTest(hooks)

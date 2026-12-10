@@ -1,34 +1,13 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { click, render } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { HoverCardHarness, MessageScrollerHarness, the } from '@ember-joinery/test-support'
+import { MessageScrollerHarness, the } from '@ember-joinery/test-support'
 import MessageScrollerVisibility from 'docs-app/examples/message-scroller-visibility'
+import { Outline } from 'docs-app/tests/helpers/harnesses/examples/message-scroller-visibility'
 
 /** Two positions within a pixel: the test container's scale rounds a scroll to its pixels. */
 const near = (actual: number, expected: number) => Math.abs(actual - expected) <= 1
-
-/** The outline: a bar for each turn on its trigger, and an entry for each in its card. */
-class Outline extends HoverCardHarness {
-  /** The `data-current` of each bar, in order. */
-  get bars(): (string | null)[] {
-    return Array.from(this.trigger.querySelectorAll('[data-current]')).map(bar =>
-      bar.getAttribute('data-current'),
-    )
-  }
-
-  get entries(): HTMLButtonElement[] {
-    return Array.from(this.content?.querySelectorAll('button') ?? [])
-  }
-
-  get entryTexts(): string[] {
-    return this.entries.map(entry => entry.textContent!.trim())
-  }
-
-  async jumpTo(index: number): Promise<void> {
-    await click(this.entries[index]!)
-  }
-}
 
 module('Example | message-scroller-visibility', function (hooks) {
   setupRenderingTest(hooks)

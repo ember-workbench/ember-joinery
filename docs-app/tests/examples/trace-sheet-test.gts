@@ -2,15 +2,9 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { SheetHarness, TraceLineHarness, the } from '@ember-joinery/test-support'
+import { TraceLineHarness, the } from '@ember-joinery/test-support'
 import TraceSheet from 'docs-app/examples/trace-sheet'
-
-/** The sheet, with the files that it lists. */
-class FilesSheet extends SheetHarness {
-  get files(): HTMLLIElement[] {
-    return Array.from(this.content?.querySelectorAll('li') ?? [])
-  }
-}
+import { FilesSheet } from 'docs-app/tests/helpers/harnesses/examples/trace-sheet'
 
 module('Example | trace-sheet', function (hooks) {
   setupRenderingTest(hooks)

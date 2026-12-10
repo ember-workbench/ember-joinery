@@ -244,6 +244,16 @@ Show several files with [Tabs](/components/tabs.md), one `CodeBlock` in each tab
 
 <Example @name="code-block-tabs" @title="Tabs" />
 
+## Variants
+
+Show one example in named variants, such as stock Ember and Veneer, with `@variants`. The block
+shows a toggle, the note and the code of the chosen variant, and a copy button. The choice is in
+`localStorage` under `CODE_VARIANT_KEY` (`workbench:code-variant`), so every block on the page
+switches together. A choice in another tab switches them too. Without a saved choice, the block
+shows the first variant.
+
+<Example @name="code-block-variants" @title="Variants" />
+
 ## Message
 
 Put a `CodeBlock` between paragraphs inside a [Message](/components/message.md).
@@ -393,12 +403,17 @@ streams, the copy button of a block waits for the closing fence.
 
 The surface that holds the header, the content and the footer.
 
-| Argument   | Type                         | Default     | What it does                                                   |
-| ---------- | ---------------------------- | ----------- | -------------------------------------------------------------- |
-| `@variant` | `"default" \| "destructive"` | `"default"` | The tone of the block                                          |
-| `@size`    | `"default" \| "sm"`          | `"default"` | `"sm"` has tighter padding and `text-xs` code, for tool output |
-| `@as`      | tag name                     | `div`       | The tag to render                                              |
-| `@name`    | `string`                     |             | Its name, for `CodeBlockHarness` (`data-test-jn-name`)         |
+| Argument         | Type                         | Default          | What it does                                                   |
+| ---------------- | ---------------------------- | ---------------- | -------------------------------------------------------------- |
+| `@variant`       | `"default" \| "destructive"` | `"default"`      | The tone of the block                                          |
+| `@size`          | `"default" \| "sm"`          | `"default"`      | `"sm"` has tighter padding and `text-xs` code, for tool output |
+| `@as`            | tag name                     | `div`            | The tag to render                                              |
+| `@name`          | `string`                     |                  | Its name, for `CodeBlockHarness` (`data-test-jn-name`)         |
+| `@variants`      | `CodeVariant[]`              |                  | The variants of one example; the block yields nothing then     |
+| `@variantsLabel` | `string`                     | `"Code variant"` | The accessible name of the variants' toggle                    |
+
+A `CodeVariant` is `{ name, label, code, lang?, note? }`: its name (which `localStorage` keeps), the
+text of its toggle item, its code, the language for `highlightedCode`, and a line above the code.
 
 It yields its parts: `Header`, `Title`, `Actions`, `CopyButton`, `Content`, `Line` and `Footer`. It
 also yields the modifiers `header`, `title`, `actions` and `footer`. A modifier makes an element of
@@ -499,6 +514,7 @@ A `CodeLine` is a list of `{ content, style? }` tokens: `style` holds Shiki's
 | `Tab`            | Moves focus to the actions' buttons, then to the content, and past it |
 | Arrow keys       | With the content focused, scroll it                                   |
 | `Enter`, `Space` | Activate the focused button, such as Copy                             |
+| Arrow keys       | With `@variants`, move between the variants' toggle items             |
 
 There is no APG pattern for a code block. The content is a scrollable region that takes focus. The
 actions are [buttons](/components/button.md).
@@ -540,6 +556,9 @@ module('copying', function (hooks) {
 | `copyButton`, `copyLabel`, `isCopied`, `canCopy`, `status` | The copy button, its label, whether it copied recently, whether it can, and what its live region says |
 | `copy()`                                                   | Clicks the copy button, and waits for the clipboard                                                   |
 | `focusContent()`                                           | Focuses the content, as tabbing to it would                                                           |
+| `variantToggle`, `variantNames`, `variantLabels`           | With `@variants`: the toggle's `ToggleGroupHarness`, and each variant's name and label                |
+| `selectedVariant`, `variantNote`, `variantToggleLabel`     | The chosen variant's name and note, and the toggle's accessible name                                  |
+| `selectVariant(name)`                                      | Clicks a variant's toggle item                                                                        |
 
 `setupClipboard(hooks)` returns `{ text, writes, refuse(), allow() }`: the last copy, every copy,
 and a way to make copies fail.

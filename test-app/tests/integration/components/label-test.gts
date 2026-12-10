@@ -1,57 +1,65 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
 import { rendering } from 'test-app/tests/helpers/rendering'
-import { find, render, rerender, triggerEvent } from '@ember/test-helpers'
+import { render, rerender } from '@ember/test-helpers'
 import { on } from '@ember/modifier'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
 import { Label, asLabel, labelAttributes, labelClasses } from '@ember-joinery/ember'
-import { LabelHarness } from '@ember-joinery/test-support'
+import { LabelHarness, the } from '@ember-joinery/test-support'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
+import { PressedLabel } from 'test-app/tests/helpers/harnesses/components/label'
+
+/** The test's own element with `data-test-<id>`. */
+const fixture = (id: string) => new FixtureHarness(id)
 
 module('Integration | components | label', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it renders a native label with upstream classes and data attributes', async function (assert) {
+  test('it renders a native label with upstream classes and data attributes', async function () {
     await render(
       <template>
         <Label @name="email" for="email">Your email address</Label>
-        <input id="email" type="email" />
+        <input id="email" type="email" data-test-email />
       </template>,
     )
     const email = new LabelHarness('email')
-    assert
-      .dom(email.element)
-      .hasTagName('label')
-      .hasClass('jn-label')
-      .hasAttribute('data-slot', 'label')
-      .hasAttribute('data-test-jn', 'label')
-      .hasAttribute('data-test-jn-name', 'email')
-      .hasAttribute('for', 'email')
-    assert.strictEqual(email.text, 'Your email address')
-    assert.strictEqual(email.control, find('#email'))
+    await email.tagNameOf().should.equal('label')
+    await email.classesOf().should.include('jn-label')
+    await email.attributeOf('element', 'data-slot').should.equal('label')
+    await email.attributeOf('element', 'data-test-jn').should.equal('label')
+    await email.attributeOf('element', 'data-test-jn-name').should.equal('email')
+    await email.attributeOf('element', 'for').should.equal('email')
+    await email.read('text').should.equal('Your email address')
+    await email.read('control').should.equal(fixture('email').element)
     await a11yAudit()
   })
 
-  test('its style sheet sets it in a small, medium line, without Tailwind', async function (assert) {
+  test('its style sheet sets it in a small, medium line, without Tailwind', async function () {
     await render(
       <template>
         <Label @name="terms" for="terms"><span>✓</span> Accept terms</Label>
         <input id="terms" type="checkbox" />
       </template>,
     )
-    const style = getComputedStyle(new LabelHarness('terms').element)
-    assert.strictEqual(style.display, 'flex')
-    assert.strictEqual(style.alignItems, 'center')
-    assert.strictEqual(style.columnGap, '8px', 'gap-2')
-    assert.strictEqual(style.fontSize, '14px', 'text-sm')
-    assert.strictEqual(style.lineHeight, '14px', 'leading-none')
-    assert.strictEqual(style.fontWeight, '500', 'font-medium')
-    assert.strictEqual(style.userSelect, 'none', 'select-none')
-    assert.strictEqual(style.opacity, '1')
+    const terms = new LabelHarness('terms')
+    await terms.styleOf('element', 'display').should.equal('flex')
+    await terms.styleOf('element', 'align-items').should.equal('center')
+    // gap-2
+    await terms.styleOf('element', 'column-gap').should.equal('8px')
+    // text-sm
+    await terms.styleOf('element', 'font-size').should.equal('14px')
+    // leading-none
+    await terms.styleOf('element', 'line-height').should.equal('14px')
+    // font-medium
+    await terms.styleOf('element', 'font-weight').should.equal('500')
+    // select-none
+    await terms.styleOf('element', 'user-select').should.equal('none')
+    await terms.styleOf('element', 'opacity').should.equal('1')
     await a11yAudit()
   })
 
-  test('it dims beside a disabled peer, and inside a disabled group', async function (assert) {
+  test('it dims beside a disabled peer, and inside a disabled group', async function () {
     await render(
       <template>
         <div>
@@ -69,52 +77,49 @@ module('Integration | components | label', function (hooks) {
       </template>,
     )
     const peer = new LabelHarness('peer')
-    assert.true(peer.isControlDisabled)
-    assert.strictEqual(getComputedStyle(peer.element).opacity, '0.5', 'peer-disabled:opacity-50')
-    assert.strictEqual(
-      getComputedStyle(peer.element).cursor,
-      'not-allowed',
-      'peer-disabled:cursor-not-allowed',
-    )
-    assert.strictEqual(getComputedStyle(new LabelHarness('enabled').element).opacity, '1')
-    const group = getComputedStyle(new LabelHarness('group').element)
-    assert.strictEqual(group.opacity, '0.5', 'group-data-[disabled=true]:opacity-50')
-    assert.strictEqual(
-      group.pointerEvents,
-      'none',
-      'group-data-[disabled=true]:pointer-events-none',
-    )
+    await peer.read('isControlDisabled').should.be.true()
+    // peer-disabled:opacity-50
+    await peer.styleOf('element', 'opacity').should.equal('0.5')
+    // peer-disabled:cursor-not-allowed
+    await peer.styleOf('element', 'cursor').should.equal('not-allowed')
+    await new LabelHarness('enabled').styleOf('element', 'opacity').should.equal('1')
+    const group = new LabelHarness('group')
+    // group-data-[disabled=true]:opacity-50
+    await group.styleOf('element', 'opacity').should.equal('0.5')
+    // group-data-[disabled=true]:pointer-events-none
+    await group.styleOf('element', 'pointer-events').should.equal('none')
     await a11yAudit()
   })
 
-  test('a click focuses or toggles its control, and a double click selects no text', async function (assert) {
+  test('a click focuses or toggles its control, and a double click selects no text', async function () {
     const prevented: boolean[] = []
     const record = (event: MouseEvent) => prevented.push(event.defaultPrevented)
     await render(
       <template>
         <div {{on "mousedown" record}}>
-          <input id="accept" type="checkbox" />
+          <input id="accept" type="checkbox" data-test-accept />
           <Label @name="accept" for="accept">Accept terms and conditions</Label>
           <Label @name="name" for="name">Name</Label>
-          <input id="name" />
+          <input id="name" data-test-name />
         </div>
       </template>,
     )
-    const accept = new LabelHarness('accept')
+    const accept = new PressedLabel('accept')
     await accept.click()
-    assert.dom('#accept').isChecked()
+    await the(await fixture('accept').locate().isChecked()).should.be.true()
     await accept.click()
-    assert.dom('#accept').isNotChecked()
+    await the(await fixture('accept').locate().isChecked()).should.be.false()
     await new LabelHarness('name').click()
-    assert.dom('#name').isFocused()
+    await fixture('name').isFocusedAt().should.be.true()
 
     prevented.length = 0
-    await triggerEvent(accept.element, 'mousedown', { detail: 2 })
-    assert.deepEqual(prevented, [true], 'the second press of a double click selects no text')
+    await accept.press(2)
+    // the second press of a double click selects no text
+    await the(prevented).should.eql([true])
     await a11yAudit()
   })
 
-  test('@as and the asLabel modifier render the same classes and attributes', async function (assert) {
+  test('@as and the asLabel modifier render the same classes and attributes', async function () {
     const prevented: boolean[] = []
     const record = (event: MouseEvent) => prevented.push(event.defaultPrevented)
     await render(
@@ -129,23 +134,31 @@ module('Integration | components | label', function (hooks) {
         </div>
       </template>,
     )
-    const component = find('[data-case="component"]')!
-    const modified = find('[data-case="modifier"]')!
-    assert.deepEqual(rendering(component), rendering(modified))
-    assert.deepEqual(rendering(component).classes, labelClasses().split(' ').sort())
+    // the component and the modifier both render a label named "x", in this order
+    const component = new LabelHarness({ name: 'x', index: 0 })
+    const modified = new LabelHarness({ name: 'x', index: 1 })
+    await component.attributeOf('element', 'data-case').should.equal('component')
+    await modified.attributeOf('element', 'data-case').should.equal('modifier')
+    await the(rendering(component.element)).should.eql(rendering(modified.element))
+    await the(rendering(component.element).classes).should.eql(labelClasses().split(' ').sort())
     for (const [name, value] of Object.entries(labelAttributes({ name: 'x' }))) {
-      assert.strictEqual(component.getAttribute(name), value ?? null, name)
+      // the attribute of the component is the one labelAttributes gives
+      await component.attributeOf('element', name).should.equal(value ?? null)
     }
-    assert.dom(new LabelHarness('span').element).hasTagName('span').hasClass('jn-label')
-    const byModifier = new LabelHarness('modified')
-    assert.strictEqual(getComputedStyle(byModifier.element).fontSize, '14px', 'styled as a label')
-    await triggerEvent(byModifier.element, 'mousedown', { detail: 2 })
-    assert.deepEqual(prevented, [true], 'with the primitive’s double-click behaviour')
+    const asSpan = new LabelHarness('span')
+    await asSpan.tagNameOf().should.equal('span')
+    await asSpan.classesOf().should.include('jn-label')
+    const byModifier = new PressedLabel('modified')
+    // styled as a label
+    await byModifier.styleOf('element', 'font-size').should.equal('14px')
+    await byModifier.press(2)
+    // with the primitive’s double-click behaviour
+    await the(prevented).should.eql([true])
     await rerender()
     await a11yAudit()
   })
 
-  test('RTL: it lays out from the right, beside its control', async function (assert) {
+  test('RTL: it lays out from the right, beside its control', async function () {
     await render(
       <template>
         <div class="row" style="display: flex; gap: 8px">
@@ -162,15 +175,11 @@ module('Integration | components | label', function (hooks) {
     )
     const ltr = new LabelHarness('ltr')
     const rtl = new LabelHarness('rtl')
-    assert.ok(
-      ltr.element.getBoundingClientRect().left > ltr.control!.getBoundingClientRect().left,
-      'left to right, the label follows its checkbox on the right',
-    )
-    assert.ok(
-      rtl.element.getBoundingClientRect().right < rtl.control!.getBoundingClientRect().left,
-      'right to left, it is on the left',
-    )
-    assert.strictEqual(getComputedStyle(rtl.element).direction, 'rtl')
+    // left to right, the label follows its checkbox on the right
+    await the((await ltr.boxOf()).left).should.be.above((await ltr.boxOf(ltr.control)).left)
+    // right to left, it is on the left
+    await the((await rtl.boxOf()).right).should.be.below((await rtl.boxOf(rtl.control)).left)
+    await rtl.styleOf('element', 'direction').should.equal('rtl')
     await a11yAudit()
   })
 })

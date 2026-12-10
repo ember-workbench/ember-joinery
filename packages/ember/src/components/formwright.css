@@ -143,3 +143,143 @@
 :where(.jn-popover-content):is(.jn-formwright-date-picker-content) {
   @apply w-auto overflow-hidden p-0;
 }
+
+/*
+ * Formwright's f.List: a `fieldset.fw-list` under a `legend.fw-legend` (a `div.fw-list` with no
+ * `@legend`), with a nested form for each item (`fieldset.fw-list-item`). Joinery does not load
+ * Formwright's theme, so these rules set them out as shadcn's parts. A fieldset has a border,
+ * padding and a min-content width; the list and its items take none.
+ */
+:where(.fw-list, .fw-list-item) {
+  @apply m-0 min-w-0 border-0 p-0;
+}
+
+/*
+ * The list is a FieldSet: a column of its items, its errors and its add button, at the
+ * FieldSet's gap of each style (the sheet's `.jn-field-set` rule). The add button keeps the
+ * width of its text.
+ */
+:where(.fw-list) {
+  @apply @container/fw-list flex flex-col;
+  @variant style-luma {
+    @apply gap-6;
+  }
+  @variant style-lyra {
+    @apply gap-4;
+  }
+  @variant style-maia {
+    @apply gap-6;
+  }
+  @variant style-mira {
+    @apply gap-4;
+  }
+  @variant style-nova {
+    @apply gap-4;
+  }
+  @variant style-rhea {
+    @apply gap-6;
+  }
+  @variant style-sera {
+    @apply gap-6;
+  }
+  @variant style-vega {
+    @apply gap-6;
+  }
+}
+
+:where(.fw-list) > :where(.fw-list-add) {
+  @apply self-start;
+}
+
+/*
+ * The list's legend is a FieldLegend with `variant="legend"`: each sheet's `.jn-field-legend`
+ * rule, without the `data-[variant=…]` prefixes. scripts/formwright-css.test.mjs holds these
+ * copies to the sheets.
+ */
+:where(.fw-list) > :where(.fw-legend) {
+  @variant style-luma {
+    @apply mb-3 font-medium text-base;
+  }
+  @variant style-lyra {
+    @apply mb-2.5 font-medium text-sm;
+  }
+  @variant style-maia {
+    @apply mb-3 font-medium text-base;
+  }
+  @variant style-mira {
+    @apply mb-2 font-medium text-sm;
+  }
+  @variant style-nova {
+    @apply mb-1.5 font-medium text-base;
+  }
+  @variant style-rhea {
+    @apply mb-3 font-medium text-base;
+  }
+  @variant style-sera {
+    @apply mb-3 font-semibold uppercase text-xs;
+  }
+  @variant style-vega {
+    @apply mb-3 font-medium text-base;
+  }
+}
+
+/*
+ * An item is one row, a FieldGroup of its Fields: the Fields share the free width, and the
+ * buttons follow at their own width, on the same line. The grid has four rows: label, control,
+ * hint and errors. A vertical Field is a subgrid of the four rows, so its control is in the
+ * second row whatever its label, hint or errors. The buttons, and a horizontal Field (a
+ * checkbox beside its label), go in that row too, centered on the controls. The columns count
+ * the Fields (up to six).
+ *
+ * In a list narrower than 24rem, a row has no space for its Fields. There the item is a column
+ * of its Fields, at a nested FieldGroup's gap, and the buttons go on one line under them.
+ */
+:where(.fw-list-item) {
+  @apply @container/field-group grid grid-flow-col grid-rows-[repeat(4,auto)] items-start gap-x-2 gap-y-0 @max-sm/fw-list:flex @max-sm/fw-list:flex-wrap @max-sm/fw-list:gap-y-4;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+:where(.fw-list-item):has(> :nth-child(2 of .fw-field)) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+:where(.fw-list-item):has(> :nth-child(3 of .fw-field)) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+:where(.fw-list-item):has(> :nth-child(4 of .fw-field)) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+:where(.fw-list-item):has(> :nth-child(5 of .fw-field)) {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+:where(.fw-list-item):has(> :nth-child(6 of .fw-field)) {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+:where(.fw-list-item > .fw-field) > :where([data-slot='field'][data-orientation='vertical']) {
+  @apply row-span-4 grid grid-rows-subgrid @max-sm/fw-list:flex;
+}
+
+:where(.fw-list-item > .fw-field) > :where([data-slot='field'], [data-slot='field-set']) {
+  @apply @max-sm/fw-list:basis-full;
+}
+
+:where(.fw-list-item > .fw-field)
+  > :where([data-slot='field']:not([data-orientation='vertical']), [data-slot='field-set']) {
+  @apply row-start-2 self-center;
+}
+
+:where(.fw-list-item) > :where(.fw-list-button) {
+  @apply row-start-2 self-center;
+}
+
+/*
+ * A list's buttons without `{{asButton}}`: the outline Button. These are button.css's inline
+ * utilities. The style's own rules come from ALIASES in build-css.mjs.
+ */
+:where(.fw-list-button, .fw-list-add):not([data-slot='button']) {
+  @apply inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0;
+}

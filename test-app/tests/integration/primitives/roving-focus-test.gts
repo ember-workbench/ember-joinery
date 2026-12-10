@@ -1,6 +1,7 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
-import { find, focus, render, settled, triggerKeyEvent } from '@ember/test-helpers'
+import { render, settled, triggerKeyEvent } from '@ember/test-helpers'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
 import { tracked } from '@glimmer/tracking'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
@@ -9,15 +10,18 @@ import {
   RovingFocusGroup,
   getFocusIntent,
 } from '@ember-joinery/primitives/roving-focus'
-import { RovingFocusGroupHarness, tab } from '@ember-joinery/test-support'
+import { RovingFocusGroupHarness, tab, the } from '@ember-joinery/test-support'
+
+/** The test's own element with `data-test-<id>`. */
+const fixture = (id: string) => new FixtureHarness(id)
 
 module('Integration | primitives | roving-focus', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('the items share one tab stop: Tab enters on the first, and comes back to the last focused', async function (assert) {
+  test('the items share one tab stop: Tab enters on the first, and comes back to the last focused', async function () {
     await render(
       <template>
-        <button id="before" type="button">Before</button>
+        <button id="before" data-test-before type="button">Before</button>
         <RovingFocusGroup
           @name="format"
           @orientation="horizontal"
@@ -29,58 +33,67 @@ module('Integration | primitives | roving-focus', function (hooks) {
           <group.Item @as="button" @tabStopId="italic" type="button">Italic</group.Item>
           <group.Item @as="button" @tabStopId="underline" type="button">Underline</group.Item>
         </RovingFocusGroup>
-        <button id="after" type="button">After</button>
+        <button id="after" data-test-after type="button">After</button>
       </template>,
     )
     const toolbar = new RovingFocusGroupHarness('format')
-    assert.deepEqual(toolbar.ids, ['bold', 'italic', 'underline'])
-    assert.strictEqual(toolbar.orientation, 'horizontal')
-    assert.dom(toolbar.element).hasAttribute('data-slot', 'roving-focus-group')
-    assert.strictEqual(toolbar.tabStop, null, 'no item is in the tab order yet')
-    assert.true(toolbar.isGroupTabbable, 'the group is, and passes focus on')
+    await toolbar.read('ids').should.eql(['bold', 'italic', 'underline'])
+    await toolbar.read('orientation').should.equal('horizontal')
+    await toolbar.attributeOf('element', 'data-slot').should.equal('roving-focus-group')
+    // no item is in the tab order yet
+    await toolbar.read('tabStop').should.be.null()
+    // the group is, and passes focus on
+    await toolbar.read('isGroupTabbable').should.be.true()
     for (const item of toolbar.items)
-      assert.dom(item).hasAttribute('data-orientation', 'horizontal')
+      await toolbar.attributeOf(item, 'data-orientation').should.equal('horizontal')
 
-    await focus('#before')
+    await fixture('before').locate().focus()
     await tab()
-    assert.strictEqual(toolbar.focused, 'bold', 'Tab enters on the first item')
-    assert.strictEqual(toolbar.tabStop, 'bold')
+    // Tab enters on the first item
+    await toolbar.read('focused').should.equal('bold')
+    await toolbar.read('tabStop').should.equal('bold')
 
     await toolbar.press('ArrowRight')
     await toolbar.press('ArrowRight')
-    assert.strictEqual(toolbar.focused, 'underline')
-    assert.strictEqual(toolbar.tabStop, 'underline', 'the tab stop follows focus')
+    await toolbar.read('focused').should.equal('underline')
+    // the tab stop follows focus
+    await toolbar.read('tabStop').should.equal('underline')
 
     await tab()
-    assert.dom('#after').isFocused('Tab leaves the group')
+    // Tab leaves the group
+    await fixture('after').isFocusedAt().should.be.true()
     await tab({ shift: true })
-    assert.strictEqual(toolbar.focused, 'underline', 'and Shift+Tab comes back to the same item')
+    // and Shift+Tab comes back to the same item
+    await toolbar.read('focused').should.equal('underline')
     await a11yAudit()
   })
 
-  test('Shift+Tab leaves the group in one step', async function (assert) {
+  test('Shift+Tab leaves the group in one step', async function () {
     await render(
       <template>
-        <button id="before" type="button">Before</button>
+        <button id="before" data-test-before type="button">Before</button>
         <RovingFocusGroup @name="list" role="toolbar" aria-label="List" as |group|>
           <group.Item @as="button" @tabStopId="a" type="button">A</group.Item>
           <group.Item @as="button" @tabStopId="b" type="button">B</group.Item>
         </RovingFocusGroup>
-        <button id="after" type="button">After</button>
+        <button id="after" data-test-after type="button">After</button>
       </template>,
     )
     const group = new RovingFocusGroupHarness('list')
     await group.focus('b')
     await tab({ shift: true })
-    assert.dom('#before').isFocused('not back to the group, which would send focus on to B')
-    assert.true(group.isGroupTabbable, 'the group is back in the tab order once focus has gone')
+    // not back to the group, which would send focus on to B
+    await fixture('before').isFocusedAt().should.be.true()
+    // the group is back in the tab order once focus has gone
+    await group.read('isGroupTabbable').should.be.true()
 
     await tab()
-    assert.strictEqual(group.focused, 'b', 'and Tab returns to the tab stop')
+    // and Tab returns to the tab stop
+    await group.read('focused').should.equal('b')
     await a11yAudit()
   })
 
-  test('horizontal: left and right move, Home and End jump, and it stops at the ends', async function (assert) {
+  test('horizontal: left and right move, Home and End jump, and it stops at the ends', async function () {
     await render(
       <template>
         <RovingFocusGroup
@@ -99,29 +112,35 @@ module('Integration | primitives | roving-focus', function (hooks) {
     const group = new RovingFocusGroupHarness('h')
     await group.focus('a')
     await group.press('ArrowRight')
-    assert.strictEqual(group.focused, 'b')
+    await group.read('focused').should.equal('b')
     await group.press('ArrowDown')
-    assert.strictEqual(group.focused, 'b', 'up and down do nothing across')
+    // up and down do nothing across
+    await group.read('focused').should.equal('b')
     await group.press('ArrowLeft')
-    assert.strictEqual(group.focused, 'a')
+    await group.read('focused').should.equal('a')
     await group.press('ArrowLeft')
-    assert.strictEqual(group.focused, 'a', 'without @loop, it stops at the first')
+    // without @loop, it stops at the first
+    await group.read('focused').should.equal('a')
     await group.press('End')
-    assert.strictEqual(group.focused, 'c')
+    await group.read('focused').should.equal('c')
     await group.press('ArrowRight')
-    assert.strictEqual(group.focused, 'c', 'and at the last')
+    // and at the last
+    await group.read('focused').should.equal('c')
     await group.press('Home')
-    assert.strictEqual(group.focused, 'a')
+    await group.read('focused').should.equal('a')
     await group.press('PageDown')
-    assert.strictEqual(group.focused, 'c', 'PageDown goes to the last')
+    // PageDown goes to the last
+    await group.read('focused').should.equal('c')
     await group.press('PageUp')
-    assert.strictEqual(group.focused, 'a', 'PageUp to the first')
+    // PageUp to the first
+    await group.read('focused').should.equal('a')
     await group.press('ArrowRight', { shiftKey: true })
-    assert.strictEqual(group.focused, 'a', 'with a modifier key held, the arrows do nothing')
+    // with a modifier key held, the arrows do nothing
+    await group.read('focused').should.equal('a')
     await a11yAudit()
   })
 
-  test('vertical, with @loop: up and down move, and wrap round', async function (assert) {
+  test('vertical, with @loop: up and down move, and wrap round', async function () {
     await render(
       <template>
         <RovingFocusGroup
@@ -142,18 +161,21 @@ module('Integration | primitives | roving-focus', function (hooks) {
     const group = new RovingFocusGroupHarness('v')
     await group.focus('a')
     await group.press('ArrowDown')
-    assert.strictEqual(group.focused, 'b')
+    await group.read('focused').should.equal('b')
     await group.press('ArrowRight')
-    assert.strictEqual(group.focused, 'b', 'left and right do nothing')
+    // left and right do nothing
+    await group.read('focused').should.equal('b')
     await group.press('ArrowUp')
     await group.press('ArrowUp')
-    assert.strictEqual(group.focused, 'c', 'up from the first wraps to the last')
+    // up from the first wraps to the last
+    await group.read('focused').should.equal('c')
     await group.press('ArrowDown')
-    assert.strictEqual(group.focused, 'a', 'down from the last wraps to the first')
+    // down from the last wraps to the first
+    await group.read('focused').should.equal('a')
     await a11yAudit()
   })
 
-  test('with no orientation, every arrow moves', async function (assert) {
+  test('with no orientation, every arrow moves', async function () {
     await render(
       <template>
         <RovingFocusGroup @name="both" role="toolbar" aria-label="Both" as |group|>
@@ -163,20 +185,20 @@ module('Integration | primitives | roving-focus', function (hooks) {
       </template>,
     )
     const group = new RovingFocusGroupHarness('both')
-    assert.strictEqual(group.orientation, undefined)
+    await group.read('orientation').should.be.undefined()
     await group.focus('a')
     await group.press('ArrowDown')
-    assert.strictEqual(group.focused, 'b')
+    await group.read('focused').should.equal('b')
     await group.press('ArrowLeft')
-    assert.strictEqual(group.focused, 'a')
+    await group.read('focused').should.equal('a')
     await group.press('ArrowRight')
-    assert.strictEqual(group.focused, 'b')
+    await group.read('focused').should.equal('b')
     await group.press('ArrowUp')
-    assert.strictEqual(group.focused, 'a')
+    await group.read('focused').should.equal('a')
     await a11yAudit()
   })
 
-  test('right to left, the left arrow moves forward', async function (assert) {
+  test('right to left, the left arrow moves forward', async function () {
     await render(
       <template>
         <DirectionProvider @dir="rtl">
@@ -207,21 +229,23 @@ module('Integration | primitives | roving-focus', function (hooks) {
     const rtl = new RovingFocusGroupHarness('rtl')
     await rtl.focus('a')
     await rtl.press('ArrowLeft')
-    assert.strictEqual(rtl.focused, 'b', 'from the document: dir="rtl" around it')
+    // from the document: dir="rtl" around it
+    await rtl.read('focused').should.equal('b')
     await rtl.press('ArrowRight')
-    assert.strictEqual(rtl.focused, 'a')
+    await rtl.read('focused').should.equal('a')
 
     const explicit = new RovingFocusGroupHarness('explicit')
     await explicit.focus('a')
     await explicit.press('ArrowLeft')
-    assert.strictEqual(explicit.focused, 'b', 'from @dir')
+    // from @dir
+    await explicit.read('focused').should.equal('b')
     await a11yAudit()
   })
 
-  test('items that can’t take focus are passed over, and Tab enters on the active item', async function (assert) {
+  test('items that can’t take focus are passed over, and Tab enters on the active item', async function () {
     await render(
       <template>
-        <button id="before" type="button">Before</button>
+        <button id="before" data-test-before type="button">Before</button>
         <RovingFocusGroup
           @name="tabs"
           @orientation="horizontal"
@@ -244,15 +268,17 @@ module('Integration | primitives | roving-focus', function (hooks) {
       </template>,
     )
     const group = new RovingFocusGroupHarness('tabs')
-    await focus('#before')
+    await fixture('before').locate().focus()
     await tab()
-    assert.strictEqual(group.focused, 'three', 'the active item first, as a selected tab')
+    // the active item first, as a selected tab
+    await group.read('focused').should.equal('three')
     await group.press('ArrowLeft')
-    assert.strictEqual(group.focused, 'one', 'the disabled item is passed over')
+    // the disabled item is passed over
+    await group.read('focused').should.equal('one')
     await a11yAudit()
   })
 
-  test('a group with nothing to focus is out of the tab order', async function (assert) {
+  test('a group with nothing to focus is out of the tab order', async function () {
     class State {
       @tracked focusable = false
     }
@@ -267,14 +293,15 @@ module('Integration | primitives | roving-focus', function (hooks) {
       </template>,
     )
     const group = new RovingFocusGroupHarness('empty')
-    assert.false(group.isGroupTabbable)
+    await group.read('isGroupTabbable').should.be.false()
     state.focusable = true
     await settled()
-    assert.true(group.isGroupTabbable, 'until an item can take focus')
+    // until an item can take focus
+    await group.read('isGroupTabbable').should.be.true()
     await a11yAudit()
   })
 
-  test('the tab stop can be controlled, or start from a default', async function (assert) {
+  test('the tab stop can be controlled, or start from a default', async function () {
     class State {
       @tracked current: string | null = 'b'
       changes: (string | null)[] = []
@@ -307,26 +334,28 @@ module('Integration | primitives | roving-focus', function (hooks) {
       </template>,
     )
     const controlled = new RovingFocusGroupHarness('controlled')
-    assert.strictEqual(controlled.tabStop, 'b')
+    await controlled.read('tabStop').should.equal('b')
     await controlled.focus('a')
-    assert.deepEqual(state.changes, ['a'], 'focus asks for the new tab stop')
-    assert.strictEqual(controlled.tabStop, 'b', 'which waits for the caller')
+    // focus asks for the new tab stop
+    await the(state.changes).should.eql(['a'])
+    // which waits for the caller
+    await controlled.read('tabStop').should.equal('b')
     state.current = 'a'
     await settled()
-    assert.strictEqual(controlled.tabStop, 'a')
+    await controlled.read('tabStop').should.equal('a')
 
     const uncontrolled = new RovingFocusGroupHarness('uncontrolled')
-    assert.strictEqual(uncontrolled.tabStop, 'b')
+    await uncontrolled.read('tabStop').should.equal('b')
     await uncontrolled.focus('a')
-    assert.strictEqual(uncontrolled.tabStop, 'a')
+    await uncontrolled.read('tabStop').should.equal('a')
     await a11yAudit()
   })
 
-  test('@onEntryFocus can keep focus on the group', async function (assert) {
+  test('@onEntryFocus can keep focus on the group', async function () {
     const keep = (event: Event) => event.preventDefault()
     await render(
       <template>
-        <button id="before" type="button">Before</button>
+        <button id="before" data-test-before type="button">Before</button>
         <RovingFocusGroup
           @name="kept"
           @onEntryFocus={{keep}}
@@ -339,93 +368,115 @@ module('Integration | primitives | roving-focus', function (hooks) {
       </template>,
     )
     const group = new RovingFocusGroupHarness('kept')
-    await focus('#before')
+    await fixture('before').locate().focus()
     await tab()
-    assert.dom(group.element).isFocused()
-    assert.strictEqual(group.focused, null)
+    await group.isFocusedAt().should.be.true()
+    await group.read('focused').should.be.null()
     await a11yAudit()
   })
 
-  test('the yielded modifier makes any element an item, and items yield their tab stop state', async function (assert) {
+  test('the yielded modifier makes any element an item, and items yield their tab stop state', async function () {
     await render(
       <template>
         <RovingFocusGroup @name="mixed" role="toolbar" aria-label="Mixed" as |group|>
           <group.Item @as="button" @tabStopId="first" type="button" as |state|>
             First
-            <span id="first-state">{{if state.isCurrentTabStop "current"}}
+            <span id="first-state" data-test-first-state>{{if state.isCurrentTabStop "current"}}
               {{if state.hasTabStop "has"}}</span>
           </group.Item>
-          <a id="own" href="#own" {{group.item}}>Own link</a>
-          <span id="current">{{group.currentTabStopId}}</span>
+          <a id="own" href="#own" data-test-own {{group.item}}>Own link</a>
+          <span id="current" data-test-current>{{group.currentTabStopId}}</span>
         </RovingFocusGroup>
       </template>,
     )
     const group = new RovingFocusGroupHarness('mixed')
-    assert.dom('#own').hasAttribute('tabindex', '-1')
-    assert.dom('#first-state').hasText('')
+    await fixture('own').attributeOf('element', 'tabindex').should.equal('-1')
+    await fixture('first-state').textOf().should.equal('')
 
     await group.focus('first')
-    assert.dom('#first-state').hasText('current has')
+    await fixture('first-state').textOf().should.equal('current has')
     await group.press('ArrowRight')
-    assert.dom('#own').isFocused().hasAttribute('tabindex', '0')
-    assert.dom('#first-state').hasText('has')
-    assert.dom('#current').hasText(/^jn-\d+$/, 'an item without @tabStopId gets an id of its own')
+    await fixture('own').isFocusedAt().should.be.true()
+    await fixture('own').attributeOf('element', 'tabindex').should.equal('0')
+    await fixture('first-state').textOf().should.equal('has')
+    // an item without @tabStopId gets an id of its own
+    await fixture('current')
+      .textOf()
+      .should.match(/^jn-\d+$/)
     await a11yAudit()
   })
 
-  test('adopt() makes an element that has no modifier an item, and lets it go', async function (assert) {
+  test('adopt() makes an element that has no modifier an item, and lets it go', async function () {
     const roving = new RovingFocus({ orientation: () => 'horizontal' })
     await render(
       <template>
         <div role="toolbar" aria-label="Adopt" {{roving.group}}>
-          <button id="first" type="button" {{roving.item tabStopId="first"}}>First</button>
-          <button id="own" type="button">Own</button>
-          <button id="last" type="button" {{roving.item tabStopId="last"}}>Last</button>
+          <button
+            id="first"
+            data-test-first
+            type="button"
+            {{roving.item tabStopId="first"}}
+          >First</button>
+          <button id="own" data-test-own type="button">Own</button>
+          <button
+            id="last"
+            data-test-last
+            type="button"
+            {{roving.item tabStopId="last"}}
+          >Last</button>
         </div>
       </template>,
     )
-    const own = find('#own') as HTMLButtonElement
-    assert.false(roving.isItem(own), 'a plain button is not an item')
-    assert.true(roving.isItem(find('#first') as HTMLElement))
+    const ownButton = fixture('own')
+    const own = ownButton.element as HTMLButtonElement
+    // a plain button is not an item
+    await the(roving.isItem(own)).should.be.false()
+    await the(roving.isItem(fixture('first').element)).should.be.true()
     const release = roving.adopt(own, { tabStopId: 'own' })
-    assert.true(roving.isItem(own))
-    assert.dom(own).hasAttribute('tabindex', '-1', 'it leaves the tab order')
+    await the(roving.isItem(own)).should.be.true()
+    // it leaves the tab order
+    await ownButton.attributeOf('element', 'tabindex').should.equal('-1')
 
-    await focus('#first')
-    await triggerKeyEvent('#first', 'keydown', 'ArrowRight')
-    assert.dom(own).isFocused('the arrows reach it, in document order')
-    assert.strictEqual(roving.currentTabStopId, 'own')
-    assert.dom(own).hasAttribute('tabindex', '0', 'it is the tab stop')
+    await fixture('first').locate().focus()
+    await triggerKeyEvent(fixture('first').element, 'keydown', 'ArrowRight')
+    // the arrows reach it, in document order
+    await ownButton.isFocusedAt().should.be.true()
+    await the(roving.currentTabStopId).should.equal('own')
+    // it is the tab stop
+    await ownButton.attributeOf('element', 'tabindex').should.equal('0')
     await triggerKeyEvent(own, 'keydown', 'ArrowRight')
-    assert.dom('#last').isFocused()
-    assert.dom(own).hasAttribute('tabindex', '-1', 'the tab stop moved on')
+    await fixture('last').isFocusedAt().should.be.true()
+    // the tab stop moved on
+    await ownButton.attributeOf('element', 'tabindex').should.equal('-1')
 
     own.disabled = true
-    await triggerKeyEvent('#last', 'keydown', 'ArrowLeft')
-    assert.dom('#first').isFocused('a disabled element is passed over')
+    await triggerKeyEvent(fixture('last').element, 'keydown', 'ArrowLeft')
+    // a disabled element is passed over
+    await fixture('first').isFocusedAt().should.be.true()
 
     release()
-    assert.false(roving.isItem(own))
-    assert.dom(own).doesNotHaveAttribute('tabindex', 'it gets its own tabindex back')
+    await the(roving.isItem(own)).should.be.false()
+    // it gets its own tabindex back
+    await ownButton.attributeOf('element', 'tabindex').should.be.null()
     await a11yAudit()
   })
 
-  test('getFocusIntent reads a key as Radix does', async function (assert) {
+  test('getFocusIntent reads a key as Radix does', async function () {
     await render(
       <template>
-        <p>Keys only.</p>
+        <p data-test-keys>Keys only.</p>
       </template>,
     )
     const key = (k: string) => ({ key: k })
-    assert.strictEqual(getFocusIntent(key('ArrowRight'), 'horizontal', 'ltr'), 'next')
-    assert.strictEqual(getFocusIntent(key('ArrowRight'), 'horizontal', 'rtl'), 'prev')
-    assert.strictEqual(getFocusIntent(key('ArrowDown'), 'horizontal', 'ltr'), undefined)
-    assert.strictEqual(getFocusIntent(key('ArrowDown'), undefined, 'ltr'), 'next')
-    assert.strictEqual(getFocusIntent(key('ArrowLeft'), 'vertical', 'ltr'), undefined)
-    assert.strictEqual(getFocusIntent(key('Home'), 'vertical', 'ltr'), 'first')
-    assert.strictEqual(getFocusIntent(key('PageDown'), 'vertical', 'ltr'), 'last')
-    assert.strictEqual(getFocusIntent(key('a'), undefined, 'ltr'), undefined)
-    assert.ok(find('p'))
+    await the(getFocusIntent(key('ArrowRight'), 'horizontal', 'ltr')).should.equal('next')
+    await the(getFocusIntent(key('ArrowRight'), 'horizontal', 'rtl')).should.equal('prev')
+    await the(getFocusIntent(key('ArrowDown'), 'horizontal', 'ltr')).should.be.undefined()
+    await the(getFocusIntent(key('ArrowDown'), undefined, 'ltr')).should.equal('next')
+    await the(getFocusIntent(key('ArrowLeft'), 'vertical', 'ltr')).should.be.undefined()
+    await the(getFocusIntent(key('Home'), 'vertical', 'ltr')).should.equal('first')
+    await the(getFocusIntent(key('PageDown'), 'vertical', 'ltr')).should.equal('last')
+    await the(getFocusIntent(key('a'), undefined, 'ltr')).should.be.undefined()
+    await fixture('keys').locate().should.not.be.absent()
     await a11yAudit()
   })
 })

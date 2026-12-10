@@ -2,20 +2,9 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import {
-  ButtonHarness,
-  DropdownMenuHarness,
-  InputGroupHarness,
-  the,
-} from '@ember-joinery/test-support'
+import { ButtonHarness, InputGroupHarness, the } from '@ember-joinery/test-support'
 import InputGroupDropdown from 'docs-app/examples/input-group-dropdown'
-
-/** A menu, with the addon its trigger sits in: the menu goes around it, so it is the menu's part. */
-class AddonMenu extends DropdownMenuHarness {
-  get addon(): HTMLElement {
-    return this.trigger.closest<HTMLElement>('[data-slot="input-group-addon"]')!
-  }
-}
+import { AddonMenu } from 'docs-app/tests/helpers/harnesses/examples/input-group-dropdown'
 
 module('Example | input-group-dropdown', function (hooks) {
   setupRenderingTest(hooks)

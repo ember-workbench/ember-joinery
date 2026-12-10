@@ -4,7 +4,8 @@ import { render, settled } from '@ember/test-helpers'
 import { tracked } from '@glimmer/tracking'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { AspectRatio } from '@ember-joinery/primitives/aspect-ratio'
-import { AspectRatioHarness } from '@ember-joinery/test-support'
+import { AspectRatioHarness, the } from '@ember-joinery/test-support'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
 
 const WIDESCREEN = 16 / 9
 const PORTRAIT = 9 / 16
@@ -12,12 +13,12 @@ const PORTRAIT = 9 / 16
 module('Integration | primitives | aspect-ratio', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it holds its content to the ratio, as wide as its container', async function (assert) {
+  test('it holds its content to the ratio, as wide as its container', async function () {
     await render(
       <template>
         <div style="width: 320px">
           <AspectRatio @name="wide" @ratio={{WIDESCREEN}} class="mine">
-            <div id="content" style="width: 100%; height: 100%"></div>
+            <div id="content" data-test-content style="width: 100%; height: 100%"></div>
           </AspectRatio>
         </div>
         <div style="width: 160px">
@@ -29,23 +30,31 @@ module('Integration | primitives | aspect-ratio', function (hooks) {
       </template>,
     )
     const wide = new AspectRatioHarness('wide')
-    assert.dom(wide.element).hasTagName('div').hasClass('mine')
-    assert.dom(wide.element).doesNotHaveAttribute('data-slot', 'no styles, so no slot')
-    assert.strictEqual(wide.width, 320)
-    assert.strictEqual(wide.height, 180, '320 × 9 / 16')
-    assert.strictEqual(Math.round(wide.ratio * 1000) / 1000, 1.778)
-    const content = getComputedStyle(document.querySelector('#content')!)
-    assert.deepEqual([content.width, content.height], ['320px', '180px'], 'the content fills it')
+    await wide.tagNameOf().should.equal('div')
+    await wide.classesOf().should.include('mine')
+    // no styles, so no slot
+    await wide.attributeOf('element', 'data-slot').should.be.null()
+    await wide.read('width').should.equal(320)
+    // 320 × 9 / 16
+    await wide.read('height').should.equal(180)
+    await the(Math.round(wide.ratio * 1000) / 1000).should.equal(1.778)
+    const content = new FixtureHarness('content')
+    // the content fills it
+    await the([
+      await content.styleOf('element', 'width'),
+      await content.styleOf('element', 'height'),
+    ]).should.eql(['320px', '180px'])
 
     const tall = new AspectRatioHarness('tall')
-    assert.deepEqual([tall.width, Math.round(tall.height * 100) / 100], [160, 284.44])
+    await the([tall.width, Math.round(tall.height * 100) / 100]).should.eql([160, 284.44])
 
     const square = new AspectRatioHarness('square')
-    assert.deepEqual([square.width, square.height], [100, 100], 'a square without @ratio')
+    // a square without @ratio
+    await the([square.width, square.height]).should.eql([100, 100])
     await a11yAudit()
   })
 
-  test('it is the inner of two boxes, like Radix', async function (assert) {
+  test('it is the inner of two boxes, like Radix', async function () {
     await render(
       <template>
         <div style="width: 200px">
@@ -55,21 +64,24 @@ module('Integration | primitives | aspect-ratio', function (hooks) {
     )
     const harness = new AspectRatioHarness()
     const { wrapper, element } = harness
-    assert.dom(wrapper).hasAttribute('data-jn-aspect-ratio-wrapper')
-    assert.strictEqual(wrapper.style.position, 'relative')
-    assert.strictEqual(wrapper.style.width, '100%')
-    assert.strictEqual(wrapper.style.paddingBottom, '50%')
-    assert.strictEqual(element.style.position, 'absolute')
-    assert.deepEqual(
-      [element.style.top, element.style.right, element.style.bottom, element.style.left],
-      ['0px', '0px', '0px', '0px'],
-    )
-    assert.strictEqual(element.style.color, 'rebeccapurple', 'its own style stays')
-    assert.strictEqual(harness.height, 100)
+    await harness.attributeOf('wrapper', 'data-jn-aspect-ratio-wrapper').should.not.be.null()
+    await the(wrapper.style.position).should.equal('relative')
+    await the(wrapper.style.width).should.equal('100%')
+    await the(wrapper.style.paddingBottom).should.equal('50%')
+    await the(element.style.position).should.equal('absolute')
+    await the([
+      element.style.top,
+      element.style.right,
+      element.style.bottom,
+      element.style.left,
+    ]).should.eql(['0px', '0px', '0px', '0px'])
+    // its own style stays
+    await the(element.style.color).should.equal('rebeccapurple')
+    await harness.read('height').should.equal(100)
     await a11yAudit()
   })
 
-  test('it follows @ratio, and @as renders another tag', async function (assert) {
+  test('it follows @ratio, and @as renders another tag', async function () {
     class State {
       @tracked ratio = 1
     }
@@ -82,14 +94,15 @@ module('Integration | primitives | aspect-ratio', function (hooks) {
       </template>,
     )
     const harness = new AspectRatioHarness()
-    assert.dom(harness.element).hasTagName('section')
-    assert.strictEqual(harness.height, 300)
+    await harness.tagNameOf().should.equal('section')
+    await harness.read('height').should.equal(300)
     state.ratio = 3
     await settled()
-    assert.strictEqual(harness.height, 100)
+    await harness.read('height').should.equal(100)
     state.ratio = 0
     await settled()
-    assert.strictEqual(harness.height, 300, 'a ratio it cannot use is a square')
+    // a ratio it cannot use is a square
+    await harness.read('height').should.equal(300)
     await a11yAudit()
   })
 })

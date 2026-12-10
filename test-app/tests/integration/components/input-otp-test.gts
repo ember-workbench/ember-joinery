@@ -8,14 +8,16 @@ import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { Asterisk } from 'lucide'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
 import { InputOTP, REGEXP_ONLY_DIGITS, REGEXP_ONLY_DIGITS_AND_CHARS } from '@ember-joinery/ember'
-import { InputOTPHarness, tab } from '@ember-joinery/test-support'
+import { tab, the } from '@ember-joinery/test-support'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
+import { OTPHarness } from 'test-app/tests/helpers/harnesses/components/input-otp'
 
 const px = (value: string) => Number.parseFloat(value)
 
 module('Integration | components | input-otp', function (hooks) {
   setupRenderingTest(hooks)
 
-  test("it renders upstream's slots, groups and separator, with their classes and data attributes", async function (assert) {
+  test("it renders upstream's slots, groups and separator, with their classes and data attributes", async function () {
     await render(
       <template>
         <InputOTP @maxLength={{6}} @name="code" as |otp|>
@@ -33,42 +35,35 @@ module('Integration | components | input-otp', function (hooks) {
         </InputOTP>
       </template>,
     )
-    const otp = new InputOTPHarness('code')
-    assert
-      .dom(otp.element)
-      .hasClass('jn-input-otp-container')
-      .doesNotHaveClass('jn-input-otp', "upstream's never resolves its container's class")
-    assert
-      .dom(otp.input)
-      .hasClass('jn-input-otp-input')
-      .hasAttribute('data-slot', 'input-otp')
-      .hasAttribute('spellcheck', 'false')
-      .hasAttribute('autocomplete', 'one-time-code')
-      .hasAttribute('maxlength', '6')
-    assert.strictEqual(otp.groups.length, 2)
-    assert
-      .dom(otp.groups[0])
-      .hasClass('jn-input-otp-group')
-      .hasAttribute('data-slot', 'input-otp-group')
-    assert.strictEqual(otp.slots.length, 6)
-    assert
-      .dom(otp.slot(0))
-      .hasClass('jn-input-otp-slot')
-      .hasAttribute('data-slot', 'input-otp-slot')
-      .hasAttribute('data-active', 'false')
-    const [separator] = otp.separators
-    assert
-      .dom(separator)
-      .hasClass('jn-input-otp-separator')
-      .hasAttribute('role', 'separator')
-      .hasAttribute('data-slot', 'input-otp-separator')
-    assert.dom(separator!.querySelector('svg')).hasClass('lucide')
-    assert.dom(separator!.querySelector('svg path')).hasAttribute('d', 'M5 12h14', "lucide's minus")
-    assert.strictEqual(otp.label, 'One-time password')
+    const otp = new OTPHarness('code')
+    await otp.classesOf('element').should.include('jn-input-otp-container')
+    // upstream's never resolves its container's class
+    await otp.classesOf('element').should.not.include('jn-input-otp')
+    await otp.classesOf('input').should.include('jn-input-otp-input')
+    await otp.attributeOf('input', 'data-slot').should.equal('input-otp')
+    await otp.attributeOf('input', 'spellcheck').should.equal('false')
+    await otp.attributeOf('input', 'autocomplete').should.equal('one-time-code')
+    await otp.attributeOf('input', 'maxlength').should.equal('6')
+    await otp.read('groups').should.have.length(2)
+    const group = otp.groups[0]!
+    await otp.classesOf(group).should.include('jn-input-otp-group')
+    await otp.attributeOf(group, 'data-slot').should.equal('input-otp-group')
+    await otp.read('slots').should.have.length(6)
+    await otp.classesOf(otp.slot(0)).should.include('jn-input-otp-slot')
+    await otp.attributeOf(otp.slot(0), 'data-slot').should.equal('input-otp-slot')
+    await otp.attributeOf(otp.slot(0), 'data-active').should.equal('false')
+    const separator = otp.separators[0]!
+    await otp.classesOf(separator).should.include('jn-input-otp-separator')
+    await otp.attributeOf(separator, 'role').should.equal('separator')
+    await otp.attributeOf(separator, 'data-slot').should.equal('input-otp-separator')
+    await otp.classesOf('separatorIcon').should.include('lucide')
+    // lucide's minus
+    await otp.attributeOf('separatorPath', 'd').should.equal('M5 12h14')
+    await otp.read('label').should.equal('One-time password')
     await a11yAudit()
   })
 
-  test('its style sheet draws the slots as one field per group, and the caret', async function (assert) {
+  test('its style sheet draws the slots as one field per group, and the caret', async function () {
     await render(
       <template>
         <InputOTP @maxLength={{4}} as |otp|>
@@ -84,52 +79,63 @@ module('Integration | components | input-otp', function (hooks) {
         </InputOTP>
       </template>,
     )
-    const otp = new InputOTPHarness()
-    const container = getComputedStyle(otp.element)
-    assert.strictEqual(container.display, 'flex')
-    assert.strictEqual(container.alignItems, 'center')
-    assert.strictEqual(container.columnGap, 'normal', "no gap, as upstream's unresolved class")
+    const otp = new OTPHarness()
+    await otp.styleOf('element', 'display').should.equal('flex')
+    await otp.styleOf('element', 'align-items').should.equal('center')
+    // no gap, as upstream's unresolved class
+    await otp.styleOf('element', 'column-gap').should.equal('normal')
 
-    const first = getComputedStyle(otp.slot(0))
-    const second = getComputedStyle(otp.slot(1))
-    assert.strictEqual(first.width, '32px', 'size-8')
-    assert.strictEqual(first.height, '32px')
-    assert.strictEqual(first.display, 'flex')
-    assert.strictEqual(first.fontSize, '14px', 'text-sm')
-    assert.strictEqual(first.borderLeftWidth, '1px', 'first:border-s')
-    assert.strictEqual(
-      first.borderTopLeftRadius,
-      '10px',
-      "first:rounded-s-lg, the theme's --radius",
-    )
-    assert.strictEqual(second.borderLeftWidth, '0px', 'the next shares its border')
-    assert.strictEqual(second.borderRightWidth, '1px', 'border-e')
-    assert.strictEqual(second.borderTopRightRadius, '10px', 'last:rounded-e-lg')
-    assert.strictEqual(getComputedStyle(otp.groups[0]!).display, 'flex')
-    const icon = otp.separators[0]!.querySelector('svg')!
-    assert.strictEqual(getComputedStyle(icon).width, '16px', "the separator's icon is size-4")
+    const first = otp.slot(0)
+    const second = otp.slot(1)
+    // size-8
+    await otp.styleOf(first, 'width').should.equal('32px')
+    await otp.styleOf(first, 'height').should.equal('32px')
+    await otp.styleOf(first, 'display').should.equal('flex')
+    // text-sm
+    await otp.styleOf(first, 'font-size').should.equal('14px')
+    // first:border-s
+    await otp.styleOf(first, 'border-left-width').should.equal('1px')
+    // first:rounded-s-lg, the theme's --radius
+    await otp.styleOf(first, 'border-top-left-radius').should.equal('10px')
+    // the next shares its border
+    await otp.styleOf(second, 'border-left-width').should.equal('0px')
+    // border-e
+    await otp.styleOf(second, 'border-right-width').should.equal('1px')
+    // last:rounded-e-lg
+    await otp.styleOf(second, 'border-top-right-radius').should.equal('10px')
+    await otp.styleOf(otp.groups[0]!, 'display').should.equal('flex')
+    // the separator's icon is size-4
+    await otp.styleOf('separatorIcon', 'width').should.equal('16px')
 
     await otp.focus()
-    const active = finishTransitions(otp.slot(0))
-    assert.dom(otp.slot(0)).hasAttribute('data-active', 'true')
-    assert.strictEqual(shadowReach(otp.slot(0)), 3, 'the active slot has a ring: ring-3')
-    assert.strictEqual(shadowReach(otp.slot(1)), 0, 'the others none')
-    assert.notStrictEqual(active.borderTopColor, second.borderTopColor, 'and the ring colour')
-    assert.strictEqual(active.zIndex, '10', 'above its neighbours')
-    assert.true(otp.hasCaret(0))
-    const line = otp.slot(0).querySelector('.jn-input-otp-caret-line')!
-    assert.strictEqual(getComputedStyle(line).width, '1px', 'a 1px caret')
-    assert.strictEqual(getComputedStyle(line).height, '16px', 'h-4')
-    assert.strictEqual(getComputedStyle(line).animationName, 'caret-blink')
-    assert.strictEqual(getComputedStyle(otp.slot(0).firstElementChild!).position, 'absolute')
+    finishTransitions(otp.slot(0))
+    await otp.attributeOf(otp.slot(0), 'data-active').should.equal('true')
+    // the active slot has a ring: ring-3
+    await the(shadowReach(otp.slot(0))).should.equal(3)
+    // the others none
+    await the(shadowReach(otp.slot(1))).should.equal(0)
+    // and the ring colour
+    await otp
+      .styleOf(otp.slot(0), 'border-top-color')
+      .should.not.equal(await otp.styleOf(otp.slot(1), 'border-top-color'))
+    // above its neighbours
+    await otp.styleOf(otp.slot(0), 'z-index').should.equal('10')
+    await otp.read('hasCaret', 0).should.be.true()
+    // a 1px caret
+    await otp.styleOf(otp.caretLine(0), 'width').should.equal('1px')
+    // h-4
+    await otp.styleOf(otp.caretLine(0), 'height').should.equal('16px')
+    await otp.styleOf(otp.caretLine(0), 'animation-name').should.equal('caret-blink')
+    await otp.styleOf(otp.slotChild(0), 'position').should.equal('absolute')
 
     await otp.typeIn('1')
-    assert.false(otp.hasCaret(0), 'a filled slot has no caret')
-    assert.true(otp.hasCaret(1))
+    // a filled slot has no caret
+    await otp.read('hasCaret', 0).should.be.false()
+    await otp.read('hasCaret', 1).should.be.true()
     await a11yAudit()
   })
 
-  test('aria-invalid on the slots rings them and their group', async function (assert) {
+  test('aria-invalid on the slots rings them and their group', async function () {
     await render(
       <template>
         <InputOTP @maxLength={{2}} @defaultValue="00" as |otp|>
@@ -146,25 +152,21 @@ module('Integration | components | input-otp', function (hooks) {
         </InputOTP>
       </template>,
     )
-    const invalid = new InputOTPHarness()
-    const fine = new InputOTPHarness('fine')
-    assert.true(invalid.isInvalid)
-    assert.false(fine.isInvalid)
-    assert.notStrictEqual(
-      getComputedStyle(invalid.slot(0)).borderTopColor,
-      getComputedStyle(fine.slot(0)).borderTopColor,
-      'aria-invalid:border-destructive',
-    )
-    assert.strictEqual(
-      shadowReach(invalid.groups[0]!),
-      3,
-      'its group rings: has-aria-invalid:ring-3',
-    )
-    assert.strictEqual(shadowReach(fine.groups[0]!), 0)
+    const invalid = new OTPHarness()
+    const fine = new OTPHarness('fine')
+    await invalid.read('isInvalid').should.be.true()
+    await fine.read('isInvalid').should.be.false()
+    // aria-invalid:border-destructive
+    await invalid
+      .styleOf(invalid.slot(0), 'border-top-color')
+      .should.not.equal(await fine.styleOf(fine.slot(0), 'border-top-color'))
+    // its group rings: has-aria-invalid:ring-3
+    await the(shadowReach(invalid.groups[0]!)).should.equal(3)
+    await the(shadowReach(fine.groups[0]!)).should.equal(0)
     await a11yAudit()
   })
 
-  test('disabled dims it and leaves the tab order', async function (assert) {
+  test('disabled dims it and leaves the tab order', async function () {
     await render(
       <template>
         <InputOTP @maxLength={{2}} @defaultValue="12" disabled as |otp|>
@@ -173,19 +175,20 @@ module('Integration | components | input-otp', function (hooks) {
             <otp.Slot @index={{1}} />
           </otp.Group>
         </InputOTP>
-        <button type="button">Next</button>
+        <button type="button" data-test-next>Next</button>
       </template>,
     )
-    const otp = new InputOTPHarness()
-    assert.true(otp.isDisabled)
-    assert.strictEqual(getComputedStyle(otp.element).opacity, '0.5', 'has-disabled:opacity-50')
-    assert.strictEqual(getComputedStyle(otp.input).cursor, 'not-allowed')
+    const otp = new OTPHarness()
+    await otp.read('isDisabled').should.be.true()
+    // has-disabled:opacity-50
+    await otp.styleOf('element', 'opacity').should.equal('0.5')
+    await otp.styleOf('input', 'cursor').should.equal('not-allowed')
     await tab()
-    assert.dom('button').isFocused()
+    await new FixtureHarness('next').isFocusedAt().should.be.true()
     await a11yAudit()
   })
 
-  test('controlled and uncontrolled, with a pattern', async function (assert) {
+  test('controlled and uncontrolled, with a pattern', async function () {
     class State {
       @tracked code = ''
     }
@@ -225,21 +228,22 @@ module('Integration | components | input-otp', function (hooks) {
         </InputOTP>
       </template>,
     )
-    const theirs = new InputOTPHarness('theirs')
+    const theirs = new OTPHarness('theirs')
     await theirs.typeIn('1x2')
-    assert.strictEqual(state.code, '12', 'the pattern refuses the letter')
-    assert.dom('[data-test-entered]').hasText('12')
+    // the pattern refuses the letter
+    await the(state.code).should.equal('12')
+    await new FixtureHarness('entered').textOf().should.equal('12')
     state.code = '9876'
     await settled()
-    assert.deepEqual(theirs.chars, ['9', '8', '7', '6'])
+    await theirs.read('chars').should.eql(['9', '8', '7', '6'])
 
-    const own = new InputOTPHarness('own')
+    const own = new OTPHarness('own')
     await own.paste('B2')
-    assert.deepEqual(own.chars, ['a', '1', 'B', '2'])
+    await own.read('chars').should.eql(['a', '1', 'B', '2'])
     await a11yAudit()
   })
 
-  test('the group and separator modifiers make your own elements those parts', async function (assert) {
+  test('the group and separator modifiers make your own elements those parts', async function () {
     await render(
       <template>
         <InputOTP @maxLength={{2}} as |otp|>
@@ -250,18 +254,19 @@ module('Integration | components | input-otp', function (hooks) {
         </InputOTP>
       </template>,
     )
-    const [component] = document.querySelectorAll('[data-case="component"]')
-    const [modifier] = document.querySelectorAll('[data-case="modifier"]')
-    assert.deepEqual(rendering(component!), rendering(modifier!))
-    const [separator] = document.querySelectorAll('[data-case="separator-component"]')
-    const [mine] = document.querySelectorAll('[data-case="separator-modifier"]')
-    assert.deepEqual(rendering(separator!), rendering(mine!))
-    assert.strictEqual(new InputOTPHarness().groups.length, 2)
+    const otp = new OTPHarness()
+    await the(rendering(FixtureHarness.byCase('component').element)).should.eql(
+      rendering(FixtureHarness.byCase('modifier').element),
+    )
+    await the(rendering(FixtureHarness.byCase('separator-component').element)).should.eql(
+      rendering(FixtureHarness.byCase('separator-modifier').element),
+    )
+    await otp.read('groups').should.have.length(2)
     await rerender()
     await a11yAudit()
   })
 
-  test('@as renders a group, a slot or a separator as another tag', async function (assert) {
+  test('@as renders a group, a slot or a separator as another tag', async function () {
     await render(
       <template>
         <InputOTP @maxLength={{2}} as |otp|>
@@ -271,21 +276,22 @@ module('Integration | components | input-otp', function (hooks) {
         </InputOTP>
       </template>,
     )
-    const otp = new InputOTPHarness()
-    assert.dom(otp.groups[0]).hasTagName('span').hasClass('jn-input-otp-group')
-    assert.dom(otp.slot(0)).hasTagName('span').hasClass('jn-input-otp-slot')
-    assert.dom(otp.slot(1)).hasTagName('div')
-    assert
-      .dom(otp.separators[0])
-      .hasTagName('span')
-      .hasClass('jn-input-otp-separator')
-      .hasAttribute('role', 'separator')
+    const otp = new OTPHarness()
+    await otp.tagNameOf(otp.groups[0]!).should.equal('span')
+    await otp.classesOf(otp.groups[0]!).should.include('jn-input-otp-group')
+    await otp.tagNameOf(otp.slot(0)).should.equal('span')
+    await otp.classesOf(otp.slot(0)).should.include('jn-input-otp-slot')
+    await otp.tagNameOf(otp.slot(1)).should.equal('div')
+    const separator = otp.separators[0]!
+    await otp.tagNameOf(separator).should.equal('span')
+    await otp.classesOf(separator).should.include('jn-input-otp-separator')
+    await otp.attributeOf(separator, 'role').should.equal('separator')
     await otp.typeIn('4')
-    assert.deepEqual(otp.chars, ['4', ''])
+    await otp.read('chars').should.eql(['4', ''])
     await a11yAudit()
   })
 
-  test('a separator takes an icon of your own', async function (assert) {
+  test('a separator takes an icon of your own', async function () {
     await render(
       <template>
         <InputOTP @maxLength={{2}} as |otp|>
@@ -295,13 +301,14 @@ module('Integration | components | input-otp', function (hooks) {
         </InputOTP>
       </template>,
     )
-    const [separator] = new InputOTPHarness().separators
-    assert.strictEqual(separator!.querySelectorAll('svg').length, 1)
-    assert.strictEqual(separator!.querySelectorAll('svg path').length, 3, "lucide's asterisk")
+    const otp = new OTPHarness()
+    await otp.read('separatorIconCount').should.equal(1)
+    // lucide's asterisk
+    await otp.read('separatorPathCount').should.equal(3)
     await a11yAudit()
   })
 
-  test('RTL: the slots run right to left, and the rounded ends follow', async function (assert) {
+  test('RTL: the slots run right to left, and the rounded ends follow', async function () {
     await render(
       <template>
         <DirectionProvider @dir="rtl">
@@ -315,33 +322,37 @@ module('Integration | components | input-otp', function (hooks) {
         </DirectionProvider>
       </template>,
     )
-    const otp = new InputOTPHarness()
-    const first = otp.slot(0).getBoundingClientRect()
-    const last = otp.slot(2).getBoundingClientRect()
-    assert.ok(first.left > last.left, 'the first slot is on the right')
-    const style = getComputedStyle(otp.slot(0))
-    assert.strictEqual(style.borderTopRightRadius, '10px', 'first:rounded-s-lg, on the right')
-    assert.strictEqual(px(style.borderRightWidth), 1, 'first:border-s, on the right')
-    assert.strictEqual(otp.label, 'رمز التحقق')
+    const otp = new OTPHarness()
+    const first = await otp.boxOf(otp.slot(0))
+    const last = await otp.boxOf(otp.slot(2))
+    // the first slot is on the right
+    await the(first.left).should.be.above(last.left)
+    // first:rounded-s-lg, on the right
+    await otp.styleOf(otp.slot(0), 'border-top-right-radius').should.equal('10px')
+    // first:border-s, on the right
+    await the(px(await otp.styleOf(otp.slot(0), 'border-right-width'))).should.equal(1)
+    await otp.read('label').should.equal('رمز التحقق')
 
     await otp.focus()
-    assert.deepEqual(otp.activeIndexes, [2], 'focus selects the last character, on the left')
+    // focus selects the last character, on the left
+    await otp.read('activeIndexes').should.eql([2])
     await otp.press('ArrowRight')
-    assert.deepEqual(otp.activeIndexes, [1], 'ArrowRight selects the one to its right')
+    // ArrowRight selects the one to its right
+    await otp.read('activeIndexes').should.eql([1])
     await otp.press('ArrowRight')
-    assert.deepEqual(otp.activeIndexes, [0])
+    await otp.read('activeIndexes').should.eql([0])
     await otp.press('ArrowLeft')
-    assert.deepEqual(otp.activeIndexes, [1], 'ArrowLeft the one to its left')
+    // ArrowLeft the one to its left
+    await otp.read('activeIndexes').should.eql([1])
 
     // Once it has had focus, the input reaches past the last slot, on the left, for a password
     // manager's badge, and still takes the pointer over every slot, the first one on the right.
     await otp.blur()
     for (const slot of otp.slots) {
-      const { left, top, width, height } = slot.getBoundingClientRect()
-      assert.strictEqual(
-        document.elementFromPoint(left + width / 2, top + height / 2),
+      const { left, top, width, height } = await otp.boxOf(slot)
+      // each slot takes a click
+      await the(document.elementFromPoint(left + width / 2, top + height / 2)).should.equal(
         otp.input,
-        `slot ${slot.getAttribute('data-test-jn-value')} takes a click`,
       )
     }
 
@@ -349,13 +360,15 @@ module('Integration | components | input-otp', function (hooks) {
     // selects it; once it has focus, a click puts the caret at the start of the sliver of text,
     // so it selects the first character, whichever slot it is over.
     await otp.clickSlot(1)
-    assert.deepEqual(otp.activeIndexes, [2], 'a click that focuses it selects as focus does')
+    // a click that focuses it selects as focus does
+    await otp.read('activeIndexes').should.eql([2])
     await otp.clickSlot(1)
-    assert.deepEqual(otp.activeIndexes, [0], 'a click once it has focus selects the first')
+    // a click once it has focus selects the first
+    await otp.read('activeIndexes').should.eql([0])
     await a11yAudit()
   })
 
-  test('a click on a slot puts the caret after the code, as on ui.shadcn.com', async function (assert) {
+  test('a click on a slot puts the caret after the code, as on ui.shadcn.com', async function () {
     await render(
       <template>
         <InputOTP @maxLength={{6}} @defaultValue="123456" as |otp|>
@@ -375,13 +388,15 @@ module('Integration | components | input-otp', function (hooks) {
     )
     // The input's text is squeezed under the first slot, so a click on any other lands after
     // the code, and selects its last character, whichever slot it is over.
-    const otp = new InputOTPHarness()
+    const otp = new OTPHarness()
     for (const index of [1, 2, 3, 4, 5]) {
       await otp.clickSlot(index)
-      assert.deepEqual(otp.activeIndexes, [5], `a click on slot ${index} selects the last`)
+      // a click on the slot selects the last
+      await otp.read('activeIndexes').should.eql([5])
     }
     await otp.typeIn('7')
-    assert.strictEqual(otp.value, '123457', 'so typing replaces the last character')
+    // so typing replaces the last character
+    await otp.read('value').should.equal('123457')
     await a11yAudit()
   })
 })

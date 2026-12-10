@@ -1,25 +1,10 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { click, render } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { ComboboxHarness, the } from '@ember-joinery/test-support'
+import { the } from '@ember-joinery/test-support'
 import ComboboxInputGroup from 'docs-app/examples/combobox-input-group'
-
-/** The combobox, with the icon in its addon and the separators in its list. */
-class TimezoneCombobox extends ComboboxHarness {
-  get addonIcon(): SVGSVGElement | null {
-    return this.queryPart('addon')?.querySelector('svg') ?? null
-  }
-
-  /** The width of the list, as `offsetWidth` gives it, or 0 while it is closed. */
-  get contentWidth(): number {
-    return this.content?.offsetWidth ?? 0
-  }
-
-  get separator(): HTMLElement | null {
-    return this.content?.querySelector('[data-slot="combobox-separator"]') ?? null
-  }
-}
+import { TimezoneCombobox } from 'docs-app/tests/helpers/harnesses/examples/combobox-input-group'
 
 module('Example | combobox-input-group', function (hooks) {
   setupRenderingTest(hooks)
@@ -37,7 +22,7 @@ module('Example | combobox-input-group', function (hooks) {
     // the addon comes first
     await the((await combobox.boxOf(addon)).right <= input.left + 1).should.be.true()
 
-    await click(addon)
+    await combobox.locate(addon).click()
     // a press on the addon focuses the input
     await combobox.read('isFocused').should.be.true()
 

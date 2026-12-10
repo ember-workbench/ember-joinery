@@ -2,21 +2,9 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { ButtonHarness, DropdownMenuHarness } from '@ember-joinery/test-support'
+import { ButtonHarness } from '@ember-joinery/test-support'
 import DropdownMenuDestructive from 'docs-app/examples/dropdown-menu-destructive'
-
-/** The menu, with the colours of the theme's tokens. */
-class Menu extends DropdownMenuHarness {
-  /** The colour a token resolves to, as computed styles report colours. */
-  token(name: string): string {
-    const probe = document.createElement('div')
-    probe.style.setProperty('color', `var(${name})`)
-    document.querySelector('[data-style]')!.append(probe)
-    const color = getComputedStyle(probe).color
-    probe.remove()
-    return color
-  }
-}
+import { Menu } from 'docs-app/tests/helpers/harnesses/examples/dropdown-menu-destructive'
 
 module('Example | dropdown-menu-destructive', function (hooks) {
   setupRenderingTest(hooks)

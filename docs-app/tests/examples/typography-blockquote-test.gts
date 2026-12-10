@@ -1,21 +1,13 @@
 import { module, test } from 'qunit'
-import { DocumentHarness } from '@ember-joinery/test-support'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { getRootElement, render } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import TypographyBlockquote from 'docs-app/examples/typography-blockquote'
-
-/**
- * The page of the test: there is no component, so this reads the example's own elements.
- */
-class TypographyPage extends DocumentHarness {
-  get quote(): HTMLElement {
-    return getRootElement().querySelector<HTMLElement>('blockquote')!
-  }
-}
+import { TypographyPage } from 'docs-app/tests/helpers/harnesses/examples/typography-blockquote'
 
 // Typography is upstream's own markup, styled with utility classes; there is no component, so
 // the test reads the elements and the styles the classes give them.
+
 module('Example | typography-blockquote', function (hooks) {
   setupRenderingTest(hooks)
 

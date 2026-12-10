@@ -1,111 +1,12 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { click, getRootElement, render, settled, waitUntil } from '@ember/test-helpers'
+import { render, waitUntil, settled } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import {
-  AppShellHarness,
-  CardHarness,
-  DocumentHarness,
-  DropdownMenuHarness,
-  EmptyHarness,
-  PageHarness,
-  SelectHarness,
-  SidebarHarness,
-  TableHarness,
-  TabsHarness,
-  child,
-  setupSystemRail,
-  the,
-} from '@ember-joinery/test-support'
+import { EmptyHarness, the, POSTURE_INPUTS, setupDevicePosture } from '@ember-joinery/test-support'
 import WebDashboard from 'docs-app/examples/web-dashboard'
-import { Example } from 'docs-app/components/example'
-
-/** The `aria-label` of each element, or its text. */
-const names = (elements: Element[]) =>
-  elements.map(element => element.getAttribute('aria-label') ?? element.textContent!.trim())
-
-/** The names of the buttons in an element. */
-const buttons = (within: Element) => names([...within.querySelectorAll('button')])
-
-/** The guide's example: its width switcher, and the frame that shows the example at 375px. */
-class ExampleFrame extends DocumentHarness {
-  get phoneWidth(): HTMLElement | null {
-    return getRootElement().querySelector('[data-test-example-width="375"]')
-  }
-
-  get phone(): HTMLIFrameElement | null {
-    return getRootElement().querySelector('iframe[width="375"]')
-  }
-
-  /** Switches to 375px, and gives the frame's body once `selector` is in it. */
-  async phoneBody(selector: string): Promise<HTMLElement> {
-    await click(this.phoneWidth!)
-    await waitUntil(() => this.phone?.contentDocument?.querySelector(selector))
-    return this.phone!.contentDocument!.body
-  }
-}
-
-/** The example in the guide's frame at 375px, as its width switcher shows it: the frame's body. */
-async function phoneFrame(name: string): Promise<HTMLElement> {
-  await render(
-    <template>
-      <Example @name={{name}} @title={{name}} @block={{true}} @blockHeight={{800}} />
-    </template>,
-  )
-  return new ExampleFrame().phoneBody('[data-jn-page-title]')
-}
-
-/** The shell, as a page object: the sidebar's provider is its root, and the frame is in it. */
-class Shell extends SidebarHarness {
-  @child(AppShellHarness) declare frame: AppShellHarness
-  @child(PageHarness) declare page: PageHarness
-  @child(TabsHarness) declare tabs: TabsHarness
-  @child(SelectHarness) declare range: SelectHarness
-  @child(TableHarness) declare activity: TableHarness
-  @child(DropdownMenuHarness) declare user: DropdownMenuHarness
-
-  /** The four metric cards. */
-  get metrics(): CardHarness[] {
-    return this.page.findAll(CardHarness).slice(0, 4)
-  }
-
-  /** The bar chart: an image with a text alternative. */
-  get chart(): HTMLElement {
-    return this.page.body.querySelector<HTMLElement>('[role="img"]')!
-  }
-
-  /** The number of `<main>` landmarks in the shell. */
-  get mainCount(): number {
-    return this.element.querySelectorAll('main').length
-  }
-
-  /** The number of `<h1>` headings in the shell. */
-  get h1Count(): number {
-    return this.element.querySelectorAll('h1').length
-  }
-
-  /** The region the table scrolls sideways in. */
-  get activityRegion(): HTMLElement {
-    return this.activity.element.closest<HTMLElement>('[role="region"]')!
-  }
-
-  /** Whether the table is wider than its region, so that the region scrolls. */
-  get activityScrolls(): boolean {
-    return this.activityRegion.scrollWidth > this.activityRegion.clientWidth
-  }
-
-  /** The height of the sidebar's trigger now. */
-  get triggerHeight(): number {
-    return this.trigger.getBoundingClientRect().height
-  }
-
-  /** The element that names the region, by its `aria-labelledby`. */
-  get activityName(): HTMLElement {
-    const id = this.activityRegion.getAttribute('aria-labelledby')!
-    return this.element.ownerDocument.getElementById(id)!
-  }
-}
+import { phoneFrame, Shell } from 'docs-app/tests/helpers/harnesses/examples/web-dashboard'
+import { Region } from 'docs-app/tests/helpers/harnesses/examples/region'
 
 module('Example | web-dashboard', function (hooks) {
   setupRenderingTest(hooks)
@@ -242,22 +143,24 @@ module('Example | web-dashboard', function (hooks) {
 
 module('Example | web-dashboard | on the Duo', function (hooks) {
   setupRenderingTest(hooks)
-  const rail = setupSystemRail(hooks)
+  const posture = setupDevicePosture(hooks, POSTURE_INPUTS.closedPortrait)
 
-  test('the sidebar trigger and Export go to the rail, and come back without it', async function (assert) {
+  test('the sidebar trigger and Export go to the rail, and come back without it', async function () {
     await render(<template><WebDashboard /></template>)
     const app = new Shell()
-    assert.true(app.frame.hasShellToolbar)
-    assert.deepEqual(names(app.frame.shellToolbar.controls), ['Toggle Sidebar'])
-    assert.deepEqual(names(app.frame.shellToolbar.items), ['Export'])
-    assert.notOk(buttons(app.frame.header).includes('Toggle Sidebar'), 'not in the header')
-    assert.notOk(buttons(app.page.actions).includes('Export'), 'not in the page actions')
+    const header = new Region(() => app.frame.header)
+    const actions = new Region(() => app.page.actions)
+    await app.frame.read('hasShellToolbar').should.be.true()
+    await app.frame.shellToolbar.read('controlNames').should.eql(['Toggle Sidebar'])
+    await app.frame.shellToolbar.read('itemNames').should.eql(['Export'])
+    await header.read('buttons').should.not.include('Toggle Sidebar')
+    await actions.read('buttons').should.not.include('Export')
     await a11yAudit()
 
-    rail.set(false)
+    posture.set(undefined)
     await settled()
-    assert.false(app.frame.hasShellToolbar)
-    assert.ok(buttons(app.frame.header).includes('Toggle Sidebar'), 'back in the header')
-    assert.ok(buttons(app.page.actions).includes('Export'), 'back in the page actions')
+    await app.frame.read('hasShellToolbar').should.be.false()
+    await header.read('buttons').should.include('Toggle Sidebar')
+    await actions.read('buttons').should.include('Export')
   })
 })

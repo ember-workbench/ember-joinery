@@ -4,16 +4,7 @@ import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { NavigationMenuHarness, pressKey, tab, the } from '@ember-joinery/test-support'
 import NavigationMenuDemo from 'docs-app/examples/navigation-menu-demo'
-
-/** The menu, with the titles of the links in an item's content. */
-class DocsNavigation extends NavigationMenuHarness {
-  /** The title of each link in the content of the item `label`, without its description. */
-  linkTitles(label: string): (string | null)[] {
-    return this.item(label).linkElements.map(
-      link => link.querySelector('.font-medium')?.textContent ?? null,
-    )
-  }
-}
+import { DocsNavigation } from 'docs-app/tests/helpers/harnesses/examples/navigation-menu-demo'
 
 module('Example | navigation-menu-demo', function (hooks) {
   setupRenderingTest(hooks)

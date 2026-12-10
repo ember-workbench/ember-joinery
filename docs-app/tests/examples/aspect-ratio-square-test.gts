@@ -2,15 +2,9 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { AspectRatioHarness, the } from '@ember-joinery/test-support'
+import { the } from '@ember-joinery/test-support'
 import AspectRatioSquare from 'docs-app/examples/aspect-ratio-square'
-
-/** The aspect ratio, with the photo inside it. */
-class PhotoFrame extends AspectRatioHarness {
-  get image(): HTMLImageElement | null {
-    return this.element.querySelector('img')
-  }
-}
+import { PhotoFrame } from 'docs-app/tests/helpers/harnesses/examples/aspect-ratio-square'
 
 module('Example | aspect-ratio-square', function (hooks) {
   setupRenderingTest(hooks)

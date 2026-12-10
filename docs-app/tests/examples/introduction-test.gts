@@ -1,27 +1,9 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { click, render } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { Harness } from '@ember-joinery/test-support'
 import Introduction from 'docs-app/examples/introduction'
-
-/**
- * A harness drives a component the way a user does, and reads its state through ARIA, the way
- * a screen reader does. Joinery's components come with theirs (`ButtonHarness`…); this is
- * what one looks like inside, for the example's toggle.
- */
-class ToggleButton extends Harness {
-  static component = 'toggle' // its data-test-jn
-  static named = 'bold' // its data-test-jn-name
-
-  get isPressed() {
-    return this.element.getAttribute('aria-pressed') === 'true'
-  }
-
-  async press() {
-    await click(this.element)
-  }
-}
+import { ToggleButton } from 'docs-app/tests/helpers/harnesses/examples/introduction'
 
 module('Example | introduction', function (hooks) {
   setupRenderingTest(hooks)

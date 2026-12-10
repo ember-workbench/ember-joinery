@@ -1,125 +1,12 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { click, render, waitUntil, settled } from '@ember/test-helpers'
+import { render, waitUntil, settled } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import {
-  AppShellHarness,
-  ButtonHarness,
-  DocumentHarness,
-  DrawerHarness,
-  ItemHarness,
-  NavigationBarHarness,
-  SheetHarness,
-  child,
-  the,
-  setupSystemRail,
-} from '@ember-joinery/test-support'
+import { the, POSTURE_INPUTS, setupDevicePosture } from '@ember-joinery/test-support'
 import IosSheet from 'docs-app/examples/ios-sheet'
-import { Example } from 'docs-app/components/example'
-
-/** The shell, as a page object: the frame, its bar, the map, the sheet and the cover. */
-class Shell extends AppShellHarness {
-  @child(NavigationBarHarness) declare bar: NavigationBarHarness
-  @child(DrawerHarness) declare sheet: DrawerHarness
-  @child(SheetHarness) declare cover: SheetHarness
-
-  /** The map behind the sheet. */
-  get map(): HTMLElement {
-    return this.main.querySelector<HTMLElement>('[aria-label="Map"]')!
-  }
-
-  /** The pins of the map. */
-  get pins(): ButtonHarness[] {
-    return all(ButtonHarness, this.map).filter(pin => pin.isPressed !== undefined)
-  }
-
-  /** A pin of the map, by the name of its place. */
-  pin(name: string): ButtonHarness {
-    return button(this.map, name)
-  }
-
-  /** The place that the map shows as selected. */
-  get selected(): string {
-    return this.map.querySelector('[role="status"]')!.textContent!.replace(/\s+/g, ' ').trim()
-  }
-
-  /** A button of the sheet, by its name. */
-  inSheet(label: string): ButtonHarness {
-    return button(this.sheet.content!, label)
-  }
-
-  /** The rows of the sheet: one for each place. */
-  get rows(): ItemHarness[] {
-    return all(ItemHarness, this.sheet.content!)
-  }
-
-  /** A button of the cover, by its name. */
-  inCover(label: string): ButtonHarness {
-    return button(this.cover.content!, label)
-  }
-
-  /** Where the top of the sheet is, on the page. */
-  get sheetTop(): number {
-    return this.sheet.content!.getBoundingClientRect().top
-  }
-
-  /** The height of the window the shell is in: the frame's, in the phone test. */
-  get viewHeight(): number {
-    return this.element.ownerDocument.defaultView!.innerHeight
-  }
-
-  /** The number of `main` landmarks in the shell. */
-  get mainLandmarks(): number {
-    return this.element.querySelectorAll('main').length
-  }
-
-  /** The number of `h1` headings in the shell. */
-  get topHeadings(): number {
-    return this.element.querySelectorAll('h1').length
-  }
-}
-
-/** Each instance of a component inside an element, also in the frame of the phone test. */
-function all<T extends { exists: boolean }>(
-  Type: new (options: { within: Element; index: number }) => T,
-  within: Element,
-): T[] {
-  const found: T[] = []
-  for (let index = 0; ; index++) {
-    const harness = new Type({ within, index })
-    if (!harness.exists) return found
-    found.push(harness)
-  }
-}
-
-function button(within: Element, label: string): ButtonHarness {
-  return all(ButtonHarness, within).find(candidate => candidate.label === label)!
-}
-
-/** The guide's example frame: its width switcher, and the page in its 375px frame. */
-class GuideFrame extends DocumentHarness {
-  get phone(): HTMLIFrameElement | null {
-    return this.element.querySelector<HTMLIFrameElement>('iframe[width="375"]')
-  }
-
-  /** Shows the example at 375px, and gives the frame's body once `ready` renders in it. */
-  async phoneBody(ready: string): Promise<HTMLElement> {
-    await click(this.element.querySelector<HTMLElement>('[data-test-example-width="375"]')!)
-    await waitUntil(() => this.phone?.contentDocument?.querySelector(ready))
-    return this.phone!.contentDocument!.body
-  }
-}
-
-/** The example in the guide's frame at 375px, as its width switcher shows it: the frame's body. */
-async function phoneFrame(name: string): Promise<HTMLElement> {
-  await render(
-    <template>
-      <Example @name={{name}} @title={{name}} @block={{true}} @blockHeight={{760}} />
-    </template>,
-  )
-  return new GuideFrame().phoneBody('[aria-label="Map"]')
-}
+import { Shell, phoneFrame } from 'docs-app/tests/helpers/harnesses/examples/ios-sheet'
+import { Region } from 'docs-app/tests/helpers/harnesses/examples/region'
 
 module('Example | ios-sheet', function (hooks) {
   setupRenderingTest(hooks)
@@ -311,23 +198,27 @@ module('Example | ios-sheet', function (hooks) {
 
 module('Example | ios-sheet | on the Duo', function (hooks) {
   setupRenderingTest(hooks)
-  const rail = setupSystemRail(hooks)
+  const posture = setupDevicePosture(hooks, POSTURE_INPUTS.closedPortrait)
 
-  test('Add a place goes to the rail, and back to the bar with no rail', async function (assert) {
+  test('Add a place goes to the rail, and back to the bar with no rail', async function () {
     await render(<template><IosSheet /></template>)
     const app = new Shell()
-    assert.true(app.hasShellToolbar)
-    assert.dom('[aria-label="Add a place"]', app.shellToolbar.element).exists('in the rail')
-    assert.dom('[aria-label="Add a place"]', app.bar.element).doesNotExist()
+    const bar = new Region(() => app.bar.element)
+    await app.read('hasShellToolbar').should.be.true()
+    // in the rail
+    await new Region(() => app.shellToolbar.element)
+      .read('hasLabel', 'Add a place')
+      .should.be.true()
+    await bar.read('hasLabel', 'Add a place').should.be.false()
     // the button in the rail still opens the cover
     await app.cover.open()
-    assert.true(app.cover.isOpen, 'the cover opens')
+    await app.cover.read('isOpen').should.be.true()
     await app.cover.close()
     await a11yAudit()
 
-    rail.set(false)
+    posture.set(undefined)
     await settled()
-    assert.false(app.hasShellToolbar)
-    assert.dom('[aria-label="Add a place"]', app.bar.element).exists()
+    await app.read('hasShellToolbar').should.be.false()
+    await bar.read('hasLabel', 'Add a place').should.be.true()
   })
 })

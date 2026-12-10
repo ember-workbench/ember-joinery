@@ -4,20 +4,13 @@ import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { IconHarness, SwitchHarness } from '@ember-joinery/test-support'
 import SwitchThumb from 'docs-app/examples/switch-thumb'
+import { DrawnIcon } from 'docs-app/tests/helpers/harnesses/examples/switch-thumb'
 
 /** The switch, with a check that its thumb holds the icon. */
 class ThumbSwitch extends SwitchHarness {
   /** Whether the icon is inside the thumb. */
   get thumbHoldsIcon(): boolean {
     return this.thumb!.contains(this.find(IconHarness).element)
-  }
-}
-
-/** The icon, with the first path that it draws. */
-class DrawnIcon extends IconHarness {
-  /** The `d` of the icon's first path. */
-  get drawing(): string | null {
-    return this.element.querySelector('path')!.getAttribute('d')
   }
 }
 

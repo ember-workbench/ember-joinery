@@ -1,12 +1,16 @@
 /* global ScrollToOptions -- a DOM type, which ESLint's browser globals don't list */
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
-import { click, render, settled } from '@ember/test-helpers'
+import { render, settled } from '@ember/test-helpers'
 import { on } from '@ember/modifier'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
 import { Zoetrope } from '@ember-joinery/primitives/zoetrope'
-import { ZoetropeHarness, tab } from '@ember-joinery/test-support'
+import { ZoetropeHarness, tab, the } from '@ember-joinery/test-support'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
+
+/** The test's own element with `data-test-<id>`. */
+const fixture = (id: string) => new FixtureHarness(id)
 
 /** A track 400px wide, with items 200px wide and the default 8px gap: two in view at once. */
 const Styles = <template>
@@ -71,7 +75,7 @@ function preferReducedMotion(): () => void {
 module('Integration | primitives | zoetrope', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it renders a section with a header, the default controls and a track', async function (assert) {
+  test('it renders a section with a header, the default controls and a track', async function () {
     await render(
       <template>
         <Styles />
@@ -87,29 +91,30 @@ module('Integration | primitives | zoetrope', function (hooks) {
     )
     const zoetrope = new ZoetropeHarness('cards')
 
-    assert.dom(zoetrope.element).hasTagName('section').hasAttribute('data-jn-zoetrope')
-    assert.dom(zoetrope.header).hasText('Heading').hasAttribute('data-jn-zoetrope-header')
-    assert.dom(zoetrope.controls).hasAttribute('data-jn-zoetrope-controls')
-    assert.dom(zoetrope.scroller).hasAttribute('data-jn-zoetrope-scroller')
-    assert.strictEqual(zoetrope.items.length, 3)
-    assert.dom(zoetrope.leftButton).hasText('Left').hasAttribute('type', 'button')
-    assert.dom(zoetrope.rightButton).hasText('Right')
+    await zoetrope.tagNameOf().should.equal('section')
+    await zoetrope.attributeOf('element', 'data-jn-zoetrope').should.not.be.null()
+    await zoetrope.textOf('header').should.equal('Heading')
+    await zoetrope.attributeOf('header', 'data-jn-zoetrope-header').should.not.be.null()
+    await zoetrope.attributeOf('controls', 'data-jn-zoetrope-controls').should.not.be.null()
+    await zoetrope.attributeOf('scroller', 'data-jn-zoetrope-scroller').should.not.be.null()
+    await the(zoetrope.items).should.have.length(3)
+    await zoetrope.textOf('leftButton').should.equal('Left')
+    await zoetrope.attributeOf('leftButton', 'type').should.equal('button')
+    await zoetrope.textOf('rightButton').should.equal('Right')
 
     const track = getComputedStyle(zoetrope.scroller)
-    assert.strictEqual(track.display, 'flex', 'its layout rules apply')
-    assert.strictEqual(track.flexWrap, 'nowrap')
-    assert.strictEqual(track.overflowX, 'scroll')
-    assert.strictEqual(track.scrollSnapType, 'x mandatory')
-    assert.strictEqual(
-      getComputedStyle(zoetrope.items[0]!).flexShrink,
-      '0',
-      'items keep their width',
-    )
-    assert.strictEqual(getComputedStyle(zoetrope.items[0]!).scrollSnapAlign, 'start')
+    // its layout rules apply
+    await the(track.display).should.equal('flex')
+    await the(track.flexWrap).should.equal('nowrap')
+    await the(track.overflowX).should.equal('scroll')
+    await the(track.scrollSnapType).should.equal('x mandatory')
+    // items keep their width
+    await the(getComputedStyle(zoetrope.items[0]!).flexShrink).should.equal('0')
+    await the(getComputedStyle(zoetrope.items[0]!).scrollSnapAlign).should.equal('start')
     await a11yAudit()
   })
 
-  test('it counts the items in view', async function (assert) {
+  test('it counts the items in view', async function () {
     await render(
       <template>
         <Styles />
@@ -121,12 +126,12 @@ module('Integration | primitives | zoetrope', function (hooks) {
       </template>,
     )
     const zoetrope = new ZoetropeHarness()
-    assert.strictEqual(zoetrope.visibleItemCount, 2)
-    assert.deepEqual(zoetrope.visibleItems, zoetrope.items.slice(0, 2))
+    await zoetrope.read('visibleItemCount').should.equal(2)
+    await zoetrope.read('visibleItems').should.eql(zoetrope.items.slice(0, 2))
     await a11yAudit()
   })
 
-  test('@gap and @offset set the space between and around the items', async function (assert) {
+  test('@gap and @offset set the space between and around the items', async function () {
     await render(
       <template>
         <Zoetrope @gap={{10}} @offset={{40}} aria-label="Cards">
@@ -140,16 +145,20 @@ module('Integration | primitives | zoetrope', function (hooks) {
     )
     const zoetrope = new ZoetropeHarness()
     const track = getComputedStyle(zoetrope.scroller)
-    assert.strictEqual(track.columnGap, '10px', 'the gap')
-    assert.strictEqual(track.paddingInlineStart, '40px', 'the offset, at the start')
-    assert.strictEqual(track.paddingInlineEnd, '40px', 'and at the end')
-    assert.strictEqual(track.scrollPaddingInlineStart, '40px', 'where the items snap to')
-    assert.strictEqual(getComputedStyle(zoetrope.header!).paddingInlineStart, '40px')
-    assert.strictEqual(zoetrope.element.style.getPropertyValue('--zoetrope-gap'), '10px')
+    // the gap
+    await the(track.columnGap).should.equal('10px')
+    // the offset, at the start
+    await the(track.paddingInlineStart).should.equal('40px')
+    // and at the end
+    await the(track.paddingInlineEnd).should.equal('40px')
+    // where the items snap to
+    await the(track.scrollPaddingInlineStart).should.equal('40px')
+    await zoetrope.styleOf('header', 'padding-inline-start').should.equal('40px')
+    await the(zoetrope.element.style.getPropertyValue('--zoetrope-gap')).should.equal('10px')
     await a11yAudit()
   })
 
-  test('the controls show only when the items overflow', async function (assert) {
+  test('the controls show only when the items overflow', async function () {
     await render(
       <template>
         <Zoetrope @name="short" aria-label="Short">
@@ -167,12 +176,13 @@ module('Integration | primitives | zoetrope', function (hooks) {
         </Zoetrope>
       </template>,
     )
-    assert.strictEqual(new ZoetropeHarness('short').controls, null, 'nothing to scroll')
-    assert.notStrictEqual(new ZoetropeHarness('long').controls, null)
+    // nothing to scroll
+    await the(new ZoetropeHarness('short').controls).should.equal(null)
+    await the(new ZoetropeHarness('long').controls).should.not.equal(null)
     await a11yAudit()
   })
 
-  test('the buttons scroll a page at a time, and are disabled at their ends', async function (assert) {
+  test('the buttons scroll a page at a time, and are disabled at their ends', async function () {
     await render(
       <template>
         <Styles />
@@ -187,47 +197,55 @@ module('Integration | primitives | zoetrope', function (hooks) {
       </template>,
     )
     const zoetrope = new ZoetropeHarness()
-    assert.false(zoetrope.canScrollLeft, 'nothing to the left at the start')
-    assert.true(zoetrope.canScrollRight)
+    // nothing to the left at the start
+    await zoetrope.read('canScrollLeft').should.be.false()
+    await zoetrope.read('canScrollRight').should.be.true()
 
     // The default, smooth scrolling: the harness waits for the scroll to end.
     await zoetrope.scrollRight()
-    assert.strictEqual(zoetrope.scrolled, 208, 'the second card is at the start')
-    assert.true(zoetrope.canScrollLeft)
-    assert.true(zoetrope.canScrollRight, 'the third card is still 8px short')
+    // the second card is at the start
+    await zoetrope.read('scrolled').should.equal(208)
+    await zoetrope.read('canScrollLeft').should.be.true()
+    // the third card is still 8px short
+    await zoetrope.read('canScrollRight').should.be.true()
 
     await zoetrope.scrollRight()
-    assert.strictEqual(zoetrope.scrolled, 216, 'as far as it goes')
-    assert.false(zoetrope.canScrollRight, 'and that is the end')
+    // as far as it goes
+    await zoetrope.read('scrolled').should.equal(216)
+    // and that is the end
+    await zoetrope.read('canScrollRight').should.be.false()
 
     await zoetrope.scrollLeft()
-    assert.strictEqual(zoetrope.scrolled, 208, 'a page back: the card before the first in view')
+    // a page back: the card before the first in view
+    await zoetrope.read('scrolled').should.equal(208)
     await zoetrope.scrollLeft()
-    assert.strictEqual(zoetrope.scrolled, 0)
-    assert.false(zoetrope.canScrollLeft)
+    await zoetrope.read('scrolled').should.equal(0)
+    await zoetrope.read('canScrollLeft').should.be.false()
     await a11yAudit()
   })
 
-  test('<:controls> takes buttons of your own', async function (assert) {
+  test('<:controls> takes buttons of your own', async function () {
     await render(
       <template>
         <Styles />
         <Zoetrope class="track" @scrollBehavior="instant" aria-label="Cards">
           <:controls as |z|>
-            <div class="my-controls">
+            <div class="my-controls" data-test-controls>
               <button
                 type="button"
                 data-test-jn-part="scroll-left"
+                data-test-previous
                 disabled={{z.cannotScrollLeft}}
                 {{on "click" z.scrollLeft}}
               >Previous</button>
               <button
                 type="button"
                 data-test-jn-part="scroll-right"
+                data-test-next
                 disabled={{z.cannotScrollRight}}
                 {{on "click" z.scrollRight}}
               >Next</button>
-              {{#if z.canScroll}}<span class="can-scroll">More</span>{{/if}}
+              {{#if z.canScroll}}<span class="can-scroll" data-test-can-scroll>More</span>{{/if}}
             </div>
           </:controls>
           <:content>
@@ -237,21 +255,24 @@ module('Integration | primitives | zoetrope', function (hooks) {
       </template>,
     )
     const zoetrope = new ZoetropeHarness()
-    assert.dom('.my-controls').exists()
-    assert.dom('.can-scroll').exists('given canScroll')
-    assert.strictEqual(zoetrope.controls, null, 'no default controls')
+    await fixture('controls').locate().should.not.be.absent()
+    // given canScroll
+    await fixture('can-scroll').locate().should.not.be.absent()
+    // no default controls
+    await zoetrope.read('controls').should.equal(null)
 
-    await click('.my-controls button:last-of-type')
-    assert.strictEqual(zoetrope.scrolled, 208)
-    await click('.my-controls button:first-of-type')
-    assert.strictEqual(zoetrope.scrolled, 0)
-    assert.false(zoetrope.canScrollLeft, 'the harness drives buttons marked as its parts')
+    await fixture('next').locate().click()
+    await zoetrope.read('scrolled').should.equal(208)
+    await fixture('previous').locate().click()
+    await zoetrope.read('scrolled').should.equal(0)
+    // the harness drives buttons marked as its parts
+    await zoetrope.read('canScrollLeft').should.be.false()
     await zoetrope.scrollRight()
-    assert.strictEqual(zoetrope.scrolled, 208)
+    await zoetrope.read('scrolled').should.equal(208)
     await a11yAudit()
   })
 
-  test('Tab moves to the next item and brings it to the start', async function (assert) {
+  test('Tab moves to the next item and brings it to the start', async function () {
     await render(
       <template>
         <Styles />
@@ -268,27 +289,29 @@ module('Integration | primitives | zoetrope', function (hooks) {
     const zoetrope = new ZoetropeHarness()
     await zoetrope.focusItem(1)
     await tab()
-    assert.strictEqual(zoetrope.focusedIndex, 2)
-    assert.strictEqual(zoetrope.scrolled, 416, 'the third card is at the start')
+    await zoetrope.read('focusedIndex').should.equal(2)
+    // the third card is at the start
+    await zoetrope.read('scrolled').should.equal(416)
 
     await tab({ shift: true })
-    assert.strictEqual(zoetrope.focusedIndex, 1, 'Shift+Tab goes back')
-    assert.strictEqual(zoetrope.scrolled, 208)
+    // Shift+Tab goes back
+    await zoetrope.read('focusedIndex').should.equal(1)
+    await zoetrope.read('scrolled').should.equal(208)
     await a11yAudit()
   })
 
-  test('Tab never traps the keyboard: an item that can’t take focus leaves Tab to the browser', async function (assert) {
+  test('Tab never traps the keyboard: an item that can’t take focus leaves Tab to the browser', async function () {
     await render(
       <template>
         <Zoetrope aria-label="Cards">
           <:content>
             <a href="/cards/1" id="first">Card</a>
             <div>Not focusable</div>
-            <a href="/cards/2" id="second">Card</a>
-            <a href="/cards/3" id="third">Card</a>
+            <a href="/cards/2" id="second" data-test-second>Card</a>
+            <a href="/cards/3" id="third" data-test-third>Card</a>
           </:content>
         </Zoetrope>
-        <button type="button" id="after">After</button>
+        <button type="button" id="after" data-test-after>After</button>
       </template>,
     )
     const zoetrope = new ZoetropeHarness()
@@ -298,24 +321,28 @@ module('Integration | primitives | zoetrope', function (hooks) {
 
     await zoetrope.focusItem(0)
     await tab()
-    assert.dom('#second').isFocused('the browser moved on past the div')
+    // the browser moved on past the div
+    await fixture('second').isFocusedAt().should.be.true()
     await tab()
-    assert.dom('#third').isFocused('the zoetrope moved to the next item')
+    // the zoetrope moved to the next item
+    await fixture('third').isFocusedAt().should.be.true()
     await tab()
-    assert.dom('#after').isFocused('past the last item, out of the zoetrope')
+    // past the last item, out of the zoetrope
+    await fixture('after').isFocusedAt().should.be.true()
     document.removeEventListener('keydown', listener)
-    assert.deepEqual(cancelled, [false, true, false])
+    await the(cancelled).should.eql([false, true, false])
     await a11yAudit()
   })
 
-  test('Tab inside an item is left to the browser', async function (assert) {
+  test('Tab inside an item is left to the browser', async function () {
     await render(
       <template>
         <Zoetrope aria-label="Cards">
           <:content>
-            <div><button type="button" id="a">A</button><button
+            <div><button type="button" id="a" data-test-a>A</button><button
                 type="button"
                 id="b"
+                data-test-b
               >B</button></div>
             <div><button type="button" id="c">C</button></div>
           </:content>
@@ -323,14 +350,16 @@ module('Integration | primitives | zoetrope', function (hooks) {
       </template>,
     )
     const zoetrope = new ZoetropeHarness()
-    await click('#a')
+    await fixture('a').locate().click()
     await tab()
-    assert.dom('#b').isFocused('the next button in the same item')
-    assert.strictEqual(zoetrope.scrolled, 0, 'and no scroll')
+    // the next button in the same item
+    await fixture('b').isFocusedAt().should.be.true()
+    // and no scroll
+    await zoetrope.read('scrolled').should.equal(0)
     await a11yAudit()
   })
 
-  test('it scrolls smoothly by default, as @scrollBehavior says, and instantly for reduced motion', async function (assert) {
+  test('it scrolls smoothly by default, as @scrollBehavior says, and instantly for reduced motion', async function () {
     await render(
       <template>
         <Styles />
@@ -351,21 +380,22 @@ module('Integration | primitives | zoetrope', function (hooks) {
 
     await smooth.scrollRight()
     await instant.scrollRight()
-    assert.deepEqual(smoothCalls, ['smooth'])
-    assert.deepEqual(instantCalls, ['instant'])
+    await the(smoothCalls).should.eql(['smooth'])
+    await the(instantCalls).should.eql(['instant'])
 
     const restore = preferReducedMotion()
     try {
       await smooth.scrollLeft()
-      assert.deepEqual(smoothCalls, ['smooth', 'instant'], 'reduced motion: always instant')
-      assert.strictEqual(smooth.scrolled, 0)
+      // reduced motion: always instant
+      await the(smoothCalls).should.eql(['smooth', 'instant'])
+      await smooth.read('scrolled').should.equal(0)
     } finally {
       restore()
     }
     await a11yAudit()
   })
 
-  test('a smooth scroll that is slow to set off is waited for, not taken for one that ended', async function (assert) {
+  test('a smooth scroll that is slow to set off is waited for, not taken for one that ended', async function () {
     await render(
       <template>
         <Styles />
@@ -380,15 +410,17 @@ module('Integration | primitives | zoetrope', function (hooks) {
     holdScrollBy(zoetrope, 8)
 
     await zoetrope.scrollRight()
-    assert.strictEqual(zoetrope.scrolled, 208, 'it waited for the scroll to start, then to end')
-    assert.true(zoetrope.canScrollLeft)
+    // it waited for the scroll to start, then to end
+    await zoetrope.read('scrolled').should.equal(208)
+    await zoetrope.read('canScrollLeft').should.be.true()
     await zoetrope.scrollLeft()
-    assert.strictEqual(zoetrope.scrolled, 0, 'and back')
-    assert.false(zoetrope.canScrollLeft)
+    // and back
+    await zoetrope.read('scrolled').should.equal(0)
+    await zoetrope.read('canScrollLeft').should.be.false()
     await a11yAudit()
   })
 
-  test('the default buttons’ text can be replaced', async function (assert) {
+  test('the default buttons’ text can be replaced', async function () {
     await render(
       <template>
         <Styles />
@@ -404,12 +436,12 @@ module('Integration | primitives | zoetrope', function (hooks) {
       </template>,
     )
     const zoetrope = new ZoetropeHarness()
-    assert.dom(zoetrope.leftButton).hasText('Previous cards')
-    assert.dom(zoetrope.rightButton).hasText('Next cards')
+    await zoetrope.textOf('leftButton').should.equal('Previous cards')
+    await zoetrope.textOf('rightButton').should.equal('Next cards')
     await a11yAudit()
   })
 
-  test('right to left: the track starts on the right, and left and right keep their sides', async function (assert) {
+  test('right to left: the track starts on the right, and left and right keep their sides', async function () {
     await render(
       <template>
         <Styles />
@@ -427,34 +459,36 @@ module('Integration | primitives | zoetrope', function (hooks) {
     const zoetrope = new ZoetropeHarness()
     const [first] = zoetrope.items
     const track = zoetrope.scroller.getBoundingClientRect()
-    assert.true(
-      Math.abs(first!.getBoundingClientRect().right - track.right) < 1,
-      'the first card is at the right',
-    )
-    assert.strictEqual(
-      getComputedStyle(zoetrope.scroller).paddingRight,
-      getComputedStyle(zoetrope.scroller).paddingInlineStart,
-      'the offset is on the start side',
-    )
-    assert.false(zoetrope.canScrollRight, 'nothing to the right at the start')
-    assert.true(zoetrope.canScrollLeft)
+    // the first card is at the right
+    await the(Math.abs(first!.getBoundingClientRect().right - track.right) < 1).should.be.true()
+    // the offset is on the start side
+    await zoetrope
+      .styleOf('scroller', 'padding-right')
+      .should.equal(getComputedStyle(zoetrope.scroller).paddingInlineStart)
+    // nothing to the right at the start
+    await zoetrope.read('canScrollRight').should.be.false()
+    await zoetrope.read('canScrollLeft').should.be.true()
 
     await zoetrope.scrollLeft()
-    assert.strictEqual(zoetrope.scrolled, 208, 'left shows the next cards')
-    assert.true(zoetrope.scroller.scrollLeft < 0, 'scrolled towards the left')
-    assert.true(zoetrope.canScrollRight)
+    // left shows the next cards
+    await zoetrope.read('scrolled').should.equal(208)
+    // scrolled towards the left
+    await the(zoetrope.scroller.scrollLeft < 0).should.be.true()
+    await zoetrope.read('canScrollRight').should.be.true()
     await zoetrope.scrollLeft()
-    assert.strictEqual(zoetrope.scrolled, 216)
-    assert.false(zoetrope.canScrollLeft, 'and that is the end')
+    await zoetrope.read('scrolled').should.equal(216)
+    // and that is the end
+    await zoetrope.read('canScrollLeft').should.be.false()
 
     await zoetrope.scrollRight()
     await zoetrope.scrollRight()
-    assert.strictEqual(zoetrope.scrolled, 0, 'right goes back')
-    assert.false(zoetrope.canScrollRight)
+    // right goes back
+    await zoetrope.read('scrolled').should.equal(0)
+    await zoetrope.read('canScrollRight').should.be.false()
     await a11yAudit()
   })
 
-  test('app CSS wins over its layout rules', async function (assert) {
+  test('app CSS wins over its layout rules', async function () {
     await render(
       <template>
         <style>
@@ -468,11 +502,11 @@ module('Integration | primitives | zoetrope', function (hooks) {
       </template>,
     )
     const zoetrope = new ZoetropeHarness()
-    assert.strictEqual(getComputedStyle(zoetrope.scroller).paddingTop, '24px')
+    await zoetrope.styleOf('scroller', 'padding-top').should.equal('24px')
     await a11yAudit()
   })
 
-  test('the content can change', async function (assert) {
+  test('the content can change', async function () {
     await render(
       <template>
         <Styles />
@@ -482,7 +516,7 @@ module('Integration | primitives | zoetrope', function (hooks) {
       </template>,
     )
     const zoetrope = new ZoetropeHarness()
-    assert.strictEqual(zoetrope.controls, null)
+    await zoetrope.read('controls').should.equal(null)
 
     const track = zoetrope.scroller
     for (const n of [2, 3]) {
@@ -494,7 +528,8 @@ module('Integration | primitives | zoetrope', function (hooks) {
     await settled()
     await new Promise(requestAnimationFrame)
     await settled()
-    assert.notStrictEqual(zoetrope.controls, null, 'new items that overflow bring the controls')
+    // new items that overflow bring the controls
+    await zoetrope.read('controls').should.not.equal(null)
     await a11yAudit()
   })
 })

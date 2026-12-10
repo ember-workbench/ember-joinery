@@ -3,19 +3,8 @@ import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { CardHarness, the } from '@ember-joinery/test-support'
-import { PolarChartHarness } from '@ember-joinery/chart/test-support'
 import ChartRadialLabel from 'docs-app/examples/chart-radial-label'
-
-/** The radial chart, with its first bar label and the path that label runs along. */
-class LabelledRadial extends PolarChartHarness {
-  get firstLabel(): SVGElement {
-    return this.surface.querySelector('[data-test-jn-part="label"]')!
-  }
-
-  get firstLabelPath(): SVGTextPathElement | null {
-    return this.firstLabel.querySelector('textPath')
-  }
-}
+import { LabelledRadial } from 'docs-app/tests/helpers/harnesses/examples/chart-radial-label'
 
 module('Example | chart-radial-label', function (hooks) {
   setupRenderingTest(hooks)

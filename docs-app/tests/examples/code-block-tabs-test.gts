@@ -5,13 +5,7 @@ import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { TabsHarness, the } from '@ember-joinery/test-support'
 import { CodeBlockHarness, setupClipboard } from '@ember-joinery/code-block/test-support'
 import CodeBlockTabs from 'docs-app/examples/code-block-tabs'
-
-/** Each tab's file: its tab's label, the block's title, and its first line. */
-const FILES = {
-  route: ['route.ts', 'app/api/chat/route.ts', 'import { streamText } from "ai"'],
-  chat: ['chat.tsx', 'components/chat.tsx', '"use client"'],
-  env: ['.env.local', '.env.local', 'AI_GATEWAY_API_KEY=your-api-key'],
-} as const
+import { FILES } from 'docs-app/tests/helpers/harnesses/examples/code-block-tabs'
 
 module('Example | code-block-tabs', function (hooks) {
   setupRenderingTest(hooks)

@@ -200,11 +200,12 @@ export default class Example extends Component {
 ```gts
 import { fn } from '@ember/helper'
 import { on } from '@ember/modifier'
+import { Button } from '@ember-joinery/ember'
 
 <template>
   <Carousel as |c|>
     <c.Content>…</c.Content>
-    <button type="button" {{on "click" (fn c.scrollTo 0)}}>Back to the start</button>
+    <Button @variant="outline" {{on "click" (fn c.scrollTo 0)}}>Back to the start</Button>
   </Carousel>
 </template>
 ```

@@ -1,0 +1,80 @@
+import { click, render } from '@ember/test-helpers'
+import {
+  ButtonHarness,
+  InputHarness,
+  LabelHarness,
+  SplitViewHarness,
+  TitleBarHarness,
+  WindowFrameHarness,
+  child,
+} from '@ember-joinery/test-support'
+import { Example } from 'docs-app/components/example'
+import { GuideFrame } from 'docs-app/tests/helpers/harnesses/examples/guide-frame'
+
+export const text = (element: Element) => (element.textContent ?? '').replace(/\s+/g, ' ').trim()
+
+/** The shell, as a page object: the window is its root, and the split view is in its body. */
+export class Shell extends WindowFrameHarness {
+  @child(SplitViewHarness) declare view: SplitViewHarness
+  @child(TitleBarHarness, 'main') declare bar: TitleBarHarness
+  @child(InputHarness) declare search: InputHarness
+
+  /** The links of the panes, in order. */
+  get links(): HTMLElement[] {
+    return [...this.view.sidebar.querySelectorAll<HTMLElement>('a')]
+  }
+
+  link(name: string): HTMLElement {
+    return this.links.find(link => text(link) === name)!
+  }
+
+  /** Opens a pane with its link. */
+  async openPane(name: string): Promise<void> {
+    await click(this.link(name))
+  }
+
+  /** A button of the history: `Back` or `Forward`. */
+  history(label: 'Back' | 'Forward'): ButtonHarness {
+    return this.bar.findAll(ButtonHarness).find(button => button.label === label)!
+  }
+
+  /** The label of each row of the pane, in order. */
+  get rowLabels(): LabelHarness[] {
+    return this.view.findAll(LabelHarness).filter(label => this.view.detail.contains(label.element))
+  }
+
+  /** The text of the label of each row of the pane, in order. */
+  get rows(): string[] {
+    return this.rowLabels.map(label => label.text)
+  }
+
+  /** The names of the links, in order. */
+  get linkNames(): string[] {
+    return this.links.map(text)
+  }
+
+  /** The height of the Back button of the split view. */
+  get backButtonHeight(): number {
+    return this.view.backButton!.getBoundingClientRect().height
+  }
+
+  /** The number of `main` landmarks in the window. */
+  get mainLandmarks(): number {
+    return this.element.querySelectorAll('main').length
+  }
+
+  /** The number of `h1` headings in the window. */
+  get topHeadings(): number {
+    return this.element.querySelectorAll('h1').length
+  }
+}
+
+/** The example in the guide's frame at 375px, as its width switcher shows it: the frame's body. */
+export async function phoneFrame(name: string): Promise<HTMLElement> {
+  await render(
+    <template>
+      <Example @name={{name}} @title={{name}} @block={{true}} @blockHeight={{760}} />
+    </template>,
+  )
+  return new GuideFrame().phoneBody('[data-jn-split-view]')
+}

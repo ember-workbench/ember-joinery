@@ -1,33 +1,9 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { click, render } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { DocumentHarness, Harness } from '@ember-joinery/test-support'
 import HeadStylesheet from 'docs-app/examples/head-stylesheet'
-
-class ContrastHarness extends Harness {
-  static component = 'contrast'
-
-  get isOn() {
-    return this.part('toggle').getAttribute('aria-pressed') === 'true'
-  }
-
-  get outlined() {
-    return getComputedStyle(this.part('text')).outlineStyle === 'solid'
-  }
-
-  async toggle() {
-    await click(this.part('toggle'))
-  }
-}
-
-/** The page, with the example's stylesheet in `<head>`. */
-class Page extends DocumentHarness {
-  /** The example's stylesheet, or `null` when it is not in `<head>`. */
-  get stylesheet(): HTMLStyleElement | null {
-    return document.head.querySelector('style[data-test-head-stylesheet]')
-  }
-}
+import { ContrastHarness, Page } from 'docs-app/tests/helpers/harnesses/examples/head-stylesheet'
 
 module('Example | head-stylesheet', function (hooks) {
   setupRenderingTest(hooks)

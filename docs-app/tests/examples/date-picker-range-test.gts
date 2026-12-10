@@ -2,15 +2,9 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { DatePickerHarness, FieldHarness } from '@ember-joinery/test-support'
+import { FieldHarness } from '@ember-joinery/test-support'
 import DatePickerRange from 'docs-app/examples/date-picker-range'
-
-/** A date picker, with the icons in its trigger. */
-class DatePicker extends DatePickerHarness {
-  get triggerIcons(): SVGElement[] {
-    return [...this.trigger.querySelectorAll('svg')]
-  }
-}
+import { DatePicker } from 'docs-app/tests/helpers/harnesses/examples/date-picker-range'
 
 module('Example | date-picker-range', function (hooks) {
   setupRenderingTest(hooks)

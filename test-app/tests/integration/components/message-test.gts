@@ -12,6 +12,7 @@ import {
   ButtonHarness,
   MessageGroupHarness,
   MessageHarness,
+  the,
 } from '@ember-joinery/test-support'
 
 // A 1×1 grey PNG, so an avatar renders without the network.
@@ -24,7 +25,7 @@ const px = (value: string) => Number.parseFloat(value)
 module('Integration | components | message', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it renders upstream classes and data attributes on every part', async function (assert) {
+  test('it renders upstream classes and data attributes on every part', async function () {
     await render(
       <template>
         <Message @name="reply" as |m|>
@@ -45,45 +46,40 @@ module('Integration | components | message', function (hooks) {
       </template>,
     )
     const message = new MessageHarness('reply')
-    assert
-      .dom(message.element)
-      .hasTagName('div')
-      .hasClass('jn-message')
-      .hasClass('group/message', 'the marker its parts and bubbles look for')
-      .hasAttribute('data-slot', 'message')
-      .hasAttribute('data-align', 'start', "upstream's default")
-      .doesNotHaveAttribute('role', 'a layout, with no role of its own')
-    assert
-      .dom(message.avatar)
-      .hasClass('jn-message-avatar')
-      .hasAttribute('data-slot', 'message-avatar')
-    assert
-      .dom(message.content)
-      .hasClass('jn-message-content')
-      .hasAttribute('data-slot', 'message-content')
-    assert
-      .dom(message.header)
-      .hasClass('jn-message-header')
-      .hasAttribute('data-slot', 'message-header')
-    assert
-      .dom(message.footer)
-      .hasClass('jn-message-footer')
-      .hasAttribute('data-slot', 'message-footer')
-    assert.strictEqual(message.align, 'start')
-    assert.strictEqual(message.headerText, 'Olivia')
-    assert.strictEqual(message.footerText, 'Delivered')
-    assert.true(message.hasAvatar)
-    assert.deepEqual(
-      message.bubbles.map(bubble => bubble.text),
-      ['I already checked the logs.'],
-    )
+    await message.tagNameOf('element').should.equal('div')
+    await message.classesOf('element').should.include('jn-message')
+    // the marker its parts and bubbles look for
+    await message.classesOf('element').should.include('group/message')
+    await message.attributeOf('element', 'data-slot').should.equal('message')
+    // upstream's default
+    await message.attributeOf('element', 'data-align').should.equal('start')
+    // a layout, with no role of its own
+    await message.attributeOf('element', 'role').should.be.null()
+    await message.classesOf('avatar').should.include('jn-message-avatar')
+    await message.attributeOf('avatar', 'data-slot').should.equal('message-avatar')
+    await message.classesOf('content').should.include('jn-message-content')
+    await message.attributeOf('content', 'data-slot').should.equal('message-content')
+    await message.classesOf('header').should.include('jn-message-header')
+    await message.attributeOf('header', 'data-slot').should.equal('message-header')
+    await message.classesOf('footer').should.include('jn-message-footer')
+    await message.attributeOf('footer', 'data-slot').should.equal('message-footer')
+    await message.read('align').should.equal('start')
+    await message.read('headerText').should.equal('Olivia')
+    await message.read('footerText').should.equal('Delivered')
+    await message.read('hasAvatar').should.be.true()
+    await the(message.bubbles.map(bubble => bubble.text)).should.eql([
+      'I already checked the logs.',
+    ])
     const avatar = message.find(AvatarHarness)
-    assert.strictEqual(avatar.label, avatar.isLoaded ? '@rabbit' : 'R', 'the avatar inside it')
-    assert.ok(message.text.endsWith('Olivia I already checked the logs. Delivered'))
+    // the avatar inside it
+    await the(avatar.label).should.equal(avatar.isLoaded ? '@rabbit' : 'R')
+    await the(
+      Boolean(message.text.endsWith('Olivia I already checked the logs. Delivered')),
+    ).should.be.true()
     await a11yAudit()
   })
 
-  test('the style sheet lays out the row, its content, header, footer and avatar', async function (assert) {
+  test('the style sheet lays out the row, its content, header, footer and avatar', async function () {
     await render(
       <template>
         <div style="width: 384px">
@@ -104,34 +100,46 @@ module('Integration | components | message', function (hooks) {
     )
     const message = new MessageHarness('row')
     const row = getComputedStyle(message.element)
-    assert.strictEqual(row.display, 'flex')
-    assert.strictEqual(row.flexDirection, 'row')
-    assert.strictEqual(row.columnGap, '8px', 'gap-2')
-    assert.strictEqual(row.fontSize, '14px', 'text-sm')
-    assert.strictEqual(row.position, 'relative')
-    assert.strictEqual(px(row.width), 384, 'w-full')
+    await the(row.display).should.equal('flex')
+    await the(row.flexDirection).should.equal('row')
+    // gap-2
+    await the(row.columnGap).should.equal('8px')
+    // text-sm
+    await the(row.fontSize).should.equal('14px')
+    await the(row.position).should.equal('relative')
+    // w-full
+    await the(px(row.width)).should.equal(384)
 
     const content = getComputedStyle(message.content)
-    assert.strictEqual(content.flexDirection, 'column')
-    assert.strictEqual(content.rowGap, '10px', 'gap-2.5')
-    assert.strictEqual(content.overflowWrap, 'break-word', 'wrap-break-word')
+    await the(content.flexDirection).should.equal('column')
+    // gap-2.5
+    await the(content.rowGap).should.equal('10px')
+    // wrap-break-word
+    await the(content.overflowWrap).should.equal('break-word')
 
     const header = getComputedStyle(message.header)
-    assert.strictEqual(header.fontSize, '12px', 'text-xs')
-    assert.strictEqual(header.fontWeight, '500', 'font-medium')
-    assert.strictEqual(header.paddingInlineStart, '12px', 'px-3, level with the text')
-    assert.notStrictEqual(header.color, content.color, 'text-muted-foreground')
+    // text-xs
+    await the(header.fontSize).should.equal('12px')
+    // font-medium
+    await the(header.fontWeight).should.equal('500')
+    // px-3, level with the text
+    await the(header.paddingInlineStart).should.equal('12px')
+    // text-muted-foreground
+    await the(header.color).should.not.equal(content.color)
 
     const avatar = getComputedStyle(message.avatar)
-    assert.strictEqual(px(avatar.minWidth), 32, 'min-w-8')
-    assert.strictEqual(flexAlignment(avatar.alignSelf), 'flex-end', 'at the bottom of the row')
-    assert.strictEqual(avatar.flexShrink, '0')
-    assert.strictEqual(avatar.overflow, 'hidden')
-    assert.strictEqual(avatar.translate, 'none', 'without a footer, it stays put')
+    // min-w-8
+    await the(px(avatar.minWidth)).should.equal(32)
+    // at the bottom of the row
+    await the(flexAlignment(avatar.alignSelf)).should.equal('flex-end')
+    await the(avatar.flexShrink).should.equal('0')
+    await the(avatar.overflow).should.equal('hidden')
+    // without a footer, it stays put
+    await the(avatar.translate).should.equal('none')
     await a11yAudit()
   })
 
-  test('beside a footer, the avatar moves up to stay level with the bubble', async function (assert) {
+  test('beside a footer, the avatar moves up to stay level with the bubble', async function () {
     await render(
       <template>
         <Message @name="footer" as |m|>
@@ -149,19 +157,18 @@ module('Integration | components | message', function (hooks) {
       </template>,
     )
     const message = new MessageHarness('footer')
-    assert.strictEqual(
-      getComputedStyle(message.avatar).translate,
-      '0px -32px',
-      'group-has-data-[slot=message-footer]/message:-translate-y-8',
-    )
+    // group-has-data-[slot=message-footer]/message:-translate-y-8
+    await the(getComputedStyle(message.avatar).translate).should.equal('0px -32px')
     const footer = getComputedStyle(message.footer)
-    assert.strictEqual(footer.fontSize, '12px', 'text-xs')
-    assert.strictEqual(footer.display, 'flex')
-    assert.strictEqual(footer.justifyContent, 'normal', 'at the start, on a start row')
+    // text-xs
+    await the(footer.fontSize).should.equal('12px')
+    await the(footer.display).should.equal('flex')
+    // at the start, on a start row
+    await the(footer.justifyContent).should.equal('normal')
     await a11yAudit()
   })
 
-  test('@align="end" puts the avatar, the bubble and the footer at the end of the row', async function (assert) {
+  test('@align="end" puts the avatar, the bubble and the footer at the end of the row', async function () {
     class State {
       @tracked align: 'start' | 'end' = 'end'
     }
@@ -186,46 +193,40 @@ module('Integration | components | message', function (hooks) {
       </template>,
     )
     const message = new MessageHarness('mine')
-    assert.strictEqual(message.align, 'end')
-    assert.strictEqual(
-      getComputedStyle(message.element).flexDirection,
-      'row-reverse',
-      'data-[align=end]:flex-row-reverse',
-    )
+    await message.read('align').should.equal('end')
+    // data-[align=end]:flex-row-reverse
+    await the(getComputedStyle(message.element).flexDirection).should.equal('row-reverse')
     const row = message.element.getBoundingClientRect()
     const avatar = message.avatar.getBoundingClientRect()
-    assert.strictEqual(Math.round(avatar.right), Math.round(row.right), 'the avatar at the end')
+    // the avatar at the end
+    await the(Math.round(avatar.right)).should.equal(Math.round(row.right))
     const [bubble] = message.bubbles
-    assert.strictEqual(flexAlignment(getComputedStyle(bubble!.element).alignSelf), 'flex-end')
-    assert.ok(
-      Math.round(bubble!.element.getBoundingClientRect().right) <= Math.round(avatar.left),
-      'the bubble beside it, at the end of the content',
-    )
-    assert.strictEqual(
-      flexAlignment(getComputedStyle(message.footer).justifyContent),
+    await the(flexAlignment(getComputedStyle(bubble!.element).alignSelf)).should.equal('flex-end')
+    // the bubble beside it, at the end of the content
+    await the(
+      Boolean(Math.round(bubble!.element.getBoundingClientRect().right) <= Math.round(avatar.left)),
+    ).should.be.true()
+    // group-data-[align=end]/message:justify-end
+    await the(flexAlignment(getComputedStyle(message.footer).justifyContent)).should.equal(
       'flex-end',
-      'group-data-[align=end]/message:justify-end',
     )
-    assert.strictEqual(flexAlignment(getComputedStyle(message.footer).alignSelf), 'flex-end')
-    assert.strictEqual(
-      flexAlignment(getComputedStyle(message.header).alignSelf),
-      'flex-end',
-      'every part of the content, the header too: *:data-slot:self-end',
-    )
+    await the(flexAlignment(getComputedStyle(message.footer).alignSelf)).should.equal('flex-end')
+    // every part of the content, the header too: *:data-slot:self-end
+    await the(flexAlignment(getComputedStyle(message.header).alignSelf)).should.equal('flex-end')
 
     state.align = 'start'
     await settled()
-    assert.strictEqual(message.align, 'start', 'the attribute follows')
-    assert.strictEqual(getComputedStyle(message.element).flexDirection, 'row')
-    assert.strictEqual(
-      Math.round(message.avatar.getBoundingClientRect().left),
+    // the attribute follows
+    await message.read('align').should.equal('start')
+    await the(getComputedStyle(message.element).flexDirection).should.equal('row')
+    // the avatar back at the start
+    await the(Math.round(message.avatar.getBoundingClientRect().left)).should.equal(
       Math.round(row.left),
-      'the avatar back at the start',
     )
     await a11yAudit()
   })
 
-  test('beside a ghost bubble, the header and footer lose their inset, and footer actions sit in a row', async function (assert) {
+  test('beside a ghost bubble, the header and footer lose their inset, and footer actions sit in a row', async function () {
     await render(
       <template>
         <Message @name="ghost" as |m|>
@@ -251,27 +252,24 @@ module('Integration | components | message', function (hooks) {
       </template>,
     )
     const ghost = new MessageHarness('ghost')
-    assert.strictEqual(
-      getComputedStyle(ghost.footer).paddingInlineStart,
-      '0px',
-      'group-has-data-[variant=ghost]/message:px-0',
-    )
-    assert.strictEqual(getComputedStyle(ghost.header).paddingInlineStart, '0px')
+    // group-has-data-[variant=ghost]/message:px-0
+    await the(getComputedStyle(ghost.footer).paddingInlineStart).should.equal('0px')
+    await the(getComputedStyle(ghost.header).paddingInlineStart).should.equal('0px')
 
     const actions = new MessageHarness('actions')
-    assert.strictEqual(getComputedStyle(actions.footer).paddingInlineStart, '12px', 'px-3')
-    assert.strictEqual(getComputedStyle(actions.footer).alignItems, 'center')
+    // px-3
+    await the(getComputedStyle(actions.footer).paddingInlineStart).should.equal('12px')
+    await the(getComputedStyle(actions.footer).alignItems).should.equal('center')
     const [copy, retry] = actions.findAll(ButtonHarness)
-    assert.strictEqual(copy!.label, 'Copy')
-    assert.strictEqual(
-      Math.round(copy!.element.getBoundingClientRect().top),
+    await the(copy!.label).should.equal('Copy')
+    // in one row
+    await the(Math.round(copy!.element.getBoundingClientRect().top)).should.equal(
       Math.round(retry!.element.getBoundingClientRect().top),
-      'in one row',
     )
     await a11yAudit()
   })
 
-  test('a group stacks messages closer, and an empty avatar slot keeps them in line', async function (assert) {
+  test('a group stacks messages closer, and an empty avatar slot keeps them in line', async function () {
     await render(
       <template>
         <MessageGroup @name="thread">
@@ -296,29 +294,29 @@ module('Integration | components | message', function (hooks) {
       </template>,
     )
     const group = new MessageGroupHarness('thread')
-    assert
-      .dom(group.element)
-      .hasClass('jn-message-group')
-      .hasAttribute('data-slot', 'message-group')
+    await group.classesOf('element').should.include('jn-message-group')
+    await group.attributeOf('element', 'data-slot').should.equal('message-group')
     const style = getComputedStyle(group.element)
-    assert.strictEqual(style.display, 'flex')
-    assert.strictEqual(style.flexDirection, 'column')
-    assert.strictEqual(style.rowGap, '8px', 'gap-2')
+    await the(style.display).should.equal('flex')
+    await the(style.flexDirection).should.equal('column')
+    // gap-2
+    await the(style.rowGap).should.equal('8px')
 
     const [first, second] = group.messages
-    assert.strictEqual(group.messages.length, 2)
-    assert.true(first!.hasAvatar, 'an empty slot')
-    assert.dom(first!.avatar).hasNoText()
-    assert.strictEqual(px(getComputedStyle(first!.avatar).width), 32, 'as wide as an avatar')
-    assert.strictEqual(
-      Math.round(first!.content.getBoundingClientRect().left),
+    await the(group.messages.length).should.equal(2)
+    // an empty slot
+    await the(first!.hasAvatar).should.be.true()
+    await first!.textOf('avatar').should.equal('')
+    // as wide as an avatar
+    await the(px(getComputedStyle(first!.avatar).width)).should.equal(32)
+    // both bubbles start at the same place
+    await the(Math.round(first!.content.getBoundingClientRect().left)).should.equal(
       Math.round(second!.content.getBoundingClientRect().left),
-      'both bubbles start at the same place',
     )
     await a11yAudit()
   })
 
-  test('every part takes @as, and its modifier makes your own element the part', async function (assert) {
+  test('every part takes @as, and its modifier makes your own element the part', async function () {
     await render(
       <template>
         <ol>
@@ -334,21 +332,23 @@ module('Integration | components | message', function (hooks) {
       </template>,
     )
     const message = new MessageHarness('item')
-    assert.dom(message.element).hasTagName('li').hasClass('jn-message')
-    assert.dom(message.content).hasTagName('article').hasClass('jn-message-content')
-    assert
-      .dom(message.header)
-      .hasTagName('h3')
-      .hasClass('jn-message-header')
-      .hasAttribute('data-slot', 'message-header')
-    assert.strictEqual(getComputedStyle(message.header).fontSize, '12px', 'styled as the part')
-    assert.dom(message.footer).hasTagName('p').hasClass('jn-message-footer')
-    assert.strictEqual(message.footerText, 'Read')
-    assert.dom(new MessageGroupHarness('section').element).hasTagName('section')
+    await message.tagNameOf('element').should.equal('li')
+    await message.classesOf('element').should.include('jn-message')
+    await message.tagNameOf('content').should.equal('article')
+    await message.classesOf('content').should.include('jn-message-content')
+    await message.tagNameOf('header').should.equal('h3')
+    await message.classesOf('header').should.include('jn-message-header')
+    await message.attributeOf('header', 'data-slot').should.equal('message-header')
+    // styled as the part
+    await the(getComputedStyle(message.header).fontSize).should.equal('12px')
+    await message.tagNameOf('footer').should.equal('p')
+    await message.classesOf('footer').should.include('jn-message-footer')
+    await message.read('footerText').should.equal('Read')
+    await new MessageGroupHarness('section').tagNameOf().should.equal('section')
     await a11yAudit()
   })
 
-  test('RTL: a start row sits on the right, an end row on the left', async function (assert) {
+  test('RTL: a start row sits on the right, an end row on the left', async function () {
     await render(
       <template>
         <DirectionProvider @dir="rtl">
@@ -382,23 +382,24 @@ module('Integration | components | message', function (hooks) {
     )
     const theirs = new MessageHarness('theirs')
     const row = theirs.element.getBoundingClientRect()
-    assert.strictEqual(
-      Math.round(theirs.avatar.getBoundingClientRect().right),
+    // the avatar at the start, on the right
+    await the(Math.round(theirs.avatar.getBoundingClientRect().right)).should.equal(
       Math.round(row.right),
-      'the avatar at the start, on the right',
     )
-    assert.ok(
-      theirs.bubbles[0]!.element.getBoundingClientRect().right <=
+    // the bubble to its left
+    await the(
+      Boolean(
+        theirs.bubbles[0]!.element.getBoundingClientRect().right <=
         theirs.avatar.getBoundingClientRect().left,
-      'the bubble to its left',
-    )
-    assert.strictEqual(getComputedStyle(theirs.header).paddingRight, '12px', 'px-3 on the right')
+      ),
+    ).should.be.true()
+    // px-3 on the right
+    await the(getComputedStyle(theirs.header).paddingRight).should.equal('12px')
 
     const mine = new MessageHarness('mine')
-    assert.strictEqual(
-      Math.round(mine.avatar.getBoundingClientRect().left),
+    // the end is on the left
+    await the(Math.round(mine.avatar.getBoundingClientRect().left)).should.equal(
       Math.round(mine.element.getBoundingClientRect().left),
-      'the end is on the left',
     )
     await a11yAudit()
   })
@@ -414,13 +415,13 @@ module('Integration | components | message', function (hooks) {
       </template>,
     )
     const bare = new MessageHarness('bare')
-    assert.false(bare.hasAvatar)
-    assert.strictEqual(bare.headerText, '')
-    assert.strictEqual(bare.footerText, '')
+    await bare.read('hasAvatar').should.be.false()
+    await bare.read('headerText').should.equal('')
+    await bare.read('footerText').should.equal('')
     assert.throws(() => bare.avatar, /no "avatar" part found in message "bare"/)
     assert.throws(() => bare.header, /no "header" part found/)
     assert.throws(() => bare.footer, /no "footer" part found/)
-    assert.strictEqual(bare.find(BubbleHarness).text, 'Hello')
+    await the(bare.find(BubbleHarness).text).should.equal('Hello')
     assert.throws(
       () => new BubbleHarness('bare').element,
       /the component named "bare" is a "message"/,

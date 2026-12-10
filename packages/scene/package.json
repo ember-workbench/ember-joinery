@@ -1,6 +1,6 @@
 {
   "name": "@ember-joinery/scene",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "A Three.js scene for Ember, whose camera follows Joinery's CameraControls, with a fallback when WebGL is not available.",
   "keywords": [
     "ember-addon",

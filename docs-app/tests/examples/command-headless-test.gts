@@ -1,16 +1,10 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { getRootElement, render } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { CommandHarness, DocumentHarness } from '@ember-joinery/test-support'
+import { CommandHarness } from '@ember-joinery/test-support'
 import CommandHeadless from 'docs-app/examples/command-headless'
-
-/** The example's page: the line that shows the page that the user opened. */
-class ExamplePage extends DocumentHarness {
-  get opened(): HTMLElement | null {
-    return getRootElement().querySelector('[data-test-opened]')
-  }
-}
+import { ExamplePage } from 'docs-app/tests/helpers/harnesses/examples/command-headless'
 
 module('Example | command-headless', function (hooks) {
   setupRenderingTest(hooks)

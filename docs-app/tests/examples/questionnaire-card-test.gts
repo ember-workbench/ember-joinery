@@ -3,25 +3,9 @@ import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { Toaster } from '@ember-joinery/ember'
-import { CardHarness, QuestionnaireHarness, setupToaster, the } from '@ember-joinery/test-support'
+import { CardHarness, setupToaster, the } from '@ember-joinery/test-support'
 import QuestionnaireCard from 'docs-app/examples/questionnaire-card'
-
-/** A questionnaire in a card, with the title of each item and the id that names the item. */
-class CardQuestionnaire extends QuestionnaireHarness {
-  /** The title of the item `name`, or of the active item. */
-  titleOf(name: string | null = this.activeItem): HTMLElement {
-    return this.item(name).querySelector<HTMLElement>('[data-slot="questionnaire-title"]')!
-  }
-
-  titleId(name: string | null = this.activeItem): string {
-    return this.titleOf(name).id
-  }
-
-  /** The id in the `aria-labelledby` of the item `name`. */
-  labelledBy(name: string): string | null {
-    return this.item(name).getAttribute('aria-labelledby')
-  }
-}
+import { CardQuestionnaire } from 'docs-app/tests/helpers/harnesses/examples/questionnaire-card'
 
 module('Example | questionnaire-card', function (hooks) {
   setupRenderingTest(hooks)

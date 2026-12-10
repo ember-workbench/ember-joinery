@@ -1,21 +1,11 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { click, render } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { CardHarness, the } from '@ember-joinery/test-support'
+import { the } from '@ember-joinery/test-support'
 import { ChartHarness } from '@ember-joinery/chart/test-support'
 import ChartLineInteractive from 'docs-app/examples/chart-line-interactive'
-
-/** The card, with the two buttons in its header that pick the line. */
-class ViewsCard extends CardHarness {
-  get desktop(): HTMLButtonElement | null {
-    return this.header.querySelectorAll('button')[0] ?? null
-  }
-
-  get mobile(): HTMLButtonElement | null {
-    return this.header.querySelectorAll('button')[1] ?? null
-  }
-}
+import { ViewsCard } from 'docs-app/tests/helpers/harnesses/examples/chart-line-interactive'
 
 module('Example | chart-line-interactive', function (hooks) {
   setupRenderingTest(hooks)
@@ -30,7 +20,7 @@ module('Example | chart-line-interactive', function (hooks) {
     await card.attributeOf('desktop', 'data-active').should.equal('true')
     await the(chart.series[0]!.key).should.equal('desktop')
 
-    await click(card.mobile!)
+    await card.locate(card.mobile!).click()
     await card.attributeOf('mobile', 'data-active').should.equal('true')
     await card.attributeOf('desktop', 'data-active').should.equal('false')
     // the chart shows mobile

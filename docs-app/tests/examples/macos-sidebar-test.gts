@@ -1,108 +1,12 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { click, render, settled, waitUntil } from '@ember/test-helpers'
+import { render, waitUntil, settled } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import {
-  ButtonHarness,
-  DocumentHarness,
-  InputHarness,
-  SplitViewHarness,
-  TitleBarHarness,
-  WindowFrameHarness,
-  child,
-  the,
-  setupSystemRail,
-} from '@ember-joinery/test-support'
+import { the, POSTURE_INPUTS, setupDevicePosture } from '@ember-joinery/test-support'
 import MacosSidebar from 'docs-app/examples/macos-sidebar'
-import { Example } from 'docs-app/components/example'
-
-const text = (element: Element) => (element.textContent ?? '').replace(/\s+/g, ' ').trim()
-
-/** The shell, as a page object: the window is its root, and the split view is in its body. */
-class Shell extends WindowFrameHarness {
-  @child(SplitViewHarness) declare view: SplitViewHarness
-  @child(TitleBarHarness, 'main') declare bar: TitleBarHarness
-  @child(InputHarness) declare filter: InputHarness
-
-  /** The links of the source list, in order. */
-  get links(): HTMLElement[] {
-    return [...this.view.sidebar.querySelectorAll<HTMLElement>('a')]
-  }
-
-  link(name: string): HTMLElement {
-    return this.links.find(link => text(link) === name)!
-  }
-
-  /** Opens a folder with its link. */
-  async openFolder(name: string): Promise<void> {
-    await click(this.link(name))
-  }
-
-  /** The labels of the groups of the source list, in order. */
-  get groupLabels(): string[] {
-    return [...this.view.sidebar.querySelectorAll('[data-group-label]')].map(text)
-  }
-
-  /** A button of the title bar, by its name. */
-  action(label: string): ButtonHarness {
-    return this.bar.findAll(ButtonHarness).find(button => button.label === label)!
-  }
-
-  /** The names of the links, in order. */
-  get linkNames(): string[] {
-    return this.links.map(text)
-  }
-
-  /** The height of the Back button of the split view. */
-  get backButtonHeight(): number {
-    return this.view.backButton!.getBoundingClientRect().height
-  }
-
-  /** The number of `main` landmarks in the window. */
-  get mainLandmarks(): number {
-    return this.element.querySelectorAll('main').length
-  }
-
-  /** The number of `h1` headings in the window. */
-  get topHeadings(): number {
-    return this.element.querySelectorAll('h1').length
-  }
-
-  /** Whether the sidebar toggle is in the title bar. */
-  get toggleIsInBar(): boolean {
-    return this.bar.leading!.contains(this.view.sidebarToggle)
-  }
-
-  /** The titles of the notes that the content area shows. */
-  get notes(): string[] {
-    return [...this.view.detail.querySelectorAll('article h2')].map(text)
-  }
-}
-
-/** The guide's example frame: its width switcher, and the page in its 375px frame. */
-class GuideFrame extends DocumentHarness {
-  get phone(): HTMLIFrameElement | null {
-    return this.element.querySelector<HTMLIFrameElement>('iframe[width="375"]')
-  }
-
-  /** Shows the example at 375px, and gives the frame's body once `ready` renders in it. */
-  async phoneBody(ready: string): Promise<HTMLElement> {
-    await click(this.element.querySelector<HTMLElement>('[data-test-example-width="375"]')!)
-    await waitUntil(() => this.phone?.contentDocument?.querySelector(ready))
-    return this.phone!.contentDocument!.body
-  }
-}
-
-/** The example in the guide's frame at 375px, as its width switcher shows it: the frame's body. */
-async function phoneFrame(name: string): Promise<HTMLElement> {
-  await render(
-    <template>
-      <Example @name={{name}} @title={{name}} @block={{true}} @blockHeight={{760}} />
-    </template>,
-  )
-  return new GuideFrame().phoneBody('[data-jn-split-view]')
-}
+import { Shell, phoneFrame } from 'docs-app/tests/helpers/harnesses/examples/macos-sidebar'
+import { Region } from 'docs-app/tests/helpers/harnesses/examples/region'
 
 module('Example | macos-sidebar', function (hooks) {
   setupRenderingTest(hooks)
@@ -231,31 +135,33 @@ module('Example | macos-sidebar', function (hooks) {
   })
 })
 
-/** The names of a rail's elements: their `aria-label`, or their text. */
-const names = (elements: Element[]) =>
-  elements.map(element => element.getAttribute('aria-label') ?? element.textContent!.trim())
-
 module('Example | macos-sidebar | on the Duo', function (hooks) {
   setupRenderingTest(hooks)
-  const rail = setupSystemRail(hooks)
+  const posture = setupDevicePosture(hooks, POSTURE_INPUTS.closedPortrait)
 
-  test('the sidebar toggle and the note actions go to the rail, and back without it', async function (assert) {
+  test('the sidebar toggle and the note actions go to the rail, and back without it', async function () {
     await render(<template><MacosSidebar /></template>)
     const app = new Shell()
-    assert.true(app.hasShellToolbar, 'the window renders the rail')
-    assert.strictEqual(app.shellToolbar.controls.length, 1, 'the sidebar toggle')
-    assert.dom('[data-jn-split-view-toggle]', app.shellToolbar.element).exists()
-    assert.deepEqual(names(app.shellToolbar.items), ['New note', 'Share'])
-    assert.dom('[aria-label="New note"]', app.bar.element).doesNotExist()
-    assert.dom('[aria-label="Share"]', app.bar.element).doesNotExist()
-    assert.strictEqual(app.view.sidebarToggle, null, 'the toggle is not in the split view')
+    const bar = new Region(() => app.bar.element)
+    // the window renders the rail
+    await app.read('hasShellToolbar').should.be.true()
+    // the sidebar toggle
+    await app.shellToolbar.read('controls').should.have.length(1)
+    await app.read('toggleIsInRail').should.be.true()
+    await app.shellToolbar.read('itemNames').should.eql(['New note', 'Share'])
+    await bar.read('hasLabel', 'New note').should.be.false()
+    await bar.read('hasLabel', 'Share').should.be.false()
+    // the toggle is not in the split view
+    await app.view.read('sidebarToggle').should.be.null()
     await a11yAudit()
 
-    rail.set(false)
+    posture.set(undefined)
     await settled()
-    assert.false(app.hasShellToolbar)
-    assert.true(app.toggleIsInBar, 'the toggle is back in the title bar')
-    assert.dom('[aria-label="New note"]', app.bar.trailing!).exists()
-    assert.dom('[aria-label="Share"]', app.bar.trailing!).exists()
+    await app.read('hasShellToolbar').should.be.false()
+    // the toggle is back in the title bar
+    await app.read('toggleIsInBar').should.be.true()
+    const trailing = new Region(() => app.bar.trailing)
+    await trailing.read('hasLabel', 'New note').should.be.true()
+    await trailing.read('hasLabel', 'Share').should.be.true()
   })
 })

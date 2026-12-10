@@ -3,15 +3,9 @@ import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { Toaster } from '@ember-joinery/ember'
-import { DocumentHarness, QuestionnaireHarness, setupToaster } from '@ember-joinery/test-support'
+import { QuestionnaireHarness, setupToaster } from '@ember-joinery/test-support'
 import QuestionnaireControlled from 'docs-app/examples/questionnaire-controlled'
-
-/** The example's page: the status line that shows the item the host holds. */
-class ExamplePage extends DocumentHarness {
-  get status(): HTMLElement {
-    return this.element.querySelector<HTMLElement>('[role="status"]')!
-  }
-}
+import { ExamplePage } from 'docs-app/tests/helpers/harnesses/examples/questionnaire-controlled'
 
 module('Example | questionnaire-controlled', function (hooks) {
   setupRenderingTest(hooks)

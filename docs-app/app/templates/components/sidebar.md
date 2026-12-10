@@ -223,7 +223,7 @@ Upstream's `useSidebar()` hook is what the provider yields, beside its parts:
 ```gts
 <SidebarProvider as |sidebar|>
   {{sidebar.state}} {{sidebar.open}} {{sidebar.isMobile}}
-  <button type="button" {{on "click" sidebar.toggleSidebar}}>Toggle</button>
+  <Button {{on "click" sidebar.toggleSidebar}}>Toggle</Button>
 </SidebarProvider>
 ```
 
@@ -376,7 +376,7 @@ the trigger, use the `trigger` modifier, or call `toggleSidebar`:
 ```gts
 <SidebarProvider as |sidebar|>
   <button type="button" {{sidebar.trigger}}>Toggle Sidebar</button>
-  <button type="button" {{on "click" sidebar.toggleSidebar}}>Toggle Sidebar</button>
+  <Button {{on "click" sidebar.toggleSidebar}}>Toggle Sidebar</Button>
 </SidebarProvider>
 ```
 

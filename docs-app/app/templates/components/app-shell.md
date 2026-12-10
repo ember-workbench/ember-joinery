@@ -20,6 +20,12 @@ Or copy the source into your app, so that you can change it
 npx ember-joinery add app-shell
 ```
 
+The controls of the rail (`RailButton`, `RailGroup`, `RailTabs`, `RailAction`) are a second item:
+
+```bash
+npx ember-joinery add app-shell shell-rail
+```
+
 Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). Then import
 the component where you use it:
 
@@ -146,6 +152,32 @@ with its context menu, `RailTabs`, `RailAction`, the four surfaces (`shell.Menu`
 - **`@scrollFade`.** The content fades at the top and the bottom of its scroll box
   (`--jn-shell-scroll-fade`), where the content scrolls in its own box.
 
+A modal with the steps of a flow gives its own rail set. The main action stays under the Back
+button, and the content of the shell fades at its edges:
+
+```gts
+<AppShell @scrollFade={{true}} as |shell|>
+  <shell.Main>
+    {{outlet}}
+    <shell.Modal @label="Camera" @open={{this.open}} @onOpenChange={{this.setOpen}} as |surface|>
+      <ShellModalItems>
+        <RailButton @icon={{ArrowLeft}} @label="Back" {{on "click" surface.close}} />
+        <RailAction @icon={{Camera}} @label="Shutter" @push={{false}} {{on "click" this.shoot}} />
+      </ShellModalItems>
+      <Viewfinder />
+    </shell.Modal>
+  </shell.Main>
+</AppShell>
+```
+
+A component that is not in the block of the shell reads the shell with `UseShell`:
+
+```gts
+<UseShell as |shell|>
+  {{#if (eq shell.chrome "bar")}}<Heading>Posts</Heading>{{/if}}
+</UseShell>
+```
+
 ## Safe areas
 
 The bars stay out of the device's safe areas: the notch and the home indicator. They use the
@@ -160,16 +192,34 @@ Inside an element with `dir="rtl"`, the shell lays out from right to left (see
 
 ## API Reference
 
-| Argument         | Type                      | Default                | What it does                                             |
-| ---------------- | ------------------------- | ---------------------- | -------------------------------------------------------- |
-| `@layout`        | `"default" \| "alt"`      | `default`              | `alt` runs the sidebar and the aside the full height     |
-| `@fullscreen`    | `boolean`                 | `false`                | The shell fills the window, and only the content scrolls |
-| `@skipLink`      | `boolean`                 | `true`                 | Whether it starts with a link that skips to the content  |
-| `@skipLinkLabel` | `string`                  | `Skip to main content` | The skip link's text                                     |
-| `@name`          | `string`                  |                        | Its name, for `AppShellHarness` (`data-test-jn-name`)    |
-| `@toolbar`       | `"auto" \| "on" \| "off"` | `auto`                 | When it renders the rail at the right (see Toolbar)      |
+| Argument              | Type                      | Default                | What it does                                              |
+| --------------------- | ------------------------- | ---------------------- | --------------------------------------------------------- |
+| `@layout`             | `"default" \| "alt"`      | `default`              | `alt` runs the sidebar and the aside the full height      |
+| `@fullscreen`         | `boolean`                 | `false`                | The shell fills the window, and only the content scrolls  |
+| `@skipLink`           | `boolean`                 | `true`                 | Whether it starts with a link that skips to the content   |
+| `@skipLinkLabel`      | `string`                  | `Skip to main content` | The skip link's text                                      |
+| `@name`               | `string`                  |                        | Its name, for `AppShellHarness` (`data-test-jn-name`)     |
+| `@toolbar`            | `"auto" \| "on" \| "off"` | `auto`                 | When it renders the rail at the right (see Toolbar)       |
+| `@scrollFade`         | `boolean`                 | `false`                | The content fades at the top and bottom of its scroll box |
+| `@ready`              | `boolean`                 | `true`                 | `false` keeps `shell.Splash` on the screen                |
+| `@railBackdrop`       | `"none" \| "mirror"`      | `none`                 | What the rail in the strip draws under its buttons        |
+| `@railBackdropSource` | `Element \| string`       |                        | What the mirror shows, in place of the whole content      |
 
 It yields its regions, `mainId` (the id of `Main`) and `hasToolbar` (whether the app has a rail).
+It also yields `machine`, `posture`, `chrome` (`rail`, `floating`, `docked` or `bar`),
+`captureStarted` and `captureStopped`. The surfaces are `Sheet`, `TakeOver`, `Modal`, `Menu` and
+`Splash`. Each surface takes `@name`, `@label`, `@open` and `@onOpenChange`.
+
+| Component           | What it is                                                                           |
+| ------------------- | ------------------------------------------------------------------------------------ |
+| `RailButton`        | One control of the rail. `@label`, `@icon`, `@push` (starts the bottom part)         |
+| `RailAction`        | The main action. `@push={{false}}` keeps it in its place in the order                |
+| `RailGroup`         | One pill of commands. It yields `Button` and `Menu` (its context menu)               |
+| `RailTabs`          | The tabs of the rail. `@value`, `@onValueChange`. It yields `Tab`                    |
+| `ShellToolbarItems` | Puts the controls of a page in the rail, or in place when there is no rail           |
+| `ShellMenuItems`    | Gives the rail set of the menu its controls                                          |
+| `ShellModalItems`   | Gives the rail set of a modal its controls, from in the modal                        |
+| `UseShell`          | Yields the shell of the device to a component that is not in the block of `AppShell` |
 
 | Part      | Element    | Arguments                                                                     |
 | --------- | ---------- | ----------------------------------------------------------------------------- |
@@ -255,18 +305,38 @@ await shell.read('mainHasFocus').should.be.true()
 | `mainHasFocus`    | Whether focus is on the content                                                             |
 | `hasShellToolbar` | Whether it renders the rail                                                                 |
 | `shellToolbar`    | The rail, a `ShellToolbarHarness` (`label`, `controls`, `items`); throws when there is none |
+| `chrome`          | Where its controls go: `rail`, `floating`, `docked` or `bar`                                |
+| `posture`         | The posture of the device                                                                   |
+| `stripSide`       | The side of the system strip: `right`, `left` or `none`                                     |
+| `railBackdrop`    | What the rail draws under its buttons: `none` or `mirror`                                   |
+| `mirror`          | The mirror of the rail, or `null`                                                           |
+| `reducedMotion`   | Whether it uses plain fades and no springs                                                  |
 | `skipToMain()`    | Follows the skip link                                                                       |
 
-To test the rail, `setupSystemRail(hooks)` emulates the iPhone Duo outer screen, so
-`@toolbar="auto"` renders it. Its `set(false)` takes the rail away.
+To test the rail, `setupDevicePosture(hooks, POSTURE_INPUTS.closedPortrait)` puts each test of
+the module on the closed iPhone Duo, so `@toolbar="auto"` renders the rail. Its `set(undefined)`
+gives the real window back. `setupSystemRail` is deprecated.
 
 ```ts
-import { setupSystemRail } from '@ember-joinery/test-support'
+import { POSTURE_INPUTS, setupDevicePosture } from '@ember-joinery/test-support'
 
-const rail = setupSystemRail(hooks)
+const posture = setupDevicePosture(hooks, POSTURE_INPUTS.closedPortrait)
 await render(<template><Posts /></template>)
 await shell.read('hasShellToolbar').should.be.true()
+await shell.shellToolbar.read('itemNames').should.eql(['New post'])
 ```
+
+The controls and the surfaces have their own harnesses:
+
+| Harness               | Members                                                                                                                                           |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ShellToolbarHarness` | `controlNames`, `itemNames`, `railSet`, `setControls(set)`, `setControlNames(set)`, `kept`, `keptNames`, `press(name)`, `tap(control)`, `moved()` |
+| `RailButtonHarness`   | `label`, `isKept`, `press()`                                                                                                                      |
+| `RailActionHarness`   | The members of `RailButtonHarness`                                                                                                                |
+| `RailGroupHarness`    | `label`, `commands`, `command(name)`, `run(name)`, `toggleMenu()`, `isMenuOpen`, `menu`, `menuItems`, `pick(name)`                                |
+| `RailTabsHarness`     | `tabs`, `selected`, `select(name)`                                                                                                                |
+| `ShellSurfaceHarness` | `kind`, `isOpen`, `label`, `inner`, `hasFocus`, `buttons`, `press(name)`, `grown()`, `railBackdrop`                                               |
+| `ShellSplashHarness`  | `exists`                                                                                                                                          |
 
 The shell wraps the app, so the parts inside it belong to the components around them. To make a
 page object, extend the harness. Declare the app's components in it with `@child`.

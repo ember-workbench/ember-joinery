@@ -1,6 +1,6 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
-import { click, render, settled } from '@ember/test-helpers'
+import { render, settled } from '@ember/test-helpers'
 import { on } from '@ember/modifier'
 import { tracked } from '@glimmer/tracking'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
@@ -12,12 +12,16 @@ import {
   REGEXP_ONLY_DIGITS,
   REGEXP_ONLY_DIGITS_AND_CHARS,
 } from '@ember-joinery/primitives/input-otp'
-import { InputOTPHarness, fillOTP, tab } from '@ember-joinery/test-support'
+import { InputOTPHarness, fillOTP, tab, the } from '@ember-joinery/test-support'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
+
+/** The test's own element with `data-test-<id>`. */
+const fixture = (id: string) => new FixtureHarness(id)
 
 module('Integration | primitives | input-otp', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('one invisible native input over the slots it yields', async function (assert) {
+  test('one invisible native input over the slots it yields', async function () {
     await render(
       <template>
         <InputOTP @maxLength={{6}} @name="code" @containerClass="mine" as |otp|>
@@ -28,42 +32,41 @@ module('Integration | primitives | input-otp', function (hooks) {
       </template>,
     )
     const otp = new InputOTPHarness('code')
-    assert
-      .dom(otp.element)
-      .hasTagName('div')
-      .hasClass('mine')
-      .hasAttribute('data-input-otp-container')
-    assert
-      .dom(otp.input)
-      .hasAttribute('autocomplete', 'one-time-code')
-      .hasAttribute('inputmode', 'numeric')
-      .hasAttribute('maxlength', '6')
-      .hasAttribute('data-input-otp')
-      .hasAttribute('data-input-otp-placeholder-shown', 'true')
-      .doesNotHaveAttribute('pattern')
-    assert.strictEqual(otp.slots.length, 6)
-    assert.deepEqual(otp.chars, ['', '', '', '', '', ''])
-    assert.dom(otp.slot(0)).hasClass('slot').hasAttribute('data-active', 'false')
-    assert.strictEqual(otp.label, INPUT_OTP_LABEL, 'it names itself when nothing else does')
-    assert.strictEqual(otp.maxLength, 6)
+    await otp.tagNameOf('element').should.equal('div')
+    await otp.classesOf('element').should.include('mine')
+    await otp.attributeOf('element', 'data-input-otp-container').should.not.be.null()
+    await otp.attributeOf('input', 'autocomplete').should.equal('one-time-code')
+    await otp.attributeOf('input', 'inputmode').should.equal('numeric')
+    await otp.attributeOf('input', 'maxlength').should.equal('6')
+    await otp.attributeOf('input', 'data-input-otp').should.not.be.null()
+    await otp.attributeOf('input', 'data-input-otp-placeholder-shown').should.equal('true')
+    await otp.attributeOf('input', 'pattern').should.be.null()
+    await otp.read('slots').should.have.length(6)
+    await otp.read('chars').should.eql(['', '', '', '', '', ''])
+    await otp.classesOf(otp.slot(0)).should.include('slot')
+    await otp.attributeOf(otp.slot(0), 'data-active').should.equal('false')
+    // it names itself when nothing else does
+    await otp.read('label').should.equal(INPUT_OTP_LABEL)
+    await otp.read('maxLength').should.equal(6)
 
-    const input = getComputedStyle(otp.input)
-    assert.strictEqual(input.position, 'absolute')
-    assert.strictEqual(input.color, 'rgba(0, 0, 0, 0)', 'its text is transparent')
-    assert.strictEqual(input.caretColor, 'rgba(0, 0, 0, 0)')
-    assert.strictEqual(getComputedStyle(otp.element).pointerEvents, 'none')
-    assert.strictEqual(input.pointerEvents, 'all', 'only the input takes the pointer')
-    const box = otp.element.getBoundingClientRect()
-    const over = otp.input.getBoundingClientRect()
-    assert.deepEqual([over.left, over.top], [box.left, box.top], 'it lies over the slots')
-    assert.strictEqual(
-      otp.element.style.getPropertyValue('--root-height'),
+    await otp.styleOf('input', 'position').should.equal('absolute')
+    // its text is transparent
+    await otp.styleOf('input', 'color').should.equal('rgba(0, 0, 0, 0)')
+    await otp.styleOf('input', 'caret-color').should.equal('rgba(0, 0, 0, 0)')
+    await otp.styleOf('element', 'pointer-events').should.equal('none')
+    // only the input takes the pointer
+    await otp.styleOf('input', 'pointer-events').should.equal('all')
+    const box = await otp.boxOf()
+    const over = await otp.boxOf('input')
+    // it lies over the slots
+    await the([over.left, over.top]).should.eql([box.left, box.top])
+    await the(otp.element.style.getPropertyValue('--root-height')).should.equal(
       `${otp.input.clientHeight}px`,
     )
     await a11yAudit()
   })
 
-  test('typing fills the slots, and the active slot follows the caret', async function (assert) {
+  test('typing fills the slots, and the active slot follows the caret', async function () {
     const completed: string[] = []
     const changes: string[] = []
     const complete = (value: string) => completed.push(value)
@@ -83,37 +86,43 @@ module('Integration | primitives | input-otp', function (hooks) {
       </template>,
     )
     const otp = new InputOTPHarness()
-    assert.strictEqual(otp.activeIndex, null, 'no slot is active without focus')
+    // no slot is active without focus
+    await otp.read('activeIndex').should.equal(null)
 
     await otp.focus()
-    assert.strictEqual(otp.activeIndex, 0)
-    assert.true(otp.hasCaret(0), 'an empty active slot draws the caret')
-    assert.dom('[data-test-state]').hasText('focused')
+    await otp.read('activeIndex').should.equal(0)
+    // an empty active slot draws the caret
+    await otp.read('hasCaret', 0).should.be.true()
+    await fixture('state').textOf().should.equal('focused')
 
     await otp.typeIn('12')
-    assert.deepEqual(otp.chars, ['1', '2', '|', ''])
-    assert.strictEqual(otp.activeIndex, 2)
-    assert.deepEqual(changes, ['1', '12'])
-    assert.dom(otp.input).doesNotHaveAttribute('data-input-otp-placeholder-shown')
+    await otp.read('chars').should.eql(['1', '2', '|', ''])
+    await otp.read('activeIndex').should.equal(2)
+    await the(changes).should.eql(['1', '12'])
+    await otp.attributeOf('input', 'data-input-otp-placeholder-shown').should.be.null()
 
     await otp.typeIn('34')
-    assert.strictEqual(otp.value, '1234')
-    assert.true(otp.isComplete)
-    assert.deepEqual(otp.activeIndexes, [3], 'complete, the last character is selected')
-    assert.false(otp.hasCaret(3))
-    assert.deepEqual(completed, ['1234'], '@onComplete, once')
-    assert.dom('[data-test-state]').hasText('1234 complete focused')
+    await otp.read('value').should.equal('1234')
+    await otp.read('isComplete').should.be.true()
+    // complete, the last character is selected
+    await otp.read('activeIndexes').should.eql([3])
+    await otp.read('hasCaret', 3).should.be.false()
+    // @onComplete, once
+    await the(completed).should.eql(['1234'])
+    await fixture('state').textOf().should.equal('1234 complete focused')
 
     await otp.typeIn('9')
-    assert.strictEqual(otp.value, '1239', 'typing replaces the selected character')
-    assert.deepEqual(completed, ['1234'], 'still complete: no second call')
+    // typing replaces the selected character
+    await otp.read('value').should.equal('1239')
+    // still complete: no second call
+    await the(completed).should.eql(['1234'])
 
     await otp.blur()
-    assert.strictEqual(otp.activeIndex, null)
+    await otp.read('activeIndex').should.equal(null)
     await a11yAudit()
   })
 
-  test('Backspace, Delete, the arrows, Home and End work on one character at a time', async function (assert) {
+  test('Backspace, Delete, the arrows, Home and End work on one character at a time', async function () {
     await render(
       <template>
         <InputOTP @maxLength={{6}} @defaultValue="123456" aria-label="Code" as |otp|>
@@ -123,35 +132,42 @@ module('Integration | primitives | input-otp', function (hooks) {
     )
     const otp = new InputOTPHarness()
     await otp.focus()
-    assert.deepEqual(otp.activeIndexes, [5], 'focus selects the last character')
+    // focus selects the last character
+    await otp.read('activeIndexes').should.eql([5])
 
     await otp.press('Backspace')
-    assert.strictEqual(otp.value, '12345')
-    assert.strictEqual(otp.activeIndex, 5, 'the caret waits where the next character goes')
+    await otp.read('value').should.equal('12345')
+    // the caret waits where the next character goes
+    await otp.read('activeIndex').should.equal(5)
     await otp.press('Backspace')
-    assert.strictEqual(otp.value, '1234')
-    assert.strictEqual(otp.activeIndex, 4)
+    await otp.read('value').should.equal('1234')
+    await otp.read('activeIndex').should.equal(4)
 
     await otp.press('ArrowLeft')
-    assert.deepEqual(otp.activeIndexes, [3], 'left selects the character before')
+    // left selects the character before
+    await otp.read('activeIndexes').should.eql([3])
     await otp.press('ArrowLeft')
-    assert.deepEqual(otp.activeIndexes, [2])
+    await otp.read('activeIndexes').should.eql([2])
     await otp.typeIn('9')
-    assert.strictEqual(otp.value, '1294', 'typing over it replaces it')
-    assert.deepEqual(otp.activeIndexes, [3], 'and selects the next one')
+    // typing over it replaces it
+    await otp.read('value').should.equal('1294')
+    // and selects the next one
+    await otp.read('activeIndexes').should.eql([3])
 
     await otp.press('ArrowRight')
-    assert.strictEqual(otp.activeIndex, 4, 'past the last character, it waits for a new one')
+    // past the last character, it waits for a new one
+    await otp.read('activeIndex').should.equal(4)
     await otp.press('Home')
-    assert.deepEqual(otp.activeIndexes, [0], 'Home selects the first')
+    // Home selects the first
+    await otp.read('activeIndexes').should.eql([0])
     await otp.press('Delete')
-    assert.strictEqual(otp.value, '294')
+    await otp.read('value').should.equal('294')
     await otp.press('End')
-    assert.strictEqual(otp.activeIndex, 3)
+    await otp.read('activeIndex').should.equal(3)
     await a11yAudit()
   })
 
-  test('a click on a slot puts the caret where the browser does: after the code', async function (assert) {
+  test('a click on a slot puts the caret where the browser does: after the code', async function () {
     await render(
       <template>
         <InputOTP @name="full" @maxLength={{4}} @defaultValue="1234" aria-label="Full" as |otp|>
@@ -174,23 +190,29 @@ module('Integration | primitives | input-otp', function (hooks) {
     // slots lands after it, as on ui.shadcn.com: the slot a click is over doesn't choose.
     const full = new InputOTPHarness('full')
     await full.clickSlot(1)
-    assert.true(full.isFocused, 'a click focuses the input')
-    assert.deepEqual(full.activeIndexes, [3], 'complete, it selects the last character')
+    // a click focuses the input
+    await full.read('isFocused').should.be.true()
+    // complete, it selects the last character
+    await full.read('activeIndexes').should.eql([3])
     await full.press('ArrowLeft')
     await full.press('ArrowLeft')
-    assert.deepEqual(full.activeIndexes, [1], 'the arrows reach the others')
+    // the arrows reach the others
+    await full.read('activeIndexes').should.eql([1])
     await full.clickSlot(2)
-    assert.deepEqual(full.activeIndexes, [3], 'a click goes back to the last')
+    // a click goes back to the last
+    await full.read('activeIndexes').should.eql([3])
 
     const part = new InputOTPHarness('part')
     await part.clickSlot(1)
-    assert.strictEqual(part.activeIndex, 2, 'where the next character goes')
+    // where the next character goes
+    await part.read('activeIndex').should.equal(2)
     await part.typeIn('3')
-    assert.strictEqual(part.value, '123', 'so typing adds one')
+    // so typing adds one
+    await part.read('value').should.equal('123')
     await a11yAudit()
   })
 
-  test('right to left, the arrows turn round, as the slots run from the right', async function (assert) {
+  test('right to left, the arrows turn round, as the slots run from the right', async function () {
     await render(
       <template>
         <DirectionProvider @dir="rtl">
@@ -205,39 +227,50 @@ module('Integration | primitives | input-otp', function (hooks) {
       </template>,
     )
     const otp = new InputOTPHarness()
-    const left = (index: number) => otp.slot(index).getBoundingClientRect().left
-    assert.ok(left(0) > left(3), 'the first slot is on the right')
+    const left = async (index: number) => (await otp.boxOf(otp.slot(index))).left
+    // the first slot is on the right
+    await the(await left(0)).should.be.above(await left(3))
 
     await otp.focus()
-    assert.deepEqual(otp.activeIndexes, [3], 'focus selects the last character, on the left')
+    // focus selects the last character, on the left
+    await otp.read('activeIndexes').should.eql([3])
     await otp.press('ArrowLeft')
-    assert.deepEqual(otp.activeIndexes, [3], 'nothing is further left')
+    // nothing is further left
+    await otp.read('activeIndexes').should.eql([3])
     await otp.press('ArrowRight')
-    assert.deepEqual(otp.activeIndexes, [2], 'right selects the one to its right, before it')
-    assert.ok(left(2) > left(3))
+    // right selects the one to its right, before it
+    await otp.read('activeIndexes').should.eql([2])
+    await the(await left(2)).should.be.above(await left(3))
     await otp.press('ArrowRight')
     await otp.press('ArrowRight')
-    assert.deepEqual(otp.activeIndexes, [0])
+    await otp.read('activeIndexes').should.eql([0])
     await otp.press('ArrowRight')
-    assert.deepEqual(otp.activeIndexes, [0], 'nothing is further right')
+    // nothing is further right
+    await otp.read('activeIndexes').should.eql([0])
     await otp.press('ArrowLeft')
-    assert.deepEqual(otp.activeIndexes, [1], 'left selects the next one, on its left')
+    // left selects the next one, on its left
+    await otp.read('activeIndexes').should.eql([1])
     await otp.typeIn('9')
-    assert.strictEqual(otp.value, '1934', 'typing replaces it')
-    assert.deepEqual(otp.activeIndexes, [2], 'and moves on, to the left')
+    // typing replaces it
+    await otp.read('value').should.equal('1934')
+    // and moves on, to the left
+    await otp.read('activeIndexes').should.eql([2])
     await otp.press('Home')
-    assert.deepEqual(otp.activeIndexes, [0], 'Home selects the first, on the right')
+    // Home selects the first, on the right
+    await otp.read('activeIndexes').should.eql([0])
     await otp.press('End')
-    assert.deepEqual(otp.activeIndexes, [3], 'End the last')
+    // End the last
+    await otp.read('activeIndexes').should.eql([3])
     await otp.press('Backspace')
     await otp.press('ArrowRight')
-    assert.deepEqual(otp.activeIndexes, [2], 'from where the next character goes, too')
+    // from where the next character goes, too
+    await otp.read('activeIndexes').should.eql([2])
     await otp.press('ArrowLeft')
-    assert.strictEqual(otp.activeIndex, 3)
+    await otp.read('activeIndex').should.equal(3)
     await a11yAudit()
   })
 
-  test('uncontrolled from @defaultValue, or controlled with @value', async function (assert) {
+  test('uncontrolled from @defaultValue, or controlled with @value', async function () {
     class State {
       @tracked code = '12'
     }
@@ -266,23 +299,27 @@ module('Integration | primitives | input-otp', function (hooks) {
       </template>,
     )
     const own = new InputOTPHarness('own')
-    assert.strictEqual(own.value, '98')
+    await own.read('value').should.equal('98')
     await own.typeIn('7')
-    assert.deepEqual(own.chars, ['9', '8', '7', ''])
+    await own.read('chars').should.eql(['9', '8', '7', ''])
 
     const theirs = new InputOTPHarness('theirs')
-    assert.deepEqual(theirs.chars, ['1', '2', '', ''])
+    await theirs.read('chars').should.eql(['1', '2', '', ''])
     await theirs.typeIn('ab')
-    assert.deepEqual(heard, ['12a', '12Ab'], 'it tells @onValueChange each change')
-    assert.strictEqual(theirs.value, '12AB', 'and shows the code the caller keeps')
+    // it tells @onValueChange each change
+    await the(heard).should.eql(['12a', '12Ab'])
+    // and shows the code the caller keeps
+    await theirs.read('value').should.equal('12AB')
     state.code = ''
     await settled()
-    assert.deepEqual(theirs.chars, ['', '', '', ''], 'it follows @value')
-    assert.dom(theirs.input).hasAttribute('inputmode', 'text', 'its attributes win')
+    // it follows @value
+    await theirs.read('chars').should.eql(['', '', '', ''])
+    // its attributes win
+    await theirs.attributeOf('input', 'inputmode').should.equal('text')
     await a11yAudit()
   })
 
-  test('@onComplete when the caller completes the code too', async function (assert) {
+  test('@onComplete when the caller completes the code too', async function () {
     class State {
       @tracked code = ''
     }
@@ -304,12 +341,12 @@ module('Integration | primitives | input-otp', function (hooks) {
     )
     state.code = '123'
     await settled()
-    assert.deepEqual(completed, ['123'])
-    assert.deepEqual(new InputOTPHarness().chars, ['1', '2', '3'])
+    await the(completed).should.eql(['123'])
+    await the(new InputOTPHarness().chars).should.eql(['1', '2', '3'])
     await a11yAudit()
   })
 
-  test('@pattern refuses what it does not match', async function (assert) {
+  test('@pattern refuses what it does not match', async function () {
     const inputs: string[] = []
     const heard = (event: Event) => inputs.push((event.target as HTMLInputElement).value)
     await render(
@@ -336,22 +373,24 @@ module('Integration | primitives | input-otp', function (hooks) {
       </template>,
     )
     const digits = new InputOTPHarness('digits')
-    assert.dom(digits.input).hasAttribute('pattern', REGEXP_ONLY_DIGITS)
+    await digits.attributeOf('input', 'pattern').should.equal(REGEXP_ONLY_DIGITS)
     await digits.typeIn('1a2')
-    assert.strictEqual(digits.value, '12', 'the letter is refused')
-    assert.deepEqual(inputs, ['1', '12'], 'and nothing else hears it')
+    // the letter is refused
+    await digits.read('value').should.equal('12')
+    // and nothing else hears it
+    await the(inputs).should.eql(['1', '12'])
     await digits.fillIn('12-4')
-    assert.strictEqual(digits.value, '12')
+    await digits.read('value').should.equal('12')
 
     const mixed = new InputOTPHarness('mixed')
     await mixed.typeIn('a1B2')
-    assert.strictEqual(mixed.value, 'a1B2')
-    assert.ok(new RegExp(REGEXP_ONLY_CHARS).test('abc'))
-    assert.notOk(new RegExp(REGEXP_ONLY_CHARS).test('ab1'))
+    await mixed.read('value').should.equal('a1B2')
+    await the(new RegExp(REGEXP_ONLY_CHARS).test('abc')).should.be.true()
+    await the(new RegExp(REGEXP_ONLY_CHARS).test('ab1')).should.be.false()
     await a11yAudit()
   })
 
-  test('a paste goes into the selection, through @pasteTransformer, cut to its length', async function (assert) {
+  test('a paste goes into the selection, through @pasteTransformer, cut to its length', async function () {
     const inputs: string[] = []
     const heard = (event: Event) => inputs.push((event as InputEvent).inputType)
     const strip = (pasted: string) => pasted.replace(/-/g, '')
@@ -382,22 +421,27 @@ module('Integration | primitives | input-otp', function (hooks) {
     const plain = new InputOTPHarness('plain')
     await plain.typeIn('1')
     await plain.paste('23456789')
-    assert.strictEqual(plain.value, '123456', 'after the caret, cut to @maxLength')
-    assert.deepEqual(plain.activeIndexes, [5])
-    assert.deepEqual(inputs, ['insertText', 'insertFromPaste'], 'an input event, as a paste fires')
+    // after the caret, cut to @maxLength
+    await plain.read('value').should.equal('123456')
+    await plain.read('activeIndexes').should.eql([5])
+    // an input event, as a paste fires
+    await the(inputs).should.eql(['insertText', 'insertFromPaste'])
     await plain.paste('7')
-    assert.strictEqual(plain.value, '123457', 'over the selected character')
+    // over the selected character
+    await plain.read('value').should.equal('123457')
     await plain.paste('a')
-    assert.strictEqual(plain.value, '123457', 'a paste the pattern refuses changes nothing')
+    // a paste the pattern refuses changes nothing
+    await plain.read('value').should.equal('123457')
 
     const dashes = new InputOTPHarness('dashes')
     await dashes.paste('123-456')
-    assert.strictEqual(dashes.value, '123456', '@pasteTransformer strips the dash')
-    assert.true(dashes.isComplete)
+    // @pasteTransformer strips the dash
+    await dashes.read('value').should.equal('123456')
+    await dashes.read('isComplete').should.be.true()
     await a11yAudit()
   })
 
-  test("the browser's autofill puts the whole code in at once", async function (assert) {
+  test("the browser's autofill puts the whole code in at once", async function () {
     const completed: string[] = []
     const complete = (value: string) => completed.push(value)
     await render(
@@ -415,16 +459,18 @@ module('Integration | primitives | input-otp', function (hooks) {
     )
     const otp = new InputOTPHarness()
     await otp.autofill('1234567')
-    assert.deepEqual(otp.chars, ['1', '2', '3', '4', '5', '6'], 'cut to @maxLength')
-    assert.deepEqual(completed, ['123456'])
-    assert.false(otp.isFocused, 'it leaves focus alone')
+    // cut to @maxLength
+    await otp.read('chars').should.eql(['1', '2', '3', '4', '5', '6'])
+    await the(completed).should.eql(['123456'])
+    // it leaves focus alone
+    await otp.read('isFocused').should.be.false()
     await a11yAudit()
   })
 
-  test('it names itself only when nothing else does, and @label names it always', async function (assert) {
+  test('it names itself only when nothing else does, and @label names it always', async function () {
     await render(
       <template>
-        <label for="labelled">Verification code</label>
+        <label for="labelled" data-test-label>Verification code</label>
         <InputOTP @name="labelled" @maxLength={{4}} id="labelled" as |otp|>
           {{#each otp.slots as |slot|}}<otp.Slot @index={{slot.index}} />{{/each}}
         </InputOTP>
@@ -441,19 +487,20 @@ module('Integration | primitives | input-otp', function (hooks) {
       </template>,
     )
     const labelled = new InputOTPHarness('labelled')
-    assert.strictEqual(labelled.label, 'Verification code')
-    assert.dom(labelled.input).doesNotHaveAttribute('aria-label')
-    await click('label[for="labelled"]')
-    assert.true(labelled.isFocused, 'its label focuses it')
-    assert.strictEqual(new InputOTPHarness('aria').label, 'PIN')
-    assert.strictEqual(new InputOTPHarness('translated').label, 'رمز التحقق')
+    await labelled.read('label').should.equal('Verification code')
+    await labelled.attributeOf('input', 'aria-label').should.be.null()
+    await fixture('label').locate().click()
+    // its label focuses it
+    await labelled.read('isFocused').should.be.true()
+    await the(new InputOTPHarness('aria').label).should.equal('PIN')
+    await the(new InputOTPHarness('translated').label).should.equal('رمز التحقق')
     const described = new InputOTPHarness('described')
-    assert.strictEqual(described.label, 'One-time password')
-    assert.strictEqual(described.description, 'Sent to your phone.')
+    await described.read('label').should.equal('One-time password')
+    await described.read('description').should.equal('Sent to your phone.')
     await a11yAudit()
   })
 
-  test('@placeholder shows a character a slot while the code is empty', async function (assert) {
+  test('@placeholder shows a character a slot while the code is empty', async function () {
     await render(
       <template>
         <InputOTP @maxLength={{3}} @placeholder="○○○" aria-label="Code" as |otp|>
@@ -464,17 +511,16 @@ module('Integration | primitives | input-otp', function (hooks) {
       </template>,
     )
     const otp = new InputOTPHarness()
-    assert
-      .dom(otp.input)
-      .hasAttribute('aria-placeholder', '○○○')
-      .doesNotHaveAttribute('placeholder')
-    assert.deepEqual(otp.chars, ['○', '○', '○'])
+    await otp.attributeOf('input', 'aria-placeholder').should.equal('○○○')
+    await otp.attributeOf('input', 'placeholder').should.be.null()
+    await otp.read('chars').should.eql(['○', '○', '○'])
     await otp.typeIn('1')
-    assert.deepEqual(otp.chars, ['1', '', ''], 'gone once there is a character')
+    // gone once there is a character
+    await otp.read('chars').should.eql(['1', '', ''])
     await a11yAudit()
   })
 
-  test('in a form: its name submits the code, reset puts it back, and @autoSubmit', async function (assert) {
+  test('in a form: its name submits the code, reset puts it back, and @autoSubmit', async function () {
     const submitted: string[] = []
     const submit = (event: SubmitEvent) => {
       event.preventDefault()
@@ -497,52 +543,58 @@ module('Integration | primitives | input-otp', function (hooks) {
           >
             {{#each otp.slots as |slot|}}<otp.Slot @index={{slot.index}} />{{/each}}
           </InputOTP>
-          <button type="reset">Reset</button>
+          <button type="reset" data-test-reset>Reset</button>
         </form>
       </template>,
     )
     const otp = new InputOTPHarness('otp')
-    assert.true(otp.isRequired)
+    await otp.read('isRequired').should.be.true()
     await otp.typeIn('3')
-    assert.deepEqual(submitted, [], 'not yet complete')
+    // not yet complete
+    await the(submitted).should.eql([])
     await otp.typeIn('4')
-    assert.deepEqual(submitted, ['1234'], 'complete, it submits the form')
+    // complete, it submits the form
+    await the(submitted).should.eql(['1234'])
 
-    await click('button[type="reset"]')
-    assert.strictEqual(otp.value, '12', 'a reset puts back the code it started with')
-    assert.deepEqual(otp.chars, ['1', '2', '', ''])
+    await fixture('reset').locate().click()
+    // a reset puts back the code it started with
+    await otp.read('value').should.equal('12')
+    await otp.read('chars').should.eql(['1', '2', '', ''])
 
-    await fillOTP('', '[data-test-form]')
-    const verify = document.querySelector<HTMLFormElement>('[data-test-form]')!
-    assert.false(verify.checkValidity(), 'required: an empty code is invalid')
-    await fillOTP('5678', '[data-test-form]')
-    assert.strictEqual(otp.value, '5678', 'fillOTP, as in ember-primitives')
+    const verify = fixture('form').element as HTMLFormElement
+    await fillOTP('', verify)
+    // required: an empty code is invalid
+    await the(verify.checkValidity()).should.be.false()
+    await fillOTP('5678', verify)
+    // fillOTP, as in ember-primitives
+    await otp.read('value').should.equal('5678')
     await a11yAudit()
   })
 
-  test('disabled: no focus, no hover', async function (assert) {
+  test('disabled: no focus, no hover', async function () {
     await render(
       <template>
-        <button type="button">Before</button>
+        <button type="button" data-test-before>Before</button>
         <InputOTP @maxLength={{4}} @defaultValue="1234" disabled aria-label="Code" as |otp|>
           {{#each otp.slots as |slot|}}<otp.Slot @index={{slot.index}} />{{/each}}
           <span data-test-hover>{{if otp.isHovering "hover"}}</span>
         </InputOTP>
-        <button type="button">After</button>
+        <button type="button" data-test-after>After</button>
       </template>,
     )
     const otp = new InputOTPHarness()
-    assert.true(otp.isDisabled)
-    await click('button')
+    await otp.read('isDisabled').should.be.true()
+    await fixture('before').locate().click()
     await tab()
-    assert.dom('button:last-of-type').isFocused('Tab skips it')
+    // Tab skips it
+    await fixture('after').isFocusedAt().should.be.true()
     otp.input.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
     await settled()
-    assert.dom('[data-test-hover]').hasNoText()
+    await fixture('hover').textOf().should.equal('')
     await a11yAudit()
   })
 
-  test('hovering, and reaching past the slots for a password manager', async function (assert) {
+  test('hovering, and reaching past the slots for a password manager', async function () {
     await render(
       <template>
         <div style="width: 200px">
@@ -572,36 +624,39 @@ module('Integration | primitives | input-otp', function (hooks) {
       document.elementFromPoint(x, y) === reach.input
     reach.input.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
     await settled()
-    assert.dom('[data-test-hover]').hasText('hover')
+    await fixture('hover').textOf().should.equal('hover')
     reach.input.dispatchEvent(new MouseEvent('mouseleave'))
     await settled()
-    assert.dom('[data-test-hover]').hasNoText()
+    await fixture('hover').textOf().should.equal('')
 
     // Computed widths: the test container is scaled, and these are layout sizes.
     const width = (element: Element) => Number.parseFloat(getComputedStyle(element).width)
-    assert.strictEqual(width(reach.input), width(reach.element), 'as wide as the slots')
+    // as wide as the slots
+    await the(width(reach.input)).should.equal(width(reach.element))
     await reach.focus()
-    assert.strictEqual(width(reach.input), width(reach.element) + 40, 'focused, 40px wider')
-    assert.strictEqual(reach.input.style.clipPath, 'inset(0px 40px 0px 0px)', 'clipped there')
+    // focused, 40px wider
+    await the(width(reach.input)).should.equal(width(reach.element) + 40)
+    // clipped there
+    await the(reach.input.style.clipPath).should.equal('inset(0px 40px 0px 0px)')
     await reach.blur()
-    const box = reach.element.getBoundingClientRect()
+    const box = await reach.boxOf()
     const middle = box.top + box.height / 2
-    assert.true(takesThePointer(box.left + 1, middle), 'it takes the pointer at the first slot')
-    assert.true(takesThePointer(box.right - 1, middle), 'and at the last')
-    assert.false(takesThePointer(box.right + 5, middle), 'but not past it')
+    // it takes the pointer at the first slot
+    await the(takesThePointer(box.left + 1, middle)).should.be.true()
+    // and at the last
+    await the(takesThePointer(box.right - 1, middle)).should.be.true()
+    // but not past it
+    await the(takesThePointer(box.right + 5, middle)).should.be.false()
 
     const still = new InputOTPHarness('still')
     await still.focus()
-    assert.strictEqual(
-      width(still.input),
-      width(still.element),
-      "@pushPasswordManagerStrategy='none' doesn't",
-    )
-    assert.strictEqual(getComputedStyle(still.input).textAlign, 'center')
+    // @pushPasswordManagerStrategy='none' doesn't
+    await the(width(still.input)).should.equal(width(still.element))
+    await still.styleOf('input', 'text-align').should.equal('center')
     await a11yAudit()
   })
 
-  test('right to left, it reaches past the slots on the left, and every slot takes a click', async function (assert) {
+  test('right to left, it reaches past the slots on the left, and every slot takes a click', async function () {
     await render(
       <template>
         <DirectionProvider @dir="rtl">
@@ -622,27 +677,33 @@ module('Integration | primitives | input-otp', function (hooks) {
     const takesThePointer = (x: number, y: number) => document.elementFromPoint(x, y) === otp.input
     await otp.focus()
     await otp.blur()
-    assert.strictEqual(width(otp.input), width(otp.element) + 40, '40px wider')
-    assert.strictEqual(otp.input.style.clipPath, 'inset(0px 0px 0px 40px)', 'clipped on the left')
-    const box = otp.element.getBoundingClientRect()
-    const input = otp.input.getBoundingClientRect()
-    assert.ok(Math.abs(input.right - box.right) < 0.5, 'it reaches left, past the last slot')
-    assert.ok(input.left < box.left)
+    // 40px wider
+    await the(width(otp.input)).should.equal(width(otp.element) + 40)
+    // clipped on the left
+    await the(otp.input.style.clipPath).should.equal('inset(0px 0px 0px 40px)')
+    const box = await otp.boxOf()
+    const input = await otp.boxOf('input')
+    // it reaches left, past the last slot
+    await the(Math.abs(input.right - box.right)).should.be.below(0.5)
+    await the(input.left).should.be.below(box.left)
     for (const slot of otp.slots) {
-      const { left, top, width: wide, height } = slot.getBoundingClientRect()
-      const index = slot.getAttribute('data-test-jn-value')
-      assert.true(takesThePointer(left + wide / 2, top + height / 2), `slot ${index} takes a click`)
+      const { left, top, width: wide, height } = await otp.boxOf(slot)
+      // each slot takes a click
+      await the(takesThePointer(left + wide / 2, top + height / 2)).should.be.true()
     }
     const middle = box.top + box.height / 2
-    assert.true(takesThePointer(box.right - 1, middle), 'the first slot, to its right edge')
-    assert.false(takesThePointer(box.left - 5, middle), 'but nothing past the last')
+    // the first slot, to its right edge
+    await the(takesThePointer(box.right - 1, middle)).should.be.true()
+    // but nothing past the last
+    await the(takesThePointer(box.left - 5, middle)).should.be.false()
 
     await otp.clickSlot(0)
-    assert.true(otp.isFocused, 'a click on the first slot focuses it')
+    // a click on the first slot focuses it
+    await otp.read('isFocused').should.be.true()
     await a11yAudit()
   })
 
-  test('without a block for its slots, each shows its character', async function (assert) {
+  test('without a block for its slots, each shows its character', async function () {
     await render(
       <template>
         <InputOTP @maxLength={{2}} @defaultValue="42" aria-label="Code" as |otp|>
@@ -653,9 +714,10 @@ module('Integration | primitives | input-otp', function (hooks) {
       </template>,
     )
     const otp = new InputOTPHarness()
-    assert.deepEqual(otp.chars, ['4', '2', ''])
-    assert.dom(otp.slot(2)).doesNotHaveAttribute('data-active', 'a slot past the end')
-    assert.true(otp.isComplete)
+    await otp.read('chars').should.eql(['4', '2', ''])
+    // a slot past the end
+    await otp.attributeOf(otp.slot(2), 'data-active').should.be.null()
+    await otp.read('isComplete').should.be.true()
     await a11yAudit()
   })
 })

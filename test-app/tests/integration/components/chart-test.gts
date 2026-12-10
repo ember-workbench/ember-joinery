@@ -17,7 +17,16 @@ import {
   type DotArgs,
   type TooltipFormatterSignature,
 } from '@ember-joinery/chart'
-import { ChartHarness, ChartTooltipHarness } from '@ember-joinery/chart/test-support'
+import { ChartTooltipHarness } from '@ember-joinery/chart/test-support'
+import { the } from '@ember-joinery/test-support'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
+import { Chart } from 'test-app/tests/helpers/harnesses/components/chart'
+
+/** The test's own element with `data-test-<id>`. */
+const fixture = (id: string) => new FixtureHarness(id)
+
+/** The tooltip rendered on its own inside the test's element with `data-test-<id>`. */
+const tooltipIn = (id: string) => new ChartTooltipHarness({ within: fixture(id).element })
 
 // The data and config of shadcn's chart examples.
 const chartData = [
@@ -60,7 +69,7 @@ const RECHARTS = {
 module('Integration | components | chart', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('ChartContainer renders upstream classes, data attributes and colour variables', async function (assert) {
+  test('ChartContainer renders upstream classes, data attributes and colour variables', async function () {
     const config = {
       desktop: { label: 'Desktop', color: '#2563eb' },
       mobile: { label: 'Mobile', theme: { light: '#60a5fa', dark: '#dc2626' } },
@@ -81,29 +90,29 @@ module('Integration | components | chart', function (hooks) {
         </ChartContainer>
       </template>,
     )
-    const chart = new ChartHarness('visitors')
-    assert
-      .dom(chart.element)
-      .hasClass('jn-chart')
-      .hasAttribute('data-slot', 'chart')
-      .hasAttribute('data-chart', 'chart-visitors')
-      .hasAttribute('data-test-jn', 'chart')
-    assert.strictEqual(chart.color('desktop'), '#2563eb', 'a config colour')
-    assert.strictEqual(chart.color('mobile'), '#60a5fa', "a theme's light colour")
-    assert.strictEqual(chart.color('views'), '', 'nothing for an entry without a colour')
-    const style = chart.element.querySelector('style')!.textContent!
-    assert.true(style.includes('.dark [data-chart=chart-visitors]'), 'a rule for dark mode')
-    assert.true(style.includes('--color-mobile: #dc2626;'), "the theme's dark colour")
-    assert.strictEqual(
-      getComputedStyle(chart.element).display,
-      'flex',
-      "upstream's inline utilities",
-    )
-    assert.strictEqual(getComputedStyle(chart.element).fontSize, '12px', 'text-xs')
+    const chart = new Chart('visitors')
+    await chart.classesOf('element').should.include('jn-chart')
+    await chart.attributeOf('element', 'data-slot').should.equal('chart')
+    await chart.attributeOf('element', 'data-chart').should.equal('chart-visitors')
+    await chart.attributeOf('element', 'data-test-jn').should.equal('chart')
+    // a config colour
+    await chart.read('color', 'desktop').should.equal('#2563eb')
+    // a theme's light colour
+    await chart.read('color', 'mobile').should.equal('#60a5fa')
+    // nothing for an entry without a colour
+    await chart.read('color', 'views').should.equal('')
+    // a rule for dark mode
+    await chart.read('styleText').should.include('.dark [data-chart=chart-visitors]')
+    // the theme's dark colour
+    await chart.read('styleText').should.include('--color-mobile: #dc2626;')
+    // upstream's inline utilities
+    await chart.styleOf('element', 'display').should.equal('flex')
+    // text-xs
+    await chart.styleOf('element', 'font-size').should.equal('12px')
     await a11yAudit()
   })
 
-  test('an area chart draws the same area and line recharts draws', async function (assert) {
+  test('an area chart draws the same area and line recharts draws', async function () {
     await render(
       <template>
         <ChartContainer @config={{chartConfig}} @name="area" style="width: 229px" as |chart|>
@@ -132,35 +141,38 @@ module('Integration | components | chart', function (hooks) {
         </ChartContainer>
       </template>,
     )
-    const chart = new ChartHarness('area')
-    assert.strictEqual(chart.width, 229)
-    assert.strictEqual(chart.height, 129, 'aspect-video: 229 × 9 / 16, rounded')
-    assert.deepEqual(chart.plot, { x: 12, y: 0, width: 205, height: 99 }, 'margins and the x-axis')
+    const chart = new Chart('area')
+    await chart.read('width').should.equal(229)
+    // aspect-video: 229 × 9 / 16, rounded
+    await chart.read('height').should.equal(129)
+    // margins and the x-axis
+    await chart.read('plot').should.eql({ x: 12, y: 0, width: 205, height: 99 })
     const area = chart.seriesFor('desktop')
-    assert.strictEqual(area.type, 'area')
-    assert.strictEqual(area.areaPath, RECHARTS.areaDefault.area)
-    assert.strictEqual(area.path, RECHARTS.areaDefault.curve)
-    assert.strictEqual(area.fill, 'var(--color-desktop)')
-    assert.deepEqual(chart.xTicks, ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'])
-    assert.deepEqual(chart.yTicks, [], 'no y-axis drawn')
-    assert.true(
+    await the(area.type).should.equal('area')
+    await the(area.areaPath).should.equal(RECHARTS.areaDefault.area)
+    await the(area.path).should.equal(RECHARTS.areaDefault.curve)
+    await the(area.fill).should.equal('var(--color-desktop)')
+    await chart.read('xTicks').should.eql(['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'])
+    // no y-axis drawn
+    await chart.read('yTicks').should.eql([])
+    // the plot edges
+    await the(
       chart.gridLines.horizontal.includes(99) && chart.gridLines.horizontal.includes(0),
-      'the plot edges',
-    )
-    assert.deepEqual(chart.gridLines.vertical, [], 'vertical={false}')
-    const tick = chart.surface.querySelector('.recharts-xAxis-tick-labels text')!
-    assert
-      .dom(tick)
-      .hasAttribute('x', '12')
-      .hasAttribute('y', '113', 'below the plot by tickSize and tickMargin')
-    assert.dom(tick.querySelector('tspan')).hasAttribute('dy', '0.71em')
+    ).should.be.true()
+    // vertical={false}
+    await the(chart.gridLines.vertical).should.eql([])
+    const tick = chart.tickLabel('xAxis')
+    await chart.attributeOf(tick, 'x').should.equal('12')
+    // below the plot by tickSize and tickMargin
+    await chart.attributeOf(tick, 'y').should.equal('113')
+    await chart.attributeOf(chart.tspanOf(tick), 'dy').should.equal('0.71em')
     // shadcn's CSS greys `.recharts-cartesian-axis-tick text`, recharts 2's labels; recharts 3
     // draws them in `.recharts-cartesian-axis-tick-label`, so they keep #666 on ui.shadcn.com too.
-    assert.dom(tick).hasAttribute('fill', '#666')
+    await chart.attributeOf(tick, 'fill').should.equal('#666')
     await a11yAudit()
   })
 
-  test('stacked areas stack, and a y-axis takes its tick count', async function (assert) {
+  test('stacked areas stack, and a y-axis takes its tick count', async function () {
     const margin = { left: -20, right: 12 }
     await render(
       <template>
@@ -195,25 +207,21 @@ module('Integration | components | chart', function (hooks) {
         </ChartContainer>
       </template>,
     )
-    const chart = new ChartHarness()
-    assert.deepEqual(
-      chart.plot,
-      { x: 40, y: 0, width: 177, height: 99 },
-      'the y-axis takes 60px from the left margin',
-    )
-    assert.deepEqual(chart.yTicks, ['0', '300', '600'], 'nice ticks over the stacked total')
-    assert.strictEqual(chart.seriesFor('mobile').areaPath, RECHARTS.areaAxes.mobile)
-    assert.strictEqual(
-      chart.seriesFor('desktop').areaPath,
-      RECHARTS.areaAxes.desktop,
-      'on top of mobile',
-    )
-    const label = chart.surface.querySelector('.recharts-yAxis-tick-labels text')!
-    assert.dom(label).hasAttribute('x', '26').hasAttribute('text-anchor', 'end')
+    const chart = new Chart()
+    // the y-axis takes 60px from the left margin
+    await chart.read('plot').should.eql({ x: 40, y: 0, width: 177, height: 99 })
+    // nice ticks over the stacked total
+    await chart.read('yTicks').should.eql(['0', '300', '600'])
+    await the(chart.seriesFor('mobile').areaPath).should.equal(RECHARTS.areaAxes.mobile)
+    // on top of mobile
+    await the(chart.seriesFor('desktop').areaPath).should.equal(RECHARTS.areaAxes.desktop)
+    const label = chart.tickLabel('yAxis')
+    await chart.attributeOf(label, 'x').should.equal('26')
+    await chart.attributeOf(label, 'text-anchor').should.equal('end')
     await a11yAudit()
   })
 
-  test('a line chart draws its line and dots as recharts does', async function (assert) {
+  test('a line chart draws its line and dots as recharts does', async function () {
     const dot = { fill: 'var(--color-desktop)' }
     const activeDot = { r: 6 }
     await render(
@@ -244,38 +252,35 @@ module('Integration | components | chart', function (hooks) {
         </ChartContainer>
       </template>,
     )
-    const chart = new ChartHarness()
+    const chart = new Chart()
     const line = chart.seriesFor('desktop')
-    assert.strictEqual(line.type, 'line')
-    assert.strictEqual(line.path, RECHARTS.lineDots.curve)
-    assert.strictEqual(line.stroke, 'var(--color-desktop)')
+    await the(line.type).should.equal('line')
+    await the(line.path).should.equal(RECHARTS.lineDots.curve)
+    await the(line.stroke).should.equal('var(--color-desktop)')
     const dots = chart.dots('desktop')
-    assert.strictEqual(dots.length, 6)
-    assert
-      .dom(dots[1])
-      .hasAttribute('r', '3')
-      .hasAttribute('cx', '62.2')
-      .hasAttribute('cy', '5.859375')
-    assert
-      .dom(dots[1])
-      .hasAttribute('fill', 'var(--color-desktop)')
-      .hasAttribute('stroke-width', '2')
-      .hasClass('recharts-line-dot')
+    await the(dots).should.have.length(6)
+    await chart.attributeOf(dots[1]!, 'r').should.equal('3')
+    await chart.attributeOf(dots[1]!, 'cx').should.equal('62.2')
+    await chart.attributeOf(dots[1]!, 'cy').should.equal('5.859375')
+    await chart.attributeOf(dots[1]!, 'fill').should.equal('var(--color-desktop)')
+    await chart.attributeOf(dots[1]!, 'stroke-width').should.equal('2')
+    await chart.classesOf(dots[1]!).should.include('recharts-line-dot')
 
     await chart.hover(1)
-    assert.true(chart.isTooltipVisible)
-    assert.strictEqual(chart.activeDots.length, 1)
-    assert
-      .dom(chart.activeDots[0])
-      .hasAttribute('r', '6', 'activeDot={{r: 6}}')
-      .hasAttribute('stroke', '#fff')
-    assert.strictEqual(chart.cursor, null, 'cursor={false}')
-    assert.strictEqual(chart.tooltip?.label, null, 'hideLabel')
-    assert.deepEqual(chart.tooltip?.names, ['Desktop'])
+    await chart.read('isTooltipVisible').should.be.true()
+    await chart.read('activeDots').should.have.length(1)
+    // activeDot={{r: 6}}
+    await chart.attributeOf(chart.activeDots[0]!, 'r').should.equal('6')
+    await chart.attributeOf(chart.activeDots[0]!, 'stroke').should.equal('#fff')
+    // cursor={false}
+    await chart.read('cursor').should.be.null()
+    // hideLabel
+    await the(chart.tooltip?.label).should.be.null()
+    await the(chart.tooltip?.names).should.eql(['Desktop'])
     await a11yAudit()
   })
 
-  test('a bar chart lays out grouped bars, its legend, and a band cursor', async function (assert) {
+  test('a bar chart lays out grouped bars, its legend, and a band cursor', async function () {
     await render(
       <template>
         <ChartContainer @config={{chartConfig}} style="width: 1200px" as |chart|>
@@ -296,56 +301,43 @@ module('Integration | components | chart', function (hooks) {
         </ChartContainer>
       </template>,
     )
-    const chart = new ChartHarness()
-    assert.strictEqual(chart.height, 675)
-    assert.deepEqual(chart.legend?.labels, ['Desktop', 'Mobile'])
-    const legendHeight = chart.wrapper.querySelector<HTMLElement>(
-      '.recharts-legend-wrapper',
-    )!.offsetHeight
-    assert.strictEqual(legendHeight, 28, 'pt-3 and a 16px line')
-    assert.deepEqual(
-      chart.plot,
-      { x: 5, y: 5, width: 1190, height: 607 },
-      'the legend takes its height from the plot',
-    )
+    const chart = new Chart()
+    await chart.read('height').should.equal(675)
+    await the(chart.legend?.labels).should.eql(['Desktop', 'Mobile'])
+    // pt-3 and a 16px line
+    await the(chart.legendWrapper.offsetHeight).should.equal(28)
+    // the legend takes its height from the plot
+    await chart.read('plot').should.eql({ x: 5, y: 5, width: 1190, height: 607 })
     const [january] = chart.bars('desktop')
-    assert.strictEqual(
-      january!.getAttribute('d')!.replace(/\s+/g, ' '),
+    // recharts' bar: 10% of the band each side, a 4px gap, radius 4
+    await the(january!.getAttribute('d')!.replace(/\s+/g, ' ')).should.equal(
       'M 24.8333,263.1813 A 4,4,0,0,1,28.8333,259.1813 L 97.8333,259.1813 A 4,4,0,0,1,101.8333,263.1813 L 101.8333,608 A 4,4,0,0,1,97.8333,612 L 28.8333,612 A 4,4,0,0,1,24.8333,608 Z',
-      "recharts' bar: 10% of the band each side, a 4px gap, radius 4",
     )
-    assert.deepEqual(
-      chart.seriesFor('mobile').points.map(point => point.x),
-      [105.833, 304.167, 502.5, 700.833, 899.167, 1097.5],
-    )
-    assert.deepEqual(
-      chart.categories,
-      [104.167, 302.5, 500.833, 699.167, 897.5, 1095.833],
-      'band centres',
-    )
+    await the(chart.seriesFor('mobile').points.map(point => point.x)).should.eql([
+      105.833, 304.167, 502.5, 700.833, 899.167, 1097.5,
+    ])
+    // band centres
+    await chart.read('categories').should.eql([104.167, 302.5, 500.833, 699.167, 897.5, 1095.833])
 
     await chart.hover(1)
-    assert.true(chart.isTooltipVisible)
-    assert.strictEqual(chart.tooltip?.label, 'February')
-    assert.deepEqual(
-      chart.tooltip?.names,
-      ['Desktop', 'Mobile'],
-      'sorted by name, as recharts sorts them',
-    )
-    assert.deepEqual(chart.tooltip?.entryValues, ['305', '200'])
-    assert.strictEqual(chart.tooltip?.indicator, 'dot')
-    assert.dom(chart.cursor).hasClass('recharts-rectangle').hasClass('recharts-tooltip-cursor')
-    assert.strictEqual(
-      chart.cursor!.getAttribute('d')!.replace(/\s+/g, ' '),
+    await chart.read('isTooltipVisible').should.be.true()
+    await the(chart.tooltip?.label).should.equal('February')
+    // sorted by name, as recharts sorts them
+    await the(chart.tooltip?.names).should.eql(['Desktop', 'Mobile'])
+    await the(chart.tooltip?.entryValues).should.eql(['305', '200'])
+    await the(chart.tooltip?.indicator).should.equal('dot')
+    await chart.classesOf('cursor').should.include('recharts-rectangle')
+    await chart.classesOf('cursor').should.include('recharts-tooltip-cursor')
+    // the band under the pointer, as recharts' cursor
+    await the(chart.cursor!.getAttribute('d')!.replace(/\s+/g, ' ')).should.equal(
       'M 203.3333,5.5 h 198.3333 v 606 h -198.3333 Z',
-      "the band under the pointer, as recharts' cursor",
     )
     await chart.unhover()
-    assert.false(chart.isTooltipVisible)
+    await chart.read('isTooltipVisible').should.be.false()
     await a11yAudit()
   })
 
-  test('the tooltip follows the pointer and stays inside the plot', async function (assert) {
+  test('the tooltip follows the pointer and stays inside the plot', async function () {
     await render(
       <template>
         <ChartContainer @config={{chartConfig}} style="width: 229px" as |chart|>
@@ -372,35 +364,29 @@ module('Integration | components | chart', function (hooks) {
         </ChartContainer>
       </template>,
     )
-    const chart = new ChartHarness()
+    const chart = new Chart()
     await chart.hover(2)
     const tooltip = chart.tooltip!
-    assert.strictEqual(tooltip.indicator, 'line')
-    assert.strictEqual(tooltip.label, 'March', 'one series and a line: the label nests beside it')
-    assert.deepEqual(
-      tooltip.items.map(item => [item.name, item.value]),
-      [['Desktop', '237']],
-    )
-    assert.dom(tooltip.items[0]!.indicator).hasStyle({ width: '4px' }, 'w-1')
+    await tooltip.read('indicator').should.equal('line')
+    // one series and a line: the label nests beside it
+    await tooltip.read('label').should.equal('March')
+    await the(tooltip.items.map(item => [item.name, item.value])).should.eql([['Desktop', '237']])
+    // w-1
+    await tooltip.styleOf(tooltip.items[0]!.indicator, 'width').should.equal('4px')
     const [dot] = chart.activeDots
-    assert
-      .dom(dot)
-      .hasAttribute('cx', '94')
-      .hasAttribute('r', '4')
-      .hasAttribute('fill', 'var(--color-desktop)')
+    await chart.attributeOf(dot!, 'cx').should.equal('94')
+    await chart.attributeOf(dot!, 'r').should.equal('4')
+    await chart.attributeOf(dot!, 'fill').should.equal('var(--color-desktop)')
     const position = chart.tooltipPosition!
-    const box = chart.wrapper.querySelector<HTMLElement>('.recharts-tooltip-wrapper')!
-    const width = box.offsetWidth
-    assert.true(position.x >= 12 && position.x + width <= 217 + 1, 'inside the plot across')
-    assert.strictEqual(
-      position.x,
-      Math.max(94 - width - 10, 12),
-      'flipped to the left of the point',
-    )
+    const width = chart.tooltipWrapper.offsetWidth
+    // inside the plot across
+    await the(position.x >= 12 && position.x + width <= 217 + 1).should.be.true()
+    // flipped to the left of the point
+    await the(position.x).should.equal(Math.max(94 - width - 10, 12))
     await a11yAudit()
   })
 
-  test('the keyboard moves the tooltip between rows (the accessibility layer)', async function (assert) {
+  test('the keyboard moves the tooltip between rows (the accessibility layer)', async function () {
     await render(
       <template>
         <ChartContainer @config={{chartConfig}} style="width: 400px" as |chart|>
@@ -413,28 +399,34 @@ module('Integration | components | chart', function (hooks) {
         </ChartContainer>
       </template>,
     )
-    const chart = new ChartHarness()
-    assert.dom(chart.surface).hasAttribute('role', 'application').hasAttribute('tabindex', '0')
-    assert.false(chart.isTooltipVisible)
+    const chart = new Chart()
+    await chart.attributeOf('surface', 'role').should.equal('application')
+    await chart.attributeOf('surface', 'tabindex').should.equal('0')
+    await chart.read('isTooltipVisible').should.be.false()
 
     await chart.focus()
-    assert.true(chart.isTooltipVisible, 'focus shows the first row')
-    assert.strictEqual(chart.tooltip?.label, 'January')
+    // focus shows the first row
+    await chart.read('isTooltipVisible').should.be.true()
+    await the(chart.tooltip?.label).should.equal('January')
     await chart.press('ArrowRight')
-    assert.strictEqual(chart.tooltip?.label, 'February')
+    await the(chart.tooltip?.label).should.equal('February')
     await chart.press('ArrowLeft')
     await chart.press('ArrowLeft')
-    assert.strictEqual(chart.tooltip?.label, 'January', 'stops at the first row')
+    // stops at the first row
+    await the(chart.tooltip?.label).should.equal('January')
     await chart.press('Enter')
-    assert.false(chart.isTooltipVisible, 'Enter hides it')
+    // Enter hides it
+    await chart.read('isTooltipVisible').should.be.false()
     await chart.press('Enter')
-    assert.true(chart.isTooltipVisible, 'and shows it again')
+    // and shows it again
+    await chart.read('isTooltipVisible').should.be.true()
     await chart.blur()
-    assert.false(chart.isTooltipVisible, 'leaving the chart hides it')
+    // leaving the chart hides it
+    await chart.read('isTooltipVisible').should.be.false()
     await a11yAudit()
   })
 
-  test('without the accessibility layer the chart takes no focus', async function (assert) {
+  test('without the accessibility layer the chart takes no focus', async function () {
     await render(
       <template>
         <ChartContainer @config={{chartConfig}} style="width: 400px" as |chart|>
@@ -444,12 +436,13 @@ module('Integration | components | chart', function (hooks) {
         </ChartContainer>
       </template>,
     )
-    const chart = new ChartHarness()
-    assert.dom(chart.surface).doesNotHaveAttribute('role').doesNotHaveAttribute('tabindex')
+    const chart = new Chart()
+    await chart.attributeOf('surface', 'role').should.be.null()
+    await chart.attributeOf('surface', 'tabindex').should.be.null()
     await a11yAudit()
   })
 
-  test('a reversed x-axis runs right to left, and the arrow keys follow it (RTL)', async function (assert) {
+  test('a reversed x-axis runs right to left, and the arrow keys follow it (RTL)', async function () {
     await render(
       <template>
         <DirectionProvider @dir="rtl">
@@ -471,23 +464,21 @@ module('Integration | components | chart', function (hooks) {
         </DirectionProvider>
       </template>,
     )
-    const chart = new ChartHarness()
+    const chart = new Chart()
     const [first, , , , , last] = chart.categories
-    assert.true(first! > last!, 'January on the right')
-    const legend = chart.legend!.element
-    assert.strictEqual(
-      getComputedStyle(legend).direction,
-      'rtl',
-      'the legend lays out right to left',
-    )
+    // January on the right
+    await the(first!).should.be.above(last!)
+    // the legend lays out right to left
+    await chart.legend!.styleOf('element', 'direction').should.equal('rtl')
     await chart.focus()
-    assert.strictEqual(chart.tooltip?.label, 'January')
+    await the(chart.tooltip?.label).should.equal('January')
     await chart.press('ArrowLeft')
-    assert.strictEqual(chart.tooltip?.label, 'February', 'left moves on along a reversed axis')
+    // left moves on along a reversed axis
+    await the(chart.tooltip?.label).should.equal('February')
     await a11yAudit()
   })
 
-  test('the chart fills its container and follows its size', async function (assert) {
+  test('the chart fills its container and follows its size', async function () {
     class State {
       @tracked width = 300
     }
@@ -502,19 +493,22 @@ module('Integration | components | chart', function (hooks) {
         </ChartContainer>
       </template>,
     )
-    const chart = new ChartHarness()
-    assert.strictEqual(chart.width, 300)
-    assert.strictEqual(chart.height, 200, 'a min-height over aspect-video (169)')
+    const chart = new Chart()
+    await chart.read('width').should.equal(300)
+    // a min-height over aspect-video (169)
+    await chart.read('height').should.equal(200)
     state.width = 640
     await rerender()
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
     await settled()
-    assert.strictEqual(chart.width, 640, 'a resize redraws it')
-    assert.strictEqual(chart.height, 360, 'aspect-video')
+    // a resize redraws it
+    await chart.read('width').should.equal(640)
+    // aspect-video
+    await chart.read('height').should.equal(360)
     await a11yAudit()
   })
 
-  test('parts the block adds or removes later redraw the chart', async function (assert) {
+  test('parts the block adds or removes later redraw the chart', async function () {
     // Each part registers with the chart as it is built, so one built in a later render (inside
     // an if) must not change what that render has already read: Ember's debug build fails that.
     class State {
@@ -539,38 +533,40 @@ module('Integration | components | chart', function (hooks) {
         </ChartContainer>
       </template>,
     )
-    const chart = new ChartHarness()
+    const chart = new Chart()
     const keys = () => chart.series.map(series => series.key)
-    assert.deepEqual(keys(), ['desktop'])
-    assert.strictEqual(chart.legend, null, 'no legend yet')
-    assert.deepEqual(chart.labels('desktop'), [])
-    assert.strictEqual(chart.categories.length, 6)
+    await the(keys()).should.eql(['desktop'])
+    // no legend yet
+    await chart.read('legend').should.be.null()
+    await chart.read('labels', 'desktop').should.eql([])
+    await chart.read('categories').should.have.length(6)
     const plotHeight = chart.plot.height
 
     state.more = true
     await rerender()
     await settled()
-    assert.deepEqual(keys(), ['desktop', 'mobile'], 'a series added later is drawn')
-    assert.deepEqual(chart.legend?.labels, ['Desktop', 'Mobile'], 'and a legend')
-    assert.true(chart.plot.height < plotHeight, 'which takes its height from the plot')
-    assert.deepEqual(
-      chart.labels('desktop'),
-      ['186', '305', '237', '73', '209', '214'],
-      "a label list added to a series' block",
-    )
-    assert.strictEqual(chart.categories.length, 6)
+    // a series added later is drawn
+    await the(keys()).should.eql(['desktop', 'mobile'])
+    // and a legend
+    await the(chart.legend?.labels).should.eql(['Desktop', 'Mobile'])
+    // which takes its height from the plot
+    await the(chart.plot.height).should.be.below(plotHeight)
+    // a label list added to a series' block
+    await chart.read('labels', 'desktop').should.eql(['186', '305', '237', '73', '209', '214'])
+    await chart.read('categories').should.have.length(6)
 
     state.more = false
     await rerender()
     await settled()
-    assert.deepEqual(keys(), ['desktop'], 'and they go when they are removed')
-    assert.strictEqual(chart.legend, null)
-    assert.deepEqual(chart.labels('desktop'), [])
-    assert.strictEqual(chart.plot.height, plotHeight)
+    // and they go when they are removed
+    await the(keys()).should.eql(['desktop'])
+    await chart.read('legend').should.be.null()
+    await chart.read('labels', 'desktop').should.eql([])
+    await the(chart.plot.height).should.equal(plotHeight)
     await a11yAudit()
   })
 
-  test('a config icon replaces the legend swatch and the tooltip indicator', async function (assert) {
+  test('a config icon replaces the legend swatch and the tooltip indicator', async function () {
     const config = {
       desktop: { label: 'Desktop', color: 'var(--chart-1)', icon: TrendingDown },
       mobile: { label: 'Mobile', color: 'var(--chart-2)', icon: TrendingUp },
@@ -597,22 +593,21 @@ module('Integration | components | chart', function (hooks) {
         </ChartContainer>
       </template>,
     )
-    const chart = new ChartHarness()
+    const chart = new Chart()
     const legend = chart.legend!
-    assert.deepEqual(
-      legend.labels,
-      ['Desktop', 'Mobile'],
-      'sorted by data key, as recharts sorts the legend',
-    )
-    assert.strictEqual(legend.items[0]!.swatch, null, 'an icon in place of the swatch')
-    assert.dom(legend.element.querySelector('svg')).hasStyle({ width: '12px', height: '12px' })
+    // sorted by data key, as recharts sorts the legend
+    await legend.read('labels').should.eql(['Desktop', 'Mobile'])
+    // an icon in place of the swatch
+    await the(legend.items[0]!.swatch).should.be.null()
+    await chart.styleOf(chart.legendIcon, 'width').should.equal('12px')
+    await chart.styleOf(chart.legendIcon, 'height').should.equal('12px')
     await chart.hover(0)
-    assert.strictEqual(chart.tooltip!.items[0]!.indicator, null)
-    assert.dom(chart.tooltip!.element.querySelector('svg')).hasStyle({ width: '10px' })
+    await the(chart.tooltip!.items[0]!.indicator).should.be.null()
+    await chart.styleOf(chart.tooltipIcon, 'width').should.equal('10px')
     await a11yAudit()
   })
 
-  test('stackOffset="expand" stacks to 100%', async function (assert) {
+  test('stackOffset="expand" stacks to 100%', async function () {
     const data = [
       { month: 'January', desktop: 186, mobile: 80, other: 45 },
       { month: 'February', desktop: 305, mobile: 200, other: 100 },
@@ -629,19 +624,18 @@ module('Integration | components | chart', function (hooks) {
         </ChartContainer>
       </template>,
     )
-    const chart = new ChartHarness()
+    const chart = new Chart()
     const ticks = ['0', '0.25', '0.5', '0.75', '1']
-    assert.true(
-      chart.yTicks.every(tick => ticks.includes(tick)),
-      'fractions of the whole',
-    )
-    assert.strictEqual(chart.yTicks.at(-1), '1')
+    // fractions of the whole
+    await the(chart.yTicks.every(tick => ticks.includes(tick))).should.be.true()
+    await the(chart.yTicks.at(-1)).should.equal('1')
     const top = chart.seriesFor('desktop').points.map(point => point.y)
-    assert.deepEqual(top, [chart.plot.y, chart.plot.y], 'the top series reaches 100% in every row')
+    // the top series reaches 100% in every row
+    await the(top).should.eql([chart.plot.y, chart.plot.y])
     await a11yAudit()
   })
 
-  test('a label list labels each point, and a custom dot draws itself', async function (assert) {
+  test('a label list labels each point, and a custom dot draws itself', async function () {
     const formatter = (value: string) => value.toUpperCase()
     const margin = { top: 20, left: 12, right: 12 }
     const ColoredDot: TOC<{ Args: DotArgs; Element: Element }> = <template>
@@ -676,27 +670,24 @@ module('Integration | components | chart', function (hooks) {
         </ChartContainer>
       </template>,
     )
-    const chart = new ChartHarness()
-    assert.deepEqual(chart.labels('visitors'), ['CHROME', 'SAFARI'])
-    const [label] = chart.surface.querySelectorAll('.recharts-label-list text')
+    const chart = new Chart()
+    await chart.read('labels', 'visitors').should.eql(['CHROME', 'SAFARI'])
+    const [label] = chart.labelTexts
     const [point] = chart.seriesFor('visitors').points
-    assert.true(
-      Math.abs(Number(label!.getAttribute('y')) - (point!.y - 12)) < 0.001,
-      '12px above its point',
-    )
-    assert.dom(label).hasAttribute('text-anchor', 'middle').hasAttribute('font-size', '12')
+    // 12px above its point
+    await the(Math.abs(Number(label!.getAttribute('y')) - (point!.y - 12))).should.be.below(0.001)
+    await chart.attributeOf(label!, 'text-anchor').should.equal('middle')
+    await chart.attributeOf(label!, 'font-size').should.equal('12')
     const dots = chart.dots('visitors')
-    assert.strictEqual(dots.length, 2)
-    assert
-      .dom(dots[0])
-      .hasAttribute('data-test-dot')
-      .hasAttribute('fill', 'red')
-      .hasAttribute('r', '5')
-      .hasClass('recharts-dot')
+    await the(dots).should.have.length(2)
+    await chart.attributeOf(dots[0]!, 'data-test-dot').should.not.be.null()
+    await chart.attributeOf(dots[0]!, 'fill').should.equal('red')
+    await chart.attributeOf(dots[0]!, 'r').should.equal('5')
+    await chart.classesOf(dots[0]!).should.include('recharts-dot')
     await a11yAudit()
   })
 
-  test("the chart tooltip's own label formatter and class reach its content", async function (assert) {
+  test("the chart tooltip's own label formatter and class reach its content", async function () {
     const upper = (value: unknown) => String(value).toUpperCase()
     await render(
       <template>
@@ -713,16 +704,18 @@ module('Integration | components | chart', function (hooks) {
         </ChartContainer>
       </template>,
     )
-    const chart = new ChartHarness()
+    const chart = new Chart()
     await chart.hover(0)
     const tooltip = chart.tooltip!
-    assert.strictEqual(tooltip.label, 'JANUARY', "the tooltip's labelFormatter")
-    assert.strictEqual(tooltip.indicator, 'line', "the content's own curried arguments stay")
-    assert.dom(tooltip.part('label')).hasClass('w-32')
+    // the tooltip's labelFormatter
+    await tooltip.read('label').should.equal('JANUARY')
+    // the content's own curried arguments stay
+    await tooltip.read('indicator').should.equal('line')
+    await tooltip.classesOf(tooltip.part('label')).should.include('w-32')
     await a11yAudit()
   })
 
-  test("a component @formatter draws each entry, as recharts' formatter can return markup", async function (assert) {
+  test("a component @formatter draws each entry, as recharts' formatter can return markup", async function () {
     // The shape of upstream's chart-tooltip-advanced: the label, the value with a unit, and a
     // total under the last entry.
     const totalOf = (row: Record<string, unknown> | undefined) => String(row?.['total'])
@@ -745,25 +738,24 @@ module('Integration | components | chart', function (hooks) {
         </ChartContainer>
       </template>,
     )
-    const chart = new ChartHarness()
+    const chart = new Chart()
     await chart.hover(1)
     const tooltip = chart.tooltip!
-    assert.strictEqual(tooltip.items.length, 2)
-    assert.dom('[data-test-kcal="desktop"]', tooltip.element).hasText('305 kcal')
-    assert.dom('[data-test-kcal="mobile"]', tooltip.element).hasText('200 kcal')
-    assert.dom('[data-test-total]', tooltip.element).exists({ count: 1 }).hasText('Total 505')
-    assert.deepEqual(
-      tooltip.items.map(item => [item.indicator, item.value]),
-      [
-        [null, null],
-        [null, null],
-      ],
-      'in place of the indicator, name and value',
-    )
+    await tooltip.read('items').should.have.length(2)
+    await tooltip.textOf(chart.kcalOf('desktop')).should.equal('305 kcal')
+    await tooltip.textOf(chart.kcalOf('mobile')).should.equal('200 kcal')
+    const totals = chart.totals
+    await the(totals).should.have.length(1)
+    await tooltip.textOf(totals[0] ?? null).should.equal('Total 505')
+    // in place of the indicator, name and value
+    await the(tooltip.items.map(item => [item.indicator, item.value])).should.eql([
+      [null, null],
+      [null, null],
+    ])
     await a11yAudit()
   })
 
-  test("the chart tooltip's own @formatter can be a class component, handed the config", async function (assert) {
+  test("the chart tooltip's own @formatter can be a class component, handed the config", async function () {
     class Labelled extends Component<TooltipFormatterSignature> {
       get label(): string {
         return this.args.config[String(this.args.name)]?.label ?? String(this.args.name)
@@ -792,22 +784,20 @@ module('Integration | components | chart', function (hooks) {
         </div>
       </template>,
     )
-    const chart = new ChartHarness()
+    const chart = new Chart()
     await chart.hover(2)
-    assert
-      .dom('[data-test-labelled]', chart.tooltip!.element)
-      .hasText('Desktop 237 (var(--color-desktop))')
-    assert
-      .dom('[data-test-text] [data-test-jn-part="item"]')
-      .hasText('desktop=186', 'a function still formats the entry as text')
-    assert
-      .dom('[data-test-empty] [data-test-jn-part="item"]')
-      .hasText('', "an empty result is the entry's text too, as upstream renders it")
-    assert.dom('[data-test-empty] [data-test-jn-part="name"]').doesNotExist()
+    await chart.textOf(chart.labelledEntry).should.equal('Desktop 237 (var(--color-desktop))')
+    const text = tooltipIn('text')
+    // a function still formats the entry as text
+    await text.textOf(text.part('item')).should.equal('desktop=186')
+    const empty = tooltipIn('empty')
+    // an empty result is the entry's text too, as upstream renders it
+    await empty.textOf(empty.part('item')).should.equal('')
+    await empty.locate(empty.queryPart('name')).should.be.absent()
     await a11yAudit()
   })
 
-  test('the tooltip can start on a row, or be kept hidden (@defaultIndex, @active)', async function (assert) {
+  test('the tooltip can start on a row, or be kept hidden (@defaultIndex, @active)', async function () {
     class State {
       @tracked active: boolean | undefined = undefined
     }
@@ -827,19 +817,22 @@ module('Integration | components | chart', function (hooks) {
         </ChartContainer>
       </template>,
     )
-    const chart = new ChartHarness()
-    assert.strictEqual(chart.tooltip?.label, 'March', 'shown at @defaultIndex before any pointer')
+    const chart = new Chart()
+    // shown at @defaultIndex before any pointer
+    await the(chart.tooltip?.label).should.equal('March')
     await chart.hover(4)
-    assert.strictEqual(chart.tooltip?.label, 'May', 'the pointer takes over')
+    // the pointer takes over
+    await the(chart.tooltip?.label).should.equal('May')
     await chart.unhover()
     state.active = false
     await rerender()
     await chart.hover(1)
-    assert.false(chart.isTooltipVisible, '@active={{false}} never shows it')
+    // @active={{false}} never shows it
+    await chart.read('isTooltipVisible').should.be.false()
     await a11yAudit()
   })
 
-  test('a vertical bar chart lays its categories down the y-axis', async function (assert) {
+  test('a vertical bar chart lays its categories down the y-axis', async function () {
     const margin = { left: -20 }
     await render(
       <template>
@@ -860,28 +853,28 @@ module('Integration | components | chart', function (hooks) {
         </ChartContainer>
       </template>,
     )
-    const chart = new ChartHarness()
-    assert.deepEqual(chart.yTicks, ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'])
-    const bars = chart.bars('desktop').map(bar => bar.getBoundingClientRect())
-    assert.true(bars[0]!.top < bars[1]!.top, 'January above February')
-    assert.true(bars[1]!.width > bars[0]!.width, 'February (305) longer than January (186)')
+    const chart = new Chart()
+    await chart.read('yTicks').should.eql(['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'])
+    const bars = await Promise.all(chart.bars('desktop').map(bar => chart.boxOf(bar)))
+    // January above February
+    await the(bars[0]!.top).should.be.below(bars[1]!.top)
+    // February (305) longer than January (186)
+    await the(bars[1]!.width).should.be.above(bars[0]!.width)
     await chart.hover(1)
-    assert.strictEqual(chart.tooltip?.label, 'February')
+    await the(chart.tooltip?.label).should.equal('February')
     await chart.unhover()
     await chart.focus()
-    assert.strictEqual(chart.tooltip?.label, 'January', 'focus shows the first row')
+    // focus shows the first row
+    await the(chart.tooltip?.label).should.equal('January')
     await chart.press('ArrowRight')
-    assert.strictEqual(
-      chart.tooltip?.label,
-      'February',
-      "ArrowRight moves down to the next row (recharts 3's moves up; see the guide)",
-    )
+    // ArrowRight moves down to the next row (recharts 3's moves up; see the guide)
+    await the(chart.tooltip?.label).should.equal('February')
     await chart.press('ArrowLeft')
-    assert.strictEqual(chart.tooltip?.label, 'January')
+    await the(chart.tooltip?.label).should.equal('January')
     await a11yAudit()
   })
 
-  test('ChartTooltipContent renders on its own, with labelKey, nameKey and formatters', async function (assert) {
+  test('ChartTooltipContent renders on its own, with labelKey, nameKey and formatters', async function () {
     const payload = [
       {
         name: 'chrome',
@@ -910,28 +903,31 @@ module('Integration | components | chart', function (hooks) {
       </template>,
     )
     const tooltips = ChartTooltipHarness.findAll()
-    assert.strictEqual(tooltips.length, 1, 'an inactive tooltip draws nothing')
+    // an inactive tooltip draws nothing
+    await the(tooltips).should.have.length(1)
     const tooltip = tooltips[0]!
-    assert.strictEqual(
-      tooltip.label,
-      '→ Total Visitors',
-      'labelKey finds the config label; labelFormatter formats it',
-    )
-    assert.deepEqual(tooltip.names, ['Chrome'], "nameKey finds the row's browser in the config")
-    assert.deepEqual(tooltip.entryValues, ['1,286'], 'numbers are formatted')
-    assert.dom(tooltip.items[0]!.indicator).hasStyle({ width: '10px', height: '10px' }, 'a dot')
-    assert.dom(tooltip.element).hasClass('jn-chart-tooltip').hasStyle({ fontSize: '12px' })
+    // labelKey finds the config label; labelFormatter formats it
+    await tooltip.read('label').should.equal('→ Total Visitors')
+    // nameKey finds the row's browser in the config
+    await tooltip.read('names').should.eql(['Chrome'])
+    // numbers are formatted
+    await tooltip.read('entryValues').should.eql(['1,286'])
+    // a dot
+    await tooltip.styleOf(tooltip.items[0]!.indicator, 'width').should.equal('10px')
+    await tooltip.styleOf(tooltip.items[0]!.indicator, 'height').should.equal('10px')
+    await tooltip.classesOf('element').should.include('jn-chart-tooltip')
+    await tooltip.styleOf('element', 'font-size').should.equal('12px')
     await a11yAudit()
   })
 
-  test('ChartStyle writes nothing for a config without colours', async function (assert) {
+  test('ChartStyle writes nothing for a config without colours', async function () {
     const config = { views: { label: 'Views' } } satisfies ChartConfig
     await render(
       <template>
         <div data-test-style><ChartStyle @id="x" @config={{config}} /></div>
       </template>,
     )
-    assert.dom('[data-test-style] style').doesNotExist()
+    await the([...fixture('style').element.getElementsByTagName('style')]).should.have.length(0)
     await a11yAudit()
   })
 })

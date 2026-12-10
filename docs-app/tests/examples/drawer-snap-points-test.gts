@@ -2,16 +2,9 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { ButtonHarness, DrawerHarness, the } from '@ember-joinery/test-support'
+import { ButtonHarness, the } from '@ember-joinery/test-support'
 import DrawerSnapPoints from 'docs-app/examples/drawer-snap-points'
-
-/** The drawer, with the live region that says where it rests. */
-class SnapDrawer extends DrawerHarness {
-  /** The live region in the content. */
-  get liveRegion(): HTMLElement {
-    return this.content!.querySelector<HTMLElement>('[aria-live]')!
-  }
-}
+import { SnapDrawer } from 'docs-app/tests/helpers/harnesses/examples/drawer-snap-points'
 
 module('Example | drawer-snap-points', function (hooks) {
   setupRenderingTest(hooks)

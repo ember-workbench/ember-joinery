@@ -3,19 +3,9 @@ import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { Toaster } from '@ember-joinery/ember'
-import { QuestionnaireHarness, setupToaster } from '@ember-joinery/test-support'
+import { setupToaster } from '@ember-joinery/test-support'
 import QuestionnaireProgress from 'docs-app/examples/questionnaire-progress'
-
-/** The questionnaire, with the segments of its progress. */
-class SegmentedQuestionnaire extends QuestionnaireHarness {
-  get segments(): Element[] {
-    return Array.from(this.progress.querySelectorAll('span.rounded-full'))
-  }
-
-  get filled(): Element[] {
-    return this.segments.filter(segment => segment.classList.contains('bg-primary'))
-  }
-}
+import { SegmentedQuestionnaire } from 'docs-app/tests/helpers/harnesses/examples/questionnaire-progress'
 
 module('Example | questionnaire-progress', function (hooks) {
   setupRenderingTest(hooks)

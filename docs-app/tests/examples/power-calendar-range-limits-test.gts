@@ -1,21 +1,14 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { getRootElement, render } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { formatDateRange, toIsoDate } from '@ember-joinery/power-calendar'
-import { PowerCalendarHarness } from '@ember-joinery/power-calendar/test-support'
 import PowerCalendarRangeLimits from 'docs-app/examples/power-calendar-range-limits'
+import { NightsCalendar } from 'docs-app/tests/helpers/harnesses/examples/power-calendar-range-limits'
 
 const day = (offset: number) => {
   const today = new Date()
   return new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset)
-}
-
-/** The calendar, with the summary that the example shows under it. */
-class NightsCalendar extends PowerCalendarHarness {
-  get summary(): string {
-    return getRootElement().querySelector('p[aria-live]')!.textContent!.trim()
-  }
 }
 
 module('Example | power-calendar-range-limits', function (hooks) {

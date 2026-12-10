@@ -1,115 +1,20 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { click, getRootElement, render, waitUntil, settled } from '@ember/test-helpers'
+import { render, waitUntil, settled } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
 import {
-  AppShellHarness,
   ButtonHarness,
-  ContextMenuHarness,
-  DocumentHarness,
-  DropdownMenuHarness,
   EmptyHarness,
-  ItemHarness,
-  NavigationBarHarness,
-  PullToRefreshHarness,
-  child,
   the,
-  setupSystemRail,
+  POSTURE_INPUTS,
+  setupDevicePosture,
 } from '@ember-joinery/test-support'
 import IosList from 'docs-app/examples/ios-list'
-import { Example } from 'docs-app/components/example'
-
-/** The name of each element: its `aria-label`, else its text. */
-const names = (elements: HTMLElement[]) =>
-  elements.map(element => element.getAttribute('aria-label') ?? element.textContent!.trim())
-
-/** A row of the list: its More menu, and the menu of a right click or a long press. */
-class Row extends ItemHarness {
-  @child(DropdownMenuHarness) declare more: DropdownMenuHarness
-
-  get context(): ContextMenuHarness {
-    return new ContextMenuHarness({ within: this.element.closest('li')! })
-  }
-
-  get isUnread(): boolean {
-    return this.media.textContent!.includes('Unread')
-  }
-}
-
-/** The shell, as a page object: the frame, its bar, the pull to refresh and the rows. */
-class Shell extends AppShellHarness {
-  @child(NavigationBarHarness) declare bar: NavigationBarHarness
-  @child(PullToRefreshHarness) declare pull: PullToRefreshHarness
-
-  get rows(): Row[] {
-    return this.findAll(Row)
-  }
-
-  /** A row, by its title. */
-  row(title: string): Row {
-    return this.rows.find(row => row.title === title)!
-  }
-
-  /** The headers of the sections. */
-  get headers(): HTMLElement[] {
-    return [...this.main.querySelectorAll<HTMLElement>('h2')]
-  }
-
-  /** The text of each section header, in order. */
-  get headerTexts(): (string | undefined)[] {
-    return this.headers.map(header => header.textContent?.trim())
-  }
-
-  /** Whether the list is taller than the content that scrolls it. */
-  get mainScrolls(): boolean {
-    return this.main.scrollHeight > this.main.clientHeight
-  }
-
-  /** A button of the bar, by its name. */
-  action(label: string): ButtonHarness {
-    return this.bar.findAll(ButtonHarness).find(button => button.label === label)!
-  }
-  /** The number of `main` landmarks in the shell. */
-  get mainLandmarks(): number {
-    return this.element.querySelectorAll('main').length
-  }
-
-  /** The number of `h1` headings in the shell. */
-  get topHeadings(): number {
-    return this.element.querySelectorAll('h1').length
-  }
-}
+import { Shell, phoneFrame } from 'docs-app/tests/helpers/harnesses/examples/ios-list'
+import { Region } from 'docs-app/tests/helpers/harnesses/examples/region'
 
 const refreshed = (app: Shell) => waitUntil(() => !app.pull.isRefreshing, { timeout: 3000 })
-
-/** The guide's example: its width switcher, and the frame that shows the example at 375px. */
-class ExampleFrame extends DocumentHarness {
-  get phoneWidth(): HTMLElement | null {
-    return getRootElement().querySelector('[data-test-example-width="375"]')
-  }
-
-  get phone(): HTMLIFrameElement | null {
-    return getRootElement().querySelector('iframe[width="375"]')
-  }
-
-  /** Switches to 375px, and gives the frame's body once `selector` is in it. */
-  async phoneBody(selector: string): Promise<HTMLElement> {
-    await click(this.phoneWidth!)
-    await waitUntil(() => this.phone?.contentDocument?.querySelector(selector))
-    return this.phone!.contentDocument!.body
-  }
-}
-
-/** The example in the guide's frame at 375px, as its width switcher shows it: the frame's body. */
-async function phoneFrame(name: string): Promise<HTMLElement> {
-  await render(
-    <template>
-      <Example @name={{name}} @title={{name}} @block={{true}} @blockHeight={{760}} />
-    </template>,
-  )
-  return new ExampleFrame().phoneBody('[data-test-jn="item"]')
-}
 
 module('Example | ios-list', function (hooks) {
   setupRenderingTest(hooks)
@@ -247,21 +152,22 @@ module('Example | ios-list', function (hooks) {
 
 module('Example | ios-list | on the Duo', function (hooks) {
   setupRenderingTest(hooks)
-  const rail = setupSystemRail(hooks)
+  const posture = setupDevicePosture(hooks, POSTURE_INPUTS.closedPortrait)
 
-  test('Refresh goes to the rail, and back to the bar with no rail', async function (assert) {
+  test('Refresh goes to the rail, and back to the bar with no rail', async function () {
     await render(<template><IosList /></template>)
     const app = new Shell()
-    assert.true(app.hasShellToolbar)
-    assert.deepEqual(names(app.shellToolbar.items), ['Refresh'])
-    assert.dom('[aria-label="Refresh"]', app.bar.element).doesNotExist()
+    const bar = new Region(() => app.bar.element)
+    await app.read('hasShellToolbar').should.be.true()
+    await app.shellToolbar.read('itemNames').should.eql(['Refresh'])
+    await bar.read('hasLabel', 'Refresh').should.be.false()
     // Clear stays in the bar
-    assert.dom(app.action('Clear').element).exists()
+    await bar.read('buttons').should.include('Clear')
     await a11yAudit()
 
-    rail.set(false)
+    posture.set(undefined)
     await settled()
-    assert.false(app.hasShellToolbar)
-    assert.dom('[aria-label="Refresh"]', app.bar.element).exists()
+    await app.read('hasShellToolbar').should.be.false()
+    await bar.read('hasLabel', 'Refresh').should.be.true()
   })
 })

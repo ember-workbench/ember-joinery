@@ -2,23 +2,9 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { ButtonHarness, CardHarness, CollapsibleHarness } from '@ember-joinery/test-support'
+import { ButtonHarness, CardHarness } from '@ember-joinery/test-support'
 import CollapsibleBasic from 'docs-app/examples/collapsible-basic'
-
-/** The details collapsible, with the chevron in its trigger and the widths to compare. */
-class ProductDetails extends CollapsibleHarness {
-  get chevron(): SVGSVGElement {
-    return this.trigger.querySelector('svg')!
-  }
-
-  get triggerWidth(): number {
-    return this.trigger.offsetWidth
-  }
-
-  get innerWidth(): number {
-    return this.element.clientWidth
-  }
-}
+import { ProductDetails } from 'docs-app/tests/helpers/harnesses/examples/collapsible-basic'
 
 module('Example | collapsible-basic', function (hooks) {
   setupRenderingTest(hooks)

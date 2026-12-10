@@ -2,15 +2,9 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { BreadcrumbHarness, DropdownMenuHarness, child } from '@ember-joinery/test-support'
+import { BreadcrumbHarness, child } from '@ember-joinery/test-support'
 import BreadcrumbDropdown from 'docs-app/examples/breadcrumb-dropdown'
-
-/** The menu that the Components crumb opens, with the chevron in its trigger. */
-class ComponentsMenu extends DropdownMenuHarness {
-  get chevron(): SVGElement {
-    return this.trigger.querySelector('svg')!
-  }
-}
+import { ComponentsMenu } from 'docs-app/tests/helpers/harnesses/examples/breadcrumb-dropdown'
 
 class ComponentsBreadcrumb extends BreadcrumbHarness {
   @child(ComponentsMenu) declare components: ComponentsMenu

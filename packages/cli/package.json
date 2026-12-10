@@ -1,6 +1,6 @@
 {
   "name": "ember-joinery",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Copy Joinery's components into your Ember app, and update them: shadcn's `add`, for Ember.",
   "keywords": [
     "ember",

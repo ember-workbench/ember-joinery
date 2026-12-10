@@ -6,7 +6,7 @@ import { tracked } from '@glimmer/tracking'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
 import { Menubar } from '@ember-joinery/primitives/menubar'
-import { MenubarHarness, pressKey, tab } from '@ember-joinery/test-support'
+import { MenubarHarness, pressKey, tab, the } from '@ember-joinery/test-support'
 
 /** Fixed sizes and none of the browser's popover styles, so edges line up. */
 const Styles = <template>
@@ -109,174 +109,200 @@ const Bar: TOC<{ Args: { state: State; loop?: boolean; editDisabled?: boolean } 
 module('Integration | primitives | menubar', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it renders a menubar of menuitem triggers, one tab stop between them', async function (assert) {
+  test('it renders a menubar of menuitem triggers, one tab stop between them', async function () {
     const state = new State()
     await render(<template><Bar @state={{state}} /></template>)
     const menubar = new MenubarHarness('app')
-    assert.dom(menubar.element).hasAttribute('role', 'menubar')
-    assert.dom(menubar.element).hasAttribute('data-orientation', 'horizontal')
-    assert.deepEqual(menubar.menus, ['File', 'Edit', 'View'])
+    await menubar.attributeOf('element', 'role').should.equal('menubar')
+    await menubar.attributeOf('element', 'data-orientation').should.equal('horizontal')
+    await menubar.read('menus').should.eql(['File', 'Edit', 'View'])
     for (const trigger of menubar.triggers) {
-      assert
-        .dom(trigger)
-        .hasTagName('button')
-        .hasAttribute('type', 'button')
-        .hasAttribute('role', 'menuitem')
-        .hasAttribute('aria-haspopup', 'menu')
-        .hasAttribute('aria-expanded', 'false')
-        .doesNotHaveAttribute('aria-controls')
-        .hasAttribute('data-state', 'closed')
-        .hasAttribute('tabindex', '-1')
+      await menubar.tagNameOf(trigger).should.equal('button')
+      await menubar.attributeOf(trigger, 'type').should.equal('button')
+      await menubar.attributeOf(trigger, 'role').should.equal('menuitem')
+      await menubar.attributeOf(trigger, 'aria-haspopup').should.equal('menu')
+      await menubar.attributeOf(trigger, 'aria-expanded').should.equal('false')
+      await menubar.attributeOf(trigger, 'aria-controls').should.be.null()
+      await menubar.attributeOf(trigger, 'data-state').should.equal('closed')
+      await menubar.attributeOf(trigger, 'tabindex').should.equal('-1')
     }
-    assert.dom(menubar.element).hasAttribute('tabindex', '0', 'Tab enters on the bar')
+    // Tab enters on the bar
+    await menubar.attributeOf('element', 'tabindex').should.equal('0')
     await a11yAudit()
 
     await tab()
-    assert.strictEqual(menubar.focusedTrigger, 'File', 'Tab goes on to the first trigger')
-    assert.strictEqual(menubar.tabStop, 'File')
-    assert.dom(menubar.trigger('File')).hasAttribute('data-highlighted', '')
+    // Tab goes on to the first trigger
+    await menubar.read('focusedTrigger').should.equal('File')
+    await menubar.read('tabStop').should.equal('File')
+    await menubar.attributeOf(menubar.trigger('File'), 'data-highlighted').should.equal('')
     await a11yAudit()
   })
 
-  test('a press opens a menu, labelled by its trigger; a press on it again closes it', async function (assert) {
+  test('a press opens a menu, labelled by its trigger; a press on it again closes it', async function () {
     const state = new State()
     await render(<template><Bar @state={{state}} /></template>)
     const menubar = new MenubarHarness('app')
     const file = menubar.menu('File')
     await file.open()
-    assert.true(file.isOpen)
-    assert.strictEqual(state.value, 'file', 'the menubar’s value is the menu’s')
-    assert.strictEqual(menubar.openMenu, 'File')
-    assert.true(file.isShown, 'in the top layer')
-    assert.dom(file.content).hasAttribute('role', 'menu').hasAttribute('data-state', 'open')
-    assert.dom(file.content).hasAttribute('data-test-jn-owner', menubar.element.id)
-    assert.dom(file.trigger).hasAttribute('aria-controls', file.content!.id)
-    assert.dom(file.trigger).hasAttribute('data-state', 'open')
-    assert.strictEqual(file.label, 'File')
-    assert.deepEqual(file.items, ['New Tab', 'New Window', 'Share', 'Print...'])
-    assert.dom(file.content).isFocused('focus goes to the menu, not an item')
-    assert.strictEqual(menubar.tabStop, 'File')
+    await the(file.isOpen).should.be.true()
+    // the menubar’s value is the menu’s
+    await the(state.value).should.equal('file')
+    await menubar.read('openMenu').should.equal('File')
+    // in the top layer
+    await the(file.isShown).should.be.true()
+    await menubar.attributeOf(file.content, 'role').should.equal('menu')
+    await menubar.attributeOf(file.content, 'data-state').should.equal('open')
+    await menubar.attributeOf(file.content, 'data-test-jn-owner').should.equal(menubar.element.id)
+    await menubar.attributeOf(file.trigger, 'aria-controls').should.equal(file.content!.id)
+    await menubar.attributeOf(file.trigger, 'data-state').should.equal('open')
+    await the(file.label).should.equal('File')
+    await the(file.items).should.eql(['New Tab', 'New Window', 'Share', 'Print...'])
+    // focus goes to the menu, not an item
+    await menubar.isFocusedAt(file.content).should.be.true()
+    await menubar.read('tabStop').should.equal('File')
     await a11yAudit()
 
     await file.toggle()
-    assert.false(file.isOpen)
-    assert.deepEqual(state.changes, ['file', ''])
-    assert.dom(file.trigger).isFocused('focus goes back to its trigger')
+    await the(file.isOpen).should.be.false()
+    await the(state.changes).should.eql(['file', ''])
+    // focus goes back to its trigger
+    await menubar.isFocusedAt(file.trigger).should.be.true()
     await a11yAudit()
   })
 
-  test('below its trigger, at its start, touching it', async function (assert) {
+  test('below its trigger, at its start, touching it', async function () {
     const state = new State()
     state.value = 'edit'
     await render(<template><Bar @state={{state}} /></template>)
-    const edit = new MenubarHarness().menu('Edit')
+    const menubar = new MenubarHarness()
+    const edit = menubar.menu('Edit')
     const t = edit.trigger.getBoundingClientRect()
     const c = edit.content!.getBoundingClientRect()
-    assert.true(Math.abs(c.top - t.bottom) <= 1, 'touching the trigger')
-    assert.true(Math.abs(c.left - t.left) <= 1, 'lined up with its start')
-    assert.strictEqual(edit.side, 'bottom')
-    assert.strictEqual(edit.align, 'start')
+    // touching the trigger
+    await the(Math.abs(c.top - t.bottom) <= 1).should.be.true()
+    // lined up with its start
+    await the(Math.abs(c.left - t.left) <= 1).should.be.true()
+    await the(edit.side).should.equal('bottom')
+    await the(edit.align).should.equal('start')
     await a11yAudit()
   })
 
-  test('the arrow keys move between the triggers, round from the last to the first', async function (assert) {
+  test('the arrow keys move between the triggers, round from the last to the first', async function () {
     const state = new State()
     await render(<template><Bar @state={{state}} /></template>)
     const menubar = new MenubarHarness()
     await focus(menubar.trigger('File'))
     await pressKey('ArrowRight')
-    assert.strictEqual(menubar.focusedTrigger, 'Edit')
-    assert.strictEqual(menubar.tabStop, 'Edit', 'the tab stop moves along')
+    await menubar.read('focusedTrigger').should.equal('Edit')
+    // the tab stop moves along
+    await menubar.read('tabStop').should.equal('Edit')
     await pressKey('ArrowRight')
     await pressKey('ArrowRight')
-    assert.strictEqual(menubar.focusedTrigger, 'File', 'round to the first')
+    // round to the first
+    await menubar.read('focusedTrigger').should.equal('File')
     await pressKey('ArrowLeft')
-    assert.strictEqual(menubar.focusedTrigger, 'View', 'and back to the last')
+    // and back to the last
+    await menubar.read('focusedTrigger').should.equal('View')
     await pressKey('Home')
-    assert.strictEqual(menubar.focusedTrigger, 'File')
+    await menubar.read('focusedTrigger').should.equal('File')
     await pressKey('End')
-    assert.strictEqual(menubar.focusedTrigger, 'View')
-    assert.false(menubar.isOpen, 'they open nothing')
+    await menubar.read('focusedTrigger').should.equal('View')
+    // they open nothing
+    await menubar.read('isOpen').should.be.false()
     await a11yAudit()
   })
 
-  test('Enter, Space and ArrowDown open a menu with its first item focused; Escape closes it', async function (assert) {
+  test('Enter, Space and ArrowDown open a menu with its first item focused; Escape closes it', async function () {
     const state = new State()
     await render(<template><Bar @state={{state}} /></template>)
     const menubar = new MenubarHarness()
     const file = menubar.menu('File')
     for (const key of ['Enter', ' ', 'ArrowDown'] as const) {
       await file.openWithKeyboard(key)
-      assert.true(file.isOpen, `${key === ' ' ? 'Space' : key} opens it`)
-      assert.strictEqual(file.highlighted, 'New Tab', 'its first item has focus')
+      // the key opens it
+      await the(file.isOpen).should.be.true()
+      // its first item has focus
+      await the(file.highlighted).should.equal('New Tab')
       await pressKey('ArrowDown')
-      assert.strictEqual(file.highlighted, 'New Window')
+      await the(file.highlighted).should.equal('New Window')
       await menubar.pressEscape()
-      assert.false(file.isOpen)
-      assert.dom(file.trigger).isFocused('Escape puts focus back on the trigger')
+      await the(file.isOpen).should.be.false()
+      // Escape puts focus back on the trigger
+      await menubar.isFocusedAt(file.trigger).should.be.true()
     }
     await file.openWithKeyboard('Enter')
     await pressKey('Tab')
-    assert.true(file.isOpen, 'Tab stays in the menu')
+    // Tab stays in the menu
+    await the(file.isOpen).should.be.true()
     await a11yAudit()
   })
 
-  test('in an open menu, ArrowRight and ArrowLeft open the next and previous menus', async function (assert) {
+  test('in an open menu, ArrowRight and ArrowLeft open the next and previous menus', async function () {
     const state = new State()
     await render(<template><Bar @state={{state}} /></template>)
     const menubar = new MenubarHarness()
     await menubar.menu('File').openWithKeyboard()
     await pressKey('ArrowRight')
     const edit = menubar.menu('Edit')
-    assert.strictEqual(menubar.openMenu, 'Edit')
-    assert.dom(edit.content).isFocused('focus is on the menu, as Radix’s: no item yet')
-    assert.strictEqual(menubar.tabStop, 'Edit')
+    await menubar.read('openMenu').should.equal('Edit')
+    // focus is on the menu, as Radix’s: no item yet
+    await menubar.isFocusedAt(edit.content).should.be.true()
+    await menubar.read('tabStop').should.equal('Edit')
     await pressKey('ArrowDown')
-    assert.strictEqual(edit.highlighted, 'Undo')
+    await the(edit.highlighted).should.equal('Undo')
     await pressKey('ArrowDown')
-    assert.strictEqual(edit.highlighted, 'Paste', 'past the disabled item')
+    // past the disabled item
+    await the(edit.highlighted).should.equal('Paste')
     await pressKey('ArrowRight')
-    assert.strictEqual(menubar.openMenu, 'View')
+    await menubar.read('openMenu').should.equal('View')
     await pressKey('ArrowRight')
-    assert.strictEqual(menubar.openMenu, 'File', 'round to the first')
+    // round to the first
+    await menubar.read('openMenu').should.equal('File')
     await pressKey('ArrowLeft')
-    assert.strictEqual(menubar.openMenu, 'View', 'and back')
-    assert.deepEqual(state.changes, ['file', 'edit', 'view', 'file', 'view'])
+    // and back
+    await menubar.read('openMenu').should.equal('View')
+    await the(state.changes).should.eql(['file', 'edit', 'view', 'file', 'view'])
     await menubar.pressEscape()
-    assert.dom(menubar.trigger('View')).isFocused('Escape closes it, focus on its trigger')
+    // Escape closes it, focus on its trigger
+    await menubar.isFocusedAt(menubar.trigger('View')).should.be.true()
     await a11yAudit()
   })
 
-  test('with @loop false, the arrows stop at the ends', async function (assert) {
+  test('with @loop false, the arrows stop at the ends', async function () {
     const state = new State()
     await render(<template><Bar @state={{state}} @loop={{false}} /></template>)
     const menubar = new MenubarHarness()
     await menubar.menu('View').openWithKeyboard()
     await pressKey('ArrowRight')
-    assert.strictEqual(menubar.openMenu, 'View', 'no menu after the last')
+    // no menu after the last
+    await menubar.read('openMenu').should.equal('View')
     await menubar.pressEscape()
     await pressKey('ArrowRight')
-    assert.strictEqual(menubar.focusedTrigger, 'View', 'the triggers stop too')
+    // the triggers stop too
+    await menubar.read('focusedTrigger').should.equal('View')
     await a11yAudit()
   })
 
-  test('a disabled trigger opens nothing, and the arrows skip it', async function (assert) {
+  test('a disabled trigger opens nothing, and the arrows skip it', async function () {
     const state = new State()
     await render(<template><Bar @state={{state}} @editDisabled={{true}} /></template>)
     const menubar = new MenubarHarness()
     const edit = menubar.menu('Edit')
-    assert.dom(edit.trigger).isDisabled().hasAttribute('data-disabled', '')
-    assert.true(edit.isTriggerDisabled)
+    await the((edit.trigger as HTMLButtonElement).disabled).should.be.true()
+    await menubar.attributeOf(edit.trigger, 'data-disabled').should.equal('')
+    await the(edit.isTriggerDisabled).should.be.true()
     await focus(menubar.trigger('File'))
     await pressKey('ArrowRight')
-    assert.strictEqual(menubar.focusedTrigger, 'View', 'past Edit')
+    // past Edit
+    await menubar.read('focusedTrigger').should.equal('View')
     await menubar.menu('File').openWithKeyboard()
     await pressKey('ArrowRight')
-    assert.strictEqual(menubar.openMenu, 'View', 'past Edit')
+    // past Edit
+    await menubar.read('openMenu').should.equal('View')
     await a11yAudit()
   })
 
-  test('the arrow into a submenu opens it; the arrow back closes only the submenu', async function (assert) {
+  test('the arrow into a submenu opens it; the arrow back closes only the submenu', async function () {
     const state = new State()
     await render(<template><Bar @state={{state}} /></template>)
     const menubar = new MenubarHarness()
@@ -284,82 +310,88 @@ module('Integration | primitives | menubar', function (hooks) {
     await file.openWithKeyboard()
     await pressKey('ArrowDown')
     await pressKey('ArrowDown')
-    assert.strictEqual(file.highlighted, 'Share')
+    await the(file.highlighted).should.equal('Share')
     await pressKey('ArrowRight')
     const share = file.sub('Share')
-    assert.true(share.isOpen, 'ArrowRight on its trigger opens the submenu')
-    assert.strictEqual(menubar.openMenu, 'File', 'not the next menu')
-    assert.strictEqual(share.highlighted, 'Email link')
+    // ArrowRight on its trigger opens the submenu
+    await the(share.isOpen).should.be.true()
+    // not the next menu
+    await menubar.read('openMenu').should.equal('File')
+    await the(share.highlighted).should.equal('Email link')
     await a11yAudit()
     await pressKey('ArrowLeft')
-    assert.false(share.isOpen, 'ArrowLeft closes the submenu')
-    assert.strictEqual(menubar.openMenu, 'File', 'and only the submenu')
-    assert.strictEqual(file.highlighted, 'Share')
+    // ArrowLeft closes the submenu
+    await the(share.isOpen).should.be.false()
+    // and only the submenu
+    await menubar.read('openMenu').should.equal('File')
+    await the(file.highlighted).should.equal('Share')
     await pressKey('ArrowRight')
-    assert.strictEqual(share.highlighted, 'Email link')
+    await the(share.highlighted).should.equal('Email link')
     await pressKey('ArrowRight')
-    assert.strictEqual(
-      menubar.openMenu,
-      'Edit',
-      'ArrowRight on a submenu’s item opens the next menu',
-    )
+    // ArrowRight on a submenu’s item opens the next menu
+    await menubar.read('openMenu').should.equal('Edit')
     await a11yAudit()
   })
 
-  test('while a menu is open, the pointer opens the menu whose trigger it rests on', async function (assert) {
+  test('while a menu is open, the pointer opens the menu whose trigger it rests on', async function () {
     const state = new State()
     await render(<template><Bar @state={{state}} /></template>)
     const menubar = new MenubarHarness()
     await menubar.menu('View').hoverTrigger()
-    assert.false(menubar.isOpen, 'not while every menu is closed')
+    // not while every menu is closed
+    await menubar.read('isOpen').should.be.false()
     await menubar.menu('File').open()
     await menubar.menu('View').hoverTrigger()
-    assert.strictEqual(menubar.openMenu, 'View')
-    assert.dom(menubar.menu('View').content).isFocused()
+    await menubar.read('openMenu').should.equal('View')
+    await menubar.isFocusedAt(menubar.menu('View').content).should.be.true()
     await menubar.menu('View').toggle()
-    assert.false(menubar.isOpen, 'a press on its trigger then closes it')
+    // a press on its trigger then closes it
+    await menubar.read('isOpen').should.be.false()
     await a11yAudit()
   })
 
-  test('a press on another trigger, or outside, while a menu is open', async function (assert) {
+  test('a press on another trigger, or outside, while a menu is open', async function () {
     const state = new State()
     await render(<template><Bar @state={{state}} /></template>)
     const menubar = new MenubarHarness()
     await menubar.menu('File').open()
     await menubar.menu('Edit').toggle()
-    assert.strictEqual(menubar.openMenu, 'Edit', 'a touch on another trigger opens that one')
+    // a touch on another trigger opens that one
+    await menubar.read('openMenu').should.equal('Edit')
     await menubar.pressOutside()
-    assert.false(menubar.isOpen, 'a press outside closes it')
-    assert.dom(menubar.trigger('Edit')).isNotFocused('focus stays where the user put it')
+    // a press outside closes it
+    await menubar.read('isOpen').should.be.false()
+    // focus stays where the user put it
+    await menubar.isFocusedAt(menubar.trigger('Edit')).should.be.false()
     await a11yAudit()
   })
 
-  test('selecting an item closes the menu and puts focus back on its trigger', async function (assert) {
+  test('selecting an item closes the menu and puts focus back on its trigger', async function () {
     const state = new State()
     await render(<template><Bar @state={{state}} /></template>)
     const menubar = new MenubarHarness()
     const file = menubar.menu('File')
     await file.openWithKeyboard()
     await pressKey('Enter')
-    assert.deepEqual(state.selected, ['new-tab'])
-    assert.false(menubar.isOpen)
-    assert.dom(file.trigger).isFocused()
+    await the(state.selected).should.eql(['new-tab'])
+    await menubar.read('isOpen').should.be.false()
+    await menubar.isFocusedAt(file.trigger).should.be.true()
 
     const view = menubar.menu('View')
     await view.open()
-    assert.strictEqual(view.role('Bookmarks Bar'), 'menuitemcheckbox')
-    assert.false(view.isChecked('Bookmarks Bar'))
+    await the(view.role('Bookmarks Bar')).should.equal('menuitemcheckbox')
+    await the(view.isChecked('Bookmarks Bar')).should.be.false()
     await view.select('Bookmarks Bar')
-    assert.true(state.bookmarks)
+    await the(state.bookmarks).should.be.true()
     await view.open()
-    assert.true(view.isChecked('Bookmarks Bar'))
-    assert.true(view.isChecked('Benoit'))
+    await the(view.isChecked('Bookmarks Bar')).should.be.true()
+    await the(view.isChecked('Benoit')).should.be.true()
     await view.select('Andy')
-    assert.strictEqual(state.person, 'andy')
+    await the(state.person).should.equal('andy')
     await a11yAudit()
   })
 
-  test('uncontrolled: @defaultValue opens a menu at first, and @onValueChange hears each change', async function (assert) {
+  test('uncontrolled: @defaultValue opens a menu at first, and @onValueChange hears each change', async function () {
     const state = new State()
     await render(
       <template>
@@ -377,15 +409,15 @@ module('Integration | primitives | menubar', function (hooks) {
       </template>,
     )
     const menubar = new MenubarHarness()
-    assert.strictEqual(menubar.openMenu, 'B')
+    await menubar.read('openMenu').should.equal('B')
     await menubar.menu('A').hoverTrigger()
-    assert.strictEqual(menubar.openMenu, 'A')
+    await menubar.read('openMenu').should.equal('A')
     await menubar.pressEscape()
-    assert.deepEqual(state.changes, ['a', ''])
+    await the(state.changes).should.eql(['a', ''])
     await a11yAudit()
   })
 
-  test('a menu without @value gets one of its own', async function (assert) {
+  test('a menu without @value gets one of its own', async function () {
     await render(
       <template>
         <Styles />
@@ -399,13 +431,14 @@ module('Integration | primitives | menubar', function (hooks) {
     )
     const menubar = new MenubarHarness()
     const a = menubar.menu('A')
-    assert.ok(a.trigger.getAttribute('data-test-jn-value'), 'a value of its own')
+    // a value of its own
+    await the(Boolean(a.trigger.getAttribute('data-test-jn-value'))).should.be.true()
     await a.open()
-    assert.true(a.isOpen)
+    await the(a.isOpen).should.be.true()
     await a11yAudit()
   })
 
-  test('your own element as a trigger, with the trigger modifier', async function (assert) {
+  test('your own element as a trigger, with the trigger modifier', async function () {
     await render(
       <template>
         <Styles />
@@ -419,13 +452,14 @@ module('Integration | primitives | menubar', function (hooks) {
     )
     const menubar = new MenubarHarness()
     const mine = menubar.menu('Mine')
-    assert.dom(mine.trigger).hasAttribute('role', 'menuitem').hasAttribute('type', 'button')
+    await menubar.attributeOf(mine.trigger, 'role').should.equal('menuitem')
+    await menubar.attributeOf(mine.trigger, 'type').should.equal('button')
     await mine.openWithKeyboard()
-    assert.strictEqual(mine.highlighted, 'One')
+    await the(mine.highlighted).should.equal('One')
     await a11yAudit()
   })
 
-  test('right to left, ArrowLeft goes to the next trigger and opens the next menu', async function (assert) {
+  test('right to left, ArrowLeft goes to the next trigger and opens the next menu', async function () {
     const state = new State()
     await render(
       <template>
@@ -435,19 +469,20 @@ module('Integration | primitives | menubar', function (hooks) {
     const menubar = new MenubarHarness()
     await focus(menubar.trigger('File'))
     await pressKey('ArrowLeft')
-    assert.strictEqual(menubar.focusedTrigger, 'Edit')
+    await menubar.read('focusedTrigger').should.equal('Edit')
     await menubar.menu('File').openWithKeyboard()
     await pressKey('ArrowLeft')
-    assert.strictEqual(menubar.openMenu, 'Edit')
+    await menubar.read('openMenu').should.equal('Edit')
     await pressKey('ArrowRight')
-    assert.strictEqual(menubar.openMenu, 'File')
+    await menubar.read('openMenu').should.equal('File')
     await pressKey('ArrowDown')
     await pressKey('ArrowDown')
     await pressKey('ArrowDown')
     await pressKey('ArrowLeft')
     const share = menubar.menu('File').sub('Share')
-    assert.true(share.isOpen, 'ArrowLeft opens a submenu right to left')
-    assert.strictEqual(share.side, 'left')
+    // ArrowLeft opens a submenu right to left
+    await the(share.isOpen).should.be.true()
+    await the(share.side).should.equal('left')
     await settled()
     await a11yAudit()
   })

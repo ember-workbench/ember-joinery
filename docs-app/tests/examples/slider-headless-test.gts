@@ -1,20 +1,10 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { getRootElement, render } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { Harness, SliderHarness } from '@ember-joinery/test-support'
+import { SliderHarness } from '@ember-joinery/test-support'
 import SliderHeadless from 'docs-app/examples/slider-headless'
-
-/** The rendered example, with the line that tells the range. */
-class Example extends Harness {
-  override get element(): HTMLElement {
-    return getRootElement() as HTMLElement
-  }
-
-  get caption(): HTMLParagraphElement | null {
-    return this.element.querySelector('p')
-  }
-}
+import { Example } from 'docs-app/tests/helpers/harnesses/examples/slider-headless'
 
 module('Example | slider-headless', function (hooks) {
   setupRenderingTest(hooks)

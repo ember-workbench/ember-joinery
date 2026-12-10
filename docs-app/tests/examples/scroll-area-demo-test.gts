@@ -2,16 +2,9 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { ScrollAreaHarness, SeparatorHarness, the } from '@ember-joinery/test-support'
+import { SeparatorHarness, the } from '@ember-joinery/test-support'
 import ScrollAreaDemo from 'docs-app/examples/scroll-area-demo'
-
-/** The scroll area, with the heading of its list. */
-class TagList extends ScrollAreaHarness {
-  /** The heading of the list. */
-  get heading(): HTMLElement | null {
-    return this.viewport.querySelector('h4')
-  }
-}
+import { TagList } from 'docs-app/tests/helpers/harnesses/examples/scroll-area-demo'
 
 module('Example | scroll-area-demo', function (hooks) {
   setupRenderingTest(hooks)

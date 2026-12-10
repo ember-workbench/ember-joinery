@@ -7,7 +7,7 @@ import { tracked } from '@glimmer/tracking'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
 import { Input, asInput, inputAttributes, inputClasses } from '@ember-joinery/ember'
-import { InputHarness, tab } from '@ember-joinery/test-support'
+import { InputHarness, tab, the } from '@ember-joinery/test-support'
 
 class State {
   @tracked value = ''
@@ -16,25 +16,26 @@ class State {
 module('Integration | components | input', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it renders a native input with upstream classes and data attributes', async function (assert) {
+  test('it renders a native input with upstream classes and data attributes', async function () {
     await render(<template><Input placeholder="Enter text" /></template>)
     const harness = new InputHarness()
-    assert
-      .dom(harness.element)
-      .hasTagName('input')
-      .hasClass('jn-input')
-      .hasAttribute('data-slot', 'input')
-      .hasAttribute('placeholder', 'Enter text')
-      .doesNotHaveAttribute('type', 'it leaves type to the caller, as upstream')
-      .doesNotHaveAttribute('data-test-jn-name')
-    assert.strictEqual(harness.type, 'text', 'so it is a text input')
-    assert.strictEqual(harness.value, '')
-    assert.strictEqual(harness.placeholder, 'Enter text')
-    assert.strictEqual(harness.label, 'Enter text', 'with nothing else, the placeholder names it')
+    await harness.tagNameOf().should.equal('input')
+    await harness.classesOf().should.include('jn-input')
+    await harness.attributeOf('element', 'data-slot').should.equal('input')
+    await harness.attributeOf('element', 'placeholder').should.equal('Enter text')
+    // it leaves type to the caller, as upstream
+    await harness.attributeOf('element', 'type').should.be.null()
+    await harness.attributeOf('element', 'data-test-jn-name').should.be.null()
+    // so it is a text input
+    await harness.read('type').should.equal('text')
+    await harness.read('value').should.equal('')
+    await harness.read('placeholder').should.equal('Enter text')
+    // with nothing else, the placeholder names it
+    await harness.read('label').should.equal('Enter text')
     await a11yAudit()
   })
 
-  test('its style sheet sizes and colours it, without Tailwind', async function (assert) {
+  test('its style sheet sizes and colours it, without Tailwind', async function () {
     await render(
       <template>
         <Input @name="plain" aria-label="Plain" placeholder="Plain" />
@@ -43,41 +44,47 @@ module('Integration | components | input', function (hooks) {
       </template>,
     )
     const plain = new InputHarness('plain')
-    const style = getComputedStyle(plain.element)
-    assert.strictEqual(style.height, '32px', 'h-8, border included')
-    assert.strictEqual(style.boxSizing, 'border-box')
-    assert.strictEqual(style.borderTopWidth, '1px')
-    assert.strictEqual(style.borderTopLeftRadius, '10px', "rounded-lg: the theme's --radius")
-    assert.strictEqual(style.paddingLeft, '10px', 'px-2.5')
-    assert.strictEqual(style.paddingTop, '4px', 'py-1')
-    assert.strictEqual(style.fontSize, '14px', 'md:text-sm, at this width')
-    assert.strictEqual(
-      style.fontFamily,
-      getComputedStyle(document.body).fontFamily,
-      "it takes the page's font, as preflight gives upstream's",
-    )
-    assert.strictEqual(style.backgroundColor, 'rgba(0, 0, 0, 0)', 'bg-transparent')
-    assert.strictEqual(
-      style.width,
-      getComputedStyle(plain.element.parentElement!).width,
-      'w-full: as wide as its container',
-    )
-    const placeholder = getComputedStyle(plain.element, '::placeholder')
-    assert.strictEqual(placeholder.opacity, '1', 'a placeholder at full opacity, as preflight')
-    assert.notStrictEqual(placeholder.color, style.color, 'in the muted colour')
+    const style = (property: string) => plain.styleOf('element', property)
+    // h-8, border included
+    await style('height').should.equal('32px')
+    await style('box-sizing').should.equal('border-box')
+    await style('border-top-width').should.equal('1px')
+    // rounded-lg: the theme's --radius
+    await style('border-top-left-radius').should.equal('10px')
+    // px-2.5
+    await style('padding-left').should.equal('10px')
+    // py-1
+    await style('padding-top').should.equal('4px')
+    // md:text-sm, at this width
+    await style('font-size').should.equal('14px')
+    // it takes the page's font, as preflight gives upstream's
+    await style('font-family').should.equal(getComputedStyle(document.body).fontFamily)
+    // bg-transparent
+    await style('background-color').should.equal('rgba(0, 0, 0, 0)')
+    // w-full: as wide as its container
+    await style('width').should.equal(getComputedStyle(plain.element.parentElement!).width)
+    // a placeholder at full opacity, as preflight
+    await plain.styleOf('element', 'opacity', '::placeholder').should.equal('1')
+    // in the muted colour
+    await plain.styleOf('element', 'color', '::placeholder').should.not.equal(await style('color'))
 
-    const invalid = getComputedStyle(new InputHarness('invalid').element)
-    assert.notStrictEqual(invalid.borderTopColor, style.borderTopColor, 'aria-invalid: its border')
-    assert.notStrictEqual(invalid.boxShadow, 'none', 'and a ring')
+    const invalid = new InputHarness('invalid')
+    // aria-invalid: its border
+    await invalid
+      .styleOf('element', 'border-top-color')
+      .should.not.equal(await style('border-top-color'))
+    // and a ring
+    await invalid.styleOf('element', 'box-shadow').should.not.equal('none')
 
-    const disabled = getComputedStyle(new InputHarness('disabled').element)
-    assert.strictEqual(disabled.opacity, '0.5', 'disabled:opacity-50')
-    assert.strictEqual(disabled.cursor, 'not-allowed')
-    assert.strictEqual(disabled.pointerEvents, 'none')
+    const disabled = new InputHarness('disabled')
+    // disabled:opacity-50
+    await disabled.styleOf('element', 'opacity').should.equal('0.5')
+    await disabled.styleOf('element', 'cursor').should.equal('not-allowed')
+    await disabled.styleOf('element', 'pointer-events').should.equal('none')
     await a11yAudit()
   })
 
-  test('focus shows the ring, and dark mode tints it', async function (assert) {
+  test('focus shows the ring, and dark mode tints it', async function () {
     await render(
       <template>
         <Input @name="light" aria-label="Light" />
@@ -85,36 +92,47 @@ module('Integration | components | input', function (hooks) {
       </template>,
     )
     const light = new InputHarness('light')
-    const before = getComputedStyle(light.element).borderTopColor
+    const before = await light.styleOf('element', 'border-top-color')
     await light.focus()
-    const focused = getComputedStyle(light.element)
-    assert.notStrictEqual(focused.borderTopColor, before, 'focus-visible:border-ring')
-    assert.notStrictEqual(focused.boxShadow, 'none', 'focus-visible:ring-3')
-    assert.strictEqual(focused.outlineStyle, 'none', 'outline-none: the ring replaces it')
+    // focus-visible:border-ring
+    await light.styleOf('element', 'border-top-color').should.not.equal(before)
+    // focus-visible:ring-3
+    await light.styleOf('element', 'box-shadow').should.not.equal('none')
+    // outline-none: the ring replaces it
+    await light.styleOf('element', 'outline-style').should.equal('none')
 
-    const dark = getComputedStyle(new InputHarness('dark').element)
-    assert.notStrictEqual(dark.backgroundColor, 'rgba(0, 0, 0, 0)', 'dark:bg-input/30')
+    // dark:bg-input/30
+    await new InputHarness('dark')
+      .styleOf('element', 'background-color')
+      .should.not.equal('rgba(0, 0, 0, 0)')
     await a11yAudit()
   })
 
-  test('a file input styles its button, and the harness chooses files', async function (assert) {
+  test('a file input styles its button, and the harness chooses files', async function () {
     await render(<template><Input @name="picture" type="file" aria-label="Picture" /></template>)
     const picture = new InputHarness('picture')
-    assert.strictEqual(picture.type, 'file')
-    const button = getComputedStyle(picture.element, '::file-selector-button')
-    assert.strictEqual(button.height, '24px', 'file:h-6')
-    assert.strictEqual(button.fontSize, '14px', 'file:text-sm')
-    assert.strictEqual(button.fontWeight, '500', 'file:font-medium')
-    assert.strictEqual(button.borderTopWidth, '0px', 'file:border-0')
-    assert.strictEqual(button.backgroundColor, 'rgba(0, 0, 0, 0)', 'file:bg-transparent')
-    assert.strictEqual(button.display, 'inline-flex', 'file:inline-flex')
+    await picture.read('type').should.equal('file')
+    const button = (property: string) =>
+      picture.styleOf('element', property, '::file-selector-button')
+    // file:h-6
+    await button('height').should.equal('24px')
+    // file:text-sm
+    await button('font-size').should.equal('14px')
+    // file:font-medium
+    await button('font-weight').should.equal('500')
+    // file:border-0
+    await button('border-top-width').should.equal('0px')
+    // file:bg-transparent
+    await button('background-color').should.equal('rgba(0, 0, 0, 0)')
+    // file:inline-flex
+    await button('display').should.equal('inline-flex')
 
     await picture.chooseFiles([new File(['x'], 'photo.png', { type: 'image/png' })])
-    assert.deepEqual(picture.fileNames, ['photo.png'])
+    await picture.read('fileNames').should.eql(['photo.png'])
     await a11yAudit()
   })
 
-  test('uncontrolled, it keeps its own value, from @defaultValue', async function (assert) {
+  test('uncontrolled, it keeps its own value, from @defaultValue', async function () {
     const heard: string[] = []
     const record = (value: string) => void heard.push(value)
     await render(
@@ -123,16 +141,17 @@ module('Integration | components | input', function (hooks) {
       </template>,
     )
     const name = new InputHarness('name')
-    assert.strictEqual(name.value, 'Ada')
+    await name.read('value').should.equal('Ada')
     await name.fillIn('Grace')
-    assert.strictEqual(name.value, 'Grace')
+    await name.read('value').should.equal('Grace')
     await name.clear()
-    assert.strictEqual(name.value, '')
-    assert.deepEqual(heard, ['Grace', ''], '@onValueChange hears each change')
+    await name.read('value').should.equal('')
+    // @onValueChange hears each change
+    await the(heard).should.eql(['Grace', ''])
     await a11yAudit()
   })
 
-  test('controlled, it shows @value, and @onValueChange decides', async function (assert) {
+  test('controlled, it shows @value, and @onValueChange decides', async function () {
     const state = new State()
     state.value = 'ada'
     const heard: string[] = []
@@ -154,21 +173,24 @@ module('Integration | components | input', function (hooks) {
     )
     const username = new InputHarness('username')
     await username.fillIn('Grace Hopper')
-    assert.strictEqual(state.value, 'gracehopper')
-    assert.strictEqual(username.value, 'gracehopper', 'it shows what the caller made of it')
+    await the(state.value).should.equal('gracehopper')
+    // it shows what the caller made of it
+    await username.read('value').should.equal('gracehopper')
 
     state.value = 'lin'
     await settled()
-    assert.strictEqual(username.value, 'lin', 'and follows @value')
+    // and follows @value
+    await username.read('value').should.equal('lin')
 
     const locked = new InputHarness('locked')
     await locked.fillIn('changed')
-    assert.strictEqual(locked.value, 'locked', 'a change the caller refuses is undone')
-    assert.deepEqual(heard, ['Grace Hopper', 'changed'])
+    // a change the caller refuses is undone
+    await locked.read('value').should.equal('locked')
+    await the(heard).should.eql(['Grace Hopper', 'changed'])
     await a11yAudit()
   })
 
-  test('it takes attributes and listeners on the input', async function (assert) {
+  test('it takes attributes and listeners on the input', async function () {
     let inputs = 0
     const count = () => inputs++
     await render(
@@ -188,22 +210,21 @@ module('Integration | components | input', function (hooks) {
       </template>,
     )
     const email = new InputHarness('email')
-    assert
-      .dom(email.element)
-      .hasAttribute('type', 'email')
-      .hasAttribute('name', 'email')
-      .hasClass('mine')
-      .hasClass('jn-input')
-    assert.strictEqual(email.type, 'email')
-    assert.true(email.isRequired)
-    assert.true(email.isReadOnly)
+    await email.attributeOf('element', 'type').should.equal('email')
+    await email.attributeOf('element', 'name').should.equal('email')
+    await email.classesOf().should.include('mine')
+    await email.classesOf().should.include('jn-input')
+    await email.read('type').should.equal('email')
+    await email.read('isRequired').should.be.true()
+    await email.read('isReadOnly').should.be.true()
 
     await new InputHarness('search').fillIn('shadcn')
-    assert.strictEqual(inputs, 1, 'the caller’s listener runs too')
+    // the caller’s listener runs too
+    await the(inputs).should.equal(1)
     await a11yAudit()
   })
 
-  test('keyboard: it is in the tab order, and typing fills it in', async function (assert) {
+  test('keyboard: it is in the tab order, and typing fills it in', async function () {
     await render(
       <template>
         <Input @name="first" aria-label="First" />
@@ -214,19 +235,21 @@ module('Integration | components | input', function (hooks) {
     const first = new InputHarness('first')
     const last = new InputHarness('last')
     await first.focus()
-    assert.true(first.isFocused)
+    await first.read('isFocused').should.be.true()
     await first.typeIn('Ada')
-    assert.strictEqual(first.value, 'Ada', 'each key types a character')
+    // each key types a character
+    await first.read('value').should.equal('Ada')
 
     await tab()
-    assert.true(last.isFocused, 'Tab skips the disabled input')
-    assert.true(new InputHarness('off').isDisabled)
+    // Tab skips the disabled input
+    await last.read('isFocused').should.be.true()
+    await new InputHarness('off').read('isDisabled').should.be.true()
     await last.blur()
-    assert.false(last.isFocused)
+    await last.read('isFocused').should.be.false()
     await a11yAudit()
   })
 
-  test('the asInput modifier makes your own input one, the same as the component', async function (assert) {
+  test('the asInput modifier makes your own input one, the same as the component', async function () {
     await render(
       <template>
         <Input @name="x" aria-label="x" data-case="component" />
@@ -235,25 +258,31 @@ module('Integration | components | input', function (hooks) {
         <input aria-label="y" data-case="modifier" {{asInput}} />
       </template>,
     )
-    const components = [...document.querySelectorAll('[data-case="component"]')]
-    const modifiers = [...document.querySelectorAll('[data-case="modifier"]')]
-    components.forEach((component, index) => {
-      assert.deepEqual(rendering(component), rendering(modifiers[index]!), `${index}: the same`)
-    })
-    assert.deepEqual([...components[0]!.classList], inputClasses().split(' '))
+    const inputs = InputHarness.findAll()
+    const components = inputs.filter(input => input.element.dataset['case'] === 'component')
+    const modifiers = inputs.filter(input => input.element.dataset['case'] === 'modifier')
+    await the(components).should.have.length(2)
+    for (const [index, component] of components.entries()) {
+      // each pair renders the same
+      await the(rendering(component.element)).should.eql(rendering(modifiers[index]!.element))
+    }
+    await components[0]!.classesOf().should.eql(inputClasses().split(' '))
     for (const [name, value] of Object.entries(inputAttributes({ name: 'x' }))) {
-      assert.strictEqual(components[0]!.getAttribute(name), value ?? null, name)
+      // each attribute that inputAttributes gives
+      await components[0]!.attributeOf('element', name).should.equal(value ?? null)
     }
 
     const mine = InputHarness.findAll('x')[1]!
-    assert.strictEqual(getComputedStyle(mine.element).height, '32px', 'styled as an input')
+    // styled as an input
+    await mine.styleOf('element', 'height').should.equal('32px')
     await mine.fillIn('typed')
-    assert.strictEqual(mine.value, 'typed', 'the harness drives it')
+    // the harness drives it
+    await mine.read('value').should.equal('typed')
     await rerender()
     await a11yAudit()
   })
 
-  test('RTL: it reads right to left, from the nearest dir', async function (assert) {
+  test('RTL: it reads right to left, from the nearest dir', async function () {
     await render(
       <template>
         <Input @name="ltr" aria-label="API key" placeholder="sk-..." />
@@ -262,11 +291,15 @@ module('Integration | components | input', function (hooks) {
         </DirectionProvider>
       </template>,
     )
-    const ltr = getComputedStyle(new InputHarness('ltr').element)
-    const rtl = getComputedStyle(new InputHarness('rtl').element)
-    assert.strictEqual(ltr.direction, 'ltr')
-    assert.strictEqual(rtl.direction, 'rtl', 'its text starts on the right')
-    assert.strictEqual(rtl.paddingRight, ltr.paddingLeft, 'with the same padding at its start')
+    const ltr = new InputHarness('ltr')
+    const rtl = new InputHarness('rtl')
+    await ltr.styleOf('element', 'direction').should.equal('ltr')
+    // its text starts on the right
+    await rtl.styleOf('element', 'direction').should.equal('rtl')
+    // with the same padding at its start
+    await rtl
+      .styleOf('element', 'padding-right')
+      .should.equal(await ltr.styleOf('element', 'padding-left'))
     await a11yAudit()
   })
 
@@ -286,18 +319,19 @@ module('Integration | components | input', function (hooks) {
       </template>,
     )
     const email = new InputHarness('for')
-    assert.strictEqual(email.label, 'Email', 'its <label for>')
-    assert.strictEqual(email.description, "We'll never share it. Enter a valid email.")
-    assert.strictEqual(new InputHarness('wrapped').label, 'Wrapped', 'a label around it')
-    assert.strictEqual(
-      new InputHarness('labelled').label,
-      'From a caption',
-      'aria-labelledby first',
-    )
-    assert.strictEqual(new InputHarness('wrapped').description, '', 'none without one')
-    assert.true(new InputHarness('invalid').isInvalid)
-    assert.false(new InputHarness('empty').isInvalid, 'an empty aria-invalid is false')
-    assert.false(new InputHarness('valid').isInvalid)
+    // its <label for>
+    await email.read('label').should.equal('Email')
+    await email.read('description').should.equal("We'll never share it. Enter a valid email.")
+    // a label around it
+    await new InputHarness('wrapped').read('label').should.equal('Wrapped')
+    // aria-labelledby first
+    await new InputHarness('labelled').read('label').should.equal('From a caption')
+    // none without one
+    await new InputHarness('wrapped').read('description').should.equal('')
+    await new InputHarness('invalid').read('isInvalid').should.be.true()
+    // an empty aria-invalid is false
+    await new InputHarness('empty').read('isInvalid').should.be.false()
+    await new InputHarness('valid').read('isInvalid').should.be.false()
     assert.throws(() => new InputHarness('missing').element, /no input "missing" found/)
     await a11yAudit()
   })

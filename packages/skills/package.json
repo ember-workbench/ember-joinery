@@ -1,0 +1,44 @@
+{
+  "name": "@ember-joinery/skills",
+  "version": "2.2.0",
+  "description": "Installs the Joinery agent skill into the .claude/ directory of a repo.",
+  "keywords": [
+    "ember",
+    "shadcn",
+    "claude",
+    "claude-code",
+    "agent",
+    "skill"
+  ],
+  "license": "MIT",
+  "author": "Joe Gaudet <joe@joegaudet.com>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/joegaudet/ember-joinery.git",
+    "directory": "packages/skills"
+  },
+  "homepage": "https://ember-workbench.dev/ember-joinery/",
+  "bugs": "https://github.com/joegaudet/ember-joinery/issues",
+  "type": "module",
+  "bin": {
+    "joinery-skills": "./bin/joinery-skills.mjs"
+  },
+  "exports": {
+    ".": "./lib/install.mjs"
+  },
+  "files": [
+    "bin",
+    "lib",
+    "assets",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE.md",
+    "NOTICE"
+  ],
+  "scripts": {
+    "prepack": "node ../../scripts/legal-files.mjs ."
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

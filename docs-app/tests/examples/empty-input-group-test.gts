@@ -2,15 +2,9 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { EmptyHarness, InputGroupHarness, KbdHarness } from '@ember-joinery/test-support'
+import { InputGroupHarness, KbdHarness } from '@ember-joinery/test-support'
 import EmptyInputGroup from 'docs-app/examples/empty-input-group'
-
-/** The 404 page, with its link to support. */
-class NotFound extends EmptyHarness {
-  get supportLink(): HTMLAnchorElement {
-    return this.element.querySelector('a[href="#"]')!
-  }
-}
+import { NotFound } from 'docs-app/tests/helpers/harnesses/examples/empty-input-group'
 
 /** The audit, but for Kbd's keys, whose upstream colours fall short of AA (see the Kbd page). */
 const BUT_THE_KEYS = {

@@ -3,15 +3,9 @@ import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import { AlertHarness, the } from '@ember-joinery/test-support'
+import { the } from '@ember-joinery/test-support'
 import AlertRtl from 'docs-app/examples/alert-rtl'
-
-/** An alert, with its leading icon. */
-class IconAlert extends AlertHarness {
-  get icon(): SVGElement {
-    return this.element.querySelector(':scope > svg')!
-  }
-}
+import { IconAlert } from 'docs-app/tests/helpers/harnesses/examples/alert-rtl'
 
 module('Example | alert-rtl', function (hooks) {
   setupRenderingTest(hooks)

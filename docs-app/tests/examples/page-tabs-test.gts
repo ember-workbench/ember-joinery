@@ -2,16 +2,9 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { PageHarness, TabsHarness, the } from '@ember-joinery/test-support'
+import { TabsHarness, the } from '@ember-joinery/test-support'
 import PageTabs from 'docs-app/examples/page-tabs'
-
-/** The activity page: a page object, with the items of its body. */
-class ActivityPage extends PageHarness {
-  /** The list items in the body. */
-  get items(): HTMLElement[] {
-    return [...this.body.querySelectorAll<HTMLElement>('li')]
-  }
-}
+import { ActivityPage } from 'docs-app/tests/helpers/harnesses/examples/page-tabs'
 
 module('Example | page-tabs', function (hooks) {
   setupRenderingTest(hooks)

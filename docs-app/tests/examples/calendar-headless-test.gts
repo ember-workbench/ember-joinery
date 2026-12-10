@@ -1,20 +1,10 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { getRootElement, render } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { CalendarHarness, Harness } from '@ember-joinery/test-support'
+import { CalendarHarness } from '@ember-joinery/test-support'
 import CalendarHeadless from 'docs-app/examples/calendar-headless'
-
-/** The rendered example, with the line that counts the days off. */
-class Example extends Harness {
-  override get element(): HTMLElement {
-    return getRootElement() as HTMLElement
-  }
-
-  get summary(): HTMLParagraphElement | null {
-    return this.element.querySelector('p')
-  }
-}
+import { Example } from 'docs-app/tests/helpers/harnesses/examples/calendar-headless'
 
 module('Example | calendar-headless', function (hooks) {
   setupRenderingTest(hooks)

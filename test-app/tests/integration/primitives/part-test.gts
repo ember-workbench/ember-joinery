@@ -1,20 +1,25 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
-import { click, find, findAll, render, settled } from '@ember/test-helpers'
+import { render, settled } from '@ember/test-helpers'
 import { on } from '@ember/modifier'
 import { LinkTo } from '@ember/routing'
 import { tracked } from '@glimmer/tracking'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
+import { the } from '@ember-joinery/test-support'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
 import { joinTokens, part } from '@ember-joinery/primitives/part'
 import {
   FxPrimitiveDisclosure,
   FxPrimitiveDisclosureHarness,
 } from 'test-app/tests/fixtures/primitives/disclosure'
 
+/** The test's own element with `data-test-<id>`. */
+const fixture = (id: string) => new FixtureHarness(id)
+
 module('Integration | primitives | part', function (hooks) {
   setupRenderingTest(hooks)
 
-  test("a part's own component renders the part's attributes", async function (assert) {
+  test("a part's own component renders the part's attributes", async function () {
     await render(
       <template>
         <FxPrimitiveDisclosure as |d|>
@@ -24,24 +29,26 @@ module('Integration | primitives | part', function (hooks) {
       </template>,
     )
     const disclosure = new FxPrimitiveDisclosureHarness()
-    assert.dom(disclosure.trigger).hasTagName('button').hasClass('mine')
-    assert.dom(disclosure.trigger).hasAttribute('data-state', 'closed')
-    assert.dom(disclosure.trigger).doesNotHaveAttribute('aria-controls')
-    assert.false(disclosure.isOpen)
+    await disclosure.tagNameOf('trigger').should.equal('button')
+    await disclosure.classesOf('trigger').should.include('mine')
+    await disclosure.attributeOf('trigger', 'data-state').should.equal('closed')
+    await disclosure.attributeOf('trigger', 'aria-controls').should.be.null()
+    await disclosure.read('isOpen').should.be.false()
 
     await disclosure.toggle()
-    assert.true(disclosure.isOpen)
-    assert.dom(disclosure.trigger).hasAttribute('data-state', 'open')
-    assert.dom(disclosure.trigger).hasAttribute('aria-controls', disclosure.content!.id)
-    assert.dom(disclosure.content).hasText('The details.')
+    await disclosure.read('isOpen').should.be.true()
+    await disclosure.attributeOf('trigger', 'data-state').should.equal('open')
+    await disclosure.attributeOf('trigger', 'aria-controls').should.equal(disclosure.content!.id)
+    await disclosure.textOf('content').should.equal('The details.')
 
     await disclosure.toggle()
-    assert.dom(disclosure.trigger).doesNotHaveAttribute('aria-controls', 'removed again')
-    assert.strictEqual(disclosure.content, null)
+    // removed again
+    await disclosure.attributeOf('trigger', 'aria-controls').should.be.null()
+    await disclosure.read('content').should.be.null()
     await a11yAudit()
   })
 
-  test('@as renders the part as another element', async function (assert) {
+  test('@as renders the part as another element', async function () {
     await render(
       <template>
         <FxPrimitiveDisclosure as |d|>
@@ -51,33 +58,34 @@ module('Integration | primitives | part', function (hooks) {
       </template>,
     )
     const disclosure = new FxPrimitiveDisclosureHarness()
-    assert.dom(disclosure.trigger).hasTagName('span')
+    await disclosure.tagNameOf('trigger').should.equal('span')
     await disclosure.toggle()
-    assert.true(disclosure.isOpen)
+    await disclosure.read('isOpen').should.be.true()
     await a11yAudit()
   })
 
-  test('the yielded modifier makes any element the part', async function (assert) {
+  test('the yielded modifier makes any element the part', async function () {
     await render(
       <template>
         <FxPrimitiveDisclosure as |d|>
           <a href="#details" {{d.trigger}}>Details</a>
           <d.Content>The details.</d.Content>
-          {{#if d.isOpen}}<p>Open</p>{{/if}}
+          {{#if d.isOpen}}<p data-test-open>Open</p>{{/if}}
         </FxPrimitiveDisclosure>
       </template>,
     )
     const disclosure = new FxPrimitiveDisclosureHarness()
-    assert.dom(disclosure.trigger).hasTagName('a').hasAttribute('href', '#details')
-    assert.dom(disclosure.trigger).hasAttribute('data-slot', 'disclosure-trigger')
+    await disclosure.tagNameOf('trigger').should.equal('a')
+    await disclosure.attributeOf('trigger', 'href').should.equal('#details')
+    await disclosure.attributeOf('trigger', 'data-slot').should.equal('disclosure-trigger')
 
     await disclosure.toggle()
-    assert.true(disclosure.isOpen)
-    assert.dom('p').hasText('Open')
+    await disclosure.read('isOpen').should.be.true()
+    await fixture('open').textOf().should.equal('Open')
     await a11yAudit()
   })
 
-  test('the yielded modifier works on a component, such as LinkTo', async function (assert) {
+  test('the yielded modifier works on a component, such as LinkTo', async function () {
     ;(this.owner as unknown as { setupRouter(): void }).setupRouter()
     await render(
       <template>
@@ -87,13 +95,14 @@ module('Integration | primitives | part', function (hooks) {
       </template>,
     )
     const disclosure = new FxPrimitiveDisclosureHarness()
-    assert.dom(disclosure.trigger).hasTagName('a').hasAttribute('href', '/')
-    assert.dom(disclosure.trigger).hasAttribute('aria-expanded', 'false')
-    assert.dom(disclosure.trigger).hasAttribute('data-test-jn-part', 'trigger')
+    await disclosure.tagNameOf('trigger').should.equal('a')
+    await disclosure.attributeOf('trigger', 'href').should.equal('/')
+    await disclosure.attributeOf('trigger', 'aria-expanded').should.equal('false')
+    await disclosure.attributeOf('trigger', 'data-test-jn-part').should.equal('trigger')
     await a11yAudit()
   })
 
-  test('attributes it stops setting go back to the element’s own', async function (assert) {
+  test('attributes it stops setting go back to the element’s own', async function () {
     class State {
       @tracked titled = false
       @tracked classes = 'one two'
@@ -106,28 +115,37 @@ module('Integration | primitives | part', function (hooks) {
 
     await render(
       <template>
-        <span title="Own" class="own two" {{labelled}}>Text</span>
+        <span title="Own" class="own two" data-test-span {{labelled}}>Text</span>
       </template>,
     )
-    assert.dom('span').hasAttribute('title', 'Own').doesNotHaveAttribute('data-on')
-    assert.dom('span').hasClass('one').hasClass('two').hasClass('own')
+    const target = fixture('span')
+    await target.attributeOf('element', 'title').should.equal('Own')
+    await target.attributeOf('element', 'data-on').should.be.null()
+    await target.classesOf().should.include('one')
+    await target.classesOf().should.include('two')
+    await target.classesOf().should.include('own')
 
     state.titled = true
     state.classes = 'three'
     await settled()
-    assert.dom('span').hasAttribute('title', 'From the part').hasAttribute('data-on', '')
-    assert.dom('span').hasClass('three').doesNotHaveClass('one', 'a class it dropped is removed')
-    assert.dom('span').hasClass('two', 'a class the element had stays')
-    assert.dom('span').hasClass('own')
+    await target.attributeOf('element', 'title').should.equal('From the part')
+    await target.attributeOf('element', 'data-on').should.equal('')
+    await target.classesOf().should.include('three')
+    // a class it dropped is removed
+    await target.classesOf().should.not.include('one')
+    // a class the element had stays
+    await target.classesOf().should.include('two')
+    await target.classesOf().should.include('own')
 
     state.titled = false
     await settled()
-    assert.dom('span').hasAttribute('title', 'Own', 'the original comes back')
-    assert.dom('span').doesNotHaveAttribute('data-on')
+    // the original comes back
+    await target.attributeOf('element', 'title').should.equal('Own')
+    await target.attributeOf('element', 'data-on').should.be.null()
     await a11yAudit()
   })
 
-  test("the part's classes and attributes stay when the element's own re-render", async function (assert) {
+  test("the part's classes and attributes stay when the element's own re-render", async function () {
     class State {
       @tracked classes = 'one'
       @tracked title = 'Own'
@@ -141,31 +159,44 @@ module('Integration | primitives | part', function (hooks) {
 
     await render(
       <template>
-        <button type="button" class={{state.classes}} title={{state.title}} {{trigger}}>
+        <button
+          type="button"
+          class={{state.classes}}
+          title={{state.title}}
+          data-test-button
+          {{trigger}}
+        >
           Go
         </button>
       </template>,
     )
-    assert.dom('button').hasClass('one').hasClass('jn-trigger')
-    assert.dom('button').hasAttribute('title', 'From the part')
+    const target = fixture('button')
+    await target.classesOf().should.include('one')
+    await target.classesOf().should.include('jn-trigger')
+    await target.attributeOf('element', 'title').should.equal('From the part')
 
     // As LinkTo's `active` class does on a route change: only the element's own change.
     state.classes = 'two'
     state.title = 'Own, changed'
     await settled()
-    assert.dom('button').hasClass('two').doesNotHaveClass('one')
-    assert.dom('button').hasClass('jn-trigger', "the part's class is put back")
-    assert.dom('button').hasAttribute('title', 'From the part', "the part's attribute still wins")
+    await target.classesOf().should.include('two')
+    await target.classesOf().should.not.include('one')
+    // the part's class is put back
+    await target.classesOf().should.include('jn-trigger')
+    // the part's attribute still wins
+    await target.attributeOf('element', 'title').should.equal('From the part')
 
     // Both at once: the element's class and the part's state change in one render.
     state.classes = 'three'
     state.expanded = true
     await settled()
-    assert.dom('button').hasClass('three').hasClass('jn-trigger').hasAria('expanded', 'true')
+    await target.classesOf().should.include('three')
+    await target.classesOf().should.include('jn-trigger')
+    await target.attributeOf('element', 'aria-expanded').should.equal('true')
     await a11yAudit()
   })
 
-  test('an attribute it stops setting goes back to the element’s current value', async function (assert) {
+  test('an attribute it stops setting goes back to the element’s current value', async function () {
     class State {
       @tracked titled = true
       @tracked title = 'First'
@@ -177,16 +208,18 @@ module('Integration | primitives | part', function (hooks) {
 
     await render(
       <template>
-        <span title={{state.title}} {{labelled}}>Text</span>
+        <span title={{state.title}} data-test-span {{labelled}}>Text</span>
       </template>,
     )
+    const target = fixture('span')
     state.title = 'Second'
     await settled()
-    assert.dom('span').hasAttribute('title', 'From the part')
+    await target.attributeOf('element', 'title').should.equal('From the part')
 
     state.titled = false
     await settled()
-    assert.dom('span').hasAttribute('title', 'Second', "the element's value now, not its first")
+    // the element's value now, not its first
+    await target.attributeOf('element', 'title').should.equal('Second')
 
     state.titled = true
     await settled()
@@ -194,11 +227,11 @@ module('Integration | primitives | part', function (hooks) {
     await settled()
     state.titled = false
     await settled()
-    assert.dom('span').hasAttribute('title', 'Third')
+    await target.attributeOf('element', 'title').should.equal('Third')
     await a11yAudit()
   })
 
-  test("an attribute given as a function merges with the element's own", async function (assert) {
+  test("an attribute given as a function merges with the element's own", async function () {
     class State {
       @tracked mine: string | undefined = 'part-hint'
       @tracked own = 'caller-hint'
@@ -214,31 +247,33 @@ module('Integration | primitives | part', function (hooks) {
         <p id="part-hint">From the part.</p>
         <p id="caller-hint">From the caller.</p>
         <p id="other-hint">From the caller, later.</p>
-        <span aria-describedby={{state.own}} {{described}}>Text</span>
+        <span aria-describedby={{state.own}} data-test-span {{described}}>Text</span>
       </template>,
     )
-    assert.dom('span').hasAttribute('aria-describedby', 'part-hint caller-hint', 'both, in order')
+    const target = fixture('span')
+    // both, in order
+    await target.attributeOf('element', 'aria-describedby').should.equal('part-hint caller-hint')
 
     state.own = 'other-hint'
     await settled()
-    assert
-      .dom('span')
-      .hasAttribute('aria-describedby', 'part-hint other-hint', "the element's own re-rendered")
+    // the element's own re-rendered
+    await target.attributeOf('element', 'aria-describedby').should.equal('part-hint other-hint')
 
     state.mine = undefined
     await settled()
-    assert.dom('span').hasAttribute('aria-describedby', 'other-hint', 'only the own left')
+    // only the own left
+    await target.attributeOf('element', 'aria-describedby').should.equal('other-hint')
 
     state.mine = 'part-hint other-hint'
     await settled()
-    assert
-      .dom('span')
-      .hasAttribute('aria-describedby', 'part-hint other-hint', 'joinTokens drops repeats')
-    assert.strictEqual(joinTokens(null, undefined, ''), undefined, 'nothing at all: no attribute')
+    // joinTokens drops repeats
+    await target.attributeOf('element', 'aria-describedby').should.equal('part-hint other-hint')
+    // nothing at all: no attribute
+    await the(joinTokens(null, undefined, '')).should.be.undefined()
     await a11yAudit()
   })
 
-  test('two parts on one element: the last to set an attribute wins', async function (assert) {
+  test('two parts on one element: the last to set an attribute wins', async function () {
     class State {
       @tracked open = false
     }
@@ -254,20 +289,23 @@ module('Integration | primitives | part', function (hooks) {
 
     await render(
       <template>
-        <button type="button" {{dialogTrigger}} {{tooltipTrigger}}>Open</button>
+        <button type="button" data-test-button {{dialogTrigger}} {{tooltipTrigger}}>Open</button>
       </template>,
     )
-    assert.dom('button').hasAttribute('data-state', 'delayed-open')
-    assert.dom('button').hasClass('jn-dialog-trigger').hasClass('jn-tooltip-trigger')
+    const target = fixture('button')
+    await target.attributeOf('element', 'data-state').should.equal('delayed-open')
+    await target.classesOf().should.include('jn-dialog-trigger')
+    await target.classesOf().should.include('jn-tooltip-trigger')
 
     state.open = true
     await settled()
-    assert.dom('button').hasAttribute('data-state', 'open', 'the dialog trigger set it last')
-    assert.dom('button').hasAttribute('aria-haspopup', 'dialog')
+    // the dialog trigger set it last
+    await target.attributeOf('element', 'data-state').should.equal('open')
+    await target.attributeOf('element', 'aria-haspopup').should.equal('dialog')
     await a11yAudit()
   })
 
-  test("the caller's listener comes first, and can stop the part's", async function (assert) {
+  test("the caller's listener comes first, and can stop the part's", async function () {
     const calls: string[] = []
     const counted = part(() => ({ on: { click: () => calls.push('part') } }))
     const mine = (event: MouseEvent) => {
@@ -277,18 +315,21 @@ module('Integration | primitives | part', function (hooks) {
 
     await render(
       <template>
-        <button id="go" type="button" {{on "click" mine}} {{counted}}>Go</button>
-        <button id="stop" type="button" {{on "click" mine}} {{counted}}>Stop</button>
+        <button id="go" type="button" data-test-go {{on "click" mine}} {{counted}}>Go</button>
+        <button id="stop" type="button" data-test-stop {{on "click" mine}} {{counted}}>
+          Stop
+        </button>
       </template>,
     )
-    await click('#go')
-    assert.deepEqual(calls, ['mine', 'part'])
-    await click('#stop')
-    assert.deepEqual(calls, ['mine', 'part', 'mine'], 'preventDefault() skipped the part')
+    await fixture('go').locate().click()
+    await the(calls).should.eql(['mine', 'part'])
+    await fixture('stop').locate().click()
+    // preventDefault() skipped the part
+    await the(calls).should.eql(['mine', 'part', 'mine'])
     await a11yAudit()
   })
 
-  test('a part can take arguments, and hear when its element comes and goes', async function (assert) {
+  test('a part can take arguments, and hear when its element comes and goes', async function () {
     class State {
       @tracked items = ['apple', 'pear']
     }
@@ -306,20 +347,20 @@ module('Integration | primitives | part', function (hooks) {
       <template>
         <ul>
           {{#each state.items as |name|}}
-            <li {{item value=name}}>{{name}}</li>
+            <li data-test-item {{item value=name}}>{{name}}</li>
           {{/each}}
         </ul>
       </template>,
     )
-    assert.deepEqual(
-      findAll('li').map(li => li.getAttribute('data-test-jn-value')),
+    await the(fixture('item').elements.map(li => li.getAttribute('data-test-jn-value'))).should.eql(
       ['apple', 'pear'],
     )
 
     state.items = ['pear']
     await settled()
-    assert.deepEqual(seen, ['+apple', '+pear', '-apple'], 'installed once each, cleaned up once')
-    assert.dom(find('li')).hasAttribute('data-test-jn-value', 'pear')
+    // installed once each, cleaned up once
+    await the(seen).should.eql(['+apple', '+pear', '-apple'])
+    await fixture('item').attributeOf('element', 'data-test-jn-value').should.equal('pear')
     await a11yAudit()
   })
 })

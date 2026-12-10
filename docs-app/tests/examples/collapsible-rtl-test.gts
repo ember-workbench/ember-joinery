@@ -3,15 +3,9 @@ import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import { ButtonHarness, CollapsibleHarness, the } from '@ember-joinery/test-support'
+import { ButtonHarness, the } from '@ember-joinery/test-support'
 import CollapsibleRtl from 'docs-app/examples/collapsible-rtl'
-
-/** The order collapsible, with its title. */
-class Order extends CollapsibleHarness {
-  get heading(): HTMLHeadingElement | null {
-    return this.element.querySelector('h4')
-  }
-}
+import { Order } from 'docs-app/tests/helpers/harnesses/examples/collapsible-rtl'
 
 module('Example | collapsible-rtl', function (hooks) {
   setupRenderingTest(hooks)

@@ -2,15 +2,9 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { AlertDialogHarness, ButtonHarness } from '@ember-joinery/test-support'
+import { ButtonHarness } from '@ember-joinery/test-support'
 import AlertDialogDestructive from 'docs-app/examples/alert-dialog-destructive'
-
-/** The alert dialog, with the link in its description. */
-class DeleteChatDialog extends AlertDialogHarness {
-  get descriptionLink(): HTMLAnchorElement | null {
-    return this.description?.querySelector('a') ?? null
-  }
-}
+import { DeleteChatDialog } from 'docs-app/tests/helpers/harnesses/examples/alert-dialog-destructive'
 
 module('Example | alert-dialog-destructive', function (hooks) {
   setupRenderingTest(hooks)

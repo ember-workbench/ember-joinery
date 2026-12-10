@@ -3,19 +3,10 @@ import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import { ButtonHarness, DrawerHarness, the } from '@ember-joinery/test-support'
+import { the } from '@ember-joinery/test-support'
 import { ChartHarness } from '@ember-joinery/chart/test-support'
 import DrawerRtl from 'docs-app/examples/drawer-rtl'
-
-class GoalDrawer extends DrawerHarness {
-  button(text: string): ButtonHarness {
-    return this.findAll(ButtonHarness).find(button => button.label === text)!
-  }
-
-  get goal(): string {
-    return this.content!.querySelector('.text-7xl')!.textContent!.trim()
-  }
-}
+import { GoalDrawer } from 'docs-app/tests/helpers/harnesses/examples/drawer-rtl'
 
 module('Example | drawer-rtl', function (hooks) {
   setupRenderingTest(hooks)

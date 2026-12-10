@@ -1,6 +1,8 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
-import { click, focus, render, settled, triggerEvent } from '@ember/test-helpers'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
+import { MenuHarness, menuOf } from 'test-app/tests/helpers/harnesses/primitives/dropdown-menu'
+import { render, settled } from '@ember/test-helpers'
 import { fn } from '@ember/helper'
 import { on } from '@ember/modifier'
 import { tracked } from '@glimmer/tracking'
@@ -9,11 +11,11 @@ import { DirectionProvider } from '@ember-joinery/primitives/direction'
 import { DropdownMenu, Menu } from '@ember-joinery/primitives/dropdown-menu'
 import { isScrollLocked } from '@ember-joinery/primitives/scroll-lock'
 import {
-  DropdownMenuHarness,
   hover,
   pressKey,
   pressOutside,
   setupAnchorFallback,
+  the,
   typeKeys,
   unhover,
   type TestHooks,
@@ -46,13 +48,13 @@ const Styles = <template>
   </style>
 </template>
 
-type Assert = Parameters<Parameters<typeof test>[1]>[0]
+/** The test's own element with `data-test-<id>`. */
+const fixture = (id: string) => new FixtureHarness(id)
 
 const rect = (element: Element) => element.getBoundingClientRect()
 
-function near(assert: Assert, actual: number, expected: number, message: string) {
-  assert.true(Math.abs(actual - expected) <= 1, `${message} (${actual} ≈ ${expected})`)
-}
+/** How far apart two lengths are, to check that they are within 1px. */
+const gap = (actual: number, expected: number) => the(Math.abs(actual - expected))
 
 class State {
   @tracked open = false
@@ -80,7 +82,7 @@ class State {
 function placementTests(hooks: TestHooks) {
   void hooks
 
-  test('its content goes below the trigger, centred and touching it, as Radix’s', async function (assert) {
+  test('its content goes below the trigger, centred and touching it, as Radix’s', async function () {
     await render(
       <template>
         <Styles />
@@ -92,17 +94,19 @@ function placementTests(hooks: TestHooks) {
         </div>
       </template>,
     )
-    const menu = new DropdownMenuHarness()
+    const menu = new MenuHarness()
     const t = rect(menu.trigger)
     const c = rect(menu.content!)
-    near(assert, c.top, t.bottom, 'touching the trigger')
-    near(assert, c.left + c.width / 2, t.left + t.width / 2, 'centred')
-    assert.strictEqual(menu.side, 'bottom')
-    assert.strictEqual(menu.align, 'center')
+    // touching the trigger
+    await gap(c.top, t.bottom).should.not.be.above(1)
+    // centred
+    await gap(c.left + c.width / 2, t.left + t.width / 2).should.not.be.above(1)
+    await menu.read('side').should.equal('bottom')
+    await menu.read('align').should.equal('center')
     await a11yAudit()
   })
 
-  test('a submenu goes beside its trigger, aligned with its top; on the left, right to left', async function (assert) {
+  test('a submenu goes beside its trigger, aligned with its top; on the left, right to left', async function () {
     await render(
       <template>
         <Styles />
@@ -130,19 +134,22 @@ function placementTests(hooks: TestHooks) {
         </div>
       </template>,
     )
-    const ltr = new DropdownMenuHarness().sub('Invite users')
+    const ltr = new MenuHarness().sub('Invite users')
     await ltr.open()
     const trigger = rect(ltr.trigger)
     const content = rect(ltr.content!)
-    near(assert, content.left, rect(ltr.trigger.closest('[role=menu]')!).right, 'on the right')
-    near(assert, content.top, trigger.top, 'level with the trigger')
-    assert.strictEqual(ltr.side, 'right')
+    // on the right
+    await gap(content.left, rect(menuOf(ltr.trigger)).right).should.not.be.above(1)
+    // level with the trigger
+    await gap(content.top, trigger.top).should.not.be.above(1)
+    await the(ltr.side).should.equal('right')
 
-    const rtl = new DropdownMenuHarness('rtl').sub('دعوة')
+    const rtl = new MenuHarness('rtl').sub('دعوة')
     await rtl.open()
     const rtlContent = rect(rtl.content!)
-    near(assert, rtlContent.right, rect(rtl.trigger.closest('[role=menu]')!).left, 'on the left')
-    assert.strictEqual(rtl.side, 'left')
+    // on the left
+    await gap(rtlContent.right, rect(menuOf(rtl.trigger)).left).should.not.be.above(1)
+    await the(rtl.side).should.equal('left')
     await a11yAudit()
   })
 }
@@ -152,7 +159,7 @@ module('Integration | primitives | dropdown-menu', function (hooks) {
 
   placementTests(hooks)
 
-  test('closed, it renders a menu button and no content', async function (assert) {
+  test('closed, it renders a menu button and no content', async function () {
     await render(
       <template>
         <DropdownMenu @name="account" as |m|>
@@ -161,23 +168,22 @@ module('Integration | primitives | dropdown-menu', function (hooks) {
         </DropdownMenu>
       </template>,
     )
-    const menu = new DropdownMenuHarness('account')
-    assert
-      .dom(menu.trigger)
-      .hasTagName('button')
-      .hasAttribute('type', 'button')
-      .hasAttribute('aria-haspopup', 'menu')
-      .hasAttribute('aria-expanded', 'false')
-      .hasAttribute('data-state', 'closed')
-      .doesNotHaveAttribute('aria-controls')
-      .hasAttribute('id')
-    assert.false(menu.isOpen)
-    assert.strictEqual(menu.content, null, 'no content while closed')
-    assert.strictEqual(getComputedStyle(menu.element).display, 'contents')
+    const menu = new MenuHarness('account')
+    await menu.tagNameOf('trigger').should.equal('button')
+    await menu.attributeOf('trigger', 'type').should.equal('button')
+    await menu.attributeOf('trigger', 'aria-haspopup').should.equal('menu')
+    await menu.attributeOf('trigger', 'aria-expanded').should.equal('false')
+    await menu.attributeOf('trigger', 'data-state').should.equal('closed')
+    await menu.attributeOf('trigger', 'aria-controls').should.be.null()
+    await menu.attributeOf('trigger', 'id').should.not.be.null()
+    await menu.read('isOpen').should.be.false()
+    // no content while closed
+    await menu.read('content').should.be.null()
+    await menu.styleOf('element', 'display').should.equal('contents')
     await a11yAudit()
   })
 
-  test('a press opens it: a menu named by its trigger, in the top layer, with focus on the menu', async function (assert) {
+  test('a press opens it: a menu named by its trigger, in the top layer, with focus on the menu', async function () {
     await render(
       <template>
         <DropdownMenu as |m|>
@@ -194,38 +200,39 @@ module('Integration | primitives | dropdown-menu', function (hooks) {
         </DropdownMenu>
       </template>,
     )
-    const menu = new DropdownMenuHarness()
+    const menu = new MenuHarness()
     await menu.open()
-    assert.true(menu.isOpen)
-    assert.true(menu.isShown, 'in the top layer')
+    await menu.read('isOpen').should.be.true()
+    // in the top layer
+    await menu.read('isShown').should.be.true()
     const content = menu.content!
-    assert
-      .dom(content)
-      .hasAttribute('role', 'menu')
-      .hasAttribute('aria-orientation', 'vertical')
-      .hasAttribute('data-state', 'open')
-      .hasAttribute('aria-labelledby', menu.trigger.id)
-      .hasAttribute('data-test-jn-owner', menu.element.id)
-    assert
-      .dom(menu.trigger)
-      .hasAttribute('aria-controls', content.id)
-      .hasAttribute('data-state', 'open')
-    assert.strictEqual(menu.label, 'Account', 'its trigger names it')
-    assert.deepEqual(menu.items, ['Profile', 'Billing', 'Log out'])
-    assert.deepEqual(menu.labels, ['My Account'])
-    assert.strictEqual(menu.separators, 1)
-    assert.dom('[role=group]', content).exists()
-    assert.dom('[role=separator]', content).hasAttribute('aria-orientation', 'horizontal')
+    await menu.attributeOf('content', 'role').should.equal('menu')
+    await menu.attributeOf('content', 'aria-orientation').should.equal('vertical')
+    await menu.attributeOf('content', 'data-state').should.equal('open')
+    await menu.attributeOf('content', 'aria-labelledby').should.equal(menu.trigger.id)
+    await menu.attributeOf('content', 'data-test-jn-owner').should.equal(menu.element.id)
+    await menu.attributeOf('trigger', 'aria-controls').should.equal(content.id)
+    await menu.attributeOf('trigger', 'data-state').should.equal('open')
+    // its trigger names it
+    await menu.read('label').should.equal('Account')
+    await menu.read('items').should.eql(['Profile', 'Billing', 'Log out'])
+    await menu.read('labels').should.eql(['My Account'])
+    await menu.read('separators').should.equal(1)
+    await the(menu.groups).should.not.have.length(0)
+    await menu.attributeOf(menu.firstSeparator, 'aria-orientation').should.equal('horizontal')
     for (const item of menu.itemElements) {
-      assert.dom(item).hasAttribute('role', 'menuitem').hasAttribute('tabindex', '-1')
+      await menu.attributeOf(item, 'role').should.equal('menuitem')
+      await menu.attributeOf(item, 'tabindex').should.equal('-1')
     }
-    assert.dom(content).isFocused('a press leaves focus on the menu, not an item')
-    assert.strictEqual(menu.highlighted, null)
-    assert.notOk(menu.trigger.matches(':focus'), 'the press kept focus off the trigger')
+    // a press leaves focus on the menu, not an item
+    await menu.isFocusedAt('content').should.be.true()
+    await menu.read('highlighted').should.be.null()
+    // the press kept focus off the trigger
+    await menu.isFocusedAt('trigger').should.be.false()
     await a11yAudit()
   })
 
-  test('the keyboard opens it on the first item: Enter, Space and ArrowDown', async function (assert) {
+  test('the keyboard opens it on the first item: Enter, Space and ArrowDown', async function () {
     await render(
       <template>
         <DropdownMenu as |m|>
@@ -238,24 +245,29 @@ module('Integration | primitives | dropdown-menu', function (hooks) {
         </DropdownMenu>
       </template>,
     )
-    const menu = new DropdownMenuHarness()
+    const menu = new MenuHarness()
     for (const key of ['Enter', ' ', 'ArrowDown'] as const) {
       await menu.openWithKeyboard(key)
-      assert.true(menu.isOpen, `${JSON.stringify(key)} opens it`)
-      assert.strictEqual(menu.highlighted, 'Billing', 'on the first item it can focus')
-      assert.dom(menu.item('Billing')).hasAttribute('data-highlighted')
+      // the key opens it
+      await menu.read('isOpen').should.be.true()
+      // on the first item it can focus
+      await menu.read('highlighted').should.equal('Billing')
+      await menu.attributeOf(menu.item('Billing'), 'data-highlighted').should.not.be.null()
       await menu.pressEscape()
-      assert.false(menu.isOpen)
-      assert.dom(menu.trigger).isFocused('Escape puts focus back on the trigger')
+      await menu.read('isOpen').should.be.false()
+      // Escape puts focus back on the trigger
+      await menu.isFocusedAt('trigger').should.be.true()
     }
-    await focus(menu.trigger)
-    assert.true(await pressKey('Enter'), 'the trigger takes the key')
-    assert.true(await pressKey('Enter'), 'Enter on the first item selects it')
-    assert.false(menu.isOpen)
+    await menu.locate('trigger').focus()
+    // the trigger takes the key
+    await the(await pressKey('Enter')).should.be.true()
+    // Enter on the first item selects it
+    await the(await pressKey('Enter')).should.be.true()
+    await menu.read('isOpen').should.be.false()
     await a11yAudit()
   })
 
-  test('the arrow keys, Home and End move between the items, skipping disabled ones', async function (assert) {
+  test('the arrow keys, Home and End move between the items, skipping disabled ones', async function () {
     await render(
       <template>
         <DropdownMenu as |m|>
@@ -270,36 +282,38 @@ module('Integration | primitives | dropdown-menu', function (hooks) {
         </DropdownMenu>
       </template>,
     )
-    const menu = new DropdownMenuHarness()
+    const menu = new MenuHarness()
     await menu.openWithKeyboard()
-    assert.strictEqual(menu.highlighted, 'Profile')
+    await menu.read('highlighted').should.equal('Profile')
     await pressKey('ArrowDown')
-    assert.strictEqual(menu.highlighted, 'Settings', 'past the disabled item')
+    // past the disabled item
+    await menu.read('highlighted').should.equal('Settings')
     await pressKey('ArrowDown')
-    assert.strictEqual(menu.highlighted, 'Log out')
+    await menu.read('highlighted').should.equal('Log out')
     await pressKey('ArrowDown')
-    assert.strictEqual(menu.highlighted, 'Log out', 'no further without @loop')
+    // no further without @loop
+    await menu.read('highlighted').should.equal('Log out')
     await pressKey('Home')
-    assert.strictEqual(menu.highlighted, 'Profile')
+    await menu.read('highlighted').should.equal('Profile')
     await pressKey('ArrowUp')
-    assert.strictEqual(menu.highlighted, 'Profile', 'no further without @loop')
+    // no further without @loop
+    await menu.read('highlighted').should.equal('Profile')
     await pressKey('End')
-    assert.strictEqual(menu.highlighted, 'Log out')
+    await menu.read('highlighted').should.equal('Log out')
     await pressKey('PageUp')
-    assert.strictEqual(menu.highlighted, 'Profile')
+    await menu.read('highlighted').should.equal('Profile')
     await pressKey('PageDown')
-    assert.strictEqual(menu.highlighted, 'Log out')
-    assert.true(await pressKey('Tab'), 'Tab stays in the menu')
-    assert.strictEqual(menu.highlighted, 'Log out')
-    assert.true(menu.isDisabled('Billing'))
-    assert
-      .dom(menu.item('Billing'))
-      .hasAttribute('data-disabled')
-      .hasAttribute('aria-disabled', 'true')
+    await menu.read('highlighted').should.equal('Log out')
+    // Tab stays in the menu
+    await the(await pressKey('Tab')).should.be.true()
+    await menu.read('highlighted').should.equal('Log out')
+    await menu.read('isDisabled', 'Billing').should.be.true()
+    await menu.attributeOf(menu.item('Billing'), 'data-disabled').should.not.be.null()
+    await menu.attributeOf(menu.item('Billing'), 'aria-disabled').should.equal('true')
     await a11yAudit()
   })
 
-  test('@loop goes round; opened by a press, the arrows start from the ends', async function (assert) {
+  test('@loop goes round; opened by a press, the arrows start from the ends', async function () {
     await render(
       <template>
         <DropdownMenu as |m|>
@@ -312,23 +326,27 @@ module('Integration | primitives | dropdown-menu', function (hooks) {
         </DropdownMenu>
       </template>,
     )
-    const menu = new DropdownMenuHarness()
+    const menu = new MenuHarness()
     await menu.open()
-    assert.strictEqual(menu.highlighted, null)
+    await menu.read('highlighted').should.be.null()
     await pressKey('ArrowUp')
-    assert.strictEqual(menu.highlighted, 'Log out', 'ArrowUp from the menu goes to the last')
+    // ArrowUp from the menu goes to the last
+    await menu.read('highlighted').should.equal('Log out')
     await pressKey('ArrowDown')
-    assert.strictEqual(menu.highlighted, 'Profile', 'round to the first')
+    // round to the first
+    await menu.read('highlighted').should.equal('Profile')
     await pressKey('ArrowUp')
-    assert.strictEqual(menu.highlighted, 'Log out', 'and back round')
+    // and back round
+    await menu.read('highlighted').should.equal('Log out')
     await menu.close()
     await menu.open()
     await pressKey('ArrowDown')
-    assert.strictEqual(menu.highlighted, 'Profile', 'ArrowDown from the menu goes to the first')
+    // ArrowDown from the menu goes to the first
+    await menu.read('highlighted').should.equal('Profile')
     await a11yAudit()
   })
 
-  test('typing moves to the item whose text starts with what is typed', async function (assert) {
+  test('typing moves to the item whose text starts with what is typed', async function () {
     const state = new State()
     await render(
       <template>
@@ -344,35 +362,36 @@ module('Integration | primitives | dropdown-menu', function (hooks) {
         </DropdownMenu>
       </template>,
     )
-    const menu = new DropdownMenuHarness()
+    const menu = new MenuHarness()
     await menu.openWithKeyboard()
     await typeKeys('b')
-    assert.strictEqual(menu.highlighted, 'Billing')
+    await menu.read('highlighted').should.equal('Billing')
     await typeKeys('b')
-    assert.strictEqual(
-      menu.highlighted,
-      'Bookmarks',
-      'the same letter again moves on, past a disabled item',
-    )
+    // the same letter again moves on, past a disabled item
+    await menu.read('highlighted').should.equal('Bookmarks')
     await typeKeys('b')
-    assert.strictEqual(menu.highlighted, 'Billing', 'and round')
+    // and round
+    await menu.read('highlighted').should.equal('Billing')
     await new Promise(resolve => setTimeout(resolve, 1100))
     await typeKeys('se')
-    assert.strictEqual(menu.highlighted, '⚙ Settings', '@textValue is what it matches')
+    // @textValue is what it matches
+    await menu.read('highlighted').should.equal('⚙ Settings')
     await new Promise(resolve => setTimeout(resolve, 1100))
     await typeKeys('bi')
-    assert.strictEqual(menu.highlighted, 'Billing')
+    await menu.read('highlighted').should.equal('Billing')
     await pressKey(' ')
-    assert.true(menu.isOpen, 'Space while typing is part of the search, not a press')
-    assert.deepEqual(state.selected, [])
+    // Space while typing is part of the search, not a press
+    await menu.read('isOpen').should.be.true()
+    await the(state.selected).should.eql([])
     await new Promise(resolve => setTimeout(resolve, 1100))
     await pressKey(' ')
-    assert.deepEqual(state.selected, ['billing'], 'Space selects once the search is over')
-    assert.false(menu.isOpen)
+    // Space selects once the search is over
+    await the(state.selected).should.eql(['billing'])
+    await menu.read('isOpen').should.be.false()
     await a11yAudit()
   })
 
-  test('selecting an item calls @onSelect, closes the menu and puts focus back on the trigger', async function (assert) {
+  test('selecting an item calls @onSelect, closes the menu and puts focus back on the trigger', async function () {
     const state = new State()
     await render(
       <template>
@@ -386,25 +405,28 @@ module('Integration | primitives | dropdown-menu', function (hooks) {
         </DropdownMenu>
       </template>,
     )
-    const menu = new DropdownMenuHarness()
+    const menu = new MenuHarness()
     await menu.open()
     await menu.select('Stay')
-    assert.true(menu.isOpen, '@onSelect’s preventDefault() keeps it open')
-    await click(menu.item('Billing'))
-    assert.true(menu.isOpen, 'a disabled item selects nothing')
+    // @onSelect’s preventDefault() keeps it open
+    await menu.read('isOpen').should.be.true()
+    await menu.clickItem('Billing')
+    // a disabled item selects nothing
+    await menu.read('isOpen').should.be.true()
     await menu.select('Profile')
-    assert.deepEqual(state.selected, ['profile'])
-    assert.false(menu.isOpen)
-    assert.dom(menu.trigger).isFocused()
+    await the(state.selected).should.eql(['profile'])
+    await menu.read('isOpen').should.be.false()
+    await menu.isFocusedAt('trigger').should.be.true()
 
     await menu.openWithKeyboard()
     await pressKey(' ')
-    assert.deepEqual(state.selected, ['profile', 'profile'], 'Space selects the focused item')
-    assert.false(menu.isOpen)
+    // Space selects the focused item
+    await the(state.selected).should.eql(['profile', 'profile'])
+    await menu.read('isOpen').should.be.false()
     await a11yAudit()
   })
 
-  test('a press on the trigger, dragged to an item and let go there, selects it', async function (assert) {
+  test('a press on the trigger, dragged to an item and let go there, selects it', async function () {
     const state = new State()
     await render(
       <template>
@@ -416,16 +438,16 @@ module('Integration | primitives | dropdown-menu', function (hooks) {
         </DropdownMenu>
       </template>,
     )
-    const menu = new DropdownMenuHarness()
-    await triggerEvent(menu.trigger, 'pointerdown', { button: 0, pointerType: 'mouse' })
-    assert.true(menu.isOpen)
-    await triggerEvent(menu.item('Profile'), 'pointerup', { button: 0, pointerType: 'mouse' })
-    assert.deepEqual(state.selected, ['profile'])
-    assert.false(menu.isOpen)
+    const menu = new MenuHarness()
+    await menu.pointer('pointerdown')
+    await menu.read('isOpen').should.be.true()
+    await menu.pointer('pointerup', menu.item('Profile'))
+    await the(state.selected).should.eql(['profile'])
+    await menu.read('isOpen').should.be.false()
     await a11yAudit()
   })
 
-  test('the pointer focuses the items it rests on, and leaving one gives focus back to the menu', async function (assert) {
+  test('the pointer focuses the items it rests on, and leaving one gives focus back to the menu', async function () {
     await render(
       <template>
         <DropdownMenu as |m|>
@@ -437,22 +459,25 @@ module('Integration | primitives | dropdown-menu', function (hooks) {
         </DropdownMenu>
       </template>,
     )
-    const menu = new DropdownMenuHarness()
+    const menu = new MenuHarness()
     await menu.open()
     await menu.hover('Profile')
-    assert.strictEqual(menu.highlighted, 'Profile')
-    assert.dom(menu.item('Profile')).hasAttribute('data-highlighted')
+    await menu.read('highlighted').should.equal('Profile')
+    await menu.attributeOf(menu.item('Profile'), 'data-highlighted').should.not.be.null()
     await unhover(menu.item('Profile'), { side: 'top' })
-    assert.dom(menu.content).isFocused('back on the menu')
-    assert.dom(menu.item('Profile')).doesNotHaveAttribute('data-highlighted')
+    // back on the menu
+    await menu.isFocusedAt('content').should.be.true()
+    await menu.attributeOf(menu.item('Profile'), 'data-highlighted').should.be.null()
     await menu.hover('Billing')
-    assert.strictEqual(menu.highlighted, null, 'a disabled item takes no focus')
+    // a disabled item takes no focus
+    await menu.read('highlighted').should.be.null()
     await hover(menu.item('Profile'), { pointerType: 'touch' })
-    assert.strictEqual(menu.highlighted, null, 'a touch doesn’t hover')
+    // a touch doesn’t hover
+    await menu.read('highlighted').should.be.null()
     await a11yAudit()
   })
 
-  test('Escape and a press outside close it; @open and @onOpenChange control it', async function (assert) {
+  test('Escape and a press outside close it; @open and @onOpenChange control it', async function () {
     const state = new State()
     await render(
       <template>
@@ -463,31 +488,34 @@ module('Integration | primitives | dropdown-menu', function (hooks) {
         </DropdownMenu>
       </template>,
     )
-    const menu = new DropdownMenuHarness()
+    const menu = new MenuHarness()
     await menu.open()
-    assert.true(menu.isOpen)
-    assert.deepEqual(state.changes, [true])
+    await menu.read('isOpen').should.be.true()
+    await the(state.changes).should.eql([true])
     await menu.pressEscape()
-    assert.false(menu.isOpen)
-    assert.deepEqual(state.changes, [true, false])
+    await menu.read('isOpen').should.be.false()
+    await the(state.changes).should.eql([true, false])
     await menu.open()
     await pressOutside()
-    assert.false(menu.isOpen, 'a press outside closes it')
+    // a press outside closes it
+    await menu.read('isOpen').should.be.false()
     await menu.open()
     // The pointer going down on the page, which a modal menu keeps from reaching anything there.
-    await triggerEvent(document.documentElement, 'pointerdown', { button: 0, pointerType: 'mouse' })
-    assert.false(menu.isOpen)
-    assert.dom(menu.trigger).isFocused('a modal menu still gives focus back to the trigger')
+    await menu.pointer('pointerdown', document.documentElement)
+    await menu.read('isOpen').should.be.false()
+    // a modal menu still gives focus back to the trigger
+    await menu.isFocusedAt('trigger').should.be.true()
     state.open = true
     await settled()
-    assert.true(menu.isShown, 'opened by @open')
+    // opened by @open
+    await menu.read('isShown').should.be.true()
     await a11yAudit()
   })
 
-  test('modal (the default), it keeps the pointer, focus and scrolling off the page, which is inert', async function (assert) {
+  test('modal (the default), it keeps the pointer, focus and scrolling off the page, which is inert', async function () {
     await render(
       <template>
-        <p class="page">The page</p>
+        <p class="page" data-test-page>The page</p>
         <DropdownMenu as |m|>
           <m.Trigger>Account</m.Trigger>
           <m.Content><m.Item>Profile</m.Item></m.Content>
@@ -498,28 +526,34 @@ module('Integration | primitives | dropdown-menu', function (hooks) {
         </DropdownMenu>
       </template>,
     )
-    const menu = new DropdownMenuHarness()
+    const menu = new MenuHarness()
     await menu.open()
-    assert.strictEqual(document.body.style.pointerEvents, 'none', 'the page ignores the pointer')
-    assert.true(isScrollLocked(), 'and doesn’t scroll')
-    assert.dom('.page').hasAttribute('inert', '', 'and is inert')
+    // the page ignores the pointer
+    await the(document.body.style.pointerEvents).should.equal('none')
+    // and doesn’t scroll
+    await the(isScrollLocked()).should.be.true()
+    // and is inert
+    await fixture('page').attributeOf('element', 'inert').should.equal('')
     await menu.pressEscape()
-    assert.strictEqual(document.body.style.pointerEvents, '')
-    assert.false(isScrollLocked())
-    assert.dom('.page').doesNotHaveAttribute('inert')
+    await the(document.body.style.pointerEvents).should.equal('')
+    await the(isScrollLocked()).should.be.false()
+    await fixture('page').attributeOf('element', 'inert').should.be.null()
 
-    const plain = new DropdownMenuHarness('plain')
+    const plain = new MenuHarness('plain')
     await plain.open()
-    assert.strictEqual(document.body.style.pointerEvents, '', 'a non-modal one leaves the page be')
-    assert.false(isScrollLocked())
-    assert.dom('.page').doesNotHaveAttribute('inert')
-    await focus(menu.trigger)
-    assert.false(plain.isOpen, 'focus going outside a non-modal menu closes it')
-    assert.dom(menu.trigger).isFocused('and leaves focus where it went')
+    // a non-modal one leaves the page be
+    await the(document.body.style.pointerEvents).should.equal('')
+    await the(isScrollLocked()).should.be.false()
+    await fixture('page').attributeOf('element', 'inert').should.be.null()
+    await menu.locate('trigger').focus()
+    // focus going outside a non-modal menu closes it
+    await plain.read('isOpen').should.be.false()
+    // and leaves focus where it went
+    await menu.isFocusedAt('trigger').should.be.true()
     await a11yAudit()
   })
 
-  test('checkbox items: their state, which is yours, and the indicator', async function (assert) {
+  test('checkbox items: their state, which is yours, and the indicator', async function () {
     const state = new State()
     await render(
       <template>
@@ -543,38 +577,45 @@ module('Integration | primitives | dropdown-menu', function (hooks) {
         </DropdownMenu>
       </template>,
     )
-    const menu = new DropdownMenuHarness()
+    const menu = new MenuHarness()
     await menu.open()
-    assert.strictEqual(menu.role('Panel'), 'menuitemcheckbox')
-    assert.false(menu.isChecked('Panel'))
-    assert.dom(menu.item('Panel')).hasAttribute('data-state', 'unchecked')
-    assert.dom('.check', menu.item('Panel')).doesNotExist('no indicator while unchecked')
-    assert.true(menu.isChecked('Fixed'))
-    assert.dom(menu.item('Fixed')).hasAttribute('data-state', 'checked')
-    assert.dom('.check', menu.item('Fixed')).exists().hasAttribute('data-state', 'checked')
-    assert.strictEqual(menu.checked('Off'), 'false', 'unchecked without @checked')
+    await menu.read('role', 'Panel').should.equal('menuitemcheckbox')
+    await menu.read('isChecked', 'Panel').should.be.false()
+    await menu.attributeOf(menu.item('Panel'), 'data-state').should.equal('unchecked')
+    // no indicator while unchecked
+    await menu.locate(menu.checkOf('Panel')).should.be.absent()
+    await menu.read('isChecked', 'Fixed').should.be.true()
+    await menu.attributeOf(menu.item('Fixed'), 'data-state').should.equal('checked')
+    await menu.locate(menu.checkOf('Fixed')).should.not.be.absent()
+    await menu.attributeOf(menu.checkOf('Fixed'), 'data-state').should.equal('checked')
+    // unchecked without @checked
+    await menu.read('checked', 'Off').should.equal('false')
     await a11yAudit()
 
     await menu.select('Panel')
-    assert.false(menu.isOpen, 'selecting closes the menu')
-    assert.deepEqual(state.changes, [true])
+    // selecting closes the menu
+    await menu.read('isOpen').should.be.false()
+    await the(state.changes).should.eql([true])
     await menu.open()
-    assert.true(menu.isChecked('Panel'))
+    await menu.read('isChecked', 'Panel').should.be.true()
     await menu.select('Fixed')
     await menu.open()
-    assert.true(menu.isChecked('Fixed'), '@checked without a handler stays')
+    // @checked without a handler stays
+    await menu.read('isChecked', 'Fixed').should.be.true()
 
     state.checked = 'indeterminate'
     await settled()
-    assert.strictEqual(menu.checked('Panel'), 'mixed')
-    assert.dom(menu.item('Panel')).hasAttribute('data-state', 'indeterminate')
-    assert.dom('.check', menu.item('Panel')).exists('shown while indeterminate')
+    await menu.read('checked', 'Panel').should.equal('mixed')
+    await menu.attributeOf(menu.item('Panel'), 'data-state').should.equal('indeterminate')
+    // shown while indeterminate
+    await menu.locate(menu.checkOf('Panel')).should.not.be.absent()
     await menu.select('Panel')
-    assert.deepEqual(state.changes, [true, true], 'indeterminate asks for checked')
+    // indeterminate asks for checked
+    await the(state.changes).should.eql([true, true])
     await a11yAudit()
   })
 
-  test('radio items: the one whose value is the group’s is checked', async function (assert) {
+  test('radio items: the one whose value is the group’s is checked', async function () {
     const state = new State()
     await render(
       <template>
@@ -594,36 +635,34 @@ module('Integration | primitives | dropdown-menu', function (hooks) {
         </DropdownMenu>
       </template>,
     )
-    const menu = new DropdownMenuHarness()
+    const menu = new MenuHarness()
     await menu.open()
-    assert.strictEqual(menu.role('Top'), 'menuitemradio')
-    assert.false(menu.isChecked('Top'))
-    assert.true(menu.isChecked('Bottom'))
-    assert
-      .dom(menu.item('Bottom'))
-      .hasAttribute('data-state', 'checked')
-      .hasAttribute('data-test-jn-value', 'bottom')
-    assert.dom('[data-test-jn-part=item-indicator]', menu.item('Bottom')).hasText('●')
-    assert.dom('[data-test-jn-part=item-indicator]', menu.item('Top')).doesNotExist()
-    assert
-      .dom('[data-test-jn-part=radio-group]', menu.content)
-      .exists({ count: 2 })
-      .hasAttribute('role', 'group')
-    assert.true(menu.isChecked('Light'))
+    await menu.read('role', 'Top').should.equal('menuitemradio')
+    await menu.read('isChecked', 'Top').should.be.false()
+    await menu.read('isChecked', 'Bottom').should.be.true()
+    await menu.attributeOf(menu.item('Bottom'), 'data-state').should.equal('checked')
+    await menu.attributeOf(menu.item('Bottom'), 'data-test-jn-value').should.equal('bottom')
+    await menu.textOf(menu.indicatorOf('Bottom')).should.equal('●')
+    await menu.locate(menu.indicatorOf('Top')).should.be.absent()
+    const groups = menu.radioGroups
+    await the(groups).should.have.length(2)
+    await menu.attributeOf(groups[0] ?? null, 'role').should.equal('group')
+    await menu.read('isChecked', 'Light').should.be.true()
     await a11yAudit()
 
     await menu.select('Top')
-    assert.deepEqual(state.changes, ['top'])
+    await the(state.changes).should.eql(['top'])
     await menu.open()
-    assert.true(menu.isChecked('Top'))
-    assert.false(menu.isChecked('Bottom'))
+    await menu.read('isChecked', 'Top').should.be.true()
+    await menu.read('isChecked', 'Bottom').should.be.false()
     await menu.select('Dark')
     await menu.open()
-    assert.true(menu.isChecked('Light'), '@value without a handler stays')
+    // @value without a handler stays
+    await menu.read('isChecked', 'Light').should.be.true()
     await a11yAudit()
   })
 
-  test('a submenu opens on hover, keeping focus on its trigger', async function (assert) {
+  test('a submenu opens on hover, keeping focus on its trigger', async function () {
     await render(
       <template>
         <DropdownMenu as |m|>
@@ -642,39 +681,43 @@ module('Integration | primitives | dropdown-menu', function (hooks) {
         </DropdownMenu>
       </template>,
     )
-    const menu = new DropdownMenuHarness()
+    const menu = new MenuHarness()
     await menu.open()
     const sub = menu.sub('Invite users')
-    assert
-      .dom(sub.trigger)
-      .hasAttribute('role', 'menuitem')
-      .hasAttribute('aria-haspopup', 'menu')
-      .hasAttribute('aria-expanded', 'false')
-      .hasAttribute('data-state', 'closed')
-    assert.deepEqual(menu.items, ['Team', 'Invite users', 'New Team'], 'its items are its own')
+    await menu.attributeOf(sub.trigger, 'role').should.equal('menuitem')
+    await menu.attributeOf(sub.trigger, 'aria-haspopup').should.equal('menu')
+    await menu.attributeOf(sub.trigger, 'aria-expanded').should.equal('false')
+    await menu.attributeOf(sub.trigger, 'data-state').should.equal('closed')
+    // its items are its own
+    await menu.read('items').should.eql(['Team', 'Invite users', 'New Team'])
     await sub.open()
-    assert.true(sub.isOpen)
-    assert.true(sub.isShown, 'in the top layer')
-    assert.dom(sub.trigger).hasAttribute('aria-expanded', 'true').hasAttribute('data-state', 'open')
-    assert.dom(sub.trigger).isFocused('focus stays on the trigger')
-    assert
-      .dom(sub.content)
-      .hasAttribute('role', 'menu')
-      .hasAttribute('aria-labelledby', sub.trigger.id)
-      .hasAttribute('id', sub.trigger.getAttribute('aria-controls')!)
-    assert.strictEqual(sub.label, 'Invite users')
-    assert.deepEqual(sub.items, ['Email', 'Message'])
+    await the(sub.isOpen).should.be.true()
+    // in the top layer
+    await the(sub.isShown).should.be.true()
+    await menu.attributeOf(sub.trigger, 'aria-expanded').should.equal('true')
+    await menu.attributeOf(sub.trigger, 'data-state').should.equal('open')
+    // focus stays on the trigger
+    await menu.isFocusedAt(sub.trigger).should.be.true()
+    await menu.attributeOf(sub.content, 'role').should.equal('menu')
+    await menu.attributeOf(sub.content, 'aria-labelledby').should.equal(sub.trigger.id)
+    await menu
+      .attributeOf(sub.content, 'id')
+      .should.equal(sub.trigger.getAttribute('aria-controls'))
+    await the(sub.label).should.equal('Invite users')
+    await the(sub.items).should.eql(['Email', 'Message'])
     await a11yAudit()
 
     await menu.hover('New Team')
-    assert.false(sub.isOpen, 'another item closes it')
+    // another item closes it
+    await the(sub.isOpen).should.be.false()
     await sub.open()
     await sub.select('Email')
-    assert.false(menu.isOpen, 'selecting in a submenu closes the whole menu')
+    // selecting in a submenu closes the whole menu
+    await menu.read('isOpen').should.be.false()
     await a11yAudit()
   })
 
-  test('a submenu’s state is its own: @defaultOpen, and @onOpenChange hears it close with the menu it is in', async function (assert) {
+  test('a submenu’s state is its own: @defaultOpen, and @onOpenChange hears it close with the menu it is in', async function () {
     const changes: Record<string, boolean[]> = { invite: [], more: [] }
     const heard = (name: string) => (open: boolean) => changes[name]!.push(open)
     await render(
@@ -697,35 +740,35 @@ module('Integration | primitives | dropdown-menu', function (hooks) {
         </DropdownMenu>
       </template>,
     )
-    const menu = new DropdownMenuHarness()
+    const menu = new MenuHarness()
     await menu.open()
     const sub = menu.sub('Invite users')
-    assert.false(sub.isOpen)
+    await the(sub.isOpen).should.be.false()
     await sub.open()
     const more = sub.sub('More')
-    assert.true(sub.isOpen)
-    assert.true(more.isOpen, '@defaultOpen: it opens with the submenu it is in')
-    assert.true(more.isShown)
-    assert.deepEqual(changes, { invite: [true], more: [] })
+    await the(sub.isOpen).should.be.true()
+    // @defaultOpen: it opens with the submenu it is in
+    await the(more.isOpen).should.be.true()
+    await the(more.isShown).should.be.true()
+    await the(changes).should.eql({ invite: [true], more: [] })
     await a11yAudit()
 
     await menu.hover('Team')
-    assert.false(sub.isOpen, 'another item closes it')
-    assert.deepEqual(
-      changes,
-      { invite: [true, false], more: [false] },
-      'a submenu closes with the submenu it is in',
-    )
+    // another item closes it
+    await the(sub.isOpen).should.be.false()
+    // a submenu closes with the submenu it is in
+    await the(changes).should.eql({ invite: [true, false], more: [false] })
 
     await sub.open()
-    assert.true(more.isOpen, 'rendered anew, it starts from @defaultOpen again')
+    // rendered anew, it starts from @defaultOpen again
+    await the(more.isOpen).should.be.true()
     await menu.pressEscape()
-    assert.false(menu.isOpen)
-    assert.deepEqual(changes, { invite: [true, false, true, false], more: [false, false] })
+    await menu.read('isOpen').should.be.false()
+    await the(changes).should.eql({ invite: [true, false, true, false], more: [false, false] })
     await a11yAudit()
   })
 
-  test('a submenu’s state is yours with @open and @onOpenChange, which hears it close with its menu and as it goes', async function (assert) {
+  test('a submenu’s state is yours with @open and @onOpenChange, which hears it close with its menu and as it goes', async function () {
     class SubState {
       @tracked open = false
       @tracked shown = true
@@ -752,43 +795,44 @@ module('Integration | primitives | dropdown-menu', function (hooks) {
         </DropdownMenu>
       </template>,
     )
-    const menu = new DropdownMenuHarness()
+    const menu = new MenuHarness()
     await menu.open()
     const sub = menu.sub('Invite users')
     await sub.open()
-    assert.true(sub.isOpen)
-    assert.deepEqual(state.changes, [true])
+    await the(sub.isOpen).should.be.true()
+    await the(state.changes).should.eql([true])
     state.open = false
     await settled()
-    assert.false(sub.isOpen, 'closed by @open')
+    // closed by @open
+    await the(sub.isOpen).should.be.false()
     state.open = true
     await settled()
-    assert.true(sub.isOpen, 'opened by @open')
-    assert.true(sub.isShown)
+    // opened by @open
+    await the(sub.isOpen).should.be.true()
+    await the(sub.isShown).should.be.true()
     await a11yAudit()
 
     await menu.pressEscape()
-    assert.false(menu.isOpen)
-    assert.deepEqual(
-      state.changes,
-      [true, false],
-      'its menu closing closes it, through @onOpenChange',
-    )
-    assert.false(state.open)
+    await menu.read('isOpen').should.be.false()
+    // its menu closing closes it, through @onOpenChange
+    await the(state.changes).should.eql([true, false])
+    await the(state.open).should.be.false()
     await menu.open()
-    assert.false(sub.isOpen, 'so its menu opens with it closed')
+    // so its menu opens with it closed
+    await the(sub.isOpen).should.be.false()
 
     state.open = true
     await settled()
-    assert.true(sub.isOpen)
+    await the(sub.isOpen).should.be.true()
     state.shown = false
     await settled()
-    assert.deepEqual(state.changes, [true, false, false], 'it closes as it goes, as Radix’s does')
-    assert.false(state.open)
+    // it closes as it goes, as Radix’s does
+    await the(state.changes).should.eql([true, false, false])
+    await the(state.open).should.be.false()
     await a11yAudit()
   })
 
-  test('the keyboard opens a submenu on its first item, and the arrow back closes it', async function (assert) {
+  test('the keyboard opens a submenu on its first item, and the arrow back closes it', async function () {
     await render(
       <template>
         <DropdownMenu as |m|>
@@ -808,37 +852,44 @@ module('Integration | primitives | dropdown-menu', function (hooks) {
         </DropdownMenu>
       </template>,
     )
-    const menu = new DropdownMenuHarness()
+    const menu = new MenuHarness()
     await menu.openWithKeyboard()
-    assert.strictEqual(menu.highlighted, 'Invite users')
+    await menu.read('highlighted').should.equal('Invite users')
     const sub = menu.sub('Invite users')
     for (const key of ['ArrowRight', 'Enter', ' ']) {
       await pressKey(key)
-      assert.true(sub.isOpen, `${JSON.stringify(key)} opens it`)
-      assert.strictEqual(sub.highlighted, 'Email', 'on its first item')
+      // the key opens it
+      await the(sub.isOpen).should.be.true()
+      // on its first item
+      await the(sub.highlighted).should.equal('Email')
       await pressKey('ArrowLeft')
-      assert.false(sub.isOpen, 'ArrowLeft closes it')
-      assert.dom(sub.trigger).isFocused('and goes back to its trigger')
-      assert.true(menu.isOpen)
+      // ArrowLeft closes it
+      await the(sub.isOpen).should.be.false()
+      // and goes back to its trigger
+      await menu.isFocusedAt(sub.trigger).should.be.true()
+      await menu.read('isOpen').should.be.true()
     }
     await pressKey('ArrowRight')
     await pressKey('ArrowDown')
     const more = sub.sub('More')
     await pressKey('ArrowRight')
-    assert.true(more.isOpen, 'a submenu of a submenu')
-    assert.strictEqual(more.highlighted, 'Slack')
+    // a submenu of a submenu
+    await the(more.isOpen).should.be.true()
+    await the(more.highlighted).should.equal('Slack')
     await pressKey('ArrowLeft')
-    assert.false(more.isOpen)
-    assert.true(sub.isOpen, 'only the innermost closes')
-    assert.dom(more.trigger).isFocused()
+    await the(more.isOpen).should.be.false()
+    // only the innermost closes
+    await the(sub.isOpen).should.be.true()
+    await menu.isFocusedAt(more.trigger).should.be.true()
     await pressKey('ArrowRight')
     await pressKey('Escape')
-    assert.false(menu.isOpen, 'Escape in a submenu closes the whole menu')
-    assert.dom(menu.trigger).isFocused()
+    // Escape in a submenu closes the whole menu
+    await menu.read('isOpen').should.be.false()
+    await menu.isFocusedAt('trigger').should.be.true()
     await a11yAudit()
   })
 
-  test('right to left, ArrowLeft opens a submenu and ArrowRight closes it', async function (assert) {
+  test('right to left, ArrowLeft opens a submenu and ArrowRight closes it', async function () {
     await render(
       <template>
         <DirectionProvider @dir="rtl">
@@ -863,27 +914,30 @@ module('Integration | primitives | dropdown-menu', function (hooks) {
         </DropdownMenu>
       </template>,
     )
-    const menu = new DropdownMenuHarness()
+    const menu = new MenuHarness()
     await menu.openWithKeyboard()
     const sub = menu.sub('دعوة المستخدمين')
     await pressKey('ArrowRight')
-    assert.false(sub.isOpen, 'ArrowRight points away from it')
+    // ArrowRight points away from it
+    await the(sub.isOpen).should.be.false()
     await pressKey('ArrowLeft')
-    assert.true(sub.isOpen)
-    assert.strictEqual(sub.side, 'left')
+    await the(sub.isOpen).should.be.true()
+    await the(sub.side).should.equal('left')
     await pressKey('ArrowRight')
-    assert.false(sub.isOpen)
+    await the(sub.isOpen).should.be.false()
     await menu.pressEscape()
 
-    const explicit = new DropdownMenuHarness('explicit')
+    const explicit = new MenuHarness('explicit')
     await explicit.openWithKeyboard()
-    assert.dom(explicit.content).hasAttribute('dir', 'rtl', '@dir goes on the content')
+    // @dir goes on the content
+    await explicit.attributeOf('content', 'dir').should.equal('rtl')
     await pressKey('ArrowLeft')
-    assert.true(explicit.sub('More').isOpen, '@dir decides the keys')
+    // @dir decides the keys
+    await the(explicit.sub('More').isOpen).should.be.true()
     await a11yAudit()
   })
 
-  test('the pointer crossing another item on its way to the open submenu leaves it open', async function (assert) {
+  test('the pointer crossing another item on its way to the open submenu leaves it open', async function () {
     await render(
       <template>
         <Styles />
@@ -905,7 +959,7 @@ module('Integration | primitives | dropdown-menu', function (hooks) {
         </div>
       </template>,
     )
-    const menu = new DropdownMenuHarness()
+    const menu = new MenuHarness()
     const sub = menu.sub('Invite users')
     await sub.open()
     const trigger = rect(sub.trigger)
@@ -927,19 +981,21 @@ module('Integration | primitives | dropdown-menu', function (hooks) {
     move('pointerleave', sub.trigger, exit)
     move('pointermove', next, { x: exit.x + 6, y: exit.y + 4 })
     await settled()
-    assert.true(sub.isOpen, 'still open')
-    assert.dom(next).isNotFocused('the item crossed doesn’t take focus')
+    // still open
+    await the(sub.isOpen).should.be.true()
+    // the item crossed doesn’t take focus
+    await menu.isFocusedAt(next).should.be.false()
 
     // Heading the other way, the pointer is off the grace area: the item takes focus, and the
     // submenu closes.
     move('pointermove', next, { x: rect(next).left + 10, y: rect(next).top + 12 })
     await settled()
-    assert.dom(next).isFocused()
-    assert.false(sub.isOpen)
+    await menu.isFocusedAt(next).should.be.true()
+    await the(sub.isOpen).should.be.false()
     await a11yAudit()
   })
 
-  test('your own elements, with the modifiers: a trigger, an item, a link item', async function (assert) {
+  test('your own elements, with the modifiers: a trigger, an item, a link item', async function () {
     const state = new State()
     await render(
       <template>
@@ -953,20 +1009,23 @@ module('Integration | primitives | dropdown-menu', function (hooks) {
         </DropdownMenu>
       </template>,
     )
-    const menu = new DropdownMenuHarness()
-    assert.dom(menu.trigger).hasClass('mine').hasAttribute('aria-haspopup', 'menu')
+    const menu = new MenuHarness()
+    await menu.classesOf('trigger').should.include('mine')
+    await menu.attributeOf('trigger', 'aria-haspopup').should.equal('menu')
     await menu.open()
-    assert.dom(menu.item('Profile')).hasTagName('a').hasAttribute('role', 'menuitem')
-    assert.dom(menu.item('Billing')).hasTagName('a').hasAttribute('href', '#billing')
-    assert.dom(menu.item('Settings')).hasTagName('button')
+    await menu.tagNameOf(menu.item('Profile')).should.equal('a')
+    await menu.attributeOf(menu.item('Profile'), 'role').should.equal('menuitem')
+    await menu.tagNameOf(menu.item('Billing')).should.equal('a')
+    await menu.attributeOf(menu.item('Billing'), 'href').should.equal('#billing')
+    await menu.tagNameOf(menu.item('Settings')).should.equal('button')
     await a11yAudit()
     await menu.select('Profile')
-    assert.deepEqual(state.selected, ['profile'])
-    assert.false(menu.isOpen)
+    await the(state.selected).should.eql(['profile'])
+    await menu.read('isOpen').should.be.false()
     await a11yAudit()
   })
 
-  test('ember-primitives’ Menu: Trigger, Content’s Item, LinkItem and Separator, and its positioning', async function (assert) {
+  test('ember-primitives’ Menu: Trigger, Content’s Item, LinkItem and Separator, and its positioning', async function () {
     const state = new State()
     await render(
       <template>
@@ -983,27 +1042,28 @@ module('Integration | primitives | dropdown-menu', function (hooks) {
         </div>
       </template>,
     )
-    const menu = new DropdownMenuHarness()
+    const menu = new MenuHarness()
     let clicks = 0
     const count = () => clicks++
     document.addEventListener('click', count)
     await menu.open()
     document.removeEventListener('click', count)
-    assert.strictEqual(clicks, 0, '@stopPropagation keeps the click on the trigger')
-    assert.deepEqual(menu.items, ['Item 1', 'Item 3'])
-    assert.strictEqual(menu.side, 'top', '@placement')
-    near(assert, rect(menu.trigger).top - rect(menu.content!).bottom, 8, '@offsetOptions')
-    assert
-      .dom(menu.item('Item 3'))
-      .hasAttribute('target', '_blank')
-      .hasAttribute('rel', 'noreferrer noopener')
+    // @stopPropagation keeps the click on the trigger
+    await the(clicks).should.equal(0)
+    await menu.read('items').should.eql(['Item 1', 'Item 3'])
+    // @placement
+    await menu.read('side').should.equal('top')
+    // @offsetOptions
+    await gap(rect(menu.trigger).top - rect(menu.content!).bottom, 8).should.not.be.above(1)
+    await menu.attributeOf(menu.item('Item 3'), 'target').should.equal('_blank')
+    await menu.attributeOf(menu.item('Item 3'), 'rel').should.equal('noreferrer noopener')
     await menu.select('Item 1')
-    assert.deepEqual(state.selected, ['one'])
-    assert.false(menu.isOpen)
+    await the(state.selected).should.eql(['one'])
+    await menu.read('isOpen').should.be.false()
     await a11yAudit()
   })
 
-  test('a disabled trigger opens nothing', async function (assert) {
+  test('a disabled trigger opens nothing', async function () {
     await render(
       <template>
         <DropdownMenu as |m|>
@@ -1012,39 +1072,45 @@ module('Integration | primitives | dropdown-menu', function (hooks) {
         </DropdownMenu>
       </template>,
     )
-    const menu = new DropdownMenuHarness()
-    assert.dom(menu.trigger).isDisabled().hasAttribute('data-disabled')
+    const menu = new MenuHarness()
+    await menu.read('isTriggerDisabled').should.be.true()
+    await menu.attributeOf('trigger', 'data-disabled').should.not.be.null()
     // A disabled button hears nothing from a user; sent anyway, the events open nothing.
     const init = { bubbles: true, cancelable: true, button: 0, pointerType: 'mouse' }
     menu.trigger.dispatchEvent(new PointerEvent('pointerdown', init))
     menu.trigger.dispatchEvent(new KeyboardEvent('keydown', { ...init, key: 'Enter' }))
     await settled()
-    assert.false(menu.isOpen)
+    await menu.read('isOpen').should.be.false()
     await a11yAudit()
   })
 
-  test('its yields: isOpen, open, close, toggle and setOpen, and an Arrow', async function (assert) {
+  test('its yields: isOpen, open, close, toggle and setOpen, and an Arrow', async function () {
     await render(
       <template>
         <DropdownMenu as |m|>
           <m.Trigger>Account</m.Trigger>
-          <button type="button" class="open" {{on "click" m.open}}>open</button>
-          <span class="state">{{if m.isOpen "open" "closed"}}</span>
+          <button type="button" class="open" data-test-open {{on "click" m.open}}>open</button>
+          <span class="state" data-test-state>{{if m.isOpen "open" "closed"}}</span>
           <m.Content class="dm-content">
             <m.Item>Profile</m.Item>
-            <button type="button" class="close" {{on "click" (fn m.setOpen false)}}>close</button>
+            <button
+              type="button"
+              class="close"
+              data-test-close
+              {{on "click" (fn m.setOpen false)}}
+            >close</button>
             <m.Arrow class="arrow" />
           </m.Content>
         </DropdownMenu>
       </template>,
     )
-    const menu = new DropdownMenuHarness()
-    await click('.open')
-    assert.dom('.state').hasText('open')
-    assert.dom('svg.arrow', menu.content).exists()
-    await click('.close')
-    assert.dom('.state').hasText('closed')
-    assert.false(menu.isOpen)
+    const menu = new MenuHarness()
+    await fixture('open').locate().click()
+    await fixture('state').textOf().should.equal('open')
+    await the(menu.arrows).should.not.have.length(0)
+    await fixture('close').locate().click()
+    await fixture('state').textOf().should.equal('closed')
+    await menu.read('isOpen').should.be.false()
     await a11yAudit()
   })
 })

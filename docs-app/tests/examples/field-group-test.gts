@@ -2,21 +2,9 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import {
-  CheckboxHarness,
-  FieldGroupHarness,
-  FieldSetHarness,
-  LabelHarness,
-  the,
-} from '@ember-joinery/test-support'
+import { CheckboxHarness, FieldGroupHarness, LabelHarness, the } from '@ember-joinery/test-support'
 import FieldGroupExample from 'docs-app/examples/field-group'
-
-/** A field set, with the link in its description. */
-class NotificationSet extends FieldSetHarness {
-  get descriptionLink(): HTMLAnchorElement {
-    return this.part('description').querySelector('a')!
-  }
-}
+import { NotificationSet } from 'docs-app/tests/helpers/harnesses/examples/field-group'
 
 module('Example | field-group', function (hooks) {
   setupRenderingTest(hooks)

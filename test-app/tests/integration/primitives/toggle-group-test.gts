@@ -6,7 +6,8 @@ import { tracked } from '@glimmer/tracking'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
 import { ToggleGroup } from '@ember-joinery/primitives/toggle-group'
-import { ToggleGroupHarness, tab } from '@ember-joinery/test-support'
+import { ToggleGroupHarness, tab, the } from '@ember-joinery/test-support'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
 
 class Value {
   @tracked value = 'left'
@@ -20,7 +21,7 @@ class Value {
 module('Integration | primitives | toggle-group', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('multiple: a group of toggles, any number pressed', async function (assert) {
+  test('multiple: a group of toggles, any number pressed', async function () {
     const changes: string[][] = []
     const change = (value: string[]) => changes.push(value)
     await render(
@@ -36,39 +37,38 @@ module('Integration | primitives | toggle-group', function (hooks) {
           <g.Item @value="bold" aria-label="Bold">B</g.Item>
           <g.Item @value="italic" as |pressed|>Italic{{if pressed " on"}}</g.Item>
           <g.Item @value="underline" aria-label="Underline">U</g.Item>
-          <output>{{g.value.length}}</output>
+          <output data-test-count>{{g.value.length}}</output>
         </ToggleGroup>
       </template>,
     )
     const format = new ToggleGroupHarness('format')
-    assert.dom(format.element).hasAttribute('role', 'group')
-    assert.strictEqual(format.type, 'multiple')
-    assert.deepEqual(format.itemValues, ['bold', 'italic', 'underline'])
+    await format.attributeOf('element', 'role').should.equal('group')
+    await format.read('type').should.equal('multiple')
+    await format.read('itemValues').should.eql(['bold', 'italic', 'underline'])
     for (const item of format.items) {
-      assert.dom(item).hasTagName('button').hasAttribute('type', 'button')
-      assert.dom(item).doesNotHaveAttribute('role')
+      await format.tagNameOf(item).should.equal('button')
+      await format.attributeOf(item, 'type').should.equal('button')
+      await format.attributeOf(item, 'role').should.be.null()
     }
-    assert
-      .dom(format.item('bold'))
-      .hasAttribute('aria-pressed', 'true')
-      .hasAttribute('data-state', 'on')
-    assert
-      .dom(format.item('italic'))
-      .hasAttribute('aria-pressed', 'false')
-      .hasAttribute('data-state', 'off')
-    assert.deepEqual(format.value, ['bold'])
+    await format.attributeOf(format.item('bold'), 'aria-pressed').should.equal('true')
+    await format.attributeOf(format.item('bold'), 'data-state').should.equal('on')
+    await format.attributeOf(format.item('italic'), 'aria-pressed').should.equal('false')
+    await format.attributeOf(format.item('italic'), 'data-state').should.equal('off')
+    await format.read('value').should.eql(['bold'])
 
     await format.toggle('italic')
-    assert.deepEqual(format.value, ['bold', 'italic'])
-    assert.dom(format.item('italic')).hasText('Italic on', 'an item yields whether it is pressed')
-    assert.dom('output').hasText('2', 'the group yields its value')
+    await format.read('value').should.eql(['bold', 'italic'])
+    // an item yields whether it is pressed
+    await format.textOf(format.item('italic')).should.equal('Italic on')
+    // the group yields its value
+    await new FixtureHarness('count').textOf().should.equal('2')
     await format.toggle('bold')
-    assert.deepEqual(format.value, ['italic'])
-    assert.deepEqual(changes, [['bold', 'italic'], ['italic']])
+    await format.read('value').should.eql(['italic'])
+    await the(changes).should.eql([['bold', 'italic'], ['italic']])
     await a11yAudit()
   })
 
-  test('single: radios, one pressed at a time, or none', async function (assert) {
+  test('single: radios, one pressed at a time, or none', async function () {
     const changes: string[] = []
     const change = (value: string) => changes.push(value)
     await render(
@@ -86,24 +86,25 @@ module('Integration | primitives | toggle-group', function (hooks) {
       </template>,
     )
     const show = new ToggleGroupHarness()
-    assert.strictEqual(show.type, 'single')
-    assert
-      .dom(show.item('all'))
-      .hasAttribute('role', 'radio')
-      .hasAttribute('aria-checked', 'true')
-      .doesNotHaveAttribute('aria-pressed', 'a radio has no aria-pressed')
-    assert.deepEqual(show.value, ['all'])
+    await show.read('type').should.equal('single')
+    await show.attributeOf(show.item('all'), 'role').should.equal('radio')
+    await show.attributeOf(show.item('all'), 'aria-checked').should.equal('true')
+    // a radio has no aria-pressed
+    await show.attributeOf(show.item('all'), 'aria-pressed').should.be.null()
+    await show.read('value').should.eql(['all'])
 
     await show.toggle('missed')
-    assert.deepEqual(show.value, ['missed'], 'pressing one lets go of the other')
-    assert.dom(show.item('all')).hasAttribute('aria-checked', 'false')
+    // pressing one lets go of the other
+    await show.read('value').should.eql(['missed'])
+    await show.attributeOf(show.item('all'), 'aria-checked').should.equal('false')
     await show.toggle('missed')
-    assert.deepEqual(show.value, [], 'and pressing it again lets it go')
-    assert.deepEqual(changes, ['missed', ''])
+    // and pressing it again lets it go
+    await show.read('value').should.eql([])
+    await the(changes).should.eql(['missed', ''])
     await a11yAudit()
   })
 
-  test('controlled: @value is the value, and @onValueChange asks for a new one', async function (assert) {
+  test('controlled: @value is the value, and @onValueChange asks for a new one', async function () {
     const align = new Value()
     const asked: string[] = []
     const ask = (value: string) => asked.push(value)
@@ -135,19 +136,22 @@ module('Integration | primitives | toggle-group', function (hooks) {
     )
     const taken = new ToggleGroupHarness('taken')
     await taken.toggle('right')
-    assert.deepEqual(taken.value, ['right'])
+    await taken.read('value').should.eql(['right'])
     align.value = 'left'
     await settled()
-    assert.deepEqual(taken.value, ['left'], 'it follows @value')
+    // it follows @value
+    await taken.read('value').should.eql(['left'])
 
     const kept = new ToggleGroupHarness('kept')
     await kept.toggle('right')
-    assert.deepEqual(asked, ['right'], 'it asked')
-    assert.deepEqual(kept.value, ['left'], 'but stays as the caller has it')
+    // it asked
+    await the(asked).should.eql(['right'])
+    // but stays as the caller has it
+    await kept.read('value').should.eql(['left'])
     await a11yAudit()
   })
 
-  test('keyboard: one tab stop, the arrows move between items and wrap, Space presses', async function (assert) {
+  test('keyboard: one tab stop, the arrows move between items and wrap, Space presses', async function () {
     await render(
       <template>
         <button type="button">Before</button>
@@ -156,34 +160,40 @@ module('Integration | primitives | toggle-group', function (hooks) {
           <g.Item @value="italic" @disabled={{true}}>Italic</g.Item>
           <g.Item @value="underline">Underline</g.Item>
         </ToggleGroup>
-        <button type="button">After</button>
+        <button type="button" data-test-after>After</button>
       </template>,
     )
     const format = new ToggleGroupHarness()
     await tab()
     await tab()
-    assert.strictEqual(format.focused, 'bold', 'Tab enters on the first item')
-    assert.strictEqual(format.tabStop, 'bold')
+    // Tab enters on the first item
+    await format.read('focused').should.equal('bold')
+    await format.read('tabStop').should.equal('bold')
     await format.press('ArrowRight')
-    assert.strictEqual(format.focused, 'underline', 'past the disabled item')
+    // past the disabled item
+    await format.read('focused').should.equal('underline')
     await format.press('ArrowRight')
-    assert.strictEqual(format.focused, 'bold', 'round to the first')
+    // round to the first
+    await format.read('focused').should.equal('bold')
     await format.press('ArrowLeft')
-    assert.strictEqual(format.focused, 'underline')
+    await format.read('focused').should.equal('underline')
     await format.press('ArrowDown')
-    assert.strictEqual(format.focused, 'underline', 'a horizontal group ignores up and down')
+    // a horizontal group ignores up and down
+    await format.read('focused').should.equal('underline')
     await format.press('Home')
-    assert.strictEqual(format.focused, 'bold')
+    await format.read('focused').should.equal('bold')
     await format.press('End')
-    assert.strictEqual(format.focused, 'underline')
+    await format.read('focused').should.equal('underline')
     await tab()
-    assert.dom(document.activeElement).hasText('After', 'Tab leaves the group in one step')
+    // Tab leaves the group in one step
+    await new FixtureHarness('after').isFocusedAt().should.be.true()
     await tab({ shift: true })
-    assert.strictEqual(format.focused, 'underline', 'and comes back to the item focused last')
+    // and comes back to the item focused last
+    await format.read('focused').should.equal('underline')
     await a11yAudit()
   })
 
-  test('Tab enters on the pressed item', async function (assert) {
+  test('Tab enters on the pressed item', async function () {
     await render(
       <template>
         <ToggleGroup @type="single" @defaultValue="center" aria-label="Align" as |g|>
@@ -194,11 +204,11 @@ module('Integration | primitives | toggle-group', function (hooks) {
       </template>,
     )
     await tab()
-    assert.strictEqual(new ToggleGroupHarness().focused, 'center')
+    await new ToggleGroupHarness().read('focused').should.equal('center')
     await a11yAudit()
   })
 
-  test('RTL: left and right swap', async function (assert) {
+  test('RTL: left and right swap', async function () {
     await render(
       <template>
         <DirectionProvider @dir="rtl">
@@ -212,11 +222,12 @@ module('Integration | primitives | toggle-group', function (hooks) {
     const format = new ToggleGroupHarness()
     await format.focus('bold')
     await format.press('ArrowLeft')
-    assert.strictEqual(format.focused, 'italic', 'right to left, the left arrow moves forward')
+    // right to left, the left arrow moves forward
+    await format.read('focused').should.equal('italic')
     await a11yAudit()
   })
 
-  test('disabled: no item can be pressed or focused', async function (assert) {
+  test('disabled: no item can be pressed or focused', async function () {
     await render(
       <template>
         <ToggleGroup @type="multiple" @disabled={{true}} aria-label="Format" as |g|>
@@ -226,15 +237,18 @@ module('Integration | primitives | toggle-group', function (hooks) {
       </template>,
     )
     const format = new ToggleGroupHarness()
-    assert.true(format.isDisabled())
-    assert.true(format.isDisabled('bold'))
-    for (const item of format.items) assert.dom(item).isDisabled().hasAttribute('data-disabled')
+    await format.read('isDisabled').should.be.true()
+    await format.read('isDisabled', 'bold').should.be.true()
+    for (const item of format.items) {
+      await the((item as HTMLButtonElement).disabled).should.be.true()
+      await format.attributeOf(item, 'data-disabled').should.not.be.null()
+    }
     await format.toggle('bold').catch(() => undefined)
-    assert.deepEqual(format.value, [])
+    await format.read('value').should.eql([])
     await a11yAudit()
   })
 
-  test('@rovingFocus={{false}}: each item is its own tab stop', async function (assert) {
+  test('@rovingFocus={{false}}: each item is its own tab stop', async function () {
     await render(
       <template>
         <ToggleGroup @type="multiple" @rovingFocus={{false}} aria-label="Format" as |g|>
@@ -244,14 +258,15 @@ module('Integration | primitives | toggle-group', function (hooks) {
       </template>,
     )
     const format = new ToggleGroupHarness()
-    assert.dom(format.element).doesNotHaveAttribute('tabindex')
+    await format.attributeOf('element', 'tabindex').should.be.null()
     await tab()
     await tab()
-    assert.strictEqual(format.focused, 'italic', 'Tab visits every item')
+    // Tab visits every item
+    await format.read('focused').should.equal('italic')
     await a11yAudit()
   })
 
-  test('g.item puts the same behaviour on an element of your own', async function (assert) {
+  test('g.item puts the same behaviour on an element of your own', async function () {
     await render(
       <template>
         <ToggleGroup @type="multiple" aria-label="Format" as |g|>
@@ -261,12 +276,13 @@ module('Integration | primitives | toggle-group', function (hooks) {
       </template>,
     )
     const format = new ToggleGroupHarness()
-    assert.deepEqual(format.itemValues, ['bold', 'italic'])
+    await format.read('itemValues').should.eql(['bold', 'italic'])
     await format.toggle('italic')
-    assert.deepEqual(format.value, ['italic'])
+    await format.read('value').should.eql(['italic'])
     await format.focus('bold')
     await format.press('ArrowRight')
-    assert.strictEqual(format.focused, 'italic', 'it is in the roving focus too')
+    // it is in the roving focus too
+    await format.read('focused').should.equal('italic')
     await a11yAudit()
   })
 })

@@ -2,16 +2,10 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { TraceCollapsibleHarness, TraceHarness, the } from '@ember-joinery/test-support'
+import { TraceHarness, the } from '@ember-joinery/test-support'
 import { CodeBlockHarness } from '@ember-joinery/code-block/test-support'
 import TraceTurn from 'docs-app/examples/trace-turn'
-
-/** A trace collapsible, with the first paragraph of its content. */
-class TurnHarness extends TraceCollapsibleHarness {
-  get paragraph(): HTMLParagraphElement | null {
-    return this.content.querySelector('p')
-  }
-}
+import { TurnHarness } from 'docs-app/tests/helpers/harnesses/examples/trace-turn'
 
 module('Example | trace-turn', function (hooks) {
   setupRenderingTest(hooks)

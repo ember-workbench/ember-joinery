@@ -1,6 +1,6 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
-import { click, focus, render, settled, triggerEvent, waitUntil } from '@ember/test-helpers'
+import { getRootElement, render, settled, waitUntil } from '@ember/test-helpers'
 import { on } from '@ember/modifier'
 import { fn } from '@ember/helper'
 import Component from '@glimmer/component'
@@ -26,7 +26,13 @@ import {
   pressEscape,
   setupColorScheme,
   setupToaster,
+  the,
 } from '@ember-joinery/test-support'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
+import { ToastPartsHarness } from 'test-app/tests/helpers/harnesses/primitives/toast'
+
+/** The test's own element with `data-test-<id>`. */
+const fixture = (id: string) => new FixtureHarness(id)
 
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 
@@ -34,63 +40,63 @@ module('Integration | primitives | toast', function (hooks) {
   setupRenderingTest(hooks)
   setupToaster(hooks)
 
-  test('a toast renders in a live region, with sonner markup and data attributes', async function (assert) {
+  test('a toast renders in a live region, with sonner markup and data attributes', async function () {
     await render(<template><Toaster /></template>)
     const toaster = new ToasterHarness()
-    assert.dom(toaster.element).hasTagName('section')
-    assert
-      .dom(toaster.element)
-      .hasAttribute('aria-label', 'Notifications alt+T')
-      .hasAttribute('aria-live', 'polite')
-      .hasAttribute('aria-relevant', 'additions text')
-      .hasAttribute('aria-atomic', 'false')
-      .hasAttribute('tabindex', '-1')
-    assert.strictEqual(toaster.lists.length, 0, 'no list until there is a toast')
+    await toaster.tagNameOf().should.equal('section')
+    await toaster.attributeOf('element', 'aria-label').should.equal('Notifications alt+T')
+    await toaster.attributeOf('element', 'aria-live').should.equal('polite')
+    await toaster.attributeOf('element', 'aria-relevant').should.equal('additions text')
+    await toaster.attributeOf('element', 'aria-atomic').should.equal('false')
+    await toaster.attributeOf('element', 'tabindex').should.equal('-1')
+    // no list until there is a toast
+    await the(toaster.lists.length).should.equal(0)
 
     const id = toast('Event has been created')
     await settled()
 
-    assert.strictEqual(typeof id, 'number')
-    assert.deepEqual(toaster.positions, ['bottom-right'], 'sonner shows toasts bottom right')
+    await the(typeof id).should.equal('number')
+    // sonner shows toasts bottom right
+    await toaster.read('positions').should.eql(['bottom-right'])
     const [list] = toaster.lists
-    assert
-      .dom(list)
-      .hasTagName('ol')
-      .hasAttribute('data-sonner-toaster', 'true')
-      .hasAttribute('data-sonner-theme', 'light')
-      .hasAttribute('data-y-position', 'bottom')
-      .hasAttribute('data-x-position', 'right')
-      .hasAttribute('dir', 'ltr')
-    assert.strictEqual(list!.style.getPropertyValue('--width'), '356px')
-    assert.strictEqual(list!.style.getPropertyValue('--gap'), '14px')
-    assert.strictEqual(list!.style.getPropertyValue('--offset-bottom'), '24px')
-    assert.strictEqual(list!.style.getPropertyValue('--mobile-offset-left'), '16px')
+    await toaster.tagNameOf(list).should.equal('ol')
+    await toaster.attributeOf(list!, 'data-sonner-toaster').should.equal('true')
+    await toaster.attributeOf(list!, 'data-sonner-theme').should.equal('light')
+    await toaster.attributeOf(list!, 'data-y-position').should.equal('bottom')
+    await toaster.attributeOf(list!, 'data-x-position').should.equal('right')
+    await toaster.attributeOf(list!, 'dir').should.equal('ltr')
+    await the(list!.style.getPropertyValue('--width')).should.equal('356px')
+    await the(list!.style.getPropertyValue('--gap')).should.equal('14px')
+    await the(list!.style.getPropertyValue('--offset-bottom')).should.equal('24px')
+    await the(list!.style.getPropertyValue('--mobile-offset-left')).should.equal('16px')
 
     const item = toaster.toast()
-    assert.strictEqual(item.id, String(id))
-    assert.strictEqual(item.title, 'Event has been created')
-    assert.strictEqual(item.description, null)
-    assert.strictEqual(item.type, null, 'a plain toast has no type')
-    assert.strictEqual(item.position, 'bottom-right')
-    assert.true(item.isMounted, 'it has come in')
-    assert.true(item.isFront)
-    assert.true(item.isVisible)
-    assert.true(item.isStyled)
-    assert.true(item.isDismissible)
-    assert.false(item.isExpanded)
-    assert.strictEqual(item.icon, null, 'a plain toast has no icon')
-    assert
-      .dom(item.element)
-      .hasTagName('li')
-      .hasAttribute('data-sonner-toast', '')
-      .hasAttribute('tabindex', '0')
-      .hasAttribute('data-index', '0')
-      .doesNotHaveAttribute('data-rich-colors', 'unset, as sonner leaves it')
-    assert.strictEqual(item.element.style.getPropertyValue('--z-index'), '1')
+    await item.read('id').should.equal(String(id))
+    await item.read('title').should.equal('Event has been created')
+    await item.read('description').should.be.null()
+    // a plain toast has no type
+    await item.read('type').should.be.null()
+    await item.read('position').should.equal('bottom-right')
+    // it has come in
+    await item.read('isMounted').should.be.true()
+    await item.read('isFront').should.be.true()
+    await item.read('isVisible').should.be.true()
+    await item.read('isStyled').should.be.true()
+    await item.read('isDismissible').should.be.true()
+    await item.read('isExpanded').should.be.false()
+    // a plain toast has no icon
+    await item.read('icon').should.be.null()
+    await item.tagNameOf().should.equal('li')
+    await item.attributeOf('element', 'data-sonner-toast').should.equal('')
+    await item.attributeOf('element', 'tabindex').should.equal('0')
+    await item.attributeOf('element', 'data-index').should.equal('0')
+    // unset, as sonner leaves it
+    await item.attributeOf('element', 'data-rich-colors').should.be.null()
+    await the(item.element.style.getPropertyValue('--z-index')).should.equal('1')
     await a11yAudit()
   })
 
-  test('the list is in the top layer, and counts as inside every dismissable layer', async function (assert) {
+  test('the list is in the top layer, and counts as inside every dismissable layer', async function () {
     class State {
       @tracked open = true
     }
@@ -107,14 +113,16 @@ module('Integration | primitives | toast', function (hooks) {
     toast('Saved', { action: { label: 'Undo', onClick: () => {} } })
     await settled()
     const toaster = new ToasterHarness()
-    assert.true(isInTopLayer(toaster.lists[0]), 'above everything, dialogs included')
+    // above everything, dialogs included
+    await the(isInTopLayer(toaster.lists[0])).should.be.true()
 
     await press(toaster.toast().element)
-    assert.true(state.open, 'pressing a toast closes no layer')
+    // pressing a toast closes no layer
+    await the(state.open).should.be.true()
     await a11yAudit()
   })
 
-  test('each type has its own icon; loading has the spinner', async function (assert) {
+  test('each type has its own icon; loading has the spinner', async function () {
     await render(<template><Toaster /></template>)
     toast.success('Event has been created')
     toast.info('Be at the area 10 minutes before the event time')
@@ -125,24 +133,27 @@ module('Integration | primitives | toast', function (hooks) {
     await settled()
 
     const toaster = new ToasterHarness()
-    assert.deepEqual(
-      toaster.toasts.map(each => each.type),
-      [null, 'loading', 'error', 'warning', 'info', 'success'],
-      'newest first',
-    )
-    for (const each of toaster.toasts.slice(2)) {
-      assert.dom(each.icon!.querySelector('svg')).exists(`${each.type} has sonner's icon`)
+    // newest first
+    await the(toaster.toasts.map(each => each.type)).should.eql([
+      null,
+      'loading',
+      'error',
+      'warning',
+      'info',
+      'success',
+    ])
+    for (const each of toaster.findAll(ToastPartsHarness).slice(2)) {
+      // each type has sonner's icon
+      await each.locate('iconSvg').should.not.be.absent()
     }
-    const loading = toaster.toast({ index: 1 })
-    assert.true(loading.isLoading)
-    assert
-      .dom(loading.icon!.querySelector('.sonner-loading-wrapper'))
-      .hasAttribute('data-visible', 'true')
-    assert.dom('.sonner-loading-bar', loading.icon!).exists({ count: 12 })
+    const loading = toaster.find(ToastPartsHarness, { index: 1 })
+    await loading.read('isLoading').should.be.true()
+    await loading.attributeOf('loadingWrapper', 'data-visible').should.equal('true')
+    await loading.read('loadingBars').should.have.length(12)
     await a11yAudit()
   })
 
-  test('a description, an action and a cancel button', async function (assert) {
+  test('a description, an action and a cancel button', async function () {
     const calls: string[] = []
     await render(<template><Toaster /></template>)
     toast('Event has been created', {
@@ -153,38 +164,39 @@ module('Integration | primitives | toast', function (hooks) {
     await settled()
 
     const item = new ToasterHarness().toast()
-    assert.strictEqual(item.description, 'Sunday, December 03, 2023 at 9:00 AM')
-    assert
-      .dom(item.action)
-      .hasText('Undo')
-      .hasAttribute('data-button', 'true')
-      .hasAttribute('data-action', 'true')
-    assert.dom(item.cancel).hasText('Cancel').hasAttribute('data-cancel', 'true')
+    await item.read('description').should.equal('Sunday, December 03, 2023 at 9:00 AM')
+    await item.textOf('action').should.equal('Undo')
+    await item.attributeOf('action', 'data-button').should.equal('true')
+    await item.attributeOf('action', 'data-action').should.equal('true')
+    await item.textOf('cancel').should.equal('Cancel')
+    await item.attributeOf('cancel', 'data-cancel').should.equal('true')
     await a11yAudit()
 
     await item.clickAction()
-    assert.deepEqual(calls, ['undo'])
-    assert.false(item.exists, 'the action closed it')
+    await the(calls).should.eql(['undo'])
+    // the action closed it
+    await item.read('exists').should.be.false()
 
     toast('Again', { cancel: { label: 'Cancel', onClick: () => calls.push('cancel') } })
     await settled()
     await new ToasterHarness().toast().clickCancel()
-    assert.deepEqual(calls, ['undo', 'cancel'])
-    assert.strictEqual(new ToasterHarness().count, 0, 'the cancel button closed it')
+    await the(calls).should.eql(['undo', 'cancel'])
+    // the cancel button closed it
+    await new ToasterHarness().read('count').should.equal(0)
   })
 
-  test("an action that prevents the event's default keeps the toast", async function (assert) {
+  test("an action that prevents the event's default keeps the toast", async function () {
     await render(<template><Toaster /></template>)
     toast('Kept', { action: { label: 'Keep', onClick: event => event.preventDefault() } })
     await settled()
     const item = new ToasterHarness().toast()
     await item.clickAction()
-    assert.true(item.exists)
-    assert.false(item.isRemoved)
+    await item.read('exists').should.be.true()
+    await item.read('isRemoved').should.be.false()
     await a11yAudit()
   })
 
-  test('the close button, from the Toaster or the toast, closes it and calls onDismiss', async function (assert) {
+  test('the close button, from the Toaster or the toast, closes it and calls onDismiss', async function () {
     const dismissed: string[] = []
     await render(<template><Toaster @closeButton={{true}} /></template>)
     toast('Closable', { onDismiss: t => dismissed.push(String(t.title)) })
@@ -192,19 +204,18 @@ module('Integration | primitives | toast', function (hooks) {
     await settled()
     const toaster = new ToasterHarness()
     const [without, closable] = toaster.toasts
-    assert.strictEqual(without!.closeButton, null, "the toast's closeButton wins")
-    assert
-      .dom(closable!.closeButton)
-      .hasAttribute('aria-label', 'Close toast')
-      .hasAttribute('data-close-button', 'true')
+    // the toast's closeButton wins
+    await the(without!.closeButton).should.be.null()
+    await closable!.attributeOf('closeButton', 'aria-label').should.equal('Close toast')
+    await closable!.attributeOf('closeButton', 'data-close-button').should.equal('true')
     await a11yAudit()
 
     await closable!.close()
-    assert.deepEqual(dismissed, ['Closable'])
-    assert.deepEqual(toaster.titles, ['Not closable'])
+    await the(dismissed).should.eql(['Closable'])
+    await toaster.read('titles').should.eql(['Not closable'])
   })
 
-  test('toast.dismiss() closes one toast, or all of them', async function (assert) {
+  test('toast.dismiss() closes one toast, or all of them', async function () {
     const dismissed: unknown[] = []
     await render(<template><Toaster /></template>)
     const first = toast('First', { onDismiss: t => dismissed.push(t.id) })
@@ -212,42 +223,41 @@ module('Integration | primitives | toast', function (hooks) {
     toast('Third')
     await settled()
     const toaster = new ToasterHarness()
-    assert.strictEqual(toaster.count, 3)
+    await toaster.read('count').should.equal(3)
 
     toast.dismiss(first)
     await settled()
-    assert.deepEqual(dismissed, [first], 'onDismiss ran')
-    assert.deepEqual(toaster.titles, ['Third', 'Second'])
-    assert.deepEqual(
-      toast.getToasts().map(t => t.title),
-      ['Second', 'Third'],
-      'getToasts leaves out the dismissed',
-    )
-    assert.strictEqual(toast.getHistory().length, 3)
+    // onDismiss ran
+    await the(dismissed).should.eql([first])
+    await toaster.read('titles').should.eql(['Third', 'Second'])
+    // getToasts leaves out the dismissed
+    await the(toast.getToasts().map(t => t.title)).should.eql(['Second', 'Third'])
+    await the(toast.getHistory().length).should.equal(3)
 
     toast.dismiss()
     await settled()
-    assert.strictEqual(toaster.count, 0)
-    assert.strictEqual(toaster.lists.length, 0, 'the list goes with the last toast')
+    await toaster.read('count').should.equal(0)
+    // the list goes with the last toast
+    await the(toaster.lists.length).should.equal(0)
     await a11yAudit()
   })
 
-  test('a toast with the same id updates in place', async function (assert) {
+  test('a toast with the same id updates in place', async function () {
     await render(<template><Toaster /></template>)
     toast.loading('Uploading…', { id: 'upload' })
     await settled()
     const item = new ToastHarness('upload')
-    assert.true(item.isLoading)
+    await item.read('isLoading').should.be.true()
 
     toast.success('Uploaded', { id: 'upload' })
     await settled()
-    assert.strictEqual(new ToasterHarness().count, 1)
-    assert.strictEqual(item.title, 'Uploaded')
-    assert.strictEqual(item.type, 'success')
+    await new ToasterHarness().read('count').should.equal(1)
+    await item.read('title').should.equal('Uploaded')
+    await item.read('type').should.equal('success')
     await a11yAudit()
   })
 
-  test('toast.promise() shows loading, then success from the result', async function (assert) {
+  test('toast.promise() shows loading, then success from the result', async function () {
     let resolve!: (value: { name: string }) => void
     const finished: string[] = []
     await render(<template><Toaster /></template>)
@@ -260,17 +270,18 @@ module('Integration | primitives | toast', function (hooks) {
     await settled()
     const toaster = new ToasterHarness()
     const item = toaster.toast()
-    assert.true(item.isLoading)
-    assert.true(item.isPromise)
-    assert.strictEqual(item.title, 'Loading...')
-    assert.strictEqual(item.id, String(result.id))
+    await item.read('isLoading').should.be.true()
+    await item.read('isPromise').should.be.true()
+    await item.read('title').should.equal('Loading...')
+    await item.read('id').should.equal(String(result.id))
 
     resolve({ name: 'Event' })
     await waitUntil(() => item.type === 'success')
-    assert.strictEqual(item.title, 'Event has been created')
-    assert.deepEqual(await result.unwrap(), { name: 'Event' })
-    assert.deepEqual(finished, ['finally'])
-    assert.strictEqual(toaster.count, 1, 'the outcome replaced the loading toast')
+    await item.read('title').should.equal('Event has been created')
+    await the(await result.unwrap()).should.eql({ name: 'Event' })
+    await the(finished).should.eql(['finally'])
+    // the outcome replaced the loading toast
+    await toaster.read('count').should.equal(1)
     await a11yAudit()
   })
 
@@ -289,34 +300,36 @@ module('Integration | primitives | toast', function (hooks) {
     await assert.rejects(rejected.unwrap(), /nope/)
     const toaster = new ToasterHarness()
     await waitUntil(() => toaster.toasts.every(each => each.type === 'error'))
-    assert.deepEqual(toaster.titles, ['HTTP error! status: 500', 'Error', 'Failed: nope'])
-    assert.strictEqual(toaster.toast().description, 'It failed')
+    await toaster.read('titles').should.eql(['HTTP error! status: 500', 'Error', 'Failed: nope'])
+    await the(toaster.toast().description).should.equal('It failed')
     await a11yAudit()
   })
 
-  test('toast.dismiss() takes what toast.promise() returns, and closes nothing for a non-id', async function (assert) {
+  test('toast.dismiss() takes what toast.promise() returns, and closes nothing for a non-id', async function () {
     await render(<template><Toaster /></template>)
     const pending = toast.promise(new Promise(() => {}), { loading: 'Waiting' })
     toast('Stays')
     await settled()
     const toaster = new ToasterHarness()
-    assert.strictEqual(toaster.count, 2)
+    await toaster.read('count').should.equal(2)
 
     // sonner code that keeps toast.promise()'s result as the id.
     const id = toast.dismiss(pending)
     await settled()
-    assert.strictEqual(id, pending.id)
-    assert.deepEqual(toaster.titles, ['Stays'], 'the promise toast closed')
+    await the(id).should.equal(pending.id)
+    // the promise toast closed
+    await toaster.read('titles').should.eql(['Stays'])
 
     // Not an id: it closes nothing (not every toast, as no id would), and Ember's debug build
     // warns (joinery.toast.dismiss-id). The test app runs Ember's production build, without it.
     toast.dismiss({ id: 1 } as never)
     await settled()
-    assert.deepEqual(toaster.titles, ['Stays'], 'a value that is not an id closes nothing')
+    // a value that is not an id closes nothing
+    await toaster.read('titles').should.eql(['Stays'])
     await a11yAudit()
   })
 
-  test('a promise toast dismissed while it waits stays dismissed when the promise settles', async function (assert) {
+  test('a promise toast dismissed while it waits stays dismissed when the promise settles', async function () {
     let resolve!: (value: string) => void
     await render(<template><Toaster /></template>)
     const result = toast.promise(new Promise<string>(r => (resolve = r)), {
@@ -325,88 +338,87 @@ module('Integration | primitives | toast', function (hooks) {
     })
     await settled()
     const toaster = new ToasterHarness()
-    assert.strictEqual(toaster.count, 1)
+    await toaster.read('count').should.equal(1)
 
     toast.dismiss(result)
     await settled()
-    assert.strictEqual(toaster.count, 0)
+    await toaster.read('count').should.equal(0)
 
     resolve('done')
     await result.unwrap()
     await settled()
-    assert.strictEqual(toaster.count, 0, 'the outcome does not bring it back')
-    assert.false(
-      toast.getToasts().some(each => each.id === result.id),
-      'nor lists it as shown',
-    )
+    // the outcome does not bring it back
+    await toaster.read('count').should.equal(0)
+    // nor lists it as shown
+    await the(toast.getToasts().some(each => each.id === result.id)).should.be.false()
     await a11yAudit()
   })
 
-  test('a promise with nothing to show for its outcome takes the loading toast away', async function (assert) {
+  test('a promise with nothing to show for its outcome takes the loading toast away', async function () {
     await render(<template><Toaster /></template>)
     toast.promise(Promise.resolve('done'), { loading: 'Working' })
     const toaster = new ToasterHarness()
     await waitUntil(() => toaster.count === 0 && toaster.lists.length === 0)
-    assert.strictEqual(toaster.count, 0)
+    await toaster.read('count').should.equal(0)
     await a11yAudit()
   })
 
-  test('the stack: newest in front, three visible, collapsed until hovered', async function (assert) {
+  test('the stack: newest in front, three visible, collapsed until hovered', async function () {
     await render(<template><Toaster /></template>)
     for (const title of ['One', 'Two', 'Three', 'Four']) toast(title)
     await settled()
     const toaster = new ToasterHarness()
     const [front, second, third, fourth] = toaster.toasts
-    assert.deepEqual(toaster.titles, ['Four', 'Three', 'Two', 'One'])
-    assert.true(front!.isFront)
-    assert.false(second!.isFront)
-    assert.true(third!.isVisible)
-    assert.false(fourth!.isVisible, 'only three show')
-    assert.strictEqual(front!.element.style.getPropertyValue('--z-index'), '4')
-    assert.strictEqual(fourth!.element.style.getPropertyValue('--z-index'), '1')
-    assert.false(toaster.isExpanded)
-    assert.strictEqual(
-      toaster.lists[0]!.style.getPropertyValue('--front-toast-height'),
+    await toaster.read('titles').should.eql(['Four', 'Three', 'Two', 'One'])
+    await the(front!.isFront).should.be.true()
+    await the(second!.isFront).should.be.false()
+    await the(third!.isVisible).should.be.true()
+    // only three show
+    await the(fourth!.isVisible).should.be.false()
+    await the(front!.element.style.getPropertyValue('--z-index')).should.equal('4')
+    await the(fourth!.element.style.getPropertyValue('--z-index')).should.equal('1')
+    await toaster.read('isExpanded').should.be.false()
+    await the(toaster.lists[0]!.style.getPropertyValue('--front-toast-height')).should.equal(
       getComputedStyle(front!.element).height,
     )
     // sonner's CSS animates the height; read it once that is done.
     await Promise.all(second!.element.getAnimations().map(animation => animation.finished))
-    assert.strictEqual(
-      getComputedStyle(second!.element).height,
+    // a collapsed toast takes the front one’s height
+    await the(getComputedStyle(second!.element).height).should.equal(
       getComputedStyle(front!.element).height,
-      'a collapsed toast takes the front one’s height',
     )
     const offset = (item: ToastHarness) =>
       Number.parseFloat(item.element.style.getPropertyValue('--offset'))
-    assert.strictEqual(offset(front!), 0)
+    await the(offset(front!)).should.equal(0)
     const height = front!.element.getBoundingClientRect().height
-    assert.strictEqual(offset(second!), height + 14, 'below the front one, one gap apart')
+    // below the front one, one gap apart
+    await the(offset(second!)).should.equal(height + 14)
 
     await toaster.hover()
-    assert.true(toaster.isExpanded, 'hovering expands it')
+    // hovering expands it
+    await toaster.read('isExpanded').should.be.true()
     await toaster.unhover()
-    assert.false(toaster.isExpanded)
+    await toaster.read('isExpanded').should.be.false()
     await a11yAudit()
   })
 
-  test('@expand shows the stack expanded, and @visibleToasts how many show', async function (assert) {
+  test('@expand shows the stack expanded, and @visibleToasts how many show', async function () {
     await render(<template><Toaster @expand={{true}} @visibleToasts={{2}} @gap={{8}} /></template>)
     toast('One')
     toast('Two')
     toast('Three')
     await settled()
     const toaster = new ToasterHarness()
-    assert.true(toaster.isExpanded)
-    assert.deepEqual(
-      toaster.toasts.map(each => each.isVisible),
-      [true, true, false],
+    await toaster.read('isExpanded').should.be.true()
+    await the(toaster.toasts.map(each => each.isVisible)).should.eql([true, true, false])
+    await the(toaster.lists[0]!.style.getPropertyValue('--gap')).should.equal('8px')
+    await the(toaster.toast().element.style.getPropertyValue('--initial-height')).should.equal(
+      'auto',
     )
-    assert.strictEqual(toaster.lists[0]!.style.getPropertyValue('--gap'), '8px')
-    assert.strictEqual(toaster.toast().element.style.getPropertyValue('--initial-height'), 'auto')
     await a11yAudit()
   })
 
-  test('a toast closes itself after its duration, unless hovered', async function (assert) {
+  test('a toast closes itself after its duration, unless hovered', async function () {
     const closed: unknown[] = []
     await render(<template><Toaster @duration={{150}} /></template>)
     toast('Short', { onAutoClose: t => closed.push(t.title) })
@@ -415,17 +427,19 @@ module('Integration | primitives | toast', function (hooks) {
     const toaster = new ToasterHarness()
     await toaster.hover()
     await sleep(300)
-    assert.strictEqual(toaster.count, 2, 'hovering pauses the timers')
+    // hovering pauses the timers
+    await toaster.read('count').should.equal(2)
 
     await toaster.unhover()
     await waitUntil(() => toaster.count === 1, { timeout: 2000 })
     await settled()
-    assert.deepEqual(closed, ['Short'])
-    assert.deepEqual(toaster.titles, ['Forever'], 'duration: Infinity stays')
+    await the(closed).should.eql(['Short'])
+    // duration: Infinity stays
+    await toaster.read('titles').should.eql(['Forever'])
     await a11yAudit()
   })
 
-  test('a paused toast keeps only the time it had left', async function (assert) {
+  test('a paused toast keeps only the time it had left', async function () {
     await render(<template><Toaster @duration={{1000}} /></template>)
     toast('Half gone')
     await settled()
@@ -433,22 +447,22 @@ module('Integration | primitives | toast', function (hooks) {
     await sleep(700)
     await toaster.hover()
     await toaster.unhover()
-    assert.strictEqual(toaster.count, 1)
+    await toaster.read('count').should.equal(1)
     // About 300ms were left; a fresh 1000ms would outlast the wait.
     await waitUntil(() => toaster.count === 0, { timeout: 600 })
-    assert.strictEqual(toaster.count, 0)
+    await toaster.read('count').should.equal(0)
     await a11yAudit()
   })
 
-  test('a loading toast has no timer', async function (assert) {
+  test('a loading toast has no timer', async function () {
     await render(<template><Toaster @duration={{50}} /></template>)
     toast.loading('Loading...')
     await sleep(200)
-    assert.strictEqual(new ToasterHarness().count, 1)
+    await new ToasterHarness().read('count').should.equal(1)
     await a11yAudit()
   })
 
-  test('swiping a toast towards its side dismisses it; a short slow swipe springs back', async function (assert) {
+  test('swiping a toast towards its side dismisses it; a short slow swipe springs back', async function () {
     const dismissed: unknown[] = []
     await render(<template><Toaster /></template>)
     toast('Swipe me', { onDismiss: t => dismissed.push(t.title) })
@@ -457,50 +471,50 @@ module('Integration | primitives | toast', function (hooks) {
     const item = toaster.toast()
 
     await item.swipe('right', { distance: 20, duration: 400 })
-    assert.true(item.exists, 'too short and too slow')
-    assert.false(item.isRemoved)
-    assert.strictEqual(
-      item.element.style.getPropertyValue('--swipe-amount-x'),
-      '0px',
-      'back in place',
-    )
+    // too short and too slow
+    await item.read('exists').should.be.true()
+    await item.read('isRemoved').should.be.false()
+    // back in place
+    await the(item.element.style.getPropertyValue('--swipe-amount-x')).should.equal('0px')
 
     await item.swipe('right')
-    assert.deepEqual(dismissed, ['Swipe me'])
-    assert.strictEqual(toaster.count, 0)
+    await the(dismissed).should.eql(['Swipe me'])
+    await toaster.read('count').should.equal(0)
     await a11yAudit()
   })
 
-  test('a swipe away from its sides is dampened; a toast that is not dismissible stays', async function (assert) {
+  test('a swipe away from its sides is dampened; a toast that is not dismissible stays', async function () {
     await render(<template><Toaster /></template>)
     toast('Stays', { dismissible: false })
     await settled()
     const item = new ToasterHarness().toast()
-    assert.false(item.isDismissible)
+    await item.read('isDismissible').should.be.false()
     await item.swipe('right')
-    assert.true(item.exists, 'not dismissible')
+    // not dismissible
+    await item.read('exists').should.be.true()
 
     toast.dismiss(item.id)
     toast('Bottom right')
     await settled()
-    const other = new ToasterHarness().toast()
+    const other = new ToasterHarness().find(ToastPartsHarness)
     const element = other.element
-    await triggerEvent(element, 'pointerdown', {
+    await other.sendPointer('pointerdown', {
       clientX: 100,
       clientY: 100,
       button: 0,
       pointerId: 1,
     })
-    await triggerEvent(element, 'pointermove', { clientX: 100, clientY: 40, pointerId: 1 })
-    await triggerEvent(element, 'pointermove', { clientX: 100, clientY: 20, pointerId: 1 })
+    await other.sendPointer('pointermove', { clientX: 100, clientY: 40, pointerId: 1 })
+    await other.sendPointer('pointermove', { clientX: 100, clientY: 20, pointerId: 1 })
     const amount = Number.parseFloat(element.style.getPropertyValue('--swipe-amount-y'))
-    assert.true(amount < 0 && amount > -80, `up, against its sides, follows less (${amount}px)`)
-    assert.dom(element).hasAttribute('data-swiping', 'true')
-    await triggerEvent(element, 'pointerup', { pointerId: 1 })
+    // up, against its sides, follows less
+    await the(amount < 0 && amount > -80).should.be.true()
+    await other.attributeOf('element', 'data-swiping').should.equal('true')
+    await other.sendPointer('pointerup', { pointerId: 1 })
     await a11yAudit()
   })
 
-  test('the hotkey expands the stack and focuses it; Escape collapses it', async function (assert) {
+  test('the hotkey expands the stack and focuses it; Escape collapses it', async function () {
     await render(
       <template>
         <button type="button" data-test-before>Before</button>
@@ -511,33 +525,34 @@ module('Integration | primitives | toast', function (hooks) {
     toast('Two')
     await settled()
     const toaster = new ToasterHarness()
-    await focus('[data-test-before]')
+    await fixture('before').locate().focus()
 
     await toaster.pressHotkey()
-    assert.true(toaster.isExpanded)
-    assert.dom(toaster.lists[0]).isFocused()
+    await toaster.read('isExpanded').should.be.true()
+    await toaster.isFocusedAt(toaster.lists[0]!).should.be.true()
 
     await pressEscape()
-    assert.false(toaster.isExpanded)
+    await toaster.read('isExpanded').should.be.false()
     await a11yAudit()
   })
 
-  test('a custom @hotkey and @containerAriaLabel name the region', async function (assert) {
+  test('a custom @hotkey and @containerAriaLabel name the region', async function () {
     const keys = ['metaKey', 'KeyJ']
     await render(<template><Toaster @hotkey={{keys}} @containerAriaLabel="Alerts" /></template>)
     toast('One')
     toast('Two')
     await settled()
     const toaster = new ToasterHarness()
-    assert.strictEqual(toaster.label, 'Alerts meta+J')
+    await toaster.read('label').should.equal('Alerts meta+J')
     await toaster.pressHotkey()
-    assert.false(toaster.isExpanded, 'Alt+T does nothing')
+    // Alt+T does nothing
+    await toaster.read('isExpanded').should.be.false()
     await toaster.pressHotkey(keys)
-    assert.true(toaster.isExpanded)
+    await toaster.read('isExpanded').should.be.true()
     await a11yAudit()
   })
 
-  test('focus in a toast expands the stack and pauses it; leaving gives focus back', async function (assert) {
+  test('focus in a toast expands the stack and pauses it; leaving gives focus back', async function () {
     await render(
       <template>
         <button type="button" data-test-before>Before</button>
@@ -548,25 +563,29 @@ module('Integration | primitives | toast', function (hooks) {
     toast('Two')
     await settled()
     const toaster = new ToasterHarness()
-    await focus('[data-test-before]')
+    await fixture('before').locate().focus()
     await toaster.toast().focus()
-    assert.true(toaster.isExpanded, 'a keyboard user sees the whole stack')
+    // a keyboard user sees the whole stack
+    await toaster.read('isExpanded').should.be.true()
     await sleep(300)
-    assert.strictEqual(toaster.count, 2, 'and the timers wait')
+    // and the timers wait
+    await toaster.read('count').should.equal(2)
 
-    await focus(toaster.toast({ index: 1 }).element)
-    assert.true(toaster.isExpanded, 'moving between toasts keeps it')
+    await toaster.toast({ index: 1 }).locate().focus()
+    // moving between toasts keeps it
+    await toaster.read('isExpanded').should.be.true()
 
     const outside = document.createElement('button')
-    document.querySelector('#ember-testing')!.append(outside)
-    await focus(outside)
-    assert.dom('[data-test-before]').isFocused('focus goes back where it was')
-    assert.false(toaster.isExpanded)
+    getRootElement().append(outside)
+    await toaster.locate(outside).focus()
+    // focus goes back where it was
+    await fixture('before').isFocusedAt().should.be.true()
+    await toaster.read('isExpanded').should.be.false()
     outside.remove()
     await a11yAudit()
   })
 
-  test('keyboard focus holds the stack open when the pointer leaves', async function (assert) {
+  test('keyboard focus holds the stack open when the pointer leaves', async function () {
     await render(<template><Toaster /></template>)
     toast('One')
     toast('Two')
@@ -575,11 +594,12 @@ module('Integration | primitives | toast', function (hooks) {
     await toaster.hover()
     await toaster.toast().focus()
     await toaster.unhover()
-    assert.true(toaster.isExpanded, 'a keyboard user still sees the whole stack')
+    // a keyboard user still sees the whole stack
+    await toaster.read('isExpanded').should.be.true()
     await a11yAudit()
   })
 
-  test('a press focuses a toast but holds nothing: the pointer leaving collapses it, as in sonner', async function (assert) {
+  test('a press focuses a toast but holds nothing: the pointer leaving collapses it, as in sonner', async function () {
     await render(<template><Toaster @duration={{150}} /></template>)
     toast('One')
     toast('Two')
@@ -587,56 +607,58 @@ module('Integration | primitives | toast', function (hooks) {
     const toaster = new ToasterHarness()
     await toaster.hover()
     await press(toaster.toast().element)
-    assert.dom(toaster.toast().element).isFocused('pressing the toast focused it')
-    assert.true(toaster.isExpanded, 'still expanded under the pointer')
+    // pressing the toast focused it
+    await toaster.toast().isFocusedAt().should.be.true()
+    // still expanded under the pointer
+    await toaster.read('isExpanded').should.be.true()
 
     await toaster.unhover()
-    assert.false(toaster.isExpanded, 'the pointer leaving collapses it, focus or not')
+    // the pointer leaving collapses it, focus or not
+    await toaster.read('isExpanded').should.be.false()
     await waitUntil(() => toaster.count === 0, { timeout: 2000 })
-    assert.strictEqual(toaster.count, 0, 'and the timers ran again')
+    // and the timers ran again
+    await toaster.read('count').should.equal(0)
     await a11yAudit()
   })
 
-  test('positions: the Toaster’s, and a list for each position a toast asks for', async function (assert) {
+  test('positions: the Toaster’s, and a list for each position a toast asks for', async function () {
     await render(<template><Toaster @position="top-center" /></template>)
     toast('Default')
     toast('Top left', { position: 'top-left' })
     toast('Bottom right', { position: 'bottom-right' })
     await settled()
     const toaster = new ToasterHarness()
-    assert.deepEqual(
-      toaster.positions,
-      ['top-center', 'bottom-right', 'top-left'],
-      "its own first, then the toasts', newest first",
-    )
-    assert.deepEqual(
-      toaster.toasts.map(each => `${each.title}: ${each.position}`),
-      ['Default: top-center', 'Bottom right: bottom-right', 'Top left: top-left'],
-    )
+    // its own first, then the toasts', newest first
+    await toaster.read('positions').should.eql(['top-center', 'bottom-right', 'top-left'])
+    await the(toaster.toasts.map(each => `${each.title}: ${each.position}`)).should.eql([
+      'Default: top-center',
+      'Bottom right: bottom-right',
+      'Top left: top-left',
+    ])
     const [topCenter] = toaster.lists
-    assert
-      .dom(topCenter)
-      .hasAttribute('data-y-position', 'top')
-      .hasAttribute('data-x-position', 'center')
-    assert.strictEqual(getComputedStyle(topCenter!).position, 'fixed')
-    assert.strictEqual(getComputedStyle(topCenter!).top, '24px', "sonner's offset from the top")
+    await toaster.attributeOf(topCenter!, 'data-y-position').should.equal('top')
+    await toaster.attributeOf(topCenter!, 'data-x-position').should.equal('center')
+    await the(getComputedStyle(topCenter!).position).should.equal('fixed')
+    // sonner's offset from the top
+    await the(getComputedStyle(topCenter!).top).should.equal('24px')
     await a11yAudit()
   })
 
-  test('@offset and @mobileOffset, as one length or per side', async function (assert) {
+  test('@offset and @mobileOffset, as one length or per side', async function () {
     const offset = { top: 10, left: '2rem' }
     await render(<template><Toaster @offset={{offset}} @mobileOffset={{8}} /></template>)
     toast('Offset')
     await settled()
     const [list] = new ToasterHarness().lists
-    assert.strictEqual(list!.style.getPropertyValue('--offset-top'), '10px')
-    assert.strictEqual(list!.style.getPropertyValue('--offset-left'), '2rem')
-    assert.strictEqual(list!.style.getPropertyValue('--offset-bottom'), '24px', 'the rest default')
-    assert.strictEqual(list!.style.getPropertyValue('--mobile-offset-right'), '8px')
+    await the(list!.style.getPropertyValue('--offset-top')).should.equal('10px')
+    await the(list!.style.getPropertyValue('--offset-left')).should.equal('2rem')
+    // the rest default
+    await the(list!.style.getPropertyValue('--offset-bottom')).should.equal('24px')
+    await the(list!.style.getPropertyValue('--mobile-offset-right')).should.equal('8px')
     await a11yAudit()
   })
 
-  test('@theme: light by default, or dark', async function (assert) {
+  test('@theme: light by default, or dark', async function () {
     class State {
       @tracked theme: 'light' | 'dark' | undefined
     }
@@ -645,27 +667,28 @@ module('Integration | primitives | toast', function (hooks) {
     toast('Themed')
     await settled()
     const toaster = new ToasterHarness()
-    assert.strictEqual(toaster.theme, 'light')
+    await toaster.read('theme').should.equal('light')
     state.theme = 'dark'
     await settled()
-    assert.strictEqual(toaster.theme, 'dark')
+    await toaster.read('theme').should.equal('dark')
     await a11yAudit()
   })
 
-  test('richColors, invert and unstyled', async function (assert) {
+  test('richColors, invert and unstyled', async function () {
     await render(<template><Toaster @richColors={{true}} @invert={{true}} /></template>)
     toast.success('Rich')
     toast('Plain', { richColors: false, unstyled: true })
     await settled()
     const [plain, rich] = new ToasterHarness().toasts
-    assert.true(rich!.hasRichColors)
-    assert.true(rich!.isInverted)
-    assert.false(plain!.hasRichColors, "the toast's own setting wins")
-    assert.false(plain!.isStyled)
+    await the(rich!.hasRichColors).should.be.true()
+    await the(rich!.isInverted).should.be.true()
+    // the toast's own setting wins
+    await the(plain!.hasRichColors).should.be.false()
+    await the(plain!.isStyled).should.be.false()
     await a11yAudit()
   })
 
-  test('classNames, className and styles go on the parts', async function (assert) {
+  test('classNames, className and styles go on the parts', async function () {
     const options = {
       className: 'from-options',
       classNames: { toast: 'my-toast', title: 'my-title', success: 'my-success' },
@@ -684,22 +707,22 @@ module('Integration | primitives | toast', function (hooks) {
     await settled()
     const toaster = new ToasterHarness()
     const item = toaster.toast()
-    assert
-      .dom(item.element)
-      .hasClass('from-options')
-      .hasClass('own')
-      .hasClass('my-toast')
-      .hasClass('my-success')
-    assert.dom(item.part('title')).hasClass('my-title')
-    assert.dom(item.part('description')).hasClass('own-description')
-    assert.strictEqual(item.element.style.getPropertyValue('--my-var'), '1')
-    assert.strictEqual(item.element.style.getPropertyValue('margin-top'), '2px', 'camelCase works')
-    assert.dom(toaster.lists[0]).hasClass('my-list', 'attributes go on each list')
-    assert.strictEqual(toaster.lists[0]!.style.getPropertyValue('--normal-border'), 'blue')
+    await item.classesOf().should.include('from-options')
+    await item.classesOf().should.include('own')
+    await item.classesOf().should.include('my-toast')
+    await item.classesOf().should.include('my-success')
+    await item.classesOf(item.part('title')).should.include('my-title')
+    await item.classesOf(item.part('description')).should.include('own-description')
+    await the(item.element.style.getPropertyValue('--my-var')).should.equal('1')
+    // camelCase works
+    await the(item.element.style.getPropertyValue('margin-top')).should.equal('2px')
+    // attributes go on each list
+    await toaster.classesOf(toaster.lists[0]!).should.include('my-list')
+    await the(toaster.lists[0]!.style.getPropertyValue('--normal-border')).should.equal('blue')
     await a11yAudit()
   })
 
-  test('a component as the title, description, icon or action, and a custom toast', async function (assert) {
+  test('a component as the title, description, icon or action, and a custom toast', async function () {
     const Title: TOC<object> = <template>
       <strong data-test-title>Bold</strong>
     </template>
@@ -712,7 +735,7 @@ module('Integration | primitives | toast', function (hooks) {
     const Custom: TOC<CustomToastSignature> = <template>
       <div data-test-custom>Custom
         {{@id}}
-        <button type="button" {{on "click" @dismiss}}>Dismiss</button></div>
+        <button type="button" data-test-dismiss {{on "click" @dismiss}}>Dismiss</button></div>
     </template>
     await render(<template><Toaster /></template>)
     toast(Title, { description: Title, icon: Icon, action: Action })
@@ -720,22 +743,24 @@ module('Integration | primitives | toast', function (hooks) {
     await settled()
 
     const toaster = new ToasterHarness()
-    const custom = new ToastHarness('custom')
-    assert.false(custom.isStyled, 'a custom toast is unstyled')
-    assert.dom('[data-test-custom]', custom.element).hasText('Custom custom Dismiss')
+    const custom = new ToastPartsHarness('custom')
+    // a custom toast is unstyled
+    await custom.read('isStyled').should.be.false()
+    await custom.textOf('customBody').should.equal('Custom custom Dismiss')
 
-    const item = toaster.toast({ index: 1 })
-    assert.dom('[data-test-title]', item.part('title')).exists()
-    assert.dom('[data-test-title]', item.part('description')).exists()
-    assert.dom('[data-test-icon]', item.icon!).exists()
-    assert.dom('[data-test-action]', item.element).exists()
+    const item = toaster.find(ToastPartsHarness, { index: 1 })
+    await item.locate('titleComponent').should.not.be.absent()
+    await item.locate('descriptionComponent').should.not.be.absent()
+    await item.locate('iconComponent').should.not.be.absent()
+    await item.locate('actionComponent').should.not.be.absent()
     await a11yAudit()
 
-    await click(custom.element.querySelector('button')!)
-    assert.false(custom.exists, '@dismiss closes it')
+    await custom.locate('dismissButton').click()
+    // @dismiss closes it
+    await custom.read('exists').should.be.false()
   })
 
-  test('@icons replace the types’ icons; null hides one', async function (assert) {
+  test('@icons replace the types’ icons; null hides one', async function () {
     const Mine: TOC<object> = <template>
       <span data-test-mine>!</span>
     </template>
@@ -744,13 +769,13 @@ module('Integration | primitives | toast', function (hooks) {
     toast.success('Mine')
     toast.error('None')
     await settled()
-    const [none, mine] = new ToasterHarness().toasts
-    assert.dom('[data-test-mine]', mine!.icon!).exists()
-    assert.strictEqual(none!.icon, null)
+    const [none, mine] = new ToasterHarness().findAll(ToastPartsHarness)
+    await mine!.locate('customIcon').should.not.be.absent()
+    await the(none!.icon).should.be.null()
     await a11yAudit()
   })
 
-  test('@id: a Toaster shows only the toasts for it', async function (assert) {
+  test('@id: a Toaster shows only the toasts for it', async function () {
     await render(
       <template>
         <Toaster @name="main" />
@@ -761,12 +786,12 @@ module('Integration | primitives | toast', function (hooks) {
     toast('Main')
     toast('Side', { toasterId: 'side' })
     await settled()
-    assert.deepEqual(new ToasterHarness('main').titles, ['Main'])
-    assert.deepEqual(new ToasterHarness('side').titles, ['Side'])
+    await new ToasterHarness('main').read('titles').should.eql(['Main'])
+    await new ToasterHarness('side').read('titles').should.eql(['Side'])
     await a11yAudit()
   })
 
-  test('RTL: the lists take the direction where the Toaster is, or @dir', async function (assert) {
+  test('RTL: the lists take the direction where the Toaster is, or @dir', async function () {
     await render(
       <template>
         <DirectionProvider @dir="rtl"><Toaster @name="inside" /></DirectionProvider>
@@ -776,40 +801,39 @@ module('Integration | primitives | toast', function (hooks) {
     toast('مرحبا')
     toast('Explicit', { toasterId: 'explicit' })
     await settled()
-    assert.strictEqual(new ToasterHarness('inside').listStates[0]!.dir, 'rtl')
-    assert.strictEqual(new ToasterHarness('explicit').listStates[0]!.dir, 'rtl')
+    await the(new ToasterHarness('inside').listStates[0]!.dir).should.equal('rtl')
+    await the(new ToasterHarness('explicit').listStates[0]!.dir).should.equal('rtl')
     const item = new ToasterHarness('inside').toast()
-    assert.strictEqual(
+    // sonner's right-to-left margins
+    await the(
       getComputedStyle(item.element).getPropertyValue('--toast-button-margin-end').trim(),
-      'auto',
-      "sonner's right-to-left margins",
-    )
+    ).should.equal('auto')
     await a11yAudit()
   })
 
-  test('toasts belong to the owner: toastsFor(), and toast() before a Toaster renders', async function (assert) {
-    assert.strictEqual(toastOwner(), this.owner, 'setupToaster points toast() at the test')
+  test('toasts belong to the owner: toastsFor(), and toast() before a Toaster renders', async function () {
+    // setupToaster points toast() at the test
+    await the(toastOwner()).should.equal(this.owner)
     toast('Made early')
-    assert.deepEqual(
-      toast.getToasts().map(t => t.title),
-      ['Made early'],
-      'getToasts() has it at once',
-    )
-    assert.deepEqual(toastsFor(this.owner).toasts, [], 'the Toasters get it a microtask later')
+    // Read both now: each await below lets the microtask run.
+    const atOnce = toast.getToasts().map(t => t.title)
+    const forTheToasters = [...toastsFor(this.owner).toasts]
+    // getToasts() has it at once
+    await the(atOnce).should.eql(['Made early'])
+    // the Toasters get it a microtask later
+    await the(forTheToasters).should.eql([])
     await settled()
-    assert.deepEqual(
-      toastsFor(this.owner).toasts.map(t => t.title),
-      ['Made early'],
-    )
+    await the(toastsFor(this.owner).toasts.map(t => t.title)).should.eql(['Made early'])
     await render(<template><Toaster /></template>)
-    assert.deepEqual(new ToasterHarness().titles, ['Made early'], 'it shows once a Toaster renders')
+    // it shows once a Toaster renders
+    await new ToasterHarness().read('titles').should.eql(['Made early'])
     toastsFor(this.owner).info('From the owner')
     await settled()
-    assert.deepEqual(new ToasterHarness().titles, ['From the owner', 'Made early'])
+    await new ToasterHarness().read('titles').should.eql(['From the owner', 'Made early'])
     await a11yAudit()
   })
 
-  test('toast() can be called while rendering, after the Toaster has read its toasts', async function (assert) {
+  test('toast() can be called while rendering, after the Toaster has read its toasts', async function () {
     // As upstream's manual install puts <Toaster /> before the page: the Toaster renders first,
     // then a component further down makes a toast as it is created.
     class Welcome extends Component {
@@ -831,19 +855,21 @@ module('Integration | primitives | toast', function (hooks) {
         <Welcome />
       </template>,
     )
-    assert.deepEqual(new ToasterHarness().titles, ['From a getter', 'Welcome back'])
+    await new ToasterHarness().read('titles').should.eql(['From a getter', 'Welcome back'])
     await a11yAudit()
   })
 
-  test('a button can make a toast in a template, with fn', async function (assert) {
+  test('a button can make a toast in a template, with fn', async function () {
     await render(
       <template>
-        <button type="button" {{on "click" (fn toast "Clicked" undefined)}}>Toast</button>
+        <button type="button" data-test-make {{on "click" (fn toast "Clicked" undefined)}}>
+          Toast
+        </button>
         <Toaster />
       </template>,
     )
-    await click('button')
-    assert.deepEqual(new ToasterHarness().titles, ['Clicked'])
+    await fixture('make').locate().click()
+    await new ToasterHarness().read('titles').should.eql(['Clicked'])
     await a11yAudit()
   })
 })
@@ -851,26 +877,28 @@ module('Integration | primitives | toast', function (hooks) {
 module('Integration | primitives | toast, without setupToaster', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a rendered Toaster binds toast() to its owner, until it goes', async function (assert) {
+  test('a rendered Toaster binds toast() to its owner, until it goes', async function () {
     class State {
       @tracked shown = true
     }
     const state = new State()
     await render(<template>{{#if state.shown}}<Toaster />{{/if}}</template>)
-    assert.strictEqual(toastOwner(), this.owner)
+    await the(toastOwner()).should.equal(this.owner)
     toast('Hello')
     await settled()
-    assert.deepEqual(new ToasterHarness().titles, ['Hello'])
+    await new ToasterHarness().read('titles').should.eql(['Hello'])
     state.shown = false
     await settled()
-    assert.strictEqual(toastOwner(), undefined, 'no Toaster, no owner')
+    // no Toaster, no owner
+    await the(toastOwner()).should.be.undefined()
     await a11yAudit()
   })
 
-  test('the previous test’s toasts are gone', async function (assert) {
+  test('the previous test’s toasts are gone', async function () {
     await render(<template><Toaster /></template>)
-    assert.deepEqual(toastsFor(this.owner).toasts, [], 'each owner starts with none')
-    assert.strictEqual(new ToasterHarness().count, 0)
+    // each owner starts with none
+    await the(toastsFor(this.owner).toasts).should.eql([])
+    await new ToasterHarness().read('count').should.equal(0)
     await a11yAudit()
   })
 })
@@ -880,15 +908,15 @@ module('Integration | primitives | toast, system theme', function (hooks) {
   setupToaster(hooks)
   const scheme = setupColorScheme(hooks, { system: 'dark' })
 
-  test('@theme="system" follows the system, and its changes', async function (assert) {
+  test('@theme="system" follows the system, and its changes', async function () {
     await render(<template><Toaster @theme="system" /></template>)
     toast('Themed')
     await settled()
     const toaster = new ToasterHarness()
-    assert.strictEqual(toaster.theme, 'dark')
+    await toaster.read('theme').should.equal('dark')
     scheme.setSystem('light')
     await settled()
-    assert.strictEqual(toaster.theme, 'light')
+    await toaster.read('theme').should.equal('light')
     await a11yAudit()
   })
 })

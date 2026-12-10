@@ -1,105 +1,12 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { click, render, settled, waitUntil } from '@ember/test-helpers'
+import { render, waitUntil, settled } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import {
-  ButtonHarness,
-  DocumentHarness,
-  InputHarness,
-  LabelHarness,
-  SplitViewHarness,
-  SwitchHarness,
-  TitleBarHarness,
-  WindowFrameHarness,
-  child,
-  the,
-  setupSystemRail,
-} from '@ember-joinery/test-support'
+import { SwitchHarness, the, POSTURE_INPUTS, setupDevicePosture } from '@ember-joinery/test-support'
 import MacosSettingsSidebar from 'docs-app/examples/macos-settings-sidebar'
-import { Example } from 'docs-app/components/example'
-
-const text = (element: Element) => (element.textContent ?? '').replace(/\s+/g, ' ').trim()
-
-/** The shell, as a page object: the window is its root, and the split view is in its body. */
-class Shell extends WindowFrameHarness {
-  @child(SplitViewHarness) declare view: SplitViewHarness
-  @child(TitleBarHarness, 'main') declare bar: TitleBarHarness
-  @child(InputHarness) declare search: InputHarness
-
-  /** The links of the panes, in order. */
-  get links(): HTMLElement[] {
-    return [...this.view.sidebar.querySelectorAll<HTMLElement>('a')]
-  }
-
-  link(name: string): HTMLElement {
-    return this.links.find(link => text(link) === name)!
-  }
-
-  /** Opens a pane with its link. */
-  async openPane(name: string): Promise<void> {
-    await click(this.link(name))
-  }
-
-  /** A button of the history: `Back` or `Forward`. */
-  history(label: 'Back' | 'Forward'): ButtonHarness {
-    return this.bar.findAll(ButtonHarness).find(button => button.label === label)!
-  }
-
-  /** The label of each row of the pane, in order. */
-  get rowLabels(): LabelHarness[] {
-    return this.view.findAll(LabelHarness).filter(label => this.view.detail.contains(label.element))
-  }
-
-  /** The text of the label of each row of the pane, in order. */
-  get rows(): string[] {
-    return this.rowLabels.map(label => label.text)
-  }
-
-  /** The names of the links, in order. */
-  get linkNames(): string[] {
-    return this.links.map(text)
-  }
-
-  /** The height of the Back button of the split view. */
-  get backButtonHeight(): number {
-    return this.view.backButton!.getBoundingClientRect().height
-  }
-
-  /** The number of `main` landmarks in the window. */
-  get mainLandmarks(): number {
-    return this.element.querySelectorAll('main').length
-  }
-
-  /** The number of `h1` headings in the window. */
-  get topHeadings(): number {
-    return this.element.querySelectorAll('h1').length
-  }
-}
-
-/** The guide's example frame: its width switcher, and the page in its 375px frame. */
-class GuideFrame extends DocumentHarness {
-  get phone(): HTMLIFrameElement | null {
-    return this.element.querySelector<HTMLIFrameElement>('iframe[width="375"]')
-  }
-
-  /** Shows the example at 375px, and gives the frame's body once `ready` renders in it. */
-  async phoneBody(ready: string): Promise<HTMLElement> {
-    await click(this.element.querySelector<HTMLElement>('[data-test-example-width="375"]')!)
-    await waitUntil(() => this.phone?.contentDocument?.querySelector(ready))
-    return this.phone!.contentDocument!.body
-  }
-}
-
-/** The example in the guide's frame at 375px, as its width switcher shows it: the frame's body. */
-async function phoneFrame(name: string): Promise<HTMLElement> {
-  await render(
-    <template>
-      <Example @name={{name}} @title={{name}} @block={{true}} @blockHeight={{760}} />
-    </template>,
-  )
-  return new GuideFrame().phoneBody('[data-jn-split-view]')
-}
+import { Shell, phoneFrame } from 'docs-app/tests/helpers/harnesses/examples/macos-settings-sidebar'
+import { Region } from 'docs-app/tests/helpers/harnesses/examples/region'
 
 module('Example | macos-settings-sidebar', function (hooks) {
   setupRenderingTest(hooks)
@@ -252,19 +159,21 @@ module('Example | macos-settings-sidebar', function (hooks) {
 
 module('Example | macos-settings-sidebar | on the Duo', function (hooks) {
   setupRenderingTest(hooks)
-  const rail = setupSystemRail(hooks)
+  const posture = setupDevicePosture(hooks, POSTURE_INPUTS.closedPortrait)
 
-  test('the window has an empty rail: the history and the search stay in place', async function (assert) {
+  test('the window has an empty rail: the history and the search stay in place', async function () {
     await render(<template><MacosSettingsSidebar /></template>)
     const app = new Shell()
-    assert.true(app.hasShellToolbar, 'the window renders the rail')
-    assert.strictEqual(app.shellToolbar.controls.length, 0)
-    assert.strictEqual(app.shellToolbar.items.length, 0)
-    assert.dom('[data-history="back"]', app.bar.element).exists('the history stays')
+    // the window renders the rail
+    await app.read('hasShellToolbar').should.be.true()
+    await app.shellToolbar.read('controls').should.have.length(0)
+    await app.shellToolbar.read('items').should.have.length(0)
+    // the history stays
+    await new Region(() => app.bar.element).read('buttons').should.include('Back')
     await a11yAudit()
 
-    rail.set(false)
+    posture.set(undefined)
     await settled()
-    assert.false(app.hasShellToolbar)
+    await app.read('hasShellToolbar').should.be.false()
   })
 })

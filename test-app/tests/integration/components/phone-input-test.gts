@@ -5,7 +5,8 @@ import { tracked } from '@glimmer/tracking'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
 import { Field, FieldDescription, FieldLabel } from '@ember-joinery/ember'
-import { FieldHarness, pressKey, tab } from '@ember-joinery/test-support'
+import { FieldHarness, pressKey, tab, the } from '@ember-joinery/test-support'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
 import {
   PhoneInput,
   callingCode,
@@ -16,9 +17,7 @@ import {
   phoneCountries,
   type CountryCode,
 } from '@ember-joinery/maskito'
-import { PhoneInputHarness } from '@ember-joinery/maskito/test-support'
-
-const rect = (element: Element) => element.getBoundingClientRect()
+import { Phone } from 'test-app/tests/helpers/harnesses/components/phone-input'
 
 class State {
   @tracked value: string | null | undefined = undefined
@@ -41,101 +40,106 @@ const EUROPE: CountryCode[] = ['GB', 'FR', 'DE']
 module('Integration | components | phone-input', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it renders an Input Group: a tel input, and a country picker in its addon', async function (assert) {
+  test('it renders an Input Group: a tel input, and a country picker in its addon', async function () {
     await render(
       <template>
         <PhoneInput @name="phone" aria-label="Phone" placeholder="+1 212 555-0123" />
       </template>,
     )
-    const phone = new PhoneInputHarness('phone')
-    assert.dom(phone.group).hasClass('jn-input-group').hasAttribute('role', 'group')
-    assert.dom(phone.group).hasAttribute('data-slot', 'input-group')
-    assert
-      .dom(phone.control)
-      .hasClass('jn-input')
-      .hasClass('jn-input-group-input')
-      .hasAttribute(
-        'data-slot',
-        'input-group-control',
-        "the group's focus and invalid rings follow it",
-      )
-      .hasAttribute('type', 'tel')
-      .hasAttribute('autocomplete', 'tel', 'browsers can fill in the number')
-      .hasAttribute('inputmode', 'tel', 'phones show a dial pad')
-      .hasAttribute('dir', 'ltr', 'a number reads left to right')
-    const addon = phone.picker.trigger.parentElement!
-    assert
-      .dom(addon)
-      .hasClass('jn-input-group-addon-align-inline-start')
-      .hasAttribute('data-align', 'inline-start')
-    assert
-      .dom(phone.picker.trigger)
-      .hasClass('jn-input-group-button', 'the picker is a ghost Input Group Button')
-      .hasAttribute('data-variant', 'ghost')
-      .hasAttribute('role', 'combobox')
-      .hasAttribute('aria-expanded', 'false')
-    assert.strictEqual(phone.picker.label, 'Phone country', 'named after the input')
-    assert.strictEqual(phone.country, 'US', 'the United States, with no value or country')
-    assert.strictEqual(phone.countryName, 'United States', 'named for assistive technology')
-    assert.strictEqual(phone.flag, countryFlag('US'))
-    assert.strictEqual(phone.label, 'Phone')
-    assert.strictEqual(phone.value, '')
+    const phone = new Phone('phone')
+    await phone.classesOf('group').should.include('jn-input-group')
+    await phone.attributeOf('group', 'role').should.equal('group')
+    await phone.attributeOf('group', 'data-slot').should.equal('input-group')
+    await phone.classesOf('control').should.include('jn-input')
+    await phone.classesOf('control').should.include('jn-input-group-input')
+    // the group's focus and invalid rings follow it
+    await phone.attributeOf('control', 'data-slot').should.equal('input-group-control')
+    await phone.attributeOf('control', 'type').should.equal('tel')
+    // browsers can fill in the number
+    await phone.attributeOf('control', 'autocomplete').should.equal('tel')
+    // phones show a dial pad
+    await phone.attributeOf('control', 'inputmode').should.equal('tel')
+    // a number reads left to right
+    await phone.attributeOf('control', 'dir').should.equal('ltr')
+    await phone.classesOf('addon').should.include('jn-input-group-addon-align-inline-start')
+    await phone.attributeOf('addon', 'data-align').should.equal('inline-start')
+    const picker = phone.picker
+    // the picker is a ghost Input Group Button
+    await picker.classesOf('trigger').should.include('jn-input-group-button')
+    await picker.attributeOf('trigger', 'data-variant').should.equal('ghost')
+    await picker.attributeOf('trigger', 'role').should.equal('combobox')
+    await picker.attributeOf('trigger', 'aria-expanded').should.equal('false')
+    // named after the input
+    await picker.read('label').should.equal('Phone country')
+    // the United States, with no value or country
+    await phone.read('country').should.equal('US')
+    // named for assistive technology
+    await phone.read('countryName').should.equal('United States')
+    await phone.read('flag').should.equal(countryFlag('US'))
+    await phone.read('label').should.equal('Phone')
+    await phone.read('value').should.equal('')
 
-    const group = getComputedStyle(phone.group)
-    assert.strictEqual(group.height, '32px', "Input Group's h-8")
-    assert.strictEqual(group.borderTopWidth, '1px')
-    assert.strictEqual(getComputedStyle(phone.picker.trigger).height, '24px', "the button's h-6")
-    assert.strictEqual(
-      getComputedStyle(phone.control).borderTopWidth,
-      '0px',
-      "the input's border is the group's",
-    )
-    assert.true(
-      rect(addon).right <= rect(phone.control).left + 1,
-      'the picker sits before the input',
+    // Input Group's h-8
+    await phone.styleOf('group', 'height').should.equal('32px')
+    await phone.styleOf('group', 'border-top-width').should.equal('1px')
+    // the button's h-6
+    await picker.styleOf('trigger', 'height').should.equal('24px')
+    // the input's border is the group's
+    await phone.styleOf('control', 'border-top-width').should.equal('0px')
+    // the picker sits before the input
+    await the((await phone.boxOf('addon')).right).should.not.be.above(
+      (await phone.boxOf('control')).left + 1,
     )
     await a11yAudit()
   })
 
-  test('typing stores the number in E.164 form, and shows it masked', async function (assert) {
+  test('typing stores the number in E.164 form, and shows it masked', async function () {
     const state = new State()
     await render(
       <template>
         <PhoneInput @name="phone" @onValueChange={{state.onValueChange}} aria-label="Phone" />
       </template>,
     )
-    const phone = new PhoneInputHarness('phone')
+    const phone = new Phone('phone')
 
     await phone.typeText('212')
-    assert.strictEqual(phone.value, '+1 212', "the country's calling code goes in front")
-    assert.strictEqual(state.changes.at(-1), '+1212', 'while it is typed, the digits so far')
+    // the country's calling code goes in front
+    await phone.read('value').should.equal('+1 212')
+    // while it is typed, the digits so far
+    await the(state.changes.at(-1)).should.equal('+1212')
     await phone.typeText('5550123')
-    assert.strictEqual(phone.value, '+1 212 555-0123')
-    assert.strictEqual(state.changes.at(-1), '+12125550123')
+    await phone.read('value').should.equal('+1 212 555-0123')
+    await the(state.changes.at(-1)).should.equal('+12125550123')
     await phone.typeText('9')
-    assert.strictEqual(phone.value, '+1 212 555-0123', 'nothing goes past a whole number')
+    // nothing goes past a whole number
+    await phone.read('value').should.equal('+1 212 555-0123')
 
     await phone.backspace(12)
-    assert.strictEqual(phone.value, '+1 ', 'Backspace leaves the calling code')
-    assert.strictEqual(state.changes.at(-1), null, 'which is no number: null')
+    // Backspace leaves the calling code
+    await phone.read('value').should.equal('+1 ')
+    // which is no number: null
+    await the(state.changes.at(-1)).should.be.null()
     await a11yAudit()
   })
 
-  test('the calling code goes in on focus, and comes out on blur if nothing follows it', async function (assert) {
+  test('the calling code goes in on focus, and comes out on blur if nothing follows it', async function () {
     await render(<template><PhoneInput @name="phone" aria-label="Phone" /></template>)
-    const phone = new PhoneInputHarness('phone')
+    const phone = new Phone('phone')
     await phone.focus()
-    assert.strictEqual(phone.value, '+1 ', 'in front, ready for the first digit')
+    // in front, ready for the first digit
+    await phone.read('value').should.equal('+1 ')
     await phone.blur()
-    assert.strictEqual(phone.value, '', 'out again, so the placeholder shows')
+    // out again, so the placeholder shows
+    await phone.read('value').should.equal('')
 
     await phone.typeText('212')
     await phone.blur()
-    assert.strictEqual(phone.value, '+1 212', 'it stays in front of a number')
+    // it stays in front of a number
+    await phone.read('value').should.equal('+1 212')
     await a11yAudit()
   })
 
-  test('controlled, it shows @value formatted, follows it, and undoes a change it is not given back', async function (assert) {
+  test('controlled, it shows @value formatted, follows it, and undoes a change it is not given back', async function () {
     const state = new State()
     state.value = '+12125550123'
     await render(
@@ -148,31 +152,31 @@ module('Integration | components | phone-input', function (hooks) {
         />
       </template>,
     )
-    const phone = new PhoneInputHarness('phone')
-    assert.strictEqual(phone.value, '+1 212 555-0123')
+    const phone = new Phone('phone')
+    await phone.read('value').should.equal('+1 212 555-0123')
 
     state.value = '+447400123456'
     await rerender()
-    assert.strictEqual(
-      phone.value,
-      '+44 7400 123456',
-      'a number from elsewhere shows in its own format',
-    )
-    assert.strictEqual(phone.country, 'GB', 'and switches the country to its own')
+    // a number from elsewhere shows in its own format
+    await phone.read('value').should.equal('+44 7400 123456')
+    // and switches the country to its own
+    await phone.read('country').should.equal('GB')
 
     state.take = false
     await phone.backspace()
-    assert.strictEqual(phone.value, '+44 7400 123456', 'a change not taken is undone')
-    assert.strictEqual(state.changes.at(-1), '+44740012345')
+    // a change not taken is undone
+    await phone.read('value').should.equal('+44 7400 123456')
+    await the(state.changes.at(-1)).should.equal('+44740012345')
 
     state.take = true
     state.value = null
     await rerender()
-    assert.strictEqual(phone.value, '', 'null empties it')
+    // null empties it
+    await phone.read('value').should.equal('')
     await a11yAudit()
   })
 
-  test('uncontrolled, it starts from @defaultValue, in that number’s country', async function (assert) {
+  test('uncontrolled, it starts from @defaultValue, in that number’s country', async function () {
     await render(
       <template>
         <PhoneInput @name="phone" @defaultValue="+33612345678" aria-label="Phone" />
@@ -180,23 +184,21 @@ module('Integration | components | phone-input', function (hooks) {
         <PhoneInput @name="japan" @defaultCountry="JP" aria-label="Japan" />
       </template>,
     )
-    const phone = new PhoneInputHarness('phone')
-    assert.strictEqual(phone.value, '+33 6 12-34-56-78')
-    assert.strictEqual(phone.country, 'FR')
-    assert.strictEqual(phone.countryName, 'France')
-    assert.strictEqual(
-      new PhoneInputHarness('canada').country,
-      'CA',
-      'a +1 number of Canada is Canadian',
-    )
-    const japan = new PhoneInputHarness('japan')
-    assert.strictEqual(japan.country, 'JP', '@defaultCountry, with no value')
+    const phone = new Phone('phone')
+    await phone.read('value').should.equal('+33 6 12-34-56-78')
+    await phone.read('country').should.equal('FR')
+    await phone.read('countryName').should.equal('France')
+    // a +1 number of Canada is Canadian
+    await new Phone('canada').read('country').should.equal('CA')
+    const japan = new Phone('japan')
+    // @defaultCountry, with no value
+    await japan.read('country').should.equal('JP')
     await japan.typeText('9012345678')
-    assert.strictEqual(japan.value, '+81 90 1234-5678')
+    await japan.read('value').should.equal('+81 90 1234-5678')
     await a11yAudit()
   })
 
-  test('choosing a country moves the national number to its calling code, and focus to the input', async function (assert) {
+  test('choosing a country moves the national number to its calling code, and focus to the input', async function () {
     const state = new State()
     await render(
       <template>
@@ -208,54 +210,57 @@ module('Integration | components | phone-input', function (hooks) {
         />
       </template>,
     )
-    const phone = new PhoneInputHarness('phone')
+    const phone = new Phone('phone')
     await phone.typeText('7400123456')
-    assert.strictEqual(phone.value, '+1 740 012-3456', 'typed as a number of the United States')
+    // typed as a number of the United States
+    await phone.read('value').should.equal('+1 740 012-3456')
 
     await phone.selectCountry('GB')
-    assert.strictEqual(phone.country, 'GB')
-    assert.deepEqual(state.countries, ['GB'], '@onCountryChange hears it')
-    assert.strictEqual(phone.value, '+44 7400 123456', 'the digits typed stay, under +44')
-    assert.strictEqual(state.changes.at(-1), '+447400123456')
-    assert.true(phone.isFocused, 'focus goes to the input, to go on typing')
-    assert.false(phone.picker.isOpen)
+    await phone.read('country').should.equal('GB')
+    // @onCountryChange hears it
+    await the(state.countries).should.eql(['GB'])
+    // the digits typed stay, under +44
+    await phone.read('value').should.equal('+44 7400 123456')
+    await the(state.changes.at(-1)).should.equal('+447400123456')
+    // focus goes to the input, to go on typing
+    await phone.read('isFocused').should.be.true()
+    await phone.picker.read('isOpen').should.be.false()
 
     await phone.picker.open()
     await phone.picker.pressEscape()
-    assert
-      .dom(phone.picker.trigger)
-      .isFocused('Escape sends focus back to the picker, as a Select does')
+    // Escape sends focus back to the picker, as a Select does
+    await phone.picker.isFocusedAt('trigger').should.be.true()
     await a11yAudit()
   })
 
-  test('the picker lists every country by name, with its flag and calling code', async function (assert) {
+  test('the picker lists every country by name, with its flag and calling code', async function () {
     await render(<template><PhoneInput @name="phone" aria-label="Phone" /></template>)
-    const phone = new PhoneInputHarness('phone')
+    const phone = new Phone('phone')
     const countries = await phone.countries()
-    assert.strictEqual(countries.length, phoneCountries().length, 'every country the metadata has')
-    assert.strictEqual(countries[0], 'AF', 'in order of their names: Afghanistan first')
-    assert.strictEqual(phone.picker.position, 'popper', 'below the picker, as a dropdown')
-    const gb = phone.picker.option('GB')
-    assert.strictEqual(
-      gb.textContent?.replace(/\s+/g, ' ').trim(),
-      `${countryFlag('GB')} United Kingdom +44`,
-    )
-    assert.dom(gb.querySelector('.jn-phone-input-flag')).hasAttribute('aria-hidden', 'true')
-    assert.true(phone.picker.isOptionSelected('US'), 'the country shown is selected')
+    // every country the metadata has
+    await the(countries).should.have.length(phoneCountries().length)
+    // in order of their names: Afghanistan first
+    await the(countries[0]).should.equal('AF')
+    // below the picker, as a dropdown
+    await phone.picker.read('position').should.equal('popper')
+    await phone.picker
+      .textOf(phone.picker.option('GB'))
+      .should.equal(`${countryFlag('GB')} United Kingdom +44`)
+    await phone.attributeOf(phone.optionFlag('GB'), 'aria-hidden').should.equal('true')
+    // the country shown is selected
+    await phone.picker.read('isOptionSelected', 'US').should.be.true()
     const content = phone.picker.content!
-    assert.true(rect(content).height <= 288 + 1, 'no taller than 18rem')
+    // no taller than 18rem
+    await the((await phone.picker.boxOf('content')).height).should.not.be.above(288 + 1)
     // As if the page left 120px for it; its transition (`duration-100`) would ease the change.
     content.style.setProperty('transition', 'none')
     content.style.setProperty('--radix-select-content-available-height', '120px')
-    assert.strictEqual(
-      getComputedStyle(content).maxHeight,
-      '120px',
-      'nor than the space left on the page, as a Select',
-    )
+    // nor than the space left on the page, as a Select
+    await phone.picker.styleOf('content', 'max-height').should.equal('120px')
     await a11yAudit()
   })
 
-  test('@countries narrows the list and keeps its order; @locale names them', async function (assert) {
+  test('@countries narrows the list and keeps its order; @locale names them', async function () {
     await render(
       <template>
         <PhoneInput
@@ -267,17 +272,18 @@ module('Integration | components | phone-input', function (hooks) {
         />
       </template>,
     )
-    const phone = new PhoneInputHarness('phone')
-    assert.strictEqual(phone.countryName, 'France')
-    assert.deepEqual(await phone.countries(), ['GB', 'FR', 'DE'])
-    assert.deepEqual(
-      phone.picker.optionTexts.map(text => text.replace(/^\S+ /, '')),
-      ['Royaume-Uni +44', 'France +33', 'Allemagne +49'],
-    )
+    const phone = new Phone('phone')
+    await phone.read('countryName').should.equal('France')
+    await phone.read('countries').should.eql(['GB', 'FR', 'DE'])
+    await the(phone.picker.optionTexts.map(text => text.replace(/^\S+ /, ''))).should.eql([
+      'Royaume-Uni +44',
+      'France +33',
+      'Allemagne +49',
+    ])
     await a11yAudit()
   })
 
-  test('pasting an international number switches to its country', async function (assert) {
+  test('pasting an international number switches to its country', async function () {
     const state = new State()
     await render(
       <template>
@@ -289,23 +295,25 @@ module('Integration | components | phone-input', function (hooks) {
         />
       </template>,
     )
-    const phone = new PhoneInputHarness('phone')
+    const phone = new Phone('phone')
     await phone.paste('+33 6 12 34 56 78')
-    assert.strictEqual(phone.country, 'FR')
-    assert.strictEqual(phone.value, '+33 6 12-34-56-78')
-    assert.strictEqual(state.changes.at(-1), '+33612345678')
-    assert.deepEqual(state.countries, ['FR'])
+    await phone.read('country').should.equal('FR')
+    await phone.read('value').should.equal('+33 6 12-34-56-78')
+    await the(state.changes.at(-1)).should.equal('+33612345678')
+    await the(state.countries).should.eql(['FR'])
 
     await phone.paste('0049 1512 3456789')
-    assert.strictEqual(phone.country, 'DE', '00 reads as +')
-    assert.strictEqual(state.changes.at(-1), '+4915123456789')
+    // 00 reads as +
+    await phone.read('country').should.equal('DE')
+    await the(state.changes.at(-1)).should.equal('+4915123456789')
 
     await phone.paste('030 1234')
-    assert.strictEqual(phone.country, 'DE', 'a national number stays in the country')
+    // a national number stays in the country
+    await phone.read('country').should.equal('DE')
     await a11yAudit()
   })
 
-  test('an international number filled in at once (autofill) or dropped switches to its country', async function (assert) {
+  test('an international number filled in at once (autofill) or dropped switches to its country', async function () {
     const state = new State()
     await render(
       <template>
@@ -318,47 +326,55 @@ module('Integration | components | phone-input', function (hooks) {
         <PhoneInput @name="national" @national={{true}} aria-label="National" />
       </template>,
     )
-    const phone = new PhoneInputHarness('phone')
-    // fillIn() sends what Chrome's autofill does: the whole number, and an input with no type.
+    const phone = new Phone('phone')
+    // `phone.fillIn()` sends what Chrome's autofill does: the whole number, and an input with no type.
     await phone.fillIn('+447400123456')
-    assert.strictEqual(phone.country, 'GB', 'not read as a number of the United States')
-    assert.strictEqual(phone.value, '+44 7400 123456')
-    assert.strictEqual(state.changes.at(-1), '+447400123456', 'the number filled in, stored')
-    assert.deepEqual(state.countries, ['GB'])
+    // not read as a number of the United States
+    await phone.read('country').should.equal('GB')
+    await phone.read('value').should.equal('+44 7400 123456')
+    // the number filled in, stored
+    await the(state.changes.at(-1)).should.equal('+447400123456')
+    await the(state.countries).should.eql(['GB'])
 
     await phone.fillIn('+33 6 12 34 56 78')
-    assert.strictEqual(phone.country, 'FR', 'written with spaces')
-    assert.strictEqual(state.changes.at(-1), '+33612345678')
+    // written with spaces
+    await phone.read('country').should.equal('FR')
+    await the(state.changes.at(-1)).should.equal('+33612345678')
 
     await phone.fillIn('0049 1512 3456789')
-    assert.strictEqual(phone.country, 'DE', '00 reads as +')
-    assert.strictEqual(state.changes.at(-1), '+4915123456789')
+    // 00 reads as +
+    await phone.read('country').should.equal('DE')
+    await the(state.changes.at(-1)).should.equal('+4915123456789')
 
     await phone.fillIn('+1 212 555 0123')
-    assert.strictEqual(phone.country, 'US')
-    assert.strictEqual(phone.value, '+1 212 555-0123')
+    await phone.read('country').should.equal('US')
+    await phone.read('value').should.equal('+1 212 555-0123')
 
     await phone.fillIn('2125550199')
-    assert.strictEqual(phone.value, '+1 212 555-0199', 'a national number is the mask’s')
-    assert.strictEqual(state.changes.at(-1), '+12125550199')
+    // a national number is the mask’s
+    await phone.read('value').should.equal('+1 212 555-0199')
+    await the(state.changes.at(-1)).should.equal('+12125550199')
 
     await phone.clear()
     await phone.drop('+44 7400 123456')
-    assert.strictEqual(phone.country, 'GB', 'a number dropped in switches too')
-    assert.strictEqual(phone.value, '+44 7400 123456')
-    assert.strictEqual(state.changes.at(-1), '+447400123456')
+    // a number dropped in switches too
+    await phone.read('country').should.equal('GB')
+    await phone.read('value').should.equal('+44 7400 123456')
+    await the(state.changes.at(-1)).should.equal('+447400123456')
 
-    const national = new PhoneInputHarness('national')
+    const national = new Phone('national')
     await national.fillIn('+447400123456')
-    assert.strictEqual(national.country, 'GB', 'in the national format too')
-    assert.strictEqual(national.value, '07400 123456')
+    // in the national format too
+    await national.read('country').should.equal('GB')
+    await national.read('value').should.equal('07400 123456')
     await national.fillIn('+12125550123')
-    assert.strictEqual(national.value, '(212) 555-0123', 'its calling code beside the flag')
-    assert.strictEqual(national.callingCode, '+1')
+    // its calling code beside the flag
+    await national.read('value').should.equal('(212) 555-0123')
+    await national.read('callingCode').should.equal('+1')
     await a11yAudit()
   })
 
-  test('a number from a country the list leaves out is turned away', async function (assert) {
+  test('a number from a country the list leaves out is turned away', async function () {
     const state = new State()
     await render(
       <template>
@@ -371,39 +387,48 @@ module('Integration | components | phone-input', function (hooks) {
         />
       </template>,
     )
-    const phone = new PhoneInputHarness('phone')
+    const phone = new Phone('phone')
     await phone.paste('+1 212 555 0123')
-    assert.strictEqual(phone.country, 'GB', 'the country stays')
-    assert.strictEqual(phone.value, '+44 ', 'and nothing goes in after its calling code')
-    assert.deepEqual(state.changes, [], 'so no other number is stored')
+    // the country stays
+    await phone.read('country').should.equal('GB')
+    // and nothing goes in after its calling code
+    await phone.read('value').should.equal('+44 ')
+    // so no other number is stored
+    await the(state.changes).should.eql([])
 
     await phone.typeText('7400123456')
     await phone.fillIn('+12125550123')
-    assert.strictEqual(phone.value, '+44 7400 123456', 'filled in, it is undone')
-    assert.strictEqual(state.changes.at(-1), '+447400123456')
+    // filled in, it is undone
+    await phone.read('value').should.equal('+44 7400 123456')
+    await the(state.changes.at(-1)).should.equal('+447400123456')
     await phone.drop('+1 212 555 0123')
-    assert.strictEqual(phone.value, '+44 7400 123456', 'dropped, it never goes in')
+    // dropped, it never goes in
+    await phone.read('value').should.equal('+44 7400 123456')
 
     await phone.paste('+33 6 12 34 56 78')
-    assert.strictEqual(phone.country, 'FR', 'a country the list has is switched to')
+    // a country the list has is switched to
+    await phone.read('country').should.equal('FR')
     await phone.paste('+999 123')
-    assert.strictEqual(phone.value, '+33 6 12-34-56-78', 'as is a calling code no country has')
+    // as is a calling code no country has
+    await phone.read('value').should.equal('+33 6 12-34-56-78')
     await a11yAudit()
   })
 
-  test('with @countries and no country or value, it starts on the first of them', async function (assert) {
+  test('with @countries and no country or value, it starts on the first of them', async function () {
     await render(
       <template><PhoneInput @name="phone" @countries={{EUROPE}} aria-label="Phone" /></template>,
     )
-    const phone = new PhoneInputHarness('phone')
-    assert.strictEqual(phone.country, 'GB', 'not the United States, which the list leaves out')
-    assert.strictEqual(phone.countryName, 'United Kingdom')
+    const phone = new Phone('phone')
+    // not the United States, which the list leaves out
+    await phone.read('country').should.equal('GB')
+    await phone.read('countryName').should.equal('United Kingdom')
     await phone.typeText('7400123456')
-    assert.strictEqual(phone.value, '+44 7400 123456', 'with its mask')
+    // with its mask
+    await phone.read('value').should.equal('+44 7400 123456')
     await a11yAudit()
   })
 
-  test('@national shows the national format, with the calling code by the flag', async function (assert) {
+  test('@national shows the national format, with the calling code by the flag', async function () {
     const state = new State()
     await render(
       <template>
@@ -417,25 +442,29 @@ module('Integration | components | phone-input', function (hooks) {
         <PhoneInput @name="uk" @national={{true}} @defaultCountry="GB" aria-label="UK" />
       </template>,
     )
-    const phone = new PhoneInputHarness('phone')
-    assert.strictEqual(phone.value, '(212) 555-0123')
-    assert.strictEqual(phone.callingCode, '+1')
+    const phone = new Phone('phone')
+    await phone.read('value').should.equal('(212) 555-0123')
+    await phone.read('callingCode').should.equal('+1')
     await phone.backspace(4)
-    assert.strictEqual(state.changes.at(-1), '+1212555', 'the value is still E.164')
+    // the value is still E.164
+    await the(state.changes.at(-1)).should.equal('+1212555')
 
     await phone.selectCountry('CA')
-    assert.strictEqual(phone.country, 'CA', 'Canada shares +1')
-    assert.strictEqual(phone.value, '(212) 555', 'so the number stays as it is')
-    assert.strictEqual(phone.callingCode, '+1')
+    // Canada shares +1
+    await phone.read('country').should.equal('CA')
+    // so the number stays as it is
+    await phone.read('value').should.equal('(212) 555')
+    await phone.read('callingCode').should.equal('+1')
 
-    const uk = new PhoneInputHarness('uk')
+    const uk = new Phone('uk')
     await uk.typeText('07400123456')
-    assert.strictEqual(uk.value, '07400 123456', 'with the national prefix')
-    assert.strictEqual(uk.callingCode, '+44')
+    // with the national prefix
+    await uk.read('value').should.equal('07400 123456')
+    await uk.read('callingCode').should.equal('+44')
     await a11yAudit()
   })
 
-  test('controlled country: @country and @onCountryChange', async function (assert) {
+  test('controlled country: @country and @onCountryChange', async function () {
     const state = new State()
     state.country = 'GB'
     await render(
@@ -450,59 +479,65 @@ module('Integration | components | phone-input', function (hooks) {
         />
       </template>,
     )
-    const phone = new PhoneInputHarness('phone')
-    assert.strictEqual(phone.country, 'GB')
+    const phone = new Phone('phone')
+    await phone.read('country').should.equal('GB')
     state.country = 'DE'
     await rerender()
-    assert.strictEqual(phone.country, 'DE', 'it follows @country')
+    // it follows @country
+    await phone.read('country').should.equal('DE')
     await phone.typeText('15123456789')
-    assert.strictEqual(state.value, '+4915123456789')
+    await the(state.value).should.equal('+4915123456789')
 
     state.take = false
     await phone.selectCountry('FR')
-    assert.deepEqual(state.countries, ['FR'], 'it asks for the change')
-    assert.strictEqual(phone.country, 'DE', 'and keeps the country it is given')
-    assert.strictEqual(state.value, '+4915123456789', 'and the number')
+    // it asks for the change
+    await the(state.countries).should.eql(['FR'])
+    // and keeps the country it is given
+    await phone.read('country').should.equal('DE')
+    // and the number
+    await the(state.value).should.equal('+4915123456789')
     await a11yAudit()
   })
 
-  test('the picker takes the keyboard as a Select: arrows open it, typing chooses', async function (assert) {
+  test('the picker takes the keyboard as a Select: arrows open it, typing chooses', async function () {
     await render(
       <template><PhoneInput @name="phone" @countries={{EUROPE}} aria-label="Phone" /></template>,
     )
-    const phone = new PhoneInputHarness('phone')
-    assert.strictEqual(phone.country, 'GB', 'the first of @countries')
+    const phone = new Phone('phone')
+    // the first of @countries
+    await phone.read('country').should.equal('GB')
     await phone.focus()
     await tab()
-    assert.dom(phone.picker.trigger).isFocused('Tab moves from the input to the picker')
+    // Tab moves from the input to the picker
+    await phone.picker.isFocusedAt('trigger').should.be.true()
     await phone.picker.typeahead('fr')
-    assert.strictEqual(phone.country, 'FR', 'typing a name on the closed picker chooses it')
+    // typing a name on the closed picker chooses it
+    await phone.read('country').should.equal('FR')
     await phone.picker.openWithKeyboard('ArrowDown')
-    assert.true(phone.picker.isOpen)
-    assert.strictEqual(phone.picker.highlighted, 'FR', 'on the country chosen')
+    await phone.picker.read('isOpen').should.be.true()
+    // on the country chosen
+    await phone.picker.read('highlighted').should.equal('FR')
     await pressKey('ArrowDown')
     await pressKey('Enter')
-    assert.strictEqual(phone.country, 'DE')
-    assert.true(phone.isFocused, 'and focus is in the input')
+    await phone.read('country').should.equal('DE')
+    // and focus is in the input
+    await phone.read('isFocused').should.be.true()
     await a11yAudit()
   })
 
-  test('@disabled disables the input and the picker', async function (assert) {
+  test('@disabled disables the input and the picker', async function () {
     await render(
       <template><PhoneInput @name="phone" @disabled={{true}} aria-label="Phone" /></template>,
     )
-    const phone = new PhoneInputHarness('phone')
-    assert.true(phone.isDisabled)
-    assert.dom(phone.control).isDisabled()
-    assert.strictEqual(
-      getComputedStyle(phone.group).opacity,
-      '0.5',
-      "the group's has-disabled:opacity-50",
-    )
+    const phone = new Phone('phone')
+    await phone.read('isDisabled').should.be.true()
+    await the(phone.control.disabled).should.be.true()
+    // the group's has-disabled:opacity-50
+    await phone.styleOf('group', 'opacity').should.equal('0.5')
     await a11yAudit()
   })
 
-  test('in a Field, its label and description name and describe the input', async function (assert) {
+  test('in a Field, its label and description name and describe the input', async function () {
     await render(
       <template>
         <Field>
@@ -518,19 +553,18 @@ module('Integration | components | phone-input', function (hooks) {
       </template>,
     )
     const field = new FieldHarness()
-    const phone = field.find(PhoneInputHarness)
-    assert.strictEqual(phone.label, 'Mobile')
-    assert.strictEqual(phone.description, 'We text a code to it.')
-    assert.true(phone.isInvalid)
-    assert.notStrictEqual(
-      getComputedStyle(phone.group).borderTopColor,
-      getComputedStyle(field.element).color,
-      'the group rings an invalid input',
-    )
+    const phone = field.find(Phone)
+    await phone.read('label').should.equal('Mobile')
+    await phone.read('description').should.equal('We text a code to it.')
+    await phone.read('isInvalid').should.be.true()
+    // the group rings an invalid input
+    await phone
+      .styleOf('group', 'border-top-color')
+      .should.not.equal(await field.styleOf('element', 'color'))
     await a11yAudit()
   })
 
-  test('each picker is named after its input, so several of them differ', async function (assert) {
+  test('each picker is named after its input, so several of them differ', async function () {
     await render(
       <template>
         <Field>
@@ -547,31 +581,24 @@ module('Integration | components | phone-input', function (hooks) {
         <PhoneInput @name="own" aria-label="Phone" @countryLabel="Country of the phone" />
       </template>,
     )
-    const home = new PhoneInputHarness('home')
-    assert.strictEqual(home.picker.label, 'Home country', "its <label>'s text, then country")
-    assert.strictEqual(new PhoneInputHarness('work').picker.label, 'Work country')
-    assert
-      .dom(new PhoneInputHarness('work').picker.trigger)
-      .hasAttribute(
-        'aria-labelledby',
-        /^names-work-label /,
-        'a label with an id is named by it, so a new label text follows',
-      )
-    assert.strictEqual(
-      new PhoneInputHarness('mobile').picker.label,
-      'Mobile country',
-      'its aria-labelledby',
-    )
-    assert.strictEqual(new PhoneInputHarness('fax').picker.label, 'Fax country', 'its aria-label')
-    assert.strictEqual(
-      new PhoneInputHarness('own').picker.label,
-      'Country of the phone',
-      '@countryLabel names it instead',
-    )
+    const home = new Phone('home')
+    // its <label>'s text, then country
+    await home.picker.read('label').should.equal('Home country')
+    await new Phone('work').picker.read('label').should.equal('Work country')
+    // a label with an id is named by it, so a new label text follows
+    await new Phone('work').picker
+      .attributeOf('trigger', 'aria-labelledby')
+      .should.match(/^names-work-label /)
+    // its aria-labelledby
+    await new Phone('mobile').picker.read('label').should.equal('Mobile country')
+    // its aria-label
+    await new Phone('fax').picker.read('label').should.equal('Fax country')
+    // @countryLabel names it instead
+    await new Phone('own').picker.read('label').should.equal('Country of the phone')
     await a11yAudit()
   })
 
-  test('@formName puts the number in a form, in E.164 form', async function (assert) {
+  test('@formName puts the number in a form, in E.164 form', async function () {
     await render(
       <template>
         <form data-test-form>
@@ -579,16 +606,17 @@ module('Integration | components | phone-input', function (hooks) {
         </form>
       </template>,
     )
-    const phone = new PhoneInputHarness('phone')
-    const contact = document.querySelector<HTMLFormElement>('[data-test-form]')!
-    assert.strictEqual(new FormData(contact).get('phone'), '', 'empty while it holds no number')
+    const phone = new Phone('phone')
+    const contact = new FixtureHarness('form').element as HTMLFormElement
+    // empty while it holds no number
+    await the(new FormData(contact).get('phone')).should.equal('')
     await phone.typeText('7400123456')
     await settled()
-    assert.strictEqual(new FormData(contact).get('phone'), '+447400123456')
+    await the(new FormData(contact).get('phone')).should.equal('+447400123456')
     await a11yAudit()
   })
 
-  test('right to left, the picker moves to the right and the number still reads left to right', async function (assert) {
+  test('right to left, the picker moves to the right and the number still reads left to right', async function () {
     await render(
       <template>
         <DirectionProvider @dir="rtl">
@@ -601,37 +629,37 @@ module('Integration | components | phone-input', function (hooks) {
         </DirectionProvider>
       </template>,
     )
-    const phone = new PhoneInputHarness('phone')
-    const addon = phone.picker.trigger.parentElement!
-    assert.true(
-      rect(addon).left >= rect(phone.control).right - 1,
-      'the picker is at the inline start: the right',
+    const phone = new Phone('phone')
+    // the picker is at the inline start: the right
+    await the((await phone.boxOf('addon')).left).should.not.be.below(
+      (await phone.boxOf('control')).right - 1,
     )
-    assert.strictEqual(getComputedStyle(phone.control).direction, 'ltr')
-    assert.strictEqual(
-      getComputedStyle(phone.control).textAlign,
-      'right',
-      'at the start of the field',
-    )
-    assert.strictEqual(phone.value, '+966 50 123-4567')
-    assert.strictEqual(phone.countryName, 'المملكة العربية السعودية', 'named in Arabic')
+    await phone.styleOf('control', 'direction').should.equal('ltr')
+    // at the start of the field
+    await phone.styleOf('control', 'text-align').should.equal('right')
+    await phone.read('value').should.equal('+966 50 123-4567')
+    // named in Arabic
+    await phone.read('countryName').should.equal('المملكة العربية السعودية')
     await a11yAudit()
   })
 
-  test('its helpers read, check and show numbers', async function (assert) {
-    assert.true(isValidPhone('+12125550123'))
-    assert.false(isValidPhone('+1212'))
-    assert.false(isValidPhone(null))
-    assert.true(isValidPhone('2125550123', 'US'), 'a national number, read as the country’s')
-    assert.strictEqual(formatPhone('+447400123456'), '+44 7400 123456')
-    assert.strictEqual(formatPhone('not a number'), 'not a number')
-    assert.strictEqual(formatPhone(null), '')
-    assert.strictEqual(countryOfPhone('+33612345678'), 'FR')
-    assert.strictEqual(countryOfPhone('+1', 'CA'), 'CA', 'the country given, while its code fits')
-    assert.strictEqual(countryOfPhone('+44'), 'GB', 'the main country of a calling code')
-    assert.strictEqual(countryOfPhone('212'), undefined)
-    assert.strictEqual(callingCode('JP'), '81')
-    assert.strictEqual(countryFlag('fr'), '🇫🇷')
+  test('its helpers read, check and show numbers', async function () {
+    await the(isValidPhone('+12125550123')).should.be.true()
+    await the(isValidPhone('+1212')).should.be.false()
+    await the(isValidPhone(null)).should.be.false()
+    // a national number, read as the country’s
+    await the(isValidPhone('2125550123', 'US')).should.be.true()
+    await the(formatPhone('+447400123456')).should.equal('+44 7400 123456')
+    await the(formatPhone('not a number')).should.equal('not a number')
+    await the(formatPhone(null)).should.equal('')
+    await the(countryOfPhone('+33612345678')).should.equal('FR')
+    // the country given, while its code fits
+    await the(countryOfPhone('+1', 'CA')).should.equal('CA')
+    // the main country of a calling code
+    await the(countryOfPhone('+44')).should.equal('GB')
+    await the(countryOfPhone('212')).should.be.undefined()
+    await the(callingCode('JP')).should.equal('81')
+    await the(countryFlag('fr')).should.equal('🇫🇷')
     await render(<template><PhoneInput @name="phone" aria-label="Phone" /></template>)
     await a11yAudit()
   })

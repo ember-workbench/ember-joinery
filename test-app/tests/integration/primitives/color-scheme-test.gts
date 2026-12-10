@@ -1,6 +1,6 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
-import { click, render, settled } from '@ember/test-helpers'
+import { render, settled } from '@ember/test-helpers'
 import { destroy } from '@ember/destroyable'
 import { fn } from '@ember/helper'
 import { on } from '@ember/modifier'
@@ -16,18 +16,44 @@ import {
   setColorScheme,
 } from '@ember-joinery/primitives/color-scheme'
 import { service } from '@ember-joinery/primitives/service'
-import { setupColorScheme } from '@ember-joinery/test-support'
+import { setupColorScheme, the } from '@ember-joinery/test-support'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
+import { PageHarness } from 'test-app/tests/helpers/harnesses/primitives/color-scheme'
 
 const html = document.documentElement
+
+/** The page, to read `<html>` and any element the test made. */
+const page = () => new PageHarness()
+
+/** What the mode toggle shows: `<preference> / <current>`. */
+const shown = () => new FixtureHarness('output').textOf()
+
+/** Clicks the mode toggle's button with `data-test-<id>`. */
+const choose = (id: string) => new FixtureHarness(id).locate().click()
 
 /** A mode toggle, as shadcn's dark-mode pages build one. */
 const ModeToggle = <template>
   {{#let (service ColorScheme) as |scheme|}}
-    <output>{{scheme.preference}} / {{scheme.current}}</output>
-    <button id="light" type="button" {{on "click" (fn scheme.set "light")}}>Light</button>
-    <button id="dark" type="button" {{on "click" (fn scheme.set "dark")}}>Dark</button>
-    <button id="system" type="button" {{on "click" (fn scheme.set "system")}}>System</button>
-    <button id="toggle" type="button" {{on "click" scheme.toggle}}>Toggle</button>
+    <output data-test-output>{{scheme.preference}} / {{scheme.current}}</output>
+    <button
+      id="light"
+      data-test-light
+      type="button"
+      {{on "click" (fn scheme.set "light")}}
+    >Light</button>
+    <button
+      id="dark"
+      data-test-dark
+      type="button"
+      {{on "click" (fn scheme.set "dark")}}
+    >Dark</button>
+    <button
+      id="system"
+      data-test-system
+      type="button"
+      {{on "click" (fn scheme.set "system")}}
+    >System</button>
+    <button id="toggle" data-test-toggle type="button" {{on "click" scheme.toggle}}>Toggle</button>
   {{/let}}
 </template>
 
@@ -35,104 +61,115 @@ module('Integration | primitives | color-scheme', function (hooks) {
   setupRenderingTest(hooks)
   const system = setupColorScheme(hooks, { system: 'light' })
 
-  test('it follows the system until the user chooses', async function (assert) {
+  test('it follows the system until the user chooses', async function () {
     await render(<template><ModeToggle /></template>)
-    assert.dom('output').hasText('system / light')
-    assert.dom(html).doesNotHaveClass('dark')
-    assert.strictEqual(html.style.colorScheme, 'light')
+    await shown().should.equal('system / light')
+    await page().classesOf('html').should.not.include('dark')
+    await the(html.style.colorScheme).should.equal('light')
 
     system.setSystem('dark')
     await settled()
-    assert.dom('output').hasText('system / dark', 'the OS switched to dark mode')
-    assert.dom(html).hasClass('dark')
-    assert.strictEqual(html.style.colorScheme, 'dark')
-    assert.strictEqual(system.stored, null, 'following the system saves nothing')
+    // the OS switched to dark mode
+    await shown().should.equal('system / dark')
+    await page().classesOf('html').should.include('dark')
+    await the(html.style.colorScheme).should.equal('dark')
+    // following the system saves nothing
+    await the(system.stored).should.be.null()
     await a11yAudit()
   })
 
-  test('a choice is applied, saved, and wins over the system', async function (assert) {
+  test('a choice is applied, saved, and wins over the system', async function () {
     await render(<template><ModeToggle /></template>)
-    await click('#dark')
-    assert.dom('output').hasText('dark / dark')
-    assert.dom(html).hasClass('dark')
-    assert.strictEqual(system.stored, 'dark')
+    await choose('dark')
+    await shown().should.equal('dark / dark')
+    await page().classesOf('html').should.include('dark')
+    await the(system.stored).should.equal('dark')
 
     system.setSystem('light')
     await settled()
-    assert.dom(html).hasClass('dark', 'the system no longer decides')
+    // the system no longer decides
+    await page().classesOf('html').should.include('dark')
 
-    await click('#toggle')
-    assert.dom('output').hasText('light / light', 'toggle goes to the other one')
-    assert.dom(html).doesNotHaveClass('dark')
+    await choose('toggle')
+    // toggle goes to the other one
+    await shown().should.equal('light / light')
+    await page().classesOf('html').should.not.include('dark')
 
-    await click('#system')
-    assert.dom('output').hasText('system / light')
-    assert.strictEqual(system.stored, 'system', 'choosing the system is saved too')
+    await choose('system')
+    await shown().should.equal('system / light')
+    // choosing the system is saved too
+    await the(system.stored).should.equal('system')
     await a11yAudit()
   })
 
-  test('the saved choice is read at the start', async function (assert) {
+  test('the saved choice is read at the start', async function () {
     localStorage.setItem(COLOR_SCHEME_STORAGE_KEY, 'dark')
     await render(<template><ModeToggle /></template>)
-    assert.dom('output').hasText('dark / dark')
-    assert.dom(html).hasClass('dark')
+    await shown().should.equal('dark / dark')
+    await page().classesOf('html').should.include('dark')
     await a11yAudit()
   })
 
-  test('an unknown saved value is ignored', async function (assert) {
+  test('an unknown saved value is ignored', async function () {
     localStorage.setItem(COLOR_SCHEME_STORAGE_KEY, 'sepia')
     await render(<template><ModeToggle /></template>)
-    assert.dom('output').hasText('system / light')
+    await shown().should.equal('system / light')
     await a11yAudit()
   })
 
-  test('a choice made in another tab applies here', async function (assert) {
+  test('a choice made in another tab applies here', async function () {
     await render(<template><ModeToggle /></template>)
     system.fromAnotherTab('dark')
     await settled()
-    assert.dom('output').hasText('dark / dark')
-    assert.dom(html).hasClass('dark')
+    await shown().should.equal('dark / dark')
+    await page().classesOf('html').should.include('dark')
 
     system.fromAnotherTab(null)
     await settled()
-    assert.dom('output').hasText('system / light', 'cleared there, it follows the system again')
+    // cleared there, it follows the system again
+    await shown().should.equal('system / light')
     await a11yAudit()
   })
 
-  test('saved says what is saved, and clear() forgets it', async function (assert) {
+  test('saved says what is saved, and clear() forgets it', async function () {
     await render(<template><ModeToggle /></template>)
     const scheme = colorScheme(this.owner)
-    assert.strictEqual(scheme.saved, null, 'nothing saved before the user chooses')
+    // nothing saved before the user chooses
+    await the(scheme.saved).should.be.null()
 
-    await click('#dark')
-    assert.strictEqual(scheme.saved, 'dark')
+    await choose('dark')
+    await the(scheme.saved).should.equal('dark')
 
     scheme.clear()
     await settled()
-    assert.strictEqual(scheme.saved, null)
-    assert.strictEqual(system.stored, null, 'removed from storage')
-    assert.dom('output').hasText('system / light', 'back to following the system')
-    assert.dom(html).doesNotHaveClass('dark')
+    await the(scheme.saved).should.be.null()
+    // removed from storage
+    await the(system.stored).should.be.null()
+    // back to following the system
+    await shown().should.equal('system / light')
+    await page().classesOf('html').should.not.include('dark')
 
     system.fromAnotherTab('dark')
     await settled()
-    assert.strictEqual(scheme.saved, 'dark', 'a choice from another tab counts')
+    // a choice from another tab counts
+    await the(scheme.saved).should.equal('dark')
     await a11yAudit()
   })
 
-  test('one instance per app, from JavaScript or a template', async function (assert) {
+  test('one instance per app, from JavaScript or a template', async function () {
     await render(<template><ModeToggle /></template>)
     const scheme = colorScheme(this.owner)
-    assert.strictEqual(scheme, service(this.owner, ColorScheme))
+    await the(scheme).should.equal(service(this.owner, ColorScheme))
     scheme.set('dark')
     await settled()
-    assert.dom('output').hasText('dark / dark', 'the template sees the same instance')
-    assert.true(scheme.isDark)
-    assert.false(scheme.isLight)
+    // the template sees the same instance
+    await shown().should.equal('dark / dark')
+    await the(scheme.isDark).should.be.true()
+    await the(scheme.isLight).should.be.false()
     await a11yAudit()
   })
 
-  test('onChange hears each change of the scheme in effect', async function (assert) {
+  test('onChange hears each change of the scheme in effect', async function () {
     const scheme = colorScheme(this.owner)
     const heard: string[] = []
     const stop = scheme.onChange((current, preference) => heard.push(`${current}:${preference}`))
@@ -142,11 +179,11 @@ module('Integration | primitives | color-scheme', function (hooks) {
     system.setSystem('dark')
     stop()
     scheme.set('light')
-    assert.deepEqual(heard, ['dark:dark', 'light:system', 'dark:system'])
+    await the(heard).should.eql(['dark:dark', 'light:system', 'dark:system'])
     await a11yAudit()
   })
 
-  test('configure() sets the storage key, classes and element', async function (assert) {
+  test('configure() sets the storage key, classes and element', async function () {
     const element = document.createElement('div')
     document.body.append(element)
     localStorage.setItem('my-theme', 'dark')
@@ -157,16 +194,22 @@ module('Integration | primitives | color-scheme', function (hooks) {
         darkClass: 'theme-dark',
         lightClass: 'theme-light',
       })
-      assert.strictEqual(scheme.current, 'dark', 'the new key was read')
-      assert.dom(element).hasClass('theme-dark').doesNotHaveClass('theme-light')
-      assert.strictEqual(element.style.colorScheme, 'dark')
-      assert.dom(html).doesNotHaveClass('dark', '<html> was left alone')
-      assert.strictEqual(html.style.colorScheme, '', '<html> was put back')
+      // the new key was read
+      await the(scheme.current).should.equal('dark')
+      await page().classesOf(element).should.include('theme-dark')
+      await page().classesOf(element).should.not.include('theme-light')
+      await the(element.style.colorScheme).should.equal('dark')
+      // <html> was left alone
+      await page().classesOf('html').should.not.include('dark')
+      // <html> was put back
+      await the(html.style.colorScheme).should.equal('')
 
       scheme.set('light')
-      assert.dom(element).hasClass('theme-light').doesNotHaveClass('theme-dark')
-      assert.strictEqual(localStorage.getItem('my-theme'), 'light')
-      assert.strictEqual(system.stored, null, 'nothing under the default key')
+      await page().classesOf(element).should.include('theme-light')
+      await page().classesOf(element).should.not.include('theme-dark')
+      await the(localStorage.getItem('my-theme')).should.equal('light')
+      // nothing under the default key
+      await the(system.stored).should.be.null()
     } finally {
       localStorage.removeItem('my-theme')
       element.remove()
@@ -174,56 +217,63 @@ module('Integration | primitives | color-scheme', function (hooks) {
     await a11yAudit()
   })
 
-  test('with storageKey null, nothing is saved', async function (assert) {
+  test('with storageKey null, nothing is saved', async function () {
     const scheme = colorScheme(this.owner).configure({ storageKey: null })
     scheme.set('dark')
-    assert.strictEqual(system.stored, null)
-    assert.dom(html).hasClass('dark')
+    await the(system.stored).should.be.null()
+    await page().classesOf('html').should.include('dark')
     await a11yAudit()
   })
 
-  test('disableTransitionOnChange turns transitions off for the change', async function (assert) {
+  test('disableTransitionOnChange turns transitions off for the change', async function () {
     const scheme = colorScheme(this.owner).configure({ disableTransitionOnChange: true })
-    const before = document.head.querySelectorAll('style').length
+    const before = page().styles.length
     scheme.set('dark')
-    const added = [...document.head.querySelectorAll('style')].at(-1)!
-    assert.strictEqual(document.head.querySelectorAll('style').length, before + 1)
-    assert.true(added.textContent!.includes('transition:none!important'))
+    const added = page().styles.at(-1)!
+    await page()
+      .read('styles')
+      .should.have.length(before + 1)
+    await the(added.textContent!).should.include('transition:none!important')
     await settled()
-    assert.strictEqual(document.head.querySelectorAll('style').length, before, 'then removed')
+    // then removed
+    await page().read('styles').should.have.length(before)
     await a11yAudit()
   })
 
-  test('<html> is put back when the app is destroyed', async function (assert) {
+  test('<html> is put back when the app is destroyed', async function () {
     html.classList.add('dark')
     try {
       const scheme = colorScheme(this.owner)
-      assert.strictEqual(scheme.current, 'light')
-      assert.dom(html).doesNotHaveClass('dark', 'it applied the light scheme')
+      await the(scheme.current).should.equal('light')
+      // it applied the light scheme
+      await page().classesOf('html').should.not.include('dark')
       destroy(scheme)
       await settled()
-      assert.dom(html).hasClass('dark', 'the class it found is back')
-      assert.strictEqual(html.style.colorScheme, '')
+      // the class it found is back
+      await page().classesOf('html').should.include('dark')
+      await the(html.style.colorScheme).should.equal('')
     } finally {
       html.classList.remove('dark')
     }
     await a11yAudit()
   })
 
-  test('colorSchemeScript() applies the saved scheme before the app runs', async function (assert) {
+  test('colorSchemeScript() applies the saved scheme before the app runs', async function () {
     localStorage.setItem(COLOR_SCHEME_STORAGE_KEY, 'dark')
     try {
       new Function(colorSchemeScript())()
-      assert.dom(html).hasClass('dark')
-      assert.strictEqual(html.style.colorScheme, 'dark')
+      await page().classesOf('html').should.include('dark')
+      await the(html.style.colorScheme).should.equal('dark')
 
       localStorage.setItem(COLOR_SCHEME_STORAGE_KEY, 'system')
       new Function(colorSchemeScript())()
-      assert.dom(html).doesNotHaveClass('dark', 'system resolves to the light system')
+      // system resolves to the light system
+      await page().classesOf('html').should.not.include('dark')
 
       localStorage.removeItem(COLOR_SCHEME_STORAGE_KEY)
       new Function(colorSchemeScript({ defaultPreference: 'dark', darkClass: 'night' }))()
-      assert.dom(html).hasClass('night', 'the default and class options are used')
+      // the default and class options are used
+      await page().classesOf('html').should.include('night')
     } finally {
       html.classList.remove('dark', 'night')
       html.style.removeProperty('color-scheme')
@@ -231,22 +281,23 @@ module('Integration | primitives | color-scheme', function (hooks) {
     await a11yAudit()
   })
 
-  test('the helpers read and write color-scheme directly', async function (assert) {
-    assert.false(prefers.dark())
-    assert.true(prefers.light())
+  test('the helpers read and write color-scheme directly', async function () {
+    await the(prefers.dark()).should.be.false()
+    await the(prefers.light()).should.be.true()
     system.setSystem('dark')
-    assert.true(prefers.dark())
+    await the(prefers.dark()).should.be.true()
 
     const element = document.createElement('div')
     setColorScheme(element, 'dark')
-    assert.strictEqual(getColorScheme(element), 'dark')
+    await the(getColorScheme(element)).should.equal('dark')
     removeColorScheme(element)
-    assert.strictEqual(getColorScheme(element), '')
+    await the(getColorScheme(element)).should.equal('')
 
     setColorScheme('dark')
-    assert.strictEqual(getColorScheme(), 'dark', 'with no element, <html>')
+    // with no element, <html>
+    await the(getColorScheme()).should.equal('dark')
     removeColorScheme()
-    assert.strictEqual(getColorScheme(), '')
+    await the(getColorScheme()).should.equal('')
     await a11yAudit()
   })
 })

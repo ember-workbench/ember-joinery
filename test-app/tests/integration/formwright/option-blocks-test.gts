@@ -13,6 +13,8 @@ import {
   NativeSelectFieldHarness,
   RadioGroupFieldHarness,
 } from '@ember-joinery/formwright/test-support'
+import { BadgeHarness, the } from '@ember-joinery/test-support'
+import { FieldControl } from 'test-app/tests/helpers/harnesses/formwright/option-blocks'
 
 const plans = [
   { id: 'starter', title: 'Starter', description: 'For everyday use.' },
@@ -47,19 +49,6 @@ class OptionsForm extends FormHarness {
   @field(NativeSelectFieldHarness) declare given_language: NativeSelectFieldHarness
 }
 
-/** The DOM of a field's control, without the ids and names that differ from field to field. */
-function markup(harness: { element: Element }, selector: string): string {
-  return harness.element
-    .querySelector(selector)!
-    .outerHTML.replace(
-      /\s(id|for|name|aria-labelledby|aria-describedby|data-test-fw-control|data-test-jn-owner)="[^"]*"/g,
-      '',
-    )
-    .replace(/<!---->/g, '')
-    .replace(/\s+/g, ' ')
-    .replace(/> </g, '><')
-}
-
 module('Integration | formwright | option blocks', function (hooks) {
   setupRenderingTest(hooks)
 
@@ -67,7 +56,7 @@ module('Integration | formwright | option blocks', function (hooks) {
     setupJoineryForms()
   })
 
-  test('a radio group writes each card from its block: a title, a description and a badge', async function (assert) {
+  test('a radio group writes each card from its block: a title, a description and a badge', async function () {
     const model = new Model()
     await render(
       <template>
@@ -92,24 +81,29 @@ module('Integration | formwright | option blocks', function (hooks) {
       </template>,
     )
     const form = new OptionsForm()
-    assert.deepEqual(form.plan.options, ['starter', 'pro'])
-    assert.strictEqual(form.plan.optionLabel('pro'), 'Pro', 'the title names the radio')
-    assert.strictEqual(form.plan.optionDescription('pro'), 'For advanced use.')
-    assert.dom('[data-slot="badge"]').hasText('Popular')
+    await the(form.plan.options).should.eql(['starter', 'pro'])
+    // the title names the radio
+    await the(form.plan.optionLabel('pro')).should.equal('Pro')
+    await the(form.plan.optionDescription('pro')).should.equal('For advanced use.')
+    const badge = new BadgeHarness()
+    await badge.attributeOf('element', 'data-slot').should.equal('badge')
+    await badge.textOf().should.equal('Popular')
 
     await form.plan.select('pro')
-    assert.strictEqual(model.plan, 'pro', 'the field stores the second option')
-    assert.strictEqual(form.plan.value, 'pro')
+    // the field stores the second option
+    await the(model.plan).should.equal('pro')
+    await the(form.plan.value).should.equal('pro')
     await form.plan.radioGroup.press('ArrowUp')
-    assert.strictEqual(model.plan, 'starter', 'the arrow keys choose, as in a radio group')
+    // the arrow keys choose, as in a radio group
+    await the(model.plan).should.equal('starter')
     await form.plan.radioGroup.press('ArrowDown')
-    assert.strictEqual(model.plan, 'pro')
+    await the(model.plan).should.equal('pro')
     // A chosen card's description is upstream's muted text on the card's tint (see the radio
     // card test in controls-test): every rule but colour contrast.
     await a11yAudit({ rules: { 'color-contrast': { enabled: false } } })
   })
 
-  test('a block that writes what the accessors show renders the same radio group', async function (assert) {
+  test('a block that writes what the accessors show renders the same radio group', async function () {
     const model = new Model()
     await render(
       <template>
@@ -142,16 +136,15 @@ module('Integration | formwright | option blocks', function (hooks) {
       </template>,
     )
     const form = new OptionsForm()
-    assert.strictEqual(
-      markup(form.plan, '[role="radiogroup"]'),
-      markup(form.given, '[role="radiogroup"]'),
-    )
-    assert.strictEqual(form.given.optionLabel('pro'), 'Pro', 'the harness reads both forms')
-    assert.strictEqual(form.given.optionDescription('pro'), 'For advanced use.')
+    const given = new FieldControl(form.given).radioGroupMarkup
+    await new FieldControl(form.plan).read('radioGroupMarkup').should.equal(given)
+    // the harness reads both forms
+    await the(form.given.optionLabel('pro')).should.equal('Pro')
+    await the(form.given.optionDescription('pro')).should.equal('For advanced use.')
     await a11yAudit({ rules: { 'color-contrast': { enabled: false } } })
   })
 
-  test('a radio list writes each label from its block', async function (assert) {
+  test('a radio list writes each label from its block', async function () {
     const model = new Model()
     await render(
       <template>
@@ -172,16 +165,17 @@ module('Integration | formwright | option blocks', function (hooks) {
       </template>,
     )
     const form = new OptionsForm()
-    assert.strictEqual(form.plan.optionLabel('starter'), 'Starter')
-    assert.strictEqual(form.plan.optionDescription('starter'), null)
-    const label = form.plan.element.querySelector<HTMLElement>('[role="radiogroup"] label')!
-    assert.strictEqual(getComputedStyle(label).fontWeight, '400', 'a label alone is font-normal')
+    await the(form.plan.optionLabel('starter')).should.equal('Starter')
+    await the(form.plan.optionDescription('starter')).should.equal(null)
+    const plan = new FieldControl(form.plan)
+    // a label alone is font-normal
+    await plan.styleOf('radioLabel', 'font-weight').should.equal('400')
     await form.plan.select('starter')
-    assert.strictEqual(model.plan, 'starter')
+    await the(model.plan).should.equal('starter')
     await a11yAudit()
   })
 
-  test('a checkbox group writes each choice from its block', async function (assert) {
+  test('a checkbox group writes each choice from its block', async function () {
     const model = new Model()
     await render(
       <template>
@@ -203,24 +197,19 @@ module('Integration | formwright | option blocks', function (hooks) {
       </template>,
     )
     const form = new OptionsForm()
-    assert.deepEqual(form.tasks.options, ['push', 'email'])
-    assert.strictEqual(form.tasks.optionLabel('email'), 'Email notifications')
-    assert.strictEqual(form.tasks.optionDescription('email'), 'In your inbox.')
-    const label = form.tasks.element.querySelector<HTMLElement>(
-      '[data-slot="checkbox-group"] label',
-    )!
-    assert.strictEqual(
-      getComputedStyle(label).fontWeight,
-      '500',
-      'a label with a description is font-medium, as upstream writes it',
-    )
+    await the(form.tasks.options).should.eql(['push', 'email'])
+    await the(form.tasks.optionLabel('email')).should.equal('Email notifications')
+    await the(form.tasks.optionDescription('email')).should.equal('In your inbox.')
+    const taskList = new FieldControl(form.tasks)
+    // a label with a description is font-medium, as upstream writes it
+    await taskList.styleOf('checkboxLabel', 'font-weight').should.equal('500')
     await form.tasks.toggle('email')
-    assert.deepEqual(model.tasks, ['email'])
-    assert.deepEqual(form.tasks.value, ['email'])
+    await the(model.tasks).should.eql(['email'])
+    await the(form.tasks.value).should.eql(['email'])
     await a11yAudit()
   })
 
-  test('a combobox writes each item from its block; the label still filters and names it', async function (assert) {
+  test('a combobox writes each item from its block; the label still filters and names it', async function () {
     const model = new Model()
     await render(
       <template>
@@ -243,15 +232,18 @@ module('Integration | formwright | option blocks', function (hooks) {
     )
     const form = new OptionsForm()
     await form.language.typeIn('fr')
-    assert.deepEqual(form.language.items, ['French'], 'the label still filters the list')
-    assert.deepEqual(form.language.itemTexts, ['French fr'], 'the block writes each item')
+    // the label still filters the list
+    await the(form.language.items).should.eql(['French'])
+    // the block writes each item
+    await the(form.language.itemTexts).should.eql(['French fr'])
     await form.language.select('French')
-    assert.strictEqual(model.language, 'fr')
-    assert.strictEqual(form.language.value, 'French', 'the input shows the label')
+    await the(model.language).should.equal('fr')
+    // the input shows the label
+    await the(form.language.value).should.equal('French')
     await a11yAudit()
   })
 
-  test('a native select writes the text of each option from its block', async function (assert) {
+  test('a native select writes the text of each option from its block', async function () {
     const model = new Model()
     await render(
       <template>
@@ -271,11 +263,12 @@ module('Integration | formwright | option blocks', function (hooks) {
       </template>,
     )
     const form = new OptionsForm()
-    assert.deepEqual(form.given_language.options, ['en', 'fr', 'de'])
-    assert.strictEqual(form.given_language.optionText('de'), 'German (de)')
+    await the(form.given_language.options).should.eql(['en', 'fr', 'de'])
+    await the(form.given_language.optionText('de')).should.equal('German (de)')
     await form.given_language.select('de')
-    assert.strictEqual(form.given_language.value, 'de')
-    assert.strictEqual(form.given_language.text, 'German (de)', 'the chosen option, as it shows')
+    await the(form.given_language.value).should.equal('de')
+    // the chosen option, as it shows
+    await the(form.given_language.text).should.equal('German (de)')
     await a11yAudit()
   })
 })

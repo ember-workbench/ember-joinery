@@ -1,7 +1,8 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
 import { rendering } from 'test-app/tests/helpers/rendering'
-import { click, focus, render, settled } from '@ember/test-helpers'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
+import { render, settled } from '@ember/test-helpers'
 import { on } from '@ember/modifier'
 import type { TOC } from '@ember/component/template-only'
 import { tracked } from '@glimmer/tracking'
@@ -25,10 +26,12 @@ import {
   SidebarMenuSubButtonHarness,
   pressKey,
   tab,
+  the,
 } from '@ember-joinery/test-support'
+import { Sidebar } from 'test-app/tests/helpers/harnesses/components/sidebar'
 
-const px = (element: Element | null, property: keyof CSSStyleDeclaration) =>
-  element ? (getComputedStyle(element)[property] as string) : ''
+/** The test's own element with `data-test-<id>`, the nth one with `index`. */
+const fixture = (id: string, index = 0) => new FixtureHarness(id, index)
 
 /** Ends any transitions, so the sidebar is measured where it rests. */
 function settle(element: Element | null): void {
@@ -54,8 +57,8 @@ const SCHEMES = ['light', 'dark'] as const
 const RoutedPage: TOC<{ Element: null }> = <template>
   <UseSidebar as |sidebar|>
     <sidebar.Trigger />
-    <p data-case="state">{{sidebar.state}} {{if sidebar.isMobile "mobile" "desktop"}}</p>
-    <button type="button" data-case="toggle" {{on "click" sidebar.toggleSidebar}}>Toggle</button>
+    <p data-test-state>{{sidebar.state}} {{if sidebar.isMobile "mobile" "desktop"}}</p>
+    <button type="button" data-test-toggle {{on "click" sidebar.toggleSidebar}}>Toggle</button>
   </UseSidebar>
 </template>
 
@@ -63,7 +66,7 @@ module('Integration | components | sidebar', function (hooks) {
   setupRenderingTest(hooks)
   hooks.afterEach(clearCookie)
 
-  test("it renders upstream's parts, with upstream's classes and data attributes", async function (assert) {
+  test("it renders upstream's parts, with upstream's classes and data attributes", async function () {
     await render(
       <template>
         <SidebarProvider @name="app" as |sidebar|>
@@ -110,34 +113,24 @@ module('Integration | components | sidebar', function (hooks) {
         </SidebarProvider>
       </template>,
     )
-    const sidebar = new SidebarHarness('app')
-    const wrapper = sidebar.element
-    assert
-      .dom(wrapper)
-      .hasClass('jn-sidebar-wrapper')
-      .hasClass('group/sidebar-wrapper')
-      .hasAttribute('data-slot', 'sidebar-wrapper')
-      .hasAttribute('data-test-jn', 'sidebar')
+    const sidebar = new Sidebar('app')
+    await sidebar.classesOf('element').should.include('jn-sidebar-wrapper')
+    await sidebar.classesOf('element').should.include('group/sidebar-wrapper')
+    await sidebar.attributeOf('element', 'data-slot').should.equal('sidebar-wrapper')
+    await sidebar.attributeOf('element', 'data-test-jn').should.equal('sidebar')
 
-    const panel = sidebar.panel!
-    assert.deepEqual(
-      rendering(panel).classes,
-      ['group', 'jn-sidebar', 'peer'],
-      'the desktop panel keeps the group and peer markers',
-    )
-    assert
-      .dom(panel)
-      .hasAttribute('data-slot', 'sidebar')
-      .hasAttribute('data-state', 'expanded')
-      .hasAttribute('data-collapsible', '')
-      .hasAttribute('data-variant', 'sidebar')
-      .hasAttribute('data-side', 'left')
-    assert.dom('[data-slot="sidebar-gap"]', panel).hasClass('jn-sidebar-gap')
-    assert.dom(sidebar.container).hasClass('jn-sidebar-container').hasAttribute('data-side', 'left')
-    assert
-      .dom('[data-slot="sidebar-inner"]', panel)
-      .hasClass('jn-sidebar-inner')
-      .hasAttribute('data-sidebar', 'sidebar')
+    // the desktop panel keeps the group and peer markers
+    await the(rendering(sidebar.panel!).classes).should.eql(['group', 'jn-sidebar', 'peer'])
+    await sidebar.attributeOf('panel', 'data-slot').should.equal('sidebar')
+    await sidebar.attributeOf('panel', 'data-state').should.equal('expanded')
+    await sidebar.attributeOf('panel', 'data-collapsible').should.equal('')
+    await sidebar.attributeOf('panel', 'data-variant').should.equal('sidebar')
+    await sidebar.attributeOf('panel', 'data-side').should.equal('left')
+    await sidebar.classesOf('gap').should.include('jn-sidebar-gap')
+    await sidebar.classesOf('container').should.include('jn-sidebar-container')
+    await sidebar.attributeOf('container', 'data-side').should.equal('left')
+    await sidebar.classesOf('inner').should.include('jn-sidebar-inner')
+    await sidebar.attributeOf('inner', 'data-sidebar').should.equal('sidebar')
 
     for (const [slot, sidebarAttr, tag] of [
       ['sidebar-header', 'header', 'DIV'],
@@ -157,76 +150,74 @@ module('Integration | components | sidebar', function (hooks) {
       ['sidebar-inset', undefined, 'MAIN'],
       ['sidebar-trigger', 'trigger', 'BUTTON'],
     ] as const) {
-      const element = wrapper.querySelector(`[data-slot="${slot}"]`)
-      assert.dom(element).hasClass(`jn-${slot}`, slot).hasTagName(tag.toLowerCase())
-      if (sidebarAttr) assert.dom(element).hasAttribute('data-sidebar', sidebarAttr)
-      else assert.dom(element).doesNotHaveAttribute('data-sidebar', `${slot}: as upstream's`)
+      const element = sidebar.slot(slot)
+      // slot
+      await sidebar.classesOf(element).should.include(`jn-${slot}`)
+      await sidebar.tagNameOf(element).should.equal(tag.toLowerCase())
+      if (sidebarAttr) await sidebar.attributeOf(element, 'data-sidebar').should.equal(sidebarAttr)
+      // slot: as upstream's
+      else await sidebar.attributeOf(element, 'data-sidebar').should.be.null()
     }
-    assert.dom('[data-slot="sidebar-menu-item"]', wrapper).hasClass('group/menu-item')
-    assert.dom('[data-slot="sidebar-menu-sub-item"]', wrapper).hasClass('group/menu-sub-item')
-    assert
-      .dom('[data-slot="sidebar-separator"]', wrapper)
-      .hasAttribute('role', 'none')
-      .hasAttribute('aria-hidden', 'true')
-      .hasAttribute('data-orientation', 'horizontal')
+    await sidebar.classesOf(sidebar.slot('sidebar-menu-item')).should.include('group/menu-item')
+    await sidebar
+      .classesOf(sidebar.slot('sidebar-menu-sub-item'))
+      .should.include('group/menu-sub-item')
+    const separator = sidebar.slot('sidebar-separator')
+    await sidebar.attributeOf(separator, 'role').should.equal('none')
+    await sidebar.attributeOf(separator, 'aria-hidden').should.equal('true')
+    await sidebar.attributeOf(separator, 'data-orientation').should.equal('horizontal')
 
     const home = sidebar.menuButton('Home')
-    assert.dom(home.element).hasTagName('button').hasAttribute('data-slot', 'sidebar-menu-button')
-    assert.deepEqual(rendering(home.element).classes, [
+    await home.tagNameOf().should.equal('button')
+    await home.attributeOf('element', 'data-slot').should.equal('sidebar-menu-button')
+    await the(rendering(home.element).classes).should.eql([
       'group/menu-button',
       'jn-sidebar-menu-button',
       'jn-sidebar-menu-button-size-default',
       'jn-sidebar-menu-button-variant-default',
       'peer/menu-button',
     ])
-    assert
-      .dom(home.element)
-      .hasAttribute('data-sidebar', 'menu-button')
-      .hasAttribute('data-size', 'default')
-      .hasAttribute('data-active', 'true')
-    assert.true(home.isActive)
-    assert.strictEqual(home.variant, 'default')
-    assert.strictEqual(new SidebarMenuButtonHarness('home').label, 'Home')
+    await home.attributeOf('element', 'data-sidebar').should.equal('menu-button')
+    await home.attributeOf('element', 'data-size').should.equal('default')
+    await home.attributeOf('element', 'data-active').should.equal('true')
+    await home.read('isActive').should.be.true()
+    await home.read('variant').should.equal('default')
+    await new SidebarMenuButtonHarness('home').read('label').should.equal('Home')
     const inbox = sidebar.menuButton('Inbox')
-    assert.dom(inbox.element).hasTagName('a').hasAttribute('data-active', 'false')
-    assert.strictEqual(inbox.href, '/inbox')
+    await inbox.tagNameOf().should.equal('a')
+    await inbox.attributeOf('element', 'data-active').should.equal('false')
+    await inbox.read('href').should.equal('/inbox')
     const unread = sidebar.menuSubButton('Unread')
-    assert
-      .dom(unread.element)
-      .hasTagName('a')
-      .hasClass('jn-sidebar-menu-sub-button')
-      .hasAttribute('data-slot', 'sidebar-menu-sub-button')
-      .hasAttribute('data-sidebar', 'menu-sub-button')
-      .hasAttribute('data-size', 'md')
-      .hasAttribute('data-active', 'false')
+    await unread.tagNameOf().should.equal('a')
+    await unread.classesOf().should.include('jn-sidebar-menu-sub-button')
+    await unread.attributeOf('element', 'data-slot').should.equal('sidebar-menu-sub-button')
+    await unread.attributeOf('element', 'data-sidebar').should.equal('menu-sub-button')
+    await unread.attributeOf('element', 'data-size').should.equal('md')
+    await unread.attributeOf('element', 'data-active').should.equal('false')
 
-    assert.deepEqual(sidebar.menuButtonLabels, ['Home', 'Inbox'])
-    assert.deepEqual(sidebar.menuSubButtonLabels, ['Unread'])
-    assert.deepEqual(sidebar.groupLabels, ['Application'])
-    assert.deepEqual(sidebar.badges, ['24'])
-    assert.strictEqual(sidebar.state, 'expanded')
-    assert.true(sidebar.isOpen)
-    assert.false(sidebar.isMobile)
-    assert.strictEqual(sidebar.variant, 'sidebar')
-    assert.strictEqual(sidebar.side, 'left')
-    assert.dom(sidebar.inset).hasTagName('main')
-    assert
-      .dom(sidebar.trigger)
-      .hasAttribute('data-test-jn', 'button')
-      .hasAttribute('data-variant', 'ghost')
-      .hasAttribute('data-size', 'icon-sm')
-      .hasAttribute('aria-expanded', 'true')
-      .hasText('Toggle Sidebar')
-    assert.dom('svg', sidebar.trigger).hasClass('jn-rtl-flip')
-    assert
-      .dom(sidebar.rail)
-      .hasAttribute('aria-label', 'Toggle Sidebar')
-      .hasAttribute('title', 'Toggle Sidebar')
-      .hasAttribute('tabindex', '-1')
+    await sidebar.read('menuButtonLabels').should.eql(['Home', 'Inbox'])
+    await sidebar.read('menuSubButtonLabels').should.eql(['Unread'])
+    await sidebar.read('groupLabels').should.eql(['Application'])
+    await sidebar.read('badges').should.eql(['24'])
+    await sidebar.read('state').should.equal('expanded')
+    await sidebar.read('isOpen').should.be.true()
+    await sidebar.read('isMobile').should.be.false()
+    await sidebar.read('variant').should.equal('sidebar')
+    await sidebar.read('side').should.equal('left')
+    await sidebar.tagNameOf('inset').should.equal('main')
+    await sidebar.attributeOf('trigger', 'data-test-jn').should.equal('button')
+    await sidebar.attributeOf('trigger', 'data-variant').should.equal('ghost')
+    await sidebar.attributeOf('trigger', 'data-size').should.equal('icon-sm')
+    await sidebar.attributeOf('trigger', 'aria-expanded').should.equal('true')
+    await sidebar.textOf('trigger').should.equal('Toggle Sidebar')
+    await sidebar.classesOf('triggerIcon').should.include('jn-rtl-flip')
+    await sidebar.attributeOf('rail', 'aria-label').should.equal('Toggle Sidebar')
+    await sidebar.attributeOf('rail', 'title').should.equal('Toggle Sidebar')
+    await sidebar.attributeOf('rail', 'tabindex').should.equal('-1')
     await a11yAudit()
   })
 
-  test('its style sheet lays it out, without Tailwind', async function (assert) {
+  test('its style sheet lays it out, without Tailwind', async function () {
     await render(
       <template>
         <SidebarProvider as |sidebar|>
@@ -255,36 +246,44 @@ module('Integration | components | sidebar', function (hooks) {
         </SidebarProvider>
       </template>,
     )
-    const sidebar = new SidebarHarness()
-    assert.strictEqual(px(sidebar.element, 'display'), 'flex', 'the wrapper is a row')
-    assert.strictEqual(px(sidebar.panel, 'display'), 'block', 'md:block, on a wide screen')
-    assert.strictEqual(px(sidebar.container, 'position'), 'fixed')
-    assert.strictEqual(px(sidebar.container, 'width'), '256px', '--sidebar-width, 16rem')
-    assert.strictEqual(px(sidebar.container, 'borderRightWidth'), '1px', 'its inner edge')
-    const gap = sidebar.panel!.querySelector('[data-slot="sidebar-gap"]')
-    assert.strictEqual(px(gap, 'width'), '256px', 'the gap holds its room on the page')
-    const inner = sidebar.panel!.querySelector('[data-slot="sidebar-inner"]')!
-    assert.strictEqual(px(inner, 'backgroundColor'), px(inner, 'backgroundColor'))
-    assert.notStrictEqual(px(inner, 'backgroundColor'), 'rgba(0, 0, 0, 0)', 'bg-sidebar')
-    const header = sidebar.element.querySelector('[data-slot="sidebar-header"]')
-    assert.strictEqual(px(header, 'padding'), '8px', 'p-2')
-    assert.strictEqual(px(new SidebarMenuButtonHarness('default').element, 'height'), '32px')
-    assert.strictEqual(px(new SidebarMenuButtonHarness('sm').element, 'height'), '28px')
-    assert.strictEqual(px(new SidebarMenuButtonHarness('lg').element, 'height'), '48px')
-    assert.strictEqual(new SidebarMenuButtonHarness('lg').variant, 'outline')
-    assert.notStrictEqual(
-      px(new SidebarMenuButtonHarness('lg').element, 'boxShadow'),
-      'none',
-      'the outline variant draws its ring with a shadow',
-    )
-    const label = sidebar.element.querySelector('[data-slot="sidebar-group-label"]')
-    assert.strictEqual(px(label, 'height'), '32px', 'h-8')
-    assert.strictEqual(px(label, 'fontSize'), '12px', 'text-xs')
-    assert.strictEqual(px(sidebar.inset, 'flexGrow'), '1', 'the page takes the rest')
+    const sidebar = new Sidebar()
+    // the wrapper is a row
+    await sidebar.styleOf('element', 'display').should.equal('flex')
+    // md:block, on a wide screen
+    await sidebar.styleOf('panel', 'display').should.equal('block')
+    await sidebar.styleOf('container', 'position').should.equal('fixed')
+    // --sidebar-width, 16rem
+    await sidebar.styleOf('container', 'width').should.equal('256px')
+    // its inner edge
+    await sidebar.styleOf('container', 'border-right-width').should.equal('1px')
+    // the gap holds its room on the page
+    await sidebar.styleOf('gap', 'width').should.equal('256px')
+    await sidebar
+      .styleOf('inner', 'background-color')
+      .should.equal(await sidebar.styleOf('inner', 'background-color'))
+    // bg-sidebar
+    await sidebar.styleOf('inner', 'background-color').should.not.equal('rgba(0, 0, 0, 0)')
+    // p-2
+    await sidebar.styleOf(sidebar.slot('sidebar-header'), 'padding').should.equal('8px')
+    await new SidebarMenuButtonHarness('default').styleOf('element', 'height').should.equal('32px')
+    await new SidebarMenuButtonHarness('sm').styleOf('element', 'height').should.equal('28px')
+    await new SidebarMenuButtonHarness('lg').styleOf('element', 'height').should.equal('48px')
+    await new SidebarMenuButtonHarness('lg').read('variant').should.equal('outline')
+    // the outline variant draws its ring with a shadow
+    await new SidebarMenuButtonHarness('lg')
+      .styleOf('element', 'box-shadow')
+      .should.not.equal('none')
+    const label = sidebar.slot('sidebar-group-label')
+    // h-8
+    await sidebar.styleOf(label, 'height').should.equal('32px')
+    // text-xs
+    await sidebar.styleOf(label, 'font-size').should.equal('12px')
+    // the page takes the rest
+    await sidebar.styleOf('inset', 'flex-grow').should.equal('1')
     await a11yAudit()
   })
 
-  test('the trigger, the rail and the keyboard shortcut open and close it; the state is kept in a cookie', async function (assert) {
+  test('the trigger, the rail and the keyboard shortcut open and close it; the state is kept in a cookie', async function () {
     clearCookie()
     await render(
       <template>
@@ -297,36 +296,45 @@ module('Integration | components | sidebar', function (hooks) {
         </SidebarProvider>
       </template>,
     )
-    const sidebar = new SidebarHarness()
-    assert.strictEqual(sidebarStateFromCookie(), undefined, 'no cookie yet')
-    assert.strictEqual(sidebar.collapsible, null, 'data-collapsible is empty while open')
+    const sidebar = new Sidebar()
+    // no cookie yet
+    await the(sidebarStateFromCookie()).should.be.undefined()
+    // data-collapsible is empty while open
+    await sidebar.read('collapsible').should.be.null()
 
     await sidebar.toggle()
     settle(sidebar.panel)
-    assert.strictEqual(sidebar.state, 'collapsed')
-    assert.false(sidebar.isOpen)
-    assert.dom(sidebar.panel).hasAttribute('data-collapsible', 'icon')
-    assert.strictEqual(sidebar.collapsible, 'icon')
-    assert.dom(sidebar.trigger).hasAttribute('aria-expanded', 'false')
-    assert.strictEqual(px(sidebar.container, 'width'), '48px', '--sidebar-width-icon, 3rem')
-    assert.true(document.cookie.includes('sidebar_state=false'), 'the cookie says closed')
-    assert.false(sidebarStateFromCookie())
+    await sidebar.read('state').should.equal('collapsed')
+    await sidebar.read('isOpen').should.be.false()
+    await sidebar.attributeOf('panel', 'data-collapsible').should.equal('icon')
+    await sidebar.read('collapsible').should.equal('icon')
+    await sidebar.attributeOf('trigger', 'aria-expanded').should.equal('false')
+    // --sidebar-width-icon, 3rem
+    await sidebar.styleOf('container', 'width').should.equal('48px')
+    // the cookie says closed
+    await the(document.cookie).should.include('sidebar_state=false')
+    await the(sidebarStateFromCookie()).should.be.false()
 
     await sidebar.toggleWithRail()
-    assert.true(sidebar.isOpen, 'the rail opens it')
-    assert.true(sidebarStateFromCookie())
+    // the rail opens it
+    await sidebar.read('isOpen').should.be.true()
+    await the(sidebarStateFromCookie()).should.be.true()
 
-    await focus(sidebar.trigger)
-    assert.true(await sidebar.pressShortcut(), 'Ctrl+B is taken')
-    assert.false(sidebar.isOpen, 'Ctrl+B closes it')
+    await sidebar.focusTrigger()
+    // Ctrl+B is taken
+    await sidebar.read('pressShortcut').should.be.true()
+    // Ctrl+B closes it
+    await sidebar.read('isOpen').should.be.false()
     await sidebar.pressShortcut({ metaKey: true })
-    assert.true(sidebar.isOpen, '⌘B opens it')
-    assert.false(await pressKey('b'), 'b alone is left alone')
-    assert.true(sidebar.isOpen)
+    // ⌘B opens it
+    await sidebar.read('isOpen').should.be.true()
+    // b alone is left alone
+    await the(await pressKey('b')).should.be.false()
+    await sidebar.read('isOpen').should.be.true()
     await a11yAudit()
   })
 
-  test('offcanvas slides it off the screen', async function (assert) {
+  test('offcanvas slides it off the screen', async function () {
     await render(
       <template>
         <SidebarProvider @defaultOpen={{false}} as |sidebar|>
@@ -337,23 +345,25 @@ module('Integration | components | sidebar', function (hooks) {
         </SidebarProvider>
       </template>,
     )
-    const sidebar = new SidebarHarness()
+    const sidebar = new Sidebar()
     settle(sidebar.panel)
-    assert.strictEqual(sidebar.state, 'collapsed', '@defaultOpen={{false}} starts it closed')
-    assert.strictEqual(sidebar.collapsible, 'offcanvas')
-    assert.strictEqual(px(sidebar.container, 'left'), '-256px', 'off the left edge')
-    const gap = sidebar.panel!.querySelector('[data-slot="sidebar-gap"]')
-    assert.strictEqual(px(gap, 'width'), '0px', 'and gives the page its room back')
+    // @defaultOpen={{false}} starts it closed
+    await sidebar.read('state').should.equal('collapsed')
+    await sidebar.read('collapsible').should.equal('offcanvas')
+    // off the left edge
+    await sidebar.styleOf('container', 'left').should.equal('-256px')
+    // and gives the page its room back
+    await sidebar.styleOf('gap', 'width').should.equal('0px')
     await sidebar.open()
     settle(sidebar.panel)
-    assert.strictEqual(px(sidebar.container, 'left'), '0px')
+    await sidebar.styleOf('container', 'left').should.equal('0px')
     await a11yAudit()
   })
 
-  test('slid off the screen, its items are out of the tab order; the rail stays', async function (assert) {
+  test('slid off the screen, its items are out of the tab order; the rail stays', async function () {
     await render(
       <template>
-        <button type="button" data-case="before">Before</button>
+        <button type="button" data-test-before>Before</button>
         <SidebarProvider @defaultOpen={{false}} as |sidebar|>
           <sidebar.Sidebar>
             <sidebar.Content>
@@ -371,56 +381,56 @@ module('Integration | components | sidebar', function (hooks) {
           </sidebar.Sidebar>
           <sidebar.Inset>
             <sidebar.Trigger />
-            <button type="button" data-case="after">After</button>
+            <button type="button" data-test-after>After</button>
           </sidebar.Inset>
         </SidebarProvider>
       </template>,
     )
-    const sidebar = new SidebarHarness()
-    const before = document.querySelector('[data-case="before"]')
-    const after = document.querySelector('[data-case="after"]')
+    const sidebar = new Sidebar()
     settle(sidebar.panel)
-    assert.strictEqual(px(sidebar.container, 'visibility'), 'hidden', 'gone, it hides its items')
-    assert.strictEqual(px(sidebar.rail, 'visibility'), 'visible', 'but for the rail')
+    // gone, it hides its items
+    await sidebar.styleOf('container', 'visibility').should.equal('hidden')
+    // but for the rail
+    await sidebar.styleOf('rail', 'visibility').should.equal('visible')
 
     await sidebar.focusTrigger()
     await tab({ shift: true })
-    assert.dom(before).isFocused('Shift+Tab from the trigger skips the sidebar')
+    // Shift+Tab from the trigger skips the sidebar
+    await fixture('before').isFocusedAt().should.be.true()
     await tab()
-    assert.dom(sidebar.trigger).isFocused('and Tab skips it the other way')
+    // and Tab skips it the other way
+    await sidebar.isFocusedAt('trigger').should.be.true()
     await tab()
-    assert.dom(after).isFocused()
+    await fixture('after').isFocusedAt().should.be.true()
     await a11yAudit()
 
     await sidebar.toggleWithRail()
-    assert.true(sidebar.isOpen, 'the rail still opens it')
-    assert.strictEqual(
-      px(sidebar.container, 'visibility'),
-      'visible',
-      'on the way in, its items show at once',
-    )
-    await focus(before!)
+    // the rail still opens it
+    await sidebar.read('isOpen').should.be.true()
+    // on the way in, its items show at once
+    await sidebar.styleOf('container', 'visibility').should.equal('visible')
+    await fixture('before').locate().focus()
     await tab()
-    assert.dom(sidebar.menuButton('Home').element).isFocused('open, Tab reaches its items')
+    // open, Tab reaches its items
+    await sidebar.menuButton('Home').read('isFocused').should.be.true()
     await tab()
-    assert.dom(sidebar.elements('menu-action')[0]).isFocused()
+    await sidebar.isFocusedAt(sidebar.elements('menu-action')[0]!).should.be.true()
     await tab()
-    assert.dom(sidebar.menuButton('Inbox').element).isFocused()
+    await sidebar.menuButton('Inbox').read('isFocused').should.be.true()
 
     await sidebar.pressShortcut()
-    assert.false(sidebar.isOpen, 'Ctrl+B closes it, with focus in it')
-    assert.dom(sidebar.trigger).isFocused('focus goes to the trigger, not off the screen')
-    assert.strictEqual(
-      px(sidebar.container, 'visibility'),
-      'visible',
-      'on the way out, it stays visible while it slides',
-    )
+    // Ctrl+B closes it, with focus in it
+    await sidebar.read('isOpen').should.be.false()
+    // focus goes to the trigger, not off the screen
+    await sidebar.isFocusedAt('trigger').should.be.true()
+    // on the way out, it stays visible while it slides
+    await sidebar.styleOf('container', 'visibility').should.equal('visible')
     settle(sidebar.panel)
-    assert.strictEqual(px(sidebar.container, 'visibility'), 'hidden')
+    await sidebar.styleOf('container', 'visibility').should.equal('hidden')
     await a11yAudit()
   })
 
-  test('collapsed to its icons, its items stay in the tab order', async function (assert) {
+  test('collapsed to its icons, its items stay in the tab order', async function () {
     await render(
       <template>
         <SidebarProvider @defaultOpen={{false}} as |sidebar|>
@@ -440,23 +450,25 @@ module('Integration | components | sidebar', function (hooks) {
         </SidebarProvider>
       </template>,
     )
-    const sidebar = new SidebarHarness()
+    const sidebar = new Sidebar()
     settle(sidebar.panel)
-    assert.strictEqual(px(sidebar.container, 'visibility'), 'visible')
+    await sidebar.styleOf('container', 'visibility').should.equal('visible')
     const home = sidebar.menuButton('Home')
     await home.focus()
     await sidebar.pressShortcut()
-    assert.true(sidebar.isOpen)
+    await sidebar.read('isOpen').should.be.true()
     await sidebar.pressShortcut()
-    assert.false(sidebar.isOpen)
-    assert.true(home.isFocused, 'its icons still show, so focus stays where it is')
+    await sidebar.read('isOpen').should.be.false()
+    // its icons still show, so focus stays where it is
+    await home.read('isFocused').should.be.true()
     await sidebar.focusTrigger()
     await tab({ shift: true })
-    assert.true(home.isFocused, 'Shift+Tab from the trigger reaches it')
+    // Shift+Tab from the trigger reaches it
+    await home.read('isFocused').should.be.true()
     await a11yAudit()
   })
 
-  test('an open sidebar’s trigger rests as a ghost Button does, in light and dark', async function (assert) {
+  test('an open sidebar’s trigger rests as a ghost Button does, in light and dark', async function () {
     await render(
       <template>
         {{#each SCHEMES as |scheme|}}
@@ -470,58 +482,53 @@ module('Integration | components | sidebar', function (hooks) {
               <sidebar.Sidebar><sidebar.Content>{{scheme}}</sidebar.Content></sidebar.Sidebar>
               <sidebar.Inset @as="div">
                 <sidebar.Trigger />
-                <Button @variant="ghost" @size="icon-sm" data-case="ghost">Ghost</Button>
+                <Button @variant="ghost" @size="icon-sm" data-test-ghost>Ghost</Button>
                 <Button
                   @variant="ghost"
                   @size="icon-sm"
                   aria-expanded="true"
-                  data-case="expanded"
+                  data-test-expanded
                 >Menu</Button>
               </sidebar.Inset>
             </SidebarProvider>
             <SidebarProvider @keyboardShortcut={{false}} style="min-height: 0" as |sidebar|>
-              <Button @variant="ghost" data-case="own" {{sidebar.trigger}}>Own</Button>
+              <Button @variant="ghost" data-test-own {{sidebar.trigger}}>Own</Button>
             </SidebarProvider>
           </div>
         {{/each}}
       </template>,
     )
-    for (const scheme of SCHEMES) {
+    for (const [index, scheme] of SCHEMES.entries()) {
       const sidebar = new SidebarHarness(scheme)
-      const within = document.querySelector(`.${scheme}`)!
-      const ghost = within.querySelector('[data-case="ghost"]')
-      const expanded = within.querySelector('[data-case="expanded"]')
-      const own = within.querySelector('[data-case="own"]')
-      assert.dom(sidebar.trigger).hasAttribute('aria-expanded', 'true')
-      assert.notStrictEqual(
-        px(expanded, 'backgroundColor'),
-        px(ghost, 'backgroundColor'),
-        `${scheme}: the sheet's ghost rule fills an expanded Button`,
-      )
-      for (const [what, element] of [
-        ['Trigger', sidebar.trigger],
-        ['{{sidebar.trigger}} on a ghost Button', own],
-      ] as const) {
-        assert.dom(element).hasAttribute('aria-expanded', 'true').hasClass('jn-sidebar-trigger')
-        assert.strictEqual(
-          px(element, 'backgroundColor'),
-          px(ghost, 'backgroundColor'),
-          `${scheme}: ${what}, open, has a ghost Button's resting background`,
-        )
-        assert.strictEqual(
-          px(element, 'color'),
-          px(ghost, 'color'),
-          `${scheme}: ${what}, open, has a ghost Button's resting colour`,
-        )
+      // the elements of this scheme: one of each in each scheme, in document order
+      const ghost = fixture('ghost', index)
+      const ghostBackground = await ghost.styleOf('element', 'background-color')
+      await sidebar.attributeOf('trigger', 'aria-expanded').should.equal('true')
+      // ${scheme}: the sheet's ghost rule fills an expanded Button
+      await fixture('expanded', index)
+        .styleOf('element', 'background-color')
+        .should.not.equal(ghostBackground)
+      // the Trigger, then {{sidebar.trigger}} on a ghost Button
+      for (const element of [sidebar.trigger, fixture('own', index).element]) {
+        await sidebar.attributeOf(element, 'aria-expanded').should.equal('true')
+        await sidebar.classesOf(element).should.include('jn-sidebar-trigger')
+        // ${scheme}: the trigger, open, has a ghost Button's resting background
+        await sidebar.styleOf(element, 'background-color').should.equal(ghostBackground)
+        // ${scheme}: the trigger, open, has a ghost Button's resting colour
+        await sidebar
+          .styleOf(element, 'color')
+          .should.equal(await ghost.styleOf('element', 'color'))
       }
       await sidebar.toggle()
-      assert.dom(sidebar.trigger).hasAttribute('aria-expanded', 'false')
-      assert.strictEqual(px(sidebar.trigger, 'backgroundColor'), px(ghost, 'backgroundColor'))
+      await sidebar.attributeOf('trigger', 'aria-expanded').should.equal('false')
+      await sidebar
+        .styleOf('trigger', 'background-color')
+        .should.equal(await ghost.styleOf('element', 'background-color'))
     }
     await a11yAudit()
   })
 
-  test('controlled, it shows @open and tells @onOpenChange', async function (assert) {
+  test('controlled, it shows @open and tells @onOpenChange', async function () {
     const state = new State()
     const heard: boolean[] = []
     const onOpenChange = (open: boolean) => {
@@ -538,15 +545,16 @@ module('Integration | components | sidebar', function (hooks) {
     )
     const sidebar = new SidebarHarness()
     await sidebar.toggle()
-    assert.deepEqual(heard, [false])
-    assert.false(sidebar.isOpen)
+    await the(heard).should.eql([false])
+    await sidebar.read('isOpen').should.be.false()
     state.setOpen(true)
     await settled()
-    assert.true(sidebar.isOpen, 'it follows @open')
+    // it follows @open
+    await sidebar.read('isOpen').should.be.true()
     await a11yAudit()
   })
 
-  test('controlled without @onOpenChange, it stays as @open says', async function (assert) {
+  test('controlled without @onOpenChange, it stays as @open says', async function () {
     await render(
       <template>
         <SidebarProvider @open={{true}} as |sidebar|>
@@ -557,11 +565,11 @@ module('Integration | components | sidebar', function (hooks) {
     )
     const sidebar = new SidebarHarness()
     await sidebar.toggle()
-    assert.true(sidebar.isOpen)
+    await sidebar.read('isOpen').should.be.true()
     await a11yAudit()
   })
 
-  test('@keyboardShortcut changes the key, or turns it off', async function (assert) {
+  test('@keyboardShortcut changes the key, or turns it off', async function () {
     await render(
       <template>
         <SidebarProvider @name="k" @keyboardShortcut="k" style="min-height: 0" as |sidebar|>
@@ -575,14 +583,17 @@ module('Integration | components | sidebar', function (hooks) {
     const k = new SidebarHarness('k')
     const off = new SidebarHarness('off')
     await k.pressShortcut()
-    assert.true(k.isOpen, 'Ctrl+B is not its shortcut')
+    // Ctrl+B is not its shortcut
+    await k.read('isOpen').should.be.true()
     await k.pressShortcut({ key: 'k' })
-    assert.false(k.isOpen, 'Ctrl+K is')
-    assert.true(off.isOpen, 'no shortcut opens or closes the other')
+    // Ctrl+K is
+    await k.read('isOpen').should.be.false()
+    // no shortcut opens or closes the other
+    await off.read('isOpen').should.be.true()
     await a11yAudit()
   })
 
-  test('@cookieName names the cookie, and false keeps none', async function (assert) {
+  test('@cookieName names the cookie, and false keeps none', async function () {
     clearCookie()
     await render(
       <template>
@@ -603,14 +614,15 @@ module('Integration | components | sidebar', function (hooks) {
       </template>,
     )
     await new SidebarHarness('named').toggle()
-    assert.false(sidebarStateFromCookie('nav_state'))
+    await the(sidebarStateFromCookie('nav_state')).should.be.false()
     await new SidebarHarness('none').toggle()
-    assert.strictEqual(sidebarStateFromCookie(), undefined, 'none written')
+    // none written
+    await the(sidebarStateFromCookie()).should.be.undefined()
     document.cookie = 'nav_state=; path=/; max-age=0'
     await a11yAudit()
   })
 
-  test('the floating and inset variants, and a sidebar on the right', async function (assert) {
+  test('the floating and inset variants, and a sidebar on the right', async function () {
     await render(
       <template>
         <SidebarProvider @name="floating" style="min-height: 0" as |sidebar|>
@@ -627,37 +639,34 @@ module('Integration | components | sidebar', function (hooks) {
         </SidebarProvider>
       </template>,
     )
-    const floating = new SidebarHarness('floating')
-    assert.strictEqual(floating.variant, 'floating')
-    assert.strictEqual(px(floating.container, 'paddingTop'), '8px', 'p-2 around the panel')
-    assert.strictEqual(px(floating.container, 'borderRightWidth'), '0px', 'no border')
-    const inner = floating.panel!.querySelector('[data-slot="sidebar-inner"]')
-    assert.notStrictEqual(px(inner, 'boxShadow'), 'none', 'a floating panel has a ring and shadow')
+    const floating = new Sidebar('floating')
+    await floating.read('variant').should.equal('floating')
+    // p-2 around the panel
+    await floating.styleOf('container', 'padding-top').should.equal('8px')
+    // no border
+    await floating.styleOf('container', 'border-right-width').should.equal('0px')
+    // a floating panel has a ring and shadow
+    await floating.styleOf('inner', 'box-shadow').should.not.equal('none')
     await floating.toggle()
     settle(floating.panel)
-    assert.strictEqual(
-      px(floating.container, 'width'),
-      '66px',
-      'icon width, plus room: 3rem + 1rem + 2px',
-    )
+    // icon width, plus room: 3rem + 1rem + 2px
+    await floating.styleOf('container', 'width').should.equal('66px')
 
-    const inset = new SidebarHarness('inset')
-    assert.strictEqual(inset.side, 'right')
-    assert.strictEqual(px(inset.container, 'right'), '0px', 'against the right edge')
-    assert.strictEqual(px(inset.inset, 'marginTop'), '8px', 'md:peer-data-[variant=inset]:m-2')
-    assert.strictEqual(
-      px(inset.inset, 'borderTopLeftRadius'),
-      px(inset.inset, 'borderTopRightRadius'),
-    )
-    assert.notStrictEqual(
-      px(inset.element, 'backgroundColor'),
-      'rgba(0, 0, 0, 0)',
-      'the wrapper takes the sidebar colour around an inset page',
-    )
+    const inset = new Sidebar('inset')
+    await inset.read('side').should.equal('right')
+    // against the right edge
+    await inset.styleOf('container', 'right').should.equal('0px')
+    // md:peer-data-[variant=inset]:m-2
+    await inset.styleOf('inset', 'margin-top').should.equal('8px')
+    await inset
+      .styleOf('inset', 'border-top-left-radius')
+      .should.equal(await inset.styleOf('inset', 'border-top-right-radius'))
+    // the wrapper takes the sidebar colour around an inset page
+    await inset.styleOf('element', 'background-color').should.not.equal('rgba(0, 0, 0, 0)')
     await a11yAudit()
   })
 
-  test('collapsible="none" is a plain panel', async function (assert) {
+  test('collapsible="none" is a plain panel', async function () {
     await render(
       <template>
         <SidebarProvider as |sidebar|>
@@ -668,19 +677,18 @@ module('Integration | components | sidebar', function (hooks) {
       </template>,
     )
     const sidebar = new SidebarHarness()
-    assert.dom(sidebar.panel).hasClass('jn-sidebar-static').hasClass('h-auto')
-    assert
-      .dom(sidebar.panel)
-      .hasAttribute('data-slot', 'sidebar')
-      .doesNotHaveAttribute('data-state')
-    assert.strictEqual(sidebar.collapsible, 'none')
-    assert.strictEqual(sidebar.state, null)
-    assert.strictEqual(px(sidebar.panel, 'width'), '256px')
-    assert.strictEqual(px(sidebar.panel, 'display'), 'flex')
+    await sidebar.classesOf('panel').should.include('jn-sidebar-static')
+    await sidebar.classesOf('panel').should.include('h-auto')
+    await sidebar.attributeOf('panel', 'data-slot').should.equal('sidebar')
+    await sidebar.attributeOf('panel', 'data-state').should.be.null()
+    await sidebar.read('collapsible').should.equal('none')
+    await sidebar.read('state').should.be.null()
+    await sidebar.styleOf('panel', 'width').should.equal('256px')
+    await sidebar.styleOf('panel', 'display').should.equal('flex')
     await a11yAudit()
   })
 
-  test('below the mobile breakpoint it is a sheet, with its own open state', async function (assert) {
+  test('below the mobile breakpoint it is a sheet, with its own open state', async function () {
     await render(
       <template>
         <SidebarProvider @mobileBreakpoint={{100000}} as |sidebar|>
@@ -700,58 +708,60 @@ module('Integration | components | sidebar', function (hooks) {
         </SidebarProvider>
       </template>,
     )
-    const sidebar = new SidebarHarness()
-    assert.true(sidebar.isMobile)
-    assert.dom(sidebar.inset!.querySelector('p')).hasText('mobile', 'it yields isMobile')
-    assert.false(sidebar.isOpen, 'the sheet starts closed, whatever the desktop state')
-    assert.strictEqual(sidebar.panel, null)
-    assert.dom(sidebar.trigger).hasAttribute('aria-expanded', 'false')
+    const sidebar = new Sidebar()
+    await sidebar.read('isMobile').should.be.true()
+    // it yields isMobile
+    await sidebar.textOf('insetParagraph').should.equal('mobile')
+    // the sheet starts closed, whatever the desktop state
+    await sidebar.read('isOpen').should.be.false()
+    await sidebar.read('panel').should.be.null()
+    await sidebar.attributeOf('trigger', 'aria-expanded').should.equal('false')
 
     await sidebar.toggle()
-    assert.true(sidebar.isOpen)
-    assert.strictEqual(sidebar.state, 'expanded')
-    assert.dom(sidebar.trigger).hasAttribute('aria-expanded', 'true')
-    const panel = sidebar.panel!
-    assert
-      .dom(panel)
-      .hasClass('jn-sheet-content')
-      .hasClass('jn-sidebar-mobile')
-      .hasAttribute('data-sidebar', 'sidebar')
-      .hasAttribute('data-mobile', 'true')
-      .hasAttribute('role', 'dialog')
-    assert.strictEqual(sidebar.sheet.label, 'Sidebar', 'named for screen readers')
-    assert.strictEqual(sidebar.sheet.description?.textContent, 'Displays the mobile sidebar.')
-    assert.strictEqual(sidebar.sheet.closeButton, null, 'no close button, as upstream hides it')
-    assert.strictEqual(sidebar.side, 'left')
-    assert.strictEqual(px(panel, 'paddingTop'), '0px', 'p-0')
-    assert.strictEqual(
-      px(panel.querySelector('.jn-sidebar-mobile-inner'), 'display'),
-      'flex',
-      'its content in a column',
-    )
-    assert.deepEqual(sidebar.menuButtonLabels, ['Home'], 'the menu is in the sheet')
-    assert.strictEqual(
-      sidebar.elements('menu').length,
-      1,
-      'and the sheet’s parts are the sidebar’s',
-    )
+    await sidebar.read('isOpen').should.be.true()
+    await sidebar.read('state').should.equal('expanded')
+    await sidebar.attributeOf('trigger', 'aria-expanded').should.equal('true')
+    await sidebar.classesOf('panel').should.include('jn-sheet-content')
+    await sidebar.classesOf('panel').should.include('jn-sidebar-mobile')
+    await sidebar.attributeOf('panel', 'data-sidebar').should.equal('sidebar')
+    await sidebar.attributeOf('panel', 'data-mobile').should.equal('true')
+    await sidebar.attributeOf('panel', 'role').should.equal('dialog')
+    // named for screen readers
+    await sidebar.sheet.read('label').should.equal('Sidebar')
+    await the(sidebar.sheet.description?.textContent).should.equal('Displays the mobile sidebar.')
+    // no close button, as upstream hides it
+    await sidebar.sheet.read('closeButton').should.be.null()
+    await sidebar.read('side').should.equal('left')
+    // p-0
+    await sidebar.styleOf('panel', 'padding-top').should.equal('0px')
+    // its content in a column
+    await sidebar.styleOf('mobileInner', 'display').should.equal('flex')
+    // the menu is in the sheet
+    await sidebar.read('menuButtonLabels').should.eql(['Home'])
+    // and the sheet’s parts are the sidebar’s
+    await the(sidebar.elements('menu')).should.have.length(1)
     const home = sidebar.menuButton('Home')
     await home.hover()
-    assert.false(home.isTooltipShown, 'no tooltips on mobile')
+    // no tooltips on mobile
+    await home.read('isTooltipShown').should.be.false()
     await a11yAudit()
 
     await sidebar.close()
-    assert.false(sidebar.isOpen, 'Escape closes it')
-    assert.dom(sidebar.trigger).isFocused('focus goes back to the trigger')
+    // Escape closes it
+    await sidebar.read('isOpen').should.be.false()
+    // focus goes back to the trigger
+    await sidebar.isFocusedAt('trigger').should.be.true()
 
     await sidebar.pressShortcut()
-    assert.true(sidebar.isOpen, 'the shortcut opens the sheet')
+    // the shortcut opens the sheet
+    await sidebar.read('isOpen').should.be.true()
     await sidebar.pressOutside()
-    assert.false(sidebar.isOpen, 'a press outside closes it')
+    // a press outside closes it
+    await sidebar.read('isOpen').should.be.false()
     await a11yAudit()
   })
 
-  test('it follows @mobileBreakpoint as it changes', async function (assert) {
+  test('it follows @mobileBreakpoint as it changes', async function () {
     const breakpoint = new Breakpoint()
     await render(
       <template>
@@ -762,18 +772,22 @@ module('Integration | components | sidebar', function (hooks) {
       </template>,
     )
     const sidebar = new SidebarHarness()
-    assert.false(sidebar.isMobile, `a ${window.innerWidth}px window is wider than 768px`)
+    // a ${window.innerWidth}px window is wider than 768px
+    await sidebar.read('isMobile').should.be.false()
     breakpoint.width = window.innerWidth + 1
     await settled()
-    assert.true(sidebar.isMobile, 'one pixel narrower than the breakpoint, it is a sheet')
+    // one pixel narrower than the breakpoint, it is a sheet
+    await sidebar.read('isMobile').should.be.true()
     breakpoint.width = window.innerWidth
     await settled()
-    assert.false(sidebar.isMobile, 'as wide as the breakpoint, it is not')
-    assert.true(sidebar.isOpen, 'and the desktop sidebar kept its state')
+    // as wide as the breakpoint, it is not
+    await sidebar.read('isMobile').should.be.false()
+    // and the desktop sidebar kept its state
+    await sidebar.read('isOpen').should.be.true()
     await a11yAudit()
   })
 
-  test('a menu button with a tooltip shows it only while the sidebar is collapsed', async function (assert) {
+  test('a menu button with a tooltip shows it only while the sidebar is collapsed', async function () {
     await render(
       <template>
         <SidebarProvider as |sidebar|>
@@ -796,23 +810,26 @@ module('Integration | components | sidebar', function (hooks) {
     const sidebar = new SidebarHarness()
     const inbox = sidebar.menuButton('Inbox')
     await inbox.hover()
-    assert.false(inbox.isTooltipShown, 'expanded: the label is there already')
-    assert.strictEqual(inbox.tooltip, '', 'so it says nothing more')
+    // expanded: the label is there already
+    await inbox.read('isTooltipShown').should.be.false()
+    // so it says nothing more
+    await inbox.read('tooltip').should.equal('')
     await inbox.unhover()
 
     await sidebar.toggle()
     settle(sidebar.panel)
-    assert.strictEqual(px(inbox.element, 'width'), '32px', 'collapsed to its icon: size-8')
+    // collapsed to its icon: size-8
+    await inbox.styleOf('element', 'width').should.equal('32px')
     await inbox.hover()
-    assert.true(inbox.isTooltipShown)
-    assert.strictEqual(inbox.tooltip, 'Inbox')
-    assert.strictEqual(inbox.tooltipElement?.getAttribute('data-side'), 'right')
+    await inbox.read('isTooltipShown').should.be.true()
+    await inbox.read('tooltip').should.equal('Inbox')
+    await inbox.attributeOf('tooltipElement', 'data-side').should.equal('right')
     await a11yAudit()
     await inbox.unhover()
-    assert.strictEqual(inbox.tooltip, '')
+    await inbox.read('tooltip').should.equal('')
   })
 
-  test('menu actions, with @showOnHover', async function (assert) {
+  test('menu actions, with @showOnHover', async function () {
     await render(
       <template>
         <SidebarProvider as |sidebar|>
@@ -837,29 +854,26 @@ module('Integration | components | sidebar', function (hooks) {
       </template>,
     )
     const sidebar = new SidebarHarness()
-    const [always, hover] = sidebar.elements('menu-action')
-    assert
-      .dom(always)
-      .hasClass('jn-sidebar-menu-action')
-      .hasAttribute('data-slot', 'sidebar-menu-action')
-      .hasAttribute('data-sidebar', 'menu-action')
-      .doesNotHaveAttribute('data-show-on-hover')
-    assert.dom(hover).hasAttribute('data-show-on-hover', 'true')
-    assert.strictEqual(px(always!, 'opacity'), '1')
-    assert.strictEqual(px(hover!, 'opacity'), '0', 'md:opacity-0 until its item is hovered')
-    assert.strictEqual(px(always!, 'position'), 'absolute')
+    const [always, hover] = sidebar.elements('menu-action') as [HTMLElement, HTMLElement]
+    await sidebar.classesOf(always).should.include('jn-sidebar-menu-action')
+    await sidebar.attributeOf(always, 'data-slot').should.equal('sidebar-menu-action')
+    await sidebar.attributeOf(always, 'data-sidebar').should.equal('menu-action')
+    await sidebar.attributeOf(always, 'data-show-on-hover').should.be.null()
+    await sidebar.attributeOf(hover, 'data-show-on-hover').should.equal('true')
+    await sidebar.styleOf(always, 'opacity').should.equal('1')
+    // md:opacity-0 until its item is hovered
+    await sidebar.styleOf(hover, 'opacity').should.equal('0')
+    await sidebar.styleOf(always, 'position').should.equal('absolute')
     const projects = sidebar.menuButton('Projects')
-    assert.strictEqual(
-      px(projects.element, 'paddingRight'),
-      '32px',
-      'the button leaves room for its action (pe-8)',
-    )
-    await focus(hover!)
-    assert.strictEqual(px(hover!, 'opacity'), '1', 'focus within the item shows it')
+    // the button leaves room for its action (pe-8)
+    await projects.styleOf('element', 'padding-right').should.equal('32px')
+    await sidebar.locate(hover).focus()
+    // focus within the item shows it
+    await sidebar.styleOf(hover, 'opacity').should.equal('1')
     await a11yAudit()
   })
 
-  test('menu buttons and actions are other components’ triggers', async function (assert) {
+  test('menu buttons and actions are other components’ triggers', async function () {
     await render(
       <template>
         <SidebarProvider as |sidebar|>
@@ -901,31 +915,32 @@ module('Integration | components | sidebar', function (hooks) {
     )
     const sidebar = new SidebarHarness()
     const docs = new CollapsibleHarness('docs')
-    assert.dom(docs.element).hasTagName('li').hasClass('jn-sidebar-menu-item')
-    assert.dom(docs.element).hasAttribute('data-slot', 'sidebar-menu-item')
-    assert.strictEqual(
-      sidebar.elements('menu-item').length,
-      2,
-      'the collapsible is still a menu item',
-    )
+    await docs.tagNameOf().should.equal('li')
+    await docs.classesOf().should.include('jn-sidebar-menu-item')
+    await docs.attributeOf('element', 'data-slot').should.equal('sidebar-menu-item')
+    // the collapsible is still a menu item
+    await the(sidebar.elements('menu-item')).should.have.length(2)
     const button = sidebar.menuButton('Docs')
-    assert.strictEqual(docs.trigger, button.element, 'the menu button is its trigger')
-    assert.false(button.isExpanded)
-    assert.deepEqual(sidebar.menuSubButtonLabels, [], 'closed, its submenu is hidden')
+    // the menu button is its trigger
+    await docs.read('trigger').should.equal(button.element)
+    await button.read('isExpanded').should.be.false()
+    // closed, its submenu is hidden
+    await sidebar.read('menuSubButtonLabels').should.eql([])
     await button.click()
-    assert.true(docs.isOpen)
-    assert.true(button.isExpanded)
-    assert.deepEqual(sidebar.menuSubButtonLabels, ['Intro'])
-    assert.strictEqual(sidebar.elements('menu-sub').length, 1, 'the submenu stays the sidebar’s')
+    await docs.read('isOpen').should.be.true()
+    await button.read('isExpanded').should.be.true()
+    await sidebar.read('menuSubButtonLabels').should.eql(['Intro'])
+    // the submenu stays the sidebar’s
+    await the(sidebar.elements('menu-sub')).should.have.length(1)
 
     const project = sidebar.find(DropdownMenuHarness, 'project')
-    assert.dom(project.trigger).hasClass('jn-sidebar-menu-action')
+    await project.classesOf('trigger').should.include('jn-sidebar-menu-action')
     await project.open()
-    assert.deepEqual(project.items, ['Edit Project'])
+    await project.read('items').should.eql(['Edit Project'])
     await a11yAudit()
   })
 
-  test('the modifiers make your own elements the parts', async function (assert) {
+  test('the modifiers make your own elements the parts', async function () {
     await render(
       <template>
         <SidebarProvider as |sidebar|>
@@ -961,24 +976,23 @@ module('Integration | components | sidebar', function (hooks) {
         </SidebarProvider>
       </template>,
     )
-    const sidebar = new SidebarHarness()
+    const sidebar = new Sidebar()
     for (const kind of [SidebarMenuButtonHarness, SidebarMenuSubButtonHarness]) {
       const [modifier, component] = sidebar.findAll(kind)
-      assert.deepEqual(
-        rendering(modifier!.element),
-        rendering(component!.element),
-        `${kind.component}: the modifier renders what the component does`,
-      )
+      // ${kind.component}: the modifier renders what the component does
+      await the(rendering(modifier!.element)).should.eql(rendering(component!.element))
     }
-    assert.dom('[data-slot="sidebar-content"]').hasClass('jn-sidebar-content')
-    assert.dom(sidebar.trigger).hasText('Menu').hasAttribute('aria-expanded', 'true')
+    await sidebar.classesOf(sidebar.slot('sidebar-content')).should.include('jn-sidebar-content')
+    await sidebar.textOf('trigger').should.equal('Menu')
+    await sidebar.attributeOf('trigger', 'aria-expanded').should.equal('true')
     await sidebar.toggle()
-    assert.false(sidebar.isOpen, 'your own trigger closes it')
-    assert.dom(sidebar.trigger).hasAttribute('aria-expanded', 'false')
+    // your own trigger closes it
+    await sidebar.read('isOpen').should.be.false()
+    await sidebar.attributeOf('trigger', 'aria-expanded').should.equal('false')
     await a11yAudit()
   })
 
-  test('<UseSidebar> reaches the provider around it, as upstream’s useSidebar() does', async function (assert) {
+  test('<UseSidebar> reaches the provider around it, as upstream’s useSidebar() does', async function () {
     await render(
       <template>
         <SidebarProvider @name="app" as |sidebar|>
@@ -997,18 +1011,20 @@ module('Integration | components | sidebar', function (hooks) {
       </template>,
     )
     const sidebar = new SidebarHarness('app')
-    const state = () => document.querySelector('[data-case="state"]')
-    assert.dom(state()).hasText('expanded desktop')
-    assert.dom(sidebar.trigger).hasAttribute('data-test-jn-owner', sidebar.element.id)
+    await fixture('state').textOf().should.equal('expanded desktop')
+    await sidebar.attributeOf('trigger', 'data-test-jn-owner').should.equal(sidebar.element.id)
     await sidebar.toggle()
-    assert.false(sidebar.isOpen, 'its Trigger is the provider’s')
-    assert.dom(state()).hasText('collapsed desktop', 'and its state follows')
-    await click('[data-case="toggle"]')
-    assert.true(sidebar.isOpen, 'toggleSidebar too')
+    // its Trigger is the provider’s
+    await sidebar.read('isOpen').should.be.false()
+    // and its state follows
+    await fixture('state').textOf().should.equal('collapsed desktop')
+    await fixture('toggle').locate().click()
+    // toggleSidebar too
+    await sidebar.read('isOpen').should.be.true()
     await a11yAudit()
   })
 
-  test('a menu skeleton is 50 to 90% wide', async function (assert) {
+  test('a menu skeleton is 50 to 90% wide', async function () {
     await render(
       <template>
         <SidebarProvider as |sidebar|>
@@ -1021,20 +1037,23 @@ module('Integration | components | sidebar', function (hooks) {
         </SidebarProvider>
       </template>,
     )
-    const sidebar = new SidebarHarness()
+    const sidebar = new Sidebar()
     const [withIcon, plain] = sidebar.elements('menu-skeleton') as [HTMLElement, HTMLElement]
-    assert.dom(withIcon).hasClass('jn-sidebar-menu-skeleton')
-    assert.dom('[data-sidebar="menu-skeleton-icon"]', withIcon).hasClass('jn-skeleton')
-    assert.dom('[data-sidebar="menu-skeleton-icon"]', plain).doesNotExist()
-    const text = plain.querySelector<HTMLElement>('[data-sidebar="menu-skeleton-text"]')!
+    await sidebar.classesOf(withIcon).should.include('jn-sidebar-menu-skeleton')
+    await sidebar.classesOf(sidebar.skeletonPart(withIcon, 'icon')).should.include('jn-skeleton')
+    await sidebar.locate(sidebar.skeletonPart(plain, 'icon')).should.be.absent()
+    const text = sidebar.skeletonPart(plain, 'text')!
     const width = Number.parseFloat(text.style.getPropertyValue('--skeleton-width'))
-    assert.true(width >= 50 && width < 90, `${width}%`)
-    assert.strictEqual(px(text, 'height'), '16px', 'h-4')
-    assert.strictEqual(px(withIcon, 'height'), '32px', 'h-8')
+    // ${width}%
+    await the(width >= 50 && width < 90).should.be.true()
+    // h-4
+    await sidebar.styleOf(text, 'height').should.equal('16px')
+    // h-8
+    await sidebar.styleOf(withIcon, 'height').should.equal('32px')
     await a11yAudit()
   })
 
-  test('the input is an Input sized for the sidebar', async function (assert) {
+  test('the input is an Input sized for the sidebar', async function () {
     await render(
       <template>
         <SidebarProvider as |sidebar|>
@@ -1046,18 +1065,18 @@ module('Integration | components | sidebar', function (hooks) {
         </SidebarProvider>
       </template>,
     )
-    const input = document.querySelector('[data-slot="sidebar-input"]')!
-    assert
-      .dom(input)
-      .hasClass('jn-input')
-      .hasClass('jn-sidebar-input')
-      .hasAttribute('data-test-jn', 'input')
-      .hasAttribute('data-sidebar', 'input')
-    assert.strictEqual(px(input, 'height'), '32px', 'h-8')
+    const sidebar = new Sidebar()
+    const input = sidebar.slot('sidebar-input')
+    await sidebar.classesOf(input).should.include('jn-input')
+    await sidebar.classesOf(input).should.include('jn-sidebar-input')
+    await sidebar.attributeOf(input, 'data-test-jn').should.equal('input')
+    await sidebar.attributeOf(input, 'data-sidebar').should.equal('input')
+    // h-8
+    await sidebar.styleOf(input, 'height').should.equal('32px')
     await a11yAudit()
   })
 
-  test('right to left, logical sides flip', async function (assert) {
+  test('right to left, logical sides flip', async function () {
     await render(
       <template>
         <DirectionProvider @dir="rtl">
@@ -1085,27 +1104,19 @@ module('Integration | components | sidebar', function (hooks) {
         </DirectionProvider>
       </template>,
     )
-    const sidebar = new SidebarHarness()
-    assert.strictEqual(px(sidebar.container, 'right'), '0px', '@side stays physical')
-    const action = sidebar.element.querySelector('[data-slot="sidebar-group-action"]')!
-    assert.strictEqual(px(action, 'left'), '12px', 'the group action sits at the inline end: end-3')
-    const sub = sidebar.element.querySelector('[data-slot="sidebar-menu-sub"]')!
-    assert.strictEqual(
-      px(sub, 'borderRightWidth'),
-      '1px',
-      'the submenu’s line is on its start side',
-    )
-    assert.strictEqual(px(sub, 'borderLeftWidth'), '0px')
-    assert.strictEqual(
-      px(sidebar.menuButton('الرئيسية').element, 'textAlign'),
-      'start',
-      'menu buttons start their text at the start',
-    )
-    assert.strictEqual(
-      px(sidebar.trigger.querySelector('svg'), 'rotate'),
-      '180deg',
-      'the trigger’s icon mirrors',
-    )
+    const sidebar = new Sidebar()
+    // @side stays physical
+    await sidebar.styleOf('container', 'right').should.equal('0px')
+    // the group action sits at the inline end: end-3
+    await sidebar.styleOf(sidebar.slot('sidebar-group-action'), 'left').should.equal('12px')
+    const sub = sidebar.slot('sidebar-menu-sub')
+    // the submenu’s line is on its start side
+    await sidebar.styleOf(sub, 'border-right-width').should.equal('1px')
+    await sidebar.styleOf(sub, 'border-left-width').should.equal('0px')
+    // menu buttons start their text at the start
+    await sidebar.menuButton('الرئيسية').styleOf('element', 'text-align').should.equal('start')
+    // the trigger’s icon mirrors
+    await sidebar.styleOf('triggerIcon', 'rotate').should.equal('180deg')
     await a11yAudit()
   })
 })

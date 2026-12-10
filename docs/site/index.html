@@ -870,6 +870,15 @@ npx ember-joinery add dialog --overwrite  # take the new version</code></pre>
                   with passkeys. One session, a route guard and the sign-in screens.
                 </td>
               </tr>
+              <tr class="jn-table-row" data-slot="table-row">
+                <th class="jn-table-cell" data-slot="table-cell" scope="row">
+                  <code>@ember-joinery/skills</code>
+                </th>
+                <td class="jn-table-cell" data-slot="table-cell">
+                  The Joinery skill for AI agents. Run <code>npx @ember-joinery/skills</code> to
+                  install it in the <code>.claude/</code> folder of your repo.
+                </td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -2132,8 +2141,10 @@ export class EditProfile extends DialogHarness {
         <p>
           Formwright reads and writes the model, and validates it with any Standard Schema. It keeps
           the labels, hints, errors and <code>aria-invalid</code> in step. Joinery draws the form.
-          The <a href="guide/formwright/index.md">Formwright guide</a> rebuilds shadcn's form
-          examples on it, one for each form. shadcn writes most of them once for each form library.
+          It also sets out Formwright's <code>f.List</code>: each item is a row of fields, with its
+          buttons in line with the controls. The
+          <a href="guide/formwright/index.md">Formwright guide</a> rebuilds shadcn's form examples
+          on it, one for each form. shadcn writes most of them once for each form library.
         </p>
       </section>
 

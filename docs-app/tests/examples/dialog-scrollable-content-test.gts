@@ -2,21 +2,9 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { DialogHarness, tab } from '@ember-joinery/test-support'
+import { tab } from '@ember-joinery/test-support'
 import DialogScrollableContent from 'docs-app/examples/dialog-scrollable-content'
-
-/** The dialog, with the text that scrolls in it. */
-class Dialog extends DialogHarness {
-  get scroller(): HTMLElement | null {
-    return this.content?.querySelector<HTMLElement>('.overflow-y-auto') ?? null
-  }
-
-  /** Whether the text is taller than its box. */
-  get scrolls(): boolean {
-    const scroller = this.scroller
-    return Boolean(scroller && scroller.scrollHeight > scroller.clientHeight)
-  }
-}
+import { Dialog } from 'docs-app/tests/helpers/harnesses/examples/dialog-scrollable-content'
 
 module('Example | dialog-scrollable-content', function (hooks) {
   setupRenderingTest(hooks)

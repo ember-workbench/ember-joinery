@@ -2,15 +2,8 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { BreadcrumbHarness } from '@ember-joinery/test-support'
 import BreadcrumbBasic from 'docs-app/examples/breadcrumb-basic'
-
-/** A breadcrumb, with the icon of its first separator. */
-class Breadcrumb extends BreadcrumbHarness {
-  get firstChevron(): SVGElement | null {
-    return this.separators[0]!.querySelector('svg')
-  }
-}
+import { Breadcrumb } from 'docs-app/tests/helpers/harnesses/examples/breadcrumb-basic'
 
 module('Example | breadcrumb-basic', function (hooks) {
   setupRenderingTest(hooks)

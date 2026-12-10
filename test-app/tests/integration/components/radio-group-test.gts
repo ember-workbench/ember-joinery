@@ -1,17 +1,18 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
-import { render, settled } from '@ember/test-helpers'
+import { getRootElement, render, settled } from '@ember/test-helpers'
 import { tracked } from '@glimmer/tracking'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
 import { Field, FieldLabel, RadioGroup } from '@ember-joinery/ember'
-import { RadioGroupHarness, tab } from '@ember-joinery/test-support'
+import { RadioGroupHarness, tab, the } from '@ember-joinery/test-support'
+import { DottedRadioGroup, TestForm } from 'test-app/tests/helpers/harnesses/components/radio-group'
 
 /** A colour as the browser resolves it, for comparing with a token. */
 function resolved(color: string): string {
   const probe = document.createElement('span')
   probe.style.color = color
-  document.querySelector('#ember-testing')!.append(probe)
+  getRootElement().append(probe)
   const value = getComputedStyle(probe).color
   probe.remove()
   return value
@@ -26,7 +27,7 @@ function centre(element: Element): { x: number; y: number } {
 module('Integration | components | radio-group', function (hooks) {
   setupRenderingTest(hooks)
 
-  test("it renders upstream's classes and slots, with a dot on the choice", async function (assert) {
+  test("it renders upstream's classes and slots, with a dot on the choice", async function () {
     await render(
       <template>
         <RadioGroup @name="spacing" @defaultValue="comfortable" aria-label="Spacing" as |group|>
@@ -37,31 +38,28 @@ module('Integration | components | radio-group', function (hooks) {
         </RadioGroup>
       </template>,
     )
-    const spacing = new RadioGroupHarness('spacing')
-    assert
-      .dom(spacing.element)
-      .hasClass('jn-radio-group')
-      .hasAttribute('data-slot', 'radio-group')
-      .hasAttribute('role', 'radiogroup')
+    const spacing = new DottedRadioGroup('spacing')
+    await spacing.classesOf().should.include('jn-radio-group')
+    await spacing.attributeOf('element', 'data-slot').should.equal('radio-group')
+    await spacing.attributeOf('element', 'role').should.equal('radiogroup')
     for (const item of spacing.items) {
-      assert
-        .dom(item)
-        .hasClass('jn-radio-group-item')
-        .hasClass('group/radio-group-item')
-        .hasClass('peer')
-        .hasAttribute('data-slot', 'radio-group-item')
+      await spacing.classesOf(item).should.include('jn-radio-group-item')
+      await spacing.classesOf(item).should.include('group/radio-group-item')
+      await spacing.classesOf(item).should.include('peer')
+      await spacing.attributeOf(item, 'data-slot').should.equal('radio-group-item')
     }
-    assert.strictEqual(spacing.value, 'comfortable')
-    assert.strictEqual(spacing.labelOf('default'), 'Default')
-    const indicators = spacing.element.querySelectorAll('[data-slot="radio-group-indicator"]')
-    assert.strictEqual(indicators.length, 1)
-    assert.dom(indicators[0]).hasClass('jn-radio-group-indicator')
-    assert.ok(spacing.item('comfortable').contains(indicators[0]!), 'on the chosen item')
-    assert.dom('.jn-radio-group-indicator-icon').exists({ count: 1 })
+    await spacing.read('value').should.equal('comfortable')
+    await spacing.read('labelOf', 'default').should.equal('Default')
+    const indicators = spacing.indicators
+    await the(indicators).should.have.length(1)
+    await spacing.classesOf(indicators[0]!).should.include('jn-radio-group-indicator')
+    // on the chosen item
+    await the(spacing.item('comfortable').contains(indicators[0]!)).should.be.true()
+    await spacing.read('icons').should.have.length(1)
     await a11yAudit()
   })
 
-  test('its style sheet lays it out and draws the ring and dot, without Tailwind', async function (assert) {
+  test('its style sheet lays it out and draws the ring and dot, without Tailwind', async function () {
     await render(
       <template>
         <RadioGroup @name="plan" @defaultValue="b" aria-label="Plan" as |group|>
@@ -72,35 +70,40 @@ module('Integration | components | radio-group', function (hooks) {
         </RadioGroup>
       </template>,
     )
-    const plan = new RadioGroupHarness('plan')
-    const group = getComputedStyle(plan.element)
-    assert.strictEqual(group.display, 'grid', 'grid gap-2')
-    assert.strictEqual(group.rowGap, '8px')
+    const plan = new DottedRadioGroup('plan')
+    // grid gap-2
+    await plan.styleOf('element', 'display').should.equal('grid')
+    await plan.styleOf('element', 'row-gap').should.equal('8px')
 
-    const ring = getComputedStyle(plan.item('a'))
-    assert.strictEqual(ring.width, '16px', 'size-4')
-    assert.strictEqual(ring.height, '16px', 'aspect-square')
-    assert.strictEqual(ring.borderTopWidth, '1px')
-    assert.strictEqual(ring.borderTopColor, resolved('var(--input)'))
-    assert.true(Number.parseFloat(ring.borderTopLeftRadius) > 1000, 'rounded-full')
+    const ring = plan.item('a')
+    // size-4
+    await plan.styleOf(ring, 'width').should.equal('16px')
+    // aspect-square
+    await plan.styleOf(ring, 'height').should.equal('16px')
+    await plan.styleOf(ring, 'border-top-width').should.equal('1px')
+    await plan.styleOf(ring, 'border-top-color').should.equal(resolved('var(--input)'))
+    const radius = Number.parseFloat(await plan.styleOf(ring, 'border-top-left-radius'))
+    // rounded-full
+    await the(radius).should.be.above(1000)
 
-    const chosen = getComputedStyle(plan.item('b'))
-    assert.strictEqual(chosen.backgroundColor, resolved('var(--primary)'))
-    const dot = plan.item('b').querySelector('.jn-radio-group-indicator-icon')!
-    assert.strictEqual(getComputedStyle(dot).width, '8px', 'size-2')
-    assert.strictEqual(getComputedStyle(dot).backgroundColor, resolved('var(--primary-foreground)'))
-    assert.deepEqual(centre(dot), centre(plan.item('b')), 'the dot is centred')
+    const chosen = plan.item('b')
+    await plan.styleOf(chosen, 'background-color').should.equal(resolved('var(--primary)'))
+    const dot = plan.dotOf('b')
+    // size-2
+    await plan.styleOf(dot, 'width').should.equal('8px')
+    await plan.styleOf(dot, 'background-color').should.equal(resolved('var(--primary-foreground)'))
+    // the dot is centred
+    await the(centre(dot)).should.eql(centre(plan.item('b')))
 
-    assert.strictEqual(
-      getComputedStyle(plan.item('c')).borderTopColor,
-      resolved('var(--destructive)'),
-    )
-    assert.true(plan.isItemInvalid('c'))
-    assert.strictEqual(getComputedStyle(plan.item('d')).opacity, '0.5')
+    await plan
+      .styleOf(plan.item('c'), 'border-top-color')
+      .should.equal(resolved('var(--destructive)'))
+    await plan.read('isItemInvalid', 'c').should.be.true()
+    await plan.styleOf(plan.item('d'), 'opacity').should.equal('0.5')
     await a11yAudit()
   })
 
-  test('controlled, uncontrolled, and the keyboard', async function (assert) {
+  test('controlled, uncontrolled, and the keyboard', async function () {
     class State {
       @tracked value: string | null = 'monthly'
     }
@@ -123,18 +126,21 @@ module('Integration | components | radio-group', function (hooks) {
     )
     const plan = new RadioGroupHarness('plan')
     await tab()
-    assert.strictEqual(plan.focused, 'monthly', 'Tab enters on the choice')
+    // Tab enters on the choice
+    await plan.read('focused').should.equal('monthly')
     await plan.press('ArrowDown')
-    assert.strictEqual(state.value, 'yearly', 'an arrow moves the choice')
+    // an arrow moves the choice
+    await the(state.value).should.equal('yearly')
     await plan.choose('lifetime')
-    assert.strictEqual(state.value, 'lifetime')
+    await the(state.value).should.equal('lifetime')
     state.value = 'monthly'
     await settled()
-    assert.strictEqual(plan.value, 'monthly', 'it follows @value')
+    // it follows @value
+    await plan.read('value').should.equal('monthly')
     await a11yAudit()
   })
 
-  test('RTL: the dot stays centred, and the left arrow moves forward', async function (assert) {
+  test('RTL: the dot stays centred, and the left arrow moves forward', async function () {
     await render(
       <template>
         <DirectionProvider @dir="rtl">
@@ -145,16 +151,17 @@ module('Integration | components | radio-group', function (hooks) {
         </DirectionProvider>
       </template>,
     )
-    const rtl = new RadioGroupHarness('rtl')
-    const dot = rtl.item('default').querySelector('.jn-radio-group-indicator-icon')!
-    assert.deepEqual(centre(dot), centre(rtl.item('default')), 'start-1/2 with rtl:translate-x-1/2')
+    const rtl = new DottedRadioGroup('rtl')
+    const dot = rtl.dotOf('default')
+    // start-1/2 with rtl:translate-x-1/2
+    await the(centre(dot)).should.eql(centre(rtl.item('default')))
     await rtl.focus('default')
     await rtl.press('ArrowLeft')
-    assert.strictEqual(rtl.value, 'comfortable')
+    await rtl.read('value').should.equal('comfortable')
     await a11yAudit()
   })
 
-  test('the harness finds items inside a Field, whether the group has its own id or yours', async function (assert) {
+  test('the harness finds items inside a Field, whether the group has its own id or yours', async function () {
     // Each item is named with aria-label: axe reads no name through the field's role="group"
     // inside the label, though browsers do (see radio-group-choice-card).
     await render(
@@ -183,21 +190,23 @@ module('Integration | components | radio-group', function (hooks) {
         </RadioGroup>
       </template>,
     )
-    assert.deepEqual(new RadioGroupHarness('ours').options, ['pro'])
+    await new RadioGroupHarness('ours').read('options').should.eql(['pro'])
     const yours = new RadioGroupHarness('yours')
-    assert.dom(yours.element).hasAttribute('id', 'plans', 'the caller’s id wins')
-    assert.dom(yours.item('plus')).hasAttribute('data-test-jn-owner', 'plans')
-    assert.deepEqual(yours.options, ['plus', 'team'], 'its items follow it')
-    assert.strictEqual(yours.value, 'plus')
+    // the caller’s id wins
+    await yours.attributeOf('element', 'id').should.equal('plans')
+    await yours.attributeOf(yours.item('plus'), 'data-test-jn-owner').should.equal('plans')
+    // its items follow it
+    await yours.read('options').should.eql(['plus', 'team'])
+    await yours.read('value').should.equal('plus')
     await yours.choose('team')
-    assert.strictEqual(yours.value, 'team')
+    await yours.read('value').should.equal('team')
     await a11yAudit()
   })
 
   test('in a form, @as and the harness', async function (assert) {
     await render(
       <template>
-        <form id="prefs">
+        <form id="prefs" data-test-prefs>
           <RadioGroup
             @name="notify"
             @formName="notify"
@@ -213,18 +222,18 @@ module('Integration | components | radio-group', function (hooks) {
     )
 
     const notify = new RadioGroupHarness('notify')
-    assert.true(notify.isRequired)
-    assert.false(notify.isDisabled)
-    assert.strictEqual(notify.orientation, null)
-    assert.deepEqual(notify.options, ['email', 'sms'])
-    assert.dom(notify.item('sms')).hasTagName('span').hasClass('jn-radio-group-item')
-    assert.dom(notify.inputOf('email')).hasAttribute('name', 'notify')
+    await notify.read('isRequired').should.be.true()
+    await notify.read('isDisabled').should.be.false()
+    await notify.read('orientation').should.be.null()
+    await notify.read('options').should.eql(['email', 'sms'])
+    await notify.tagNameOf(notify.item('sms')).should.equal('span')
+    await notify.classesOf(notify.item('sms')).should.include('jn-radio-group-item')
+    await notify.attributeOf(notify.inputOf('email'), 'name').should.equal('notify')
     await notify.choose('sms')
-    assert.true(notify.isChecked('sms'))
-    assert.false(notify.isChecked('email'))
-    const formElement = document.querySelector<HTMLFormElement>('#prefs')!
-    assert.deepEqual([...new FormData(formElement).entries()], [['notify', 'sms']])
-    assert.strictEqual(notify.tabStop, 'sms')
+    await notify.read('isChecked', 'sms').should.be.true()
+    await notify.read('isChecked', 'email').should.be.false()
+    await new TestForm('prefs').read('entries').should.eql([['notify', 'sms']])
+    await notify.read('tabStop').should.equal('sms')
     assert.throws(() => notify.item('fax'), /no "item" part "fax"/)
     await a11yAudit()
   })

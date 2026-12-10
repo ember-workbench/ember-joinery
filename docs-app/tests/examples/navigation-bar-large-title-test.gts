@@ -1,21 +1,10 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { getRootElement, render } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { ButtonHarness, Harness, NavigationBarHarness } from '@ember-joinery/test-support'
+import { ButtonHarness, NavigationBarHarness } from '@ember-joinery/test-support'
 import NavigationBarLargeTitle from 'docs-app/examples/navigation-bar-large-title'
-
-/** The test's root element. */
-class Page extends Harness {
-  override get element(): HTMLElement {
-    return getRootElement() as HTMLElement
-  }
-
-  /** The contacts in the list under the bar. The list is beside the bar, not in it. */
-  get contacts(): HTMLElement[] {
-    return [...this.element.querySelectorAll<HTMLElement>('li')]
-  }
-}
+import { Page } from 'docs-app/tests/helpers/harnesses/examples/navigation-bar-large-title'
 
 module('Example | navigation-bar-large-title', function (hooks) {
   setupRenderingTest(hooks)

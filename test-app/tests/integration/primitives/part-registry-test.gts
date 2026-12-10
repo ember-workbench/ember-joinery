@@ -8,6 +8,8 @@ import type Owner from '@ember/owner'
 import type { WithBoundArgs } from '@glint/template'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { PartRegistry } from '@ember-joinery/primitives/part-registry'
+import { the } from '@ember-joinery/test-support'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
 
 interface FxPartSignature {
   Args: { registry: PartRegistry<FxPart>; name: string }
@@ -48,6 +50,9 @@ class FxList extends Component<FxListSignature> {
   </template>
 }
 
+/** The names the list reads from its registry. */
+const names = () => new FixtureHarness('names')
+
 class State {
   @tracked showB = false
 }
@@ -55,7 +60,7 @@ class State {
 module('Integration | primitives | part-registry', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('the parts register in the first render', async function (assert) {
+  test('the parts register in the first render', async function () {
     await render(
       <template>
         <FxList as |l|>
@@ -64,11 +69,11 @@ module('Integration | primitives | part-registry', function (hooks) {
         </FxList>
       </template>,
     )
-    assert.dom('[data-test-names]').hasText('a, b')
+    await names().textOf().should.equal('a, b')
     await a11yAudit()
   })
 
-  test('a part inside an if registers with no backtracking assertion', async function (assert) {
+  test('a part inside an if registers with no backtracking assertion', async function () {
     const state = new State()
     await render(
       <template>
@@ -80,29 +85,32 @@ module('Integration | primitives | part-registry', function (hooks) {
         </FxList>
       </template>,
     )
-    assert.dom('[data-test-names]').hasText('a')
+    await names().textOf().should.equal('a')
 
     state.showB = true
     await settled()
-    assert.dom('[data-test-names]').hasText('a, b', 'the part in the if registers')
+    // the part in the if registers
+    await names().textOf().should.equal('a, b')
 
     state.showB = false
     await settled()
-    assert.dom('[data-test-names]').hasText('a', 'it goes when the if is false')
+    // it goes when the if is false
+    await names().textOf().should.equal('a')
     await a11yAudit()
   })
 
-  test('items is a new list after each change, in the order of add', function (assert) {
+  test('items is a new list after each change, in the order of add', async function () {
     const registry = new PartRegistry<string>()
     const empty = registry.items
     registry.add('a')
     registry.add('b')
     const two = registry.items
-    assert.deepEqual([...two], ['a', 'b'])
-    assert.notStrictEqual(two, empty)
+    await the([...two]).should.eql(['a', 'b'])
+    await the(two).should.not.equal(empty)
     registry.remove('a')
-    assert.deepEqual([...registry.items], ['b'])
+    await the([...registry.items]).should.eql(['b'])
     registry.remove('missing')
-    assert.deepEqual([...registry.items], ['b'], 'a remove of an unknown item does nothing')
+    // a remove of an unknown item does nothing
+    await the([...registry.items]).should.eql(['b'])
   })
 })

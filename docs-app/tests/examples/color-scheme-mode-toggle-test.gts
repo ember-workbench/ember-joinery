@@ -1,30 +1,10 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { click, render, settled } from '@ember/test-helpers'
+import { render, settled } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { DocumentHarness, Harness, setupColorScheme, the } from '@ember-joinery/test-support'
+import { DocumentHarness, setupColorScheme, the } from '@ember-joinery/test-support'
 import ColorSchemeModeToggle from 'docs-app/examples/color-scheme-mode-toggle'
-
-/** The example's mode toggle: one pressed option, and a line saying what the page is. */
-class ModeToggleHarness extends Harness {
-  static component = 'mode-toggle'
-
-  /** The option that is pressed: `light`, `dark` or `system`. */
-  get chosen() {
-    const option = this.parts('option').find(
-      button => button.getAttribute('aria-pressed') === 'true',
-    )
-    return option?.getAttribute('data-test-jn-value')
-  }
-
-  get status() {
-    return this.part('status').textContent!.trim()
-  }
-
-  async choose(preference: 'light' | 'dark' | 'system') {
-    await click(this.part('option', preference))
-  }
-}
+import { ModeToggleHarness } from 'docs-app/tests/helpers/harnesses/examples/color-scheme-mode-toggle'
 
 module('Example | color-scheme-mode-toggle', function (hooks) {
   setupRenderingTest(hooks)

@@ -1,97 +1,16 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { click, render, waitUntil, settled } from '@ember/test-helpers'
+import { render, settled } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
 import {
-  AlertDialogHarness,
-  AppShellHarness,
-  DocumentHarness,
-  ItemHarness,
-  NavigationBarHarness,
-  NavigationStackHarness,
   RadioGroupHarness,
-  SwitchHarness,
-  child,
   the,
-  setupSystemRail,
+  POSTURE_INPUTS,
+  setupDevicePosture,
 } from '@ember-joinery/test-support'
 import IosSettings from 'docs-app/examples/ios-settings'
-import { Example } from 'docs-app/components/example'
-
-/** The shell, as a page object: the frame, its stack, its bar, the rows and the alert. */
-class Shell extends AppShellHarness {
-  @child(NavigationStackHarness) declare stack: NavigationStackHarness
-  @child(NavigationBarHarness) declare bar: NavigationBarHarness
-  @child(AlertDialogHarness) declare alert: AlertDialogHarness
-
-  get rows(): ItemHarness[] {
-    return this.findAll(ItemHarness)
-  }
-
-  /** A row, by its title. */
-  row(title: string): ItemHarness {
-    return this.rows.find(row => row.title === title)!
-  }
-
-  /** The value that a row shows at its end. */
-  valueOf(title: string): string {
-    return this.row(title).actions.textContent!.trim()
-  }
-
-  /** The switch of a row. */
-  toggle(title: string): SwitchHarness {
-    return this.row(title).find(SwitchHarness)
-  }
-
-  /** The group around a row. */
-  groupOf(title: string): HTMLElement {
-    return this.row(title).element.parentElement!
-  }
-
-  /** Whether the groups scroll. */
-  get mainScrolls(): boolean {
-    return this.main.scrollHeight > this.main.clientHeight
-  }
-
-  /** The groups: each is a section with its header as its name. */
-  get groups(): (string | null)[] {
-    return [...this.main.querySelectorAll('section')].map(group => group.getAttribute('aria-label'))
-  }
-  /** The number of `main` landmarks in the shell. */
-  get mainLandmarks(): number {
-    return this.element.querySelectorAll('main').length
-  }
-
-  /** The number of `h1` headings in the shell. */
-  get topHeadings(): number {
-    return this.element.querySelectorAll('h1').length
-  }
-}
-
-/** The guide's example frame: its width switcher, and the page in its 375px frame. */
-class GuideFrame extends DocumentHarness {
-  get phone(): HTMLIFrameElement | null {
-    return this.element.querySelector<HTMLIFrameElement>('iframe[width="375"]')
-  }
-
-  /** Shows the example at 375px, and gives the frame's body once `ready` renders in it. */
-  async phoneBody(ready: string): Promise<HTMLElement> {
-    await click(this.element.querySelector<HTMLElement>('[data-test-example-width="375"]')!)
-    await waitUntil(() => this.phone?.contentDocument?.querySelector(ready))
-    return this.phone!.contentDocument!.body
-  }
-}
-
-/** The example in the guide's frame at 375px, as its width switcher shows it: the frame's body. */
-async function phoneFrame(name: string): Promise<HTMLElement> {
-  await render(
-    <template>
-      <Example @name={{name}} @title={{name}} @block={{true}} @blockHeight={{760}} />
-    </template>,
-  )
-  return new GuideFrame().phoneBody('[data-test-jn="item"]')
-}
+import { Shell, phoneFrame } from 'docs-app/tests/helpers/harnesses/examples/ios-settings'
 
 module('Example | ios-settings', function (hooks) {
   setupRenderingTest(hooks)
@@ -243,18 +162,18 @@ module('Example | ios-settings', function (hooks) {
 
 module('Example | ios-settings | on the Duo', function (hooks) {
   setupRenderingTest(hooks)
-  const rail = setupSystemRail(hooks)
+  const posture = setupDevicePosture(hooks, POSTURE_INPUTS.closedPortrait)
 
-  test('the rail shows, and it is empty: the screen has no actions', async function (assert) {
+  test('the rail shows, and it is empty: the screen has no actions', async function () {
     await render(<template><IosSettings /></template>)
     const app = new Shell()
-    assert.true(app.hasShellToolbar)
-    assert.deepEqual(app.shellToolbar.controls, [])
-    assert.deepEqual(app.shellToolbar.items, [])
+    await app.read('hasShellToolbar').should.be.true()
+    await app.shellToolbar.read('controls').should.eql([])
+    await app.shellToolbar.read('items').should.eql([])
     await a11yAudit()
 
-    rail.set(false)
+    posture.set(undefined)
     await settled()
-    assert.false(app.hasShellToolbar)
+    await app.read('hasShellToolbar').should.be.false()
   })
 })

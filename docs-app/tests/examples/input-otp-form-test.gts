@@ -2,21 +2,9 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import {
-  ButtonHarness,
-  CardHarness,
-  FieldHarness,
-  InputOTPHarness,
-  the,
-} from '@ember-joinery/test-support'
+import { ButtonHarness, CardHarness, FieldHarness, the } from '@ember-joinery/test-support'
 import InputOTPForm from 'docs-app/examples/input-otp-form'
-
-/** The code input, with the icon in its separator. */
-class CodeInput extends InputOTPHarness {
-  get separatorIcon(): SVGElement {
-    return this.separators[0]!.querySelector('svg')!
-  }
-}
+import { CodeInput } from 'docs-app/tests/helpers/harnesses/examples/input-otp-form'
 
 /** A button, with its width as layout gives it. */
 class SizedButton extends ButtonHarness {

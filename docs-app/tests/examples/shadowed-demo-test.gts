@@ -1,21 +1,10 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { getRootElement, render } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { Harness, ShadowedHarness } from '@ember-joinery/test-support'
+import { ShadowedHarness } from '@ember-joinery/test-support'
 import ShadowedDemo from 'docs-app/examples/shadowed-demo'
-
-/** The rendered example as a whole, with the paragraph outside the shadow root. */
-class Example extends Harness {
-  override get element(): HTMLElement {
-    return getRootElement() as HTMLElement
-  }
-
-  /** The paragraph outside the shadow root. */
-  get outside(): HTMLElement {
-    return this.element.querySelector('p.shadow-demo')!
-  }
-}
+import { Example } from 'docs-app/tests/helpers/harnesses/examples/shadowed-demo'
 
 module('Example | shadowed-demo', function (hooks) {
   setupRenderingTest(hooks)

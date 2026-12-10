@@ -1,30 +1,9 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { click, render } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { CollapsibleHarness } from '@ember-joinery/test-support'
 import AsPart from 'docs-app/examples/as-part'
-
-/** The example's collapsible. Both elements are its `trigger` part, so it finds both. */
-class AsPartCollapsible extends CollapsibleHarness {
-  /** The part's own button: the first trigger. */
-  get button(): HTMLElement {
-    return this.parts('trigger')[0]!
-  }
-
-  /** The link: the second trigger, from the `part` modifier. */
-  get link(): HTMLElement {
-    return this.parts('trigger')[1]!
-  }
-
-  async pressButton(): Promise<void> {
-    await click(this.button)
-  }
-
-  async pressLink(): Promise<void> {
-    await click(this.link)
-  }
-}
+import { AsPartCollapsible } from 'docs-app/tests/helpers/harnesses/examples/as-part'
 
 module('Example | as-part', function (hooks) {
   setupRenderingTest(hooks)

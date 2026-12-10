@@ -1,134 +1,12 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { click, getRootElement, render, settled, waitUntil } from '@ember/test-helpers'
+import { render, settled } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import {
-  AppShellHarness,
-  ButtonHarness,
-  CollapsibleHarness,
-  CommandDialogHarness,
-  DocumentHarness,
-  SelectHarness,
-  SheetHarness,
-  child,
-  setupSystemRail,
-  the,
-} from '@ember-joinery/test-support'
+import { the, POSTURE_INPUTS, setupDevicePosture } from '@ember-joinery/test-support'
 import WebDocs from 'docs-app/examples/web-docs'
-import { Example } from 'docs-app/components/example'
-
-/** The `aria-label` of each element, or its text. */
-const names = (elements: Element[]) =>
-  elements.map(element => element.getAttribute('aria-label') ?? element.textContent!.trim())
-
-/** The names of the buttons in an element. */
-const buttons = (within: Element) => names([...within.querySelectorAll('button')])
-
-const text = (element: Element | null) => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
-
-/** The guide's example: its width switcher, and the frame that shows the example at 375px. */
-class ExampleFrame extends DocumentHarness {
-  get phoneWidth(): HTMLElement | null {
-    return getRootElement().querySelector('[data-test-example-width="375"]')
-  }
-
-  get phone(): HTMLIFrameElement | null {
-    return getRootElement().querySelector('iframe[width="375"]')
-  }
-
-  /** Switches to 375px, and gives the frame's body once `selector` is in it. */
-  async phoneBody(selector: string): Promise<HTMLElement> {
-    await click(this.phoneWidth!)
-    await waitUntil(() => this.phone?.contentDocument?.querySelector(selector))
-    return this.phone!.contentDocument!.body
-  }
-}
-
-/** The example in the guide's frame at 375px, as its width switcher shows it: the frame's body. */
-async function phoneFrame(name: string): Promise<HTMLElement> {
-  await render(
-    <template>
-      <Example @name={{name}} @title={{name}} @block={{true}} @blockHeight={{800}} />
-    </template>,
-  )
-  return new ExampleFrame().phoneBody('[data-jn-app-shell-main] h1')
-}
-
-/** The documentation site, as a page object. */
-class Docs extends AppShellHarness {
-  @child(SelectHarness) declare version: SelectHarness
-  @child(CommandDialogHarness) declare search: CommandDialogHarness
-  @child(SheetHarness) declare drawer: SheetHarness
-
-  /** The links in an element of the shell. */
-  links(within: Element): HTMLAnchorElement[] {
-    return [...within.querySelectorAll<HTMLAnchorElement>('a')]
-  }
-
-  /** The text of each link of the section tree. */
-  get treeLinks(): string[] {
-    return this.links(this.sidebar).map(text)
-  }
-
-  /** The section tree in the phone's sheet. */
-  get drawerTree(): HTMLElement {
-    return this.drawer.content!.querySelector<HTMLElement>('nav[aria-label="Documentation"]')!
-  }
-
-  /** The headings of the article. */
-  get headings(): string[] {
-    return [...this.main.querySelectorAll('article h2')].map(text)
-  }
-
-  /** The text of each link of the table of contents. */
-  get contents(): string[] {
-    return this.links(this.aside).map(text)
-  }
-
-  /** The links to the previous and the next page, under the article. */
-  get pager(): HTMLAnchorElement[] {
-    return this.links(this.main.querySelector('nav[aria-label="Pages"]')!)
-  }
-
-  /** The text of each link of the pager, in order. */
-  get pagerTexts(): string[] {
-    return this.pager.map(text)
-  }
-
-  /** Removes `data-jn-material` from the element around the shell that has it. */
-  dropMaterial(): void {
-    this.element.closest('[data-jn-material]')!.removeAttribute('data-jn-material')
-  }
-
-  get title(): string {
-    return text(this.main.querySelector('h1'))
-  }
-
-  /** The groups of the section tree. */
-  get groups(): CollapsibleHarness[] {
-    return new Array(3)
-      .fill(0)
-      .map((_, index) => new CollapsibleHarness({ within: this.sidebar, index }))
-  }
-
-  get current(): string {
-    return text(this.sidebar.querySelector('[aria-current="page"]'))
-  }
-
-  /** The heading that the table of contents marks. */
-  get currentHeading(): string {
-    return text(this.aside.querySelector('[aria-current="location"]'))
-  }
-
-  button(name: string): ButtonHarness {
-    return new ButtonHarness({ name, within: this })
-  }
-
-  async pick(label: string, within: Element = this.sidebar): Promise<void> {
-    await click(this.links(within).find(link => text(link) === label)!)
-  }
-}
+import { phoneFrame, Docs } from 'docs-app/tests/helpers/harnesses/examples/web-docs'
+import { Region } from 'docs-app/tests/helpers/harnesses/examples/region'
 
 module('Example | web-docs', function (hooks) {
   setupRenderingTest(hooks)
@@ -170,7 +48,7 @@ module('Example | web-docs', function (hooks) {
     await shell.read('title').should.equal('Installation')
     await shell.read('current').should.equal('Installation')
     await shell.read('pagerTexts').should.eql(['Previous Introduction', 'Next Quick start'])
-    await click(shell.pager[1]!)
+    await shell.locate(shell.pager[1]!).click()
     await shell.read('title').should.equal('Quick start')
     await a11yAudit()
   })
@@ -255,20 +133,22 @@ module('Example | web-docs', function (hooks) {
 
 module('Example | web-docs | on the Duo', function (hooks) {
   setupRenderingTest(hooks)
-  const rail = setupSystemRail(hooks)
+  const posture = setupDevicePosture(hooks, POSTURE_INPUTS.closedPortrait)
 
-  test('the menu button goes to the rail, and comes back without it', async function (assert) {
+  test('the menu button goes to the rail, and comes back without it', async function () {
     await render(<template><WebDocs /></template>)
     const app = new Docs()
-    assert.true(app.hasShellToolbar)
-    assert.deepEqual(names(app.shellToolbar.controls), ['Open the navigation'])
-    assert.deepEqual(app.shellToolbar.items, [], 'the docs have no main actions')
-    assert.notOk(buttons(app.header).includes('Open the navigation'), 'not in the header')
+    const header = new Region(() => app.header)
+    await app.read('hasShellToolbar').should.be.true()
+    await app.shellToolbar.read('controlNames').should.eql(['Open the navigation'])
+    // the docs have no main actions
+    await app.shellToolbar.read('items').should.eql([])
+    await header.read('buttons').should.not.include('Open the navigation')
     await a11yAudit()
 
-    rail.set(false)
+    posture.set(undefined)
     await settled()
-    assert.false(app.hasShellToolbar)
-    assert.ok(buttons(app.header).includes('Open the navigation'), 'back in the header')
+    await app.read('hasShellToolbar').should.be.false()
+    await header.read('buttons').should.include('Open the navigation')
   })
 })

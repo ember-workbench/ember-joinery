@@ -4,7 +4,11 @@ import { render, settled } from '@ember/test-helpers'
 import { tracked } from '@glimmer/tracking'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { StickyFooter } from '@ember-joinery/primitives/sticky-footer'
-import { Harness, StickyFooterHarness } from '@ember-joinery/test-support'
+import { StickyFooterHarness, the } from '@ember-joinery/test-support'
+import {
+  AppHarness,
+  LayoutHarness,
+} from 'test-app/tests/helpers/harnesses/primitives/sticky-footer'
 
 class Content {
   @tracked paragraphs = 1
@@ -12,14 +16,10 @@ class Content {
 
 const range = (count: number) => Array.from({ length: count }, (_, i) => i + 1)
 
-class AppHarness extends Harness {
-  static override component = 'app'
-}
-
 module('Integration | primitives | sticky-footer', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it renders the content and the footer, each in its own element', async function (assert) {
+  test('it renders the content and the footer, each in its own element', async function () {
     await render(
       <template>
         <StickyFooter @name="page">
@@ -28,17 +28,18 @@ module('Integration | primitives | sticky-footer', function (hooks) {
         </StickyFooter>
       </template>,
     )
-    const layout = new StickyFooterHarness('page')
-    assert.dom(layout.element).hasAttribute('data-jn-sticky-footer')
-    assert.dom(layout.content).hasText('the content').hasAttribute('data-jn-sticky-footer-content')
-    assert.dom(layout.footer).hasText('the footer').hasAttribute('data-jn-sticky-footer-footer')
-    assert
-      .dom(layout.content.parentElement)
-      .hasAttribute('data-jn-sticky-footer-container', '', 'both in the grid')
+    const layout = new LayoutHarness('page')
+    await layout.attributeOf('element', 'data-jn-sticky-footer').should.not.be.null()
+    await layout.textOf('content').should.equal('the content')
+    await layout.attributeOf('content', 'data-jn-sticky-footer-content').should.not.be.null()
+    await layout.textOf('footer').should.equal('the footer')
+    await layout.attributeOf('footer', 'data-jn-sticky-footer-footer').should.not.be.null()
+    // both in the grid
+    await layout.attributeOf('container', 'data-jn-sticky-footer-container').should.equal('')
     await a11yAudit()
   })
 
-  test('the footer is at the bottom with little content, and below the content with a lot', async function (assert) {
+  test('the footer is at the bottom with little content, and below the content with a lot', async function () {
     const content = new Content()
     await render(
       <template>
@@ -56,32 +57,38 @@ module('Integration | primitives | sticky-footer', function (hooks) {
         </div>
       </template>,
     )
-    const layout = new StickyFooterHarness()
-    const wrapper = getComputedStyle(layout.element)
-    assert.strictEqual(wrapper.overflowY, 'auto', 'the wrapper scrolls')
-    assert.strictEqual(layout.element.offsetHeight, 200, 'and fills its parent')
-    assert.strictEqual(getComputedStyle(layout.content.parentElement!).display, 'grid')
+    const layout = new LayoutHarness()
+    // the wrapper scrolls
+    await layout.styleOf('element', 'overflow-y').should.equal('auto')
+    // and fills its parent
+    await the(layout.element.offsetHeight).should.equal(200)
+    await layout.styleOf('container', 'display').should.equal('grid')
 
-    assert.false(layout.overflows)
-    assert.true(layout.isFooterAtBottom, 'little content: the footer is at the bottom')
+    await layout.read('overflows').should.be.false()
+    // little content: the footer is at the bottom
+    await layout.read('isFooterAtBottom').should.be.true()
 
     content.paragraphs = 6
     await settled()
-    assert.true(layout.overflows, 'a lot of content: it scrolls')
-    assert.false(layout.isFooterVisible, 'the footer is below the content, out of view')
+    // a lot of content: it scrolls
+    await layout.read('overflows').should.be.true()
+    // the footer is below the content, out of view
+    await layout.read('isFooterVisible').should.be.false()
 
     await layout.scrollToEnd()
-    assert.true(layout.isFooterVisible)
-    assert.true(layout.isFooterAtBottom, 'and comes into view at the end')
+    await layout.read('isFooterVisible').should.be.true()
+    // and comes into view at the end
+    await layout.read('isFooterAtBottom').should.be.true()
 
     await layout.scrollToTop()
     content.paragraphs = 1
     await settled()
-    assert.true(layout.isFooterAtBottom, 'back at the bottom')
+    // back at the bottom
+    await layout.read('isFooterAtBottom').should.be.true()
     await a11yAudit()
   })
 
-  test('it is a wrapper: parts inside it belong to the component around it', async function (assert) {
+  test('it is a wrapper: parts inside it belong to the component around it', async function () {
     await render(
       <template>
         <div data-test-jn="app">
@@ -93,13 +100,13 @@ module('Integration | primitives | sticky-footer', function (hooks) {
       </template>,
     )
     const app = new AppHarness()
-    assert.dom(app.part('body')).hasText('Body')
-    assert.dom(app.part('credits')).hasText('Credits')
-    assert.true(app.find(StickyFooterHarness).exists)
+    await app.textOf(app.part('body')).should.equal('Body')
+    await app.textOf(app.part('credits')).should.equal('Credits')
+    await app.find(StickyFooterHarness).read('exists').should.be.true()
     await a11yAudit()
   })
 
-  test('app CSS wins over its rules', async function (assert) {
+  test('app CSS wins over its rules', async function () {
     await render(
       <template>
         <style>
@@ -114,7 +121,7 @@ module('Integration | primitives | sticky-footer', function (hooks) {
       </template>,
     )
     const layout = new StickyFooterHarness()
-    assert.strictEqual(getComputedStyle(layout.element).overflowY, 'hidden')
+    await layout.styleOf('element', 'overflow-y').should.equal('hidden')
     await a11yAudit()
   })
 })

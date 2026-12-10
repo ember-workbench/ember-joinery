@@ -3,19 +3,9 @@ import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import { FieldHarness, ProgressHarness, the } from '@ember-joinery/test-support'
+import { ProgressHarness, the } from '@ember-joinery/test-support'
 import ProgressRtl from 'docs-app/examples/progress-rtl'
-
-/** The field, with the two parts of its label: the title and the percentage. */
-class UploadField extends FieldHarness {
-  get labelTitle(): HTMLElement | null {
-    return this.labelElement?.querySelectorAll('span')[0] ?? null
-  }
-
-  get labelPercent(): HTMLElement | null {
-    return this.labelElement?.querySelectorAll('span')[1] ?? null
-  }
-}
+import { UploadField } from 'docs-app/tests/helpers/harnesses/examples/progress-rtl'
 
 module('Example | progress-rtl', function (hooks) {
   setupRenderingTest(hooks)

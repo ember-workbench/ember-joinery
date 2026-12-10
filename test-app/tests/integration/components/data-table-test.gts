@@ -1,6 +1,6 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
-import { click, render, rerender, settled } from '@ember/test-helpers'
+import { render, rerender, settled } from '@ember/test-helpers'
 import Component from '@glimmer/component'
 import { tracked } from '@glimmer/tracking'
 import { fn } from '@ember/helper'
@@ -12,7 +12,14 @@ import { ArrowUpDown } from 'lucide'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
 import type { CheckedState } from '@ember-joinery/primitives/checkbox'
 import { Button, Checkbox, DropdownMenu, Icon, Input, Table } from '@ember-joinery/ember'
-import { ButtonHarness, TableHarness, pressKey, tab, tabOrder } from '@ember-joinery/test-support'
+import {
+  ButtonHarness,
+  TableHarness,
+  pressKey,
+  tab,
+  tabOrder,
+  the,
+} from '@ember-joinery/test-support'
 import {
   DataTable,
   FlexRender,
@@ -45,6 +52,7 @@ import {
   type TableState,
 } from '@ember-joinery/data-table'
 import { DataTableHarness } from '@ember-joinery/data-table/test-support'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
 
 interface Payment {
   id: string
@@ -256,7 +264,7 @@ class Payments extends Component<PaymentsSignature> {
           (this.table.getFilteredSelectedRowModel) (this.table.getFilteredRowModel)
           as |selected filtered|
         }}
-          <p data-case="count">{{selected.rows.length}}
+          <p data-case="count" data-test-count>{{selected.rows.length}}
             of
             {{filtered.rows.length}}
             row(s) selected.</p>
@@ -279,18 +287,19 @@ class Payments extends Component<PaymentsSignature> {
 }
 
 const countText = () =>
-  (document.querySelector('[data-case="count"]')?.textContent ?? '').replace(/\s+/g, ' ').trim()
+  (new FixtureHarness('count').elements[0]?.textContent ?? '').replace(/\s+/g, ' ').trim()
 
 module('Integration | components | data-table', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('createTable renders each header and cell from its column definition', async function (assert) {
+  test('createTable renders each header and cell from its column definition', async function () {
     const coreOnly = tableFeatures({})
     const helper = createColumnHelper<typeof coreOnly, Payment>()
     const eq = (a: unknown, b: unknown) => a === b
     const CellArgs: TOC<CellComponentSignature<typeof coreOnly, Payment, string>> = <template>
       <span
         data-case="args"
+        data-test-args
         data-row={{@row.id}}
         data-column={{@column.id}}
         data-cell={{@cell.id}}
@@ -314,7 +323,8 @@ module('Integration | components | data-table', function (hooks) {
         helper.display({ id: 'direct', header: 'Direct', cell: Direct as never }),
       ]),
     })
-    assert.strictEqual(simple.FlexRender, FlexRender, 'the table carries FlexRender')
+    // the table carries FlexRender
+    await the(simple.FlexRender).should.equal(FlexRender)
 
     await render(
       <template>
@@ -344,57 +354,58 @@ module('Integration | components | data-table', function (hooks) {
       </template>,
     )
     const table = new TableHarness()
-    assert.deepEqual(table.columns, ['Text', 'Function', 'None', 'Bool', 'Args', 'Direct'])
-    assert.deepEqual(table.rows, [
+    await table.read('columns').should.eql(['Text', 'Function', 'None', 'Bool', 'Args', 'Direct'])
+    await table.read('rows').should.eql([
       ['fixed', '0', '', '', 'ken99@example.com', 'direct'],
       ['fixed', '10', '', '', 'Abe45@example.com', 'direct'],
     ])
-    const [args] = document.querySelectorAll('[data-case="args"]')
-    assert.dom(args).hasAttribute('data-row', '0')
-    assert.dom(args).hasAttribute('data-column', 'args')
-    assert.dom(args).hasAttribute('data-cell', '0_args')
-    assert.dom(args).hasAttribute('data-value', 'ken99@example.com')
-    assert.dom(args).hasAttribute('data-same-table', 'yes', '@table is the context’s table')
-    assert.strictEqual(
-      table.cell(0, 'Function').innerHTML,
-      '0',
-      'a value renders as text, with nothing around it',
-    )
-    assert.strictEqual(table.cell(0, 'None').innerHTML, '', 'null renders nothing')
-    assert.strictEqual(table.cell(0, 'Bool').innerHTML, '', 'false renders nothing')
+    const args = new FixtureHarness('args')
+    await args.attributeOf('element', 'data-row').should.equal('0')
+    await args.attributeOf('element', 'data-column').should.equal('args')
+    await args.attributeOf('element', 'data-cell').should.equal('0_args')
+    await args.attributeOf('element', 'data-value').should.equal('ken99@example.com')
+    // @table is the context’s table
+    await args.attributeOf('element', 'data-same-table').should.equal('yes')
+    // a value renders as text, with nothing around it
+    await the(table.cell(0, 'Function').innerHTML).should.equal('0')
+    // null renders nothing
+    await the(table.cell(0, 'None').innerHTML).should.equal('')
+    // false renders nothing
+    await the(table.cell(0, 'Bool').innerHTML).should.equal('')
     await a11yAudit()
   })
 
-  test('it renders upstream’s data table: the root, and each part marked for its harness', async function (assert) {
+  test('it renders upstream’s data table: the root, and each part marked for its harness', async function () {
     const state = new State()
     await render(<template><Payments @state={{state}} /></template>)
     const payments = new DataTableHarness('payments')
 
-    assert.dom(payments.element).hasTagName('div').hasClass('w-full')
-    assert.dom(payments.element).hasAttribute('data-test-jn', 'data-table')
-    assert.dom(payments.element).hasAttribute('data-test-jn-name', 'payments')
-    assert.dom(payments.element).doesNotHaveAttribute('data-slot', 'it adds no styles of its own')
+    await payments.tagNameOf().should.equal('div')
+    await payments.classesOf().should.include('w-full')
+    await payments.attributeOf('element', 'data-test-jn').should.equal('data-table')
+    await payments.attributeOf('element', 'data-test-jn-name').should.equal('payments')
+    // it adds no styles of its own
+    await payments.attributeOf('element', 'data-slot').should.be.null()
     const id = payments.element.id
-    assert.ok(id, 'it has an id, which its parts name')
+    // it has an id, which its parts name
+    await the(Boolean(id)).should.be.true()
 
-    assert.deepEqual(payments.columnIds, ['select', 'status', 'email', 'amount'])
-    assert.deepEqual(payments.columns, ['', 'Status', 'Email', 'Amount'])
-    assert.deepEqual(payments.rowIds, ['0', '1', '2', '3', '4'])
-    assert.deepEqual(payments.column('email'), [
-      'ken99@example.com',
-      'abe45@example.com',
-      'monserrat44@example.com',
-      'silas22@example.com',
-      'carmella@example.com',
-    ])
-    assert.deepEqual(payments.column('Amount'), [
-      '$316.00',
-      '$242.00',
-      '$837.00',
-      '$874.00',
-      '$721.00',
-    ])
-    assert.strictEqual(payments.cell(4, 'status').textContent, 'failed')
+    await payments.read('columnIds').should.eql(['select', 'status', 'email', 'amount'])
+    await payments.read('columns').should.eql(['', 'Status', 'Email', 'Amount'])
+    await payments.read('rowIds').should.eql(['0', '1', '2', '3', '4'])
+    await payments
+      .read('column', 'email')
+      .should.eql([
+        'ken99@example.com',
+        'abe45@example.com',
+        'monserrat44@example.com',
+        'silas22@example.com',
+        'carmella@example.com',
+      ])
+    await payments
+      .read('column', 'Amount')
+      .should.eql(['$316.00', '$242.00', '$837.00', '$874.00', '$721.00'])
+    await the(payments.cell(4, 'status').textContent).should.equal('failed')
 
     for (const element of [
       ...payments.headElements,
@@ -404,19 +415,23 @@ module('Integration | components | data-table', function (hooks) {
       payments.nextPageButton!,
       payments.viewOptions.element,
     ]) {
-      assert.dom(element).hasAttribute('data-test-jn-owner', id)
+      await payments.attributeOf(element, 'data-test-jn-owner').should.equal(id)
     }
-    assert.dom(payments.head('email')).hasClass('jn-table-head', 'still Table’s header cell')
-    assert.dom(payments.row(0)).hasClass('jn-table-row', 'still Table’s row')
-    assert.dom(payments.head('email')).doesNotHaveAttribute('aria-sort', 'unsorted')
-    assert.dom(payments.head('email')).doesNotHaveAttribute('colspan')
-    assert.false(payments.isEmpty)
-    assert.strictEqual(payments.emptyText, null)
-    assert.strictEqual(payments.table.rowCount, 5, 'its table is the TableHarness inside')
+    // still Table’s header cell
+    await payments.classesOf(payments.head('email')).should.include('jn-table-head')
+    // still Table’s row
+    await payments.classesOf(payments.row(0)).should.include('jn-table-row')
+    // unsorted
+    await payments.attributeOf(payments.head('email'), 'aria-sort').should.be.null()
+    await payments.attributeOf(payments.head('email'), 'colspan').should.be.null()
+    await payments.read('isEmpty').should.be.false()
+    await payments.read('emptyText').should.equal(null)
+    // its table is the TableHarness inside
+    await the(payments.table.rowCount).should.equal(5)
     await a11yAudit()
   })
 
-  test('@as renders another tag, and a caller’s id is the one its parts name', async function (assert) {
+  test('@as renders another tag, and a caller’s id is the one its parts name', async function () {
     const table = createTable({ features, data: FIVE, columns })
     await render(
       <template>
@@ -436,36 +451,40 @@ module('Integration | components | data-table', function (hooks) {
       </template>,
     )
     const harness = new DataTableHarness()
-    assert.dom(harness.element).hasTagName('section').hasAttribute('id', 'mine')
-    assert.dom(harness.row(0)).hasAttribute('data-test-jn-owner', 'mine')
-    assert.deepEqual(harness.rowIds, ['0', '1', '2', '3', '4'])
+    await harness.tagNameOf().should.equal('section')
+    await harness.attributeOf('element', 'id').should.equal('mine')
+    await harness.attributeOf(harness.row(0), 'data-test-jn-owner').should.equal('mine')
+    await harness.read('rowIds').should.eql(['0', '1', '2', '3', '4'])
     await a11yAudit()
   })
 
-  test('sorting: a header’s button sorts by its column, and its cell says how in aria-sort', async function (assert) {
+  test('sorting: a header’s button sorts by its column, and its cell says how in aria-sort', async function () {
     const state = new State()
     await render(<template><Payments @state={{state}} /></template>)
     const payments = new DataTableHarness('payments')
-    assert.strictEqual(payments.sortedBy, null)
-    assert.strictEqual(payments.sortOf('email'), 'none')
+    await payments.read('sortedBy').should.equal(null)
+    await payments.read('sortOf', 'email').should.equal('none')
 
     await payments.sort('email')
-    assert.strictEqual(payments.sortOf('email'), 'ascending')
-    assert.dom(payments.head('email')).hasAttribute('aria-sort', 'ascending')
-    assert.deepEqual(payments.sortedBy, { column: 'email', direction: 'ascending' })
-    assert.deepEqual(payments.column('email'), [
-      'abe45@example.com',
-      'carmella@example.com',
-      'ken99@example.com',
-      'monserrat44@example.com',
-      'silas22@example.com',
-    ])
+    await payments.read('sortOf', 'email').should.equal('ascending')
+    await payments.attributeOf(payments.head('email'), 'aria-sort').should.equal('ascending')
+    await payments.read('sortedBy').should.eql({ column: 'email', direction: 'ascending' })
+    await payments
+      .read('column', 'email')
+      .should.eql([
+        'abe45@example.com',
+        'carmella@example.com',
+        'ken99@example.com',
+        'monserrat44@example.com',
+        'silas22@example.com',
+      ])
 
     await payments.sort('Email')
-    assert.strictEqual(payments.sortOf('email'), 'descending')
-    assert.deepEqual(payments.column('email').at(0), 'silas22@example.com')
+    await payments.read('sortOf', 'email').should.equal('descending')
+    await the(payments.column('email').at(0)).should.eql('silas22@example.com')
     for (const other of ['select', 'status', 'amount']) {
-      assert.dom(payments.head(other)).doesNotHaveAttribute('aria-sort', `${other} isn’t sorted`)
+      // the other column isn’t sorted
+      await payments.attributeOf(payments.head(other), 'aria-sort').should.be.null()
     }
 
     // Sorting by another column moves aria-sort to it: ARIA wants it on one header at a time.
@@ -474,177 +493,174 @@ module('Integration | components | data-table', function (hooks) {
       { id: 'email', desc: true },
     ])
     await settled()
-    assert.strictEqual(payments.sortOf('amount'), 'ascending')
-    assert.strictEqual(payments.sortOf('email'), 'none', 'only the first sort is announced')
-    assert.deepEqual(payments.column('amount'), [
-      '$242.00',
-      '$316.00',
-      '$721.00',
-      '$837.00',
-      '$874.00',
-    ])
-    assert.strictEqual(state.table!.state.sorting.length, 2, 'table.state is the whole state')
+    await payments.read('sortOf', 'amount').should.equal('ascending')
+    // only the first sort is announced
+    await payments.read('sortOf', 'email').should.equal('none')
+    await payments
+      .read('column', 'amount')
+      .should.eql(['$242.00', '$316.00', '$721.00', '$837.00', '$874.00'])
+    // table.state is the whole state
+    await the(state.table!.state.sorting).should.have.length(2)
     await a11yAudit()
   })
 
-  test('filtering: the filter narrows the rows, and an empty table says so', async function (assert) {
+  test('filtering: the filter narrows the rows, and an empty table says so', async function () {
     const state = new State()
     await render(<template><Payments @state={{state}} /></template>)
     const payments = new DataTableHarness('payments')
 
     await payments.filter('ken')
-    assert.strictEqual(payments.filterValue('email'), 'ken')
-    assert.strictEqual(payments.filterValue(), 'ken', 'the first filter, without a column')
-    assert.deepEqual(payments.column('email'), ['ken99@example.com'])
-    assert.deepEqual(state.table!.state.columnFilters, [{ id: 'email', value: 'ken' }])
+    await payments.read('filterValue', 'email').should.equal('ken')
+    // the first filter, without a column
+    await payments.read('filterValue').should.equal('ken')
+    await payments.read('column', 'email').should.eql(['ken99@example.com'])
+    await the(state.table!.state.columnFilters).should.eql([{ id: 'email', value: 'ken' }])
 
     await payments.filter('nobody')
-    assert.true(payments.isEmpty)
-    assert.strictEqual(payments.rowCount, 0)
-    assert.strictEqual(payments.emptyText, 'No results.')
+    await payments.read('isEmpty').should.be.true()
+    await payments.read('rowCount').should.equal(0)
+    await payments.read('emptyText').should.equal('No results.')
 
     await payments.filter('')
-    assert.strictEqual(payments.rowCount, 5)
-    assert.deepEqual(state.table!.state.columnFilters, [], 'an empty filter goes away')
+    await payments.read('rowCount').should.equal(5)
+    // an empty filter goes away
+    await the(state.table!.state.columnFilters).should.eql([])
     await a11yAudit()
   })
 
-  test('pagination: ten rows a page, with previous and next', async function (assert) {
+  test('pagination: ten rows a page, with previous and next', async function () {
     const state = new State()
     state.data = TWELVE
     await render(<template><Payments @state={{state}} /></template>)
     const payments = new DataTableHarness('payments')
 
-    assert.strictEqual(payments.rowCount, 10)
-    assert.false(payments.canPreviousPage)
-    assert.true(payments.canNextPage)
-    assert.dom(payments.previousPageButton).isDisabled()
+    await payments.read('rowCount').should.equal(10)
+    await payments.read('canPreviousPage').should.be.false()
+    await payments.read('canNextPage').should.be.true()
+    await payments.attributeOf('previousPageButton', 'disabled').should.not.be.null()
 
     await payments.nextPage()
-    assert.deepEqual(payments.column('email'), ['user11@example.com', 'user12@example.com'])
-    assert.true(payments.canPreviousPage)
-    assert.false(payments.canNextPage)
-    assert.dom(payments.nextPageButton).isDisabled()
+    await payments.read('column', 'email').should.eql(['user11@example.com', 'user12@example.com'])
+    await payments.read('canPreviousPage').should.be.true()
+    await payments.read('canNextPage').should.be.false()
+    await payments.attributeOf('nextPageButton', 'disabled').should.not.be.null()
 
     await payments.previousPage()
-    assert.strictEqual(payments.rowCount, 10)
-    assert.strictEqual(payments.column('email')[0], 'user01@example.com')
+    await payments.read('rowCount').should.equal(10)
+    await the(payments.column('email')[0]).should.equal('user01@example.com')
 
     // A filter that changes the rows goes back to the first page, after the render that saw it.
     await payments.nextPage()
     await payments.filter('user1')
-    assert.strictEqual(state.table!.state.pagination.pageIndex, 0, 'back on the first page')
-    assert.deepEqual(payments.column('email'), [
-      'user10@example.com',
-      'user11@example.com',
-      'user12@example.com',
-    ])
+    // back on the first page
+    await the(state.table!.state.pagination.pageIndex).should.equal(0)
+    await payments
+      .read('column', 'email')
+      .should.eql(['user10@example.com', 'user11@example.com', 'user12@example.com'])
     await a11yAudit()
   })
 
-  test('selection: each row’s checkbox selects it, and the header’s selects the page', async function (assert) {
+  test('selection: each row’s checkbox selects it, and the header’s selects the page', async function () {
     const state = new State()
     await render(<template><Payments @state={{state}} /></template>)
     const payments = new DataTableHarness('payments')
 
-    assert.deepEqual(payments.selectedRows, [])
-    assert.strictEqual(payments.selectAll!.state, 'unchecked')
-    assert.strictEqual(payments.rowCheckbox(0)!.label, 'Select row')
-    assert.strictEqual(payments.selectAll!.label, 'Select all')
-    assert.strictEqual(countText(), '0 of 5 row(s) selected.')
+    await payments.read('selectedRows').should.eql([])
+    await the(payments.selectAll!.state).should.equal('unchecked')
+    await the(payments.rowCheckbox(0)!.label).should.equal('Select row')
+    await the(payments.selectAll!.label).should.equal('Select all')
+    await the(countText()).should.equal('0 of 5 row(s) selected.')
 
     await payments.toggleRow(1)
-    assert.deepEqual(payments.selectedRows, [1])
-    assert.true(payments.isSelected(1))
-    assert.dom(payments.row(1)).hasAttribute('data-state', 'selected')
-    assert.dom(payments.row(0)).doesNotHaveAttribute('data-state')
-    assert.strictEqual(payments.selectAll!.state, 'indeterminate')
-    assert.strictEqual(countText(), '1 of 5 row(s) selected.')
+    await payments.read('selectedRows').should.eql([1])
+    await payments.read('isSelected', 1).should.be.true()
+    await payments.attributeOf(payments.row(1), 'data-state').should.equal('selected')
+    await payments.attributeOf(payments.row(0), 'data-state').should.be.null()
+    await the(payments.selectAll!.state).should.equal('indeterminate')
+    await the(countText()).should.equal('1 of 5 row(s) selected.')
 
     await payments.toggleAll()
-    assert.deepEqual(payments.selectedRows, [0, 1, 2, 3, 4])
-    assert.strictEqual(payments.selectAll!.state, 'checked')
-    assert.deepEqual(Object.keys(state.table!.state.rowSelection), ['0', '1', '2', '3', '4'])
+    await payments.read('selectedRows').should.eql([0, 1, 2, 3, 4])
+    await the(payments.selectAll!.state).should.equal('checked')
+    await the(Object.keys(state.table!.state.rowSelection)).should.eql(['0', '1', '2', '3', '4'])
 
     await payments.toggleAll()
-    assert.deepEqual(payments.selectedRows, [])
+    await payments.read('selectedRows').should.eql([])
 
     // Selection follows the row, not its place: sorting keeps it.
     await payments.toggleRow(0)
     await payments.sort('email')
-    assert.deepEqual(payments.selectedRows, [2], 'ken99 moved to third')
+    // ken99 moved to third
+    await payments.read('selectedRows').should.eql([2])
     await a11yAudit()
   })
 
-  test('column visibility: the column menu shows and hides the columns that can hide', async function (assert) {
+  test('column visibility: the column menu shows and hides the columns that can hide', async function () {
     const state = new State()
     await render(<template><Payments @state={{state}} /></template>)
     const payments = new DataTableHarness('payments')
 
-    assert.deepEqual(await payments.columnOptions(), ['status', 'email', 'amount'])
-    assert.true(payments.viewOptions.isChecked('status'))
+    await the(await payments.columnOptions()).should.eql(['status', 'email', 'amount'])
+    await the(payments.viewOptions.isChecked('status')).should.be.true()
     await payments.viewOptions.close()
 
     await payments.toggleColumn('status')
-    assert.false(payments.isColumnShown('status'))
-    assert.deepEqual(payments.columnIds, ['select', 'email', 'amount'])
-    assert.strictEqual(payments.rows[0]!.length, 3, 'its cells go too')
-    assert.deepEqual(payments.column('email')[0], 'ken99@example.com', 'by id, where it is now')
+    await payments.read('isColumnShown', 'status').should.be.false()
+    await payments.read('columnIds').should.eql(['select', 'email', 'amount'])
+    // its cells go too
+    await the(payments.rows[0]!).should.have.length(3)
+    // by id, where it is now
+    await the(payments.column('email')[0]).should.eql('ken99@example.com')
     await payments.viewOptions.open()
-    assert.false(payments.viewOptions.isChecked('status'))
+    await the(payments.viewOptions.isChecked('status')).should.be.false()
     await payments.viewOptions.close()
 
     await payments.toggleColumn('status')
-    assert.true(payments.isColumnShown('status'))
-    assert.deepEqual(payments.columnIds, ['select', 'status', 'email', 'amount'])
+    await payments.read('isColumnShown', 'status').should.be.true()
+    await payments.read('columnIds').should.eql(['select', 'status', 'email', 'amount'])
     await a11yAudit()
   })
 
-  test('controlled: the state it is given wins, and changes come back through on<Slice>Change', async function (assert) {
+  test('controlled: the state it is given wins, and changes come back through on<Slice>Change', async function () {
     const state = new State()
     await render(<template><Payments @state={{state}} @controlled={{true}} /></template>)
     const payments = new DataTableHarness('payments')
     const given = () => state.table!.options as unknown as { state: { sorting: SortingState } }
-    assert.deepEqual(given().state.sorting, [])
+    await the(given().state.sorting).should.eql([])
 
     await payments.sort('email')
-    assert.deepEqual(
-      given().state.sorting,
-      [{ id: 'email', desc: false }],
-      'set through tableState',
-    )
-    assert.strictEqual(payments.sortOf('email'), 'ascending')
+    // set through tableState
+    await the(given().state.sorting).should.eql([{ id: 'email', desc: false }])
+    await payments.read('sortOf', 'email').should.equal('ascending')
 
     await payments.filter('ilas')
-    assert.deepEqual(state.table!.state.columnFilters, [{ id: 'email', value: 'ilas' }])
-    assert.deepEqual(payments.column('email'), ['silas22@example.com'])
+    await the(state.table!.state.columnFilters).should.eql([{ id: 'email', value: 'ilas' }])
+    await payments.read('column', 'email').should.eql(['silas22@example.com'])
     await a11yAudit()
   })
 
-  test('uncontrolled: it keeps its own state, starting from initialState', async function (assert) {
+  test('uncontrolled: it keeps its own state, starting from initialState', async function () {
     const state = new State()
     const initialState = { sorting: [{ id: 'amount', desc: true }] }
     await render(<template><Payments @state={{state}} @initialState={{initialState}} /></template>)
     const payments = new DataTableHarness('payments')
-    assert.strictEqual(payments.sortOf('amount'), 'descending')
-    assert.deepEqual(payments.column('amount'), [
-      '$874.00',
-      '$837.00',
-      '$721.00',
-      '$316.00',
-      '$242.00',
-    ])
+    await payments.read('sortOf', 'amount').should.equal('descending')
+    await payments
+      .read('column', 'amount')
+      .should.eql(['$874.00', '$837.00', '$721.00', '$316.00', '$242.00'])
 
     state.table!.resetSorting()
     await settled()
-    assert.strictEqual(payments.sortOf('amount'), 'descending', 'reset goes back to initialState')
+    // reset goes back to initialState
+    await payments.read('sortOf', 'amount').should.equal('descending')
     state.table!.resetSorting(true)
     await settled()
-    assert.strictEqual(payments.sortedBy, null, 'and with true, to no sort at all')
+    // and with true, to no sort at all
+    await payments.read('sortedBy').should.equal(null)
     await a11yAudit()
   })
 
-  test('its options follow what they read: new data re-renders the rows', async function (assert) {
+  test('its options follow what they read: new data re-renders the rows', async function () {
     const state = new State()
     await render(<template><Payments @state={{state}} /></template>)
     const payments = new DataTableHarness('payments')
@@ -652,55 +668,59 @@ module('Integration | components | data-table', function (hooks) {
 
     state.data = [...FIVE, { id: 'new', amount: 1, status: 'pending', email: 'new@example.com' }]
     await rerender()
-    assert.strictEqual(payments.rowCount, 6)
-    assert.strictEqual(payments.column('email').at(-1), 'new@example.com')
-    assert.deepEqual(payments.selectedRows, [0], 'its state stays')
+    await payments.read('rowCount').should.equal(6)
+    await the(payments.column('email').at(-1)).should.equal('new@example.com')
+    // its state stays
+    await payments.read('selectedRows').should.eql([0])
 
     state.data = []
     await rerender()
-    assert.strictEqual(payments.emptyText, 'No results.')
+    await payments.read('emptyText').should.equal('No results.')
     await a11yAudit()
   })
 
-  test('setOptions changes what it is given, on top of the options function', async function (assert) {
+  test('setOptions changes what it is given, on top of the options function', async function () {
     const state = new State()
     await render(<template><Payments @state={{state}} /></template>)
     const payments = new DataTableHarness('payments')
 
-    assert.true(state.table!.getColumn('email')!.getCanSort())
+    await the(state.table!.getColumn('email')!.getCanSort()).should.be.true()
     state.table!.setOptions(previous => ({ ...previous, manualSorting: true }))
     await settled()
-    assert.true(state.table!.options.manualSorting)
+    await the(state.table!.options.manualSorting).should.be.true()
     await payments.sort('email')
-    assert.strictEqual(payments.sortOf('email'), 'ascending', 'the sort is set')
-    assert.strictEqual(
-      payments.column('email')[0],
-      'ken99@example.com',
-      'but the rows are left as they came: sorting is manual now',
-    )
+    // the sort is set
+    await payments.read('sortOf', 'email').should.equal('ascending')
+    // but the rows are left as they came: sorting is manual now
+    await the(payments.column('email')[0]).should.equal('ken99@example.com')
 
     state.data = FIVE.slice(0, 2)
     await rerender()
-    assert.strictEqual(payments.rowCount, 2, 'what the function reads still follows')
+    // what the function reads still follows
+    await payments.read('rowCount').should.equal(2)
     await a11yAudit()
   })
 
-  test('keyboard: every control is a native one in the tab order, in reading order', async function (assert) {
+  test('keyboard: every control is a native one in the tab order, in reading order', async function () {
     const state = new State()
     await render(<template><Payments @state={{state}} /></template>)
     const payments = new DataTableHarness('payments')
 
     const order = tabOrder(payments.element)
-    assert.strictEqual(order[0], payments.filterInput('email'), 'the filter first')
-    assert.strictEqual(order[1], payments.viewOptions.trigger, 'then the column menu')
-    assert.strictEqual(order[2], payments.selectAll!.element, 'then select all')
-    assert.strictEqual(order[3], payments.sortButton('email'), 'then the sort button')
-    assert.strictEqual(order[4], payments.rowCheckbox(0)!.element, 'then each row')
-    assert.ok(
-      payments.sortButton('email') instanceof HTMLButtonElement,
-      'a native <button>: Enter and Space sort (APG sortable table)',
-    )
-    assert.notOk(order.includes(payments.previousPageButton!), 'a disabled page button is skipped')
+    // the filter first
+    await the(order[0]).should.equal(payments.filterInput('email'))
+    // then the column menu
+    await the(order[1]).should.equal(payments.viewOptions.trigger)
+    // then select all
+    await the(order[2]).should.equal(payments.selectAll!.element)
+    // then the sort button
+    await the(order[3]).should.equal(payments.sortButton('email'))
+    // then each row
+    await the(order[4]).should.equal(payments.rowCheckbox(0)!.element)
+    // a native <button>: Enter and Space sort (APG sortable table)
+    await the(Boolean(payments.sortButton('email') instanceof HTMLButtonElement)).should.be.true()
+    // a disabled page button is skipped
+    await the(Boolean(order.includes(payments.previousPageButton!))).should.be.false()
 
     // A row's checkbox takes focus with Tab, and keeps it while its row re-renders.
     payments.filterInput('email').focus()
@@ -708,22 +728,24 @@ module('Integration | components | data-table', function (hooks) {
     await tab()
     await tab()
     await tab()
-    assert.dom(payments.rowCheckbox(0)!.element).isFocused()
-    assert.true(await pressKey('Enter'), 'Enter does nothing to a checkbox (APG)')
-    await click(payments.rowCheckbox(0)!.element)
-    assert.dom(payments.rowCheckbox(0)!.element).isFocused('still focused after it re-rendered')
-    assert.true(payments.isSelected(0))
+    await payments.isFocusedAt(payments.rowCheckbox(0)!.element).should.be.true()
+    // Enter does nothing to a checkbox (APG)
+    await the(await pressKey('Enter')).should.be.true()
+    await payments.rowCheckbox(0)!.click()
+    // still focused after it re-rendered
+    await payments.isFocusedAt(payments.rowCheckbox(0)!.element).should.be.true()
+    await payments.read('isSelected', 0).should.be.true()
 
     // The sort button: focus stays on it as the rows reorder.
     const sort = new ButtonHarness({ within: payments.head('email') })
     await sort.focus()
     await sort.click()
-    assert.true(sort.isFocused)
-    assert.strictEqual(payments.sortOf('email'), 'ascending')
+    await sort.read('isFocused').should.be.true()
+    await payments.read('sortOf', 'email').should.equal('ascending')
     await a11yAudit()
   })
 
-  test('right to left: the columns run from the right, and the parts are the same', async function (assert) {
+  test('right to left: the columns run from the right, and the parts are the same', async function () {
     const state = new State()
     await render(
       <template>
@@ -734,19 +756,20 @@ module('Integration | components | data-table', function (hooks) {
     )
     const payments = new DataTableHarness('payments')
     const [select, , , amount] = payments.columnHeads
-    assert.true(
+    // the first column is at the right
+    await the(
       select!.getBoundingClientRect().left > amount!.getBoundingClientRect().left,
-      'the first column is at the right',
-    )
-    assert.strictEqual(getComputedStyle(payments.head('status')).textAlign, 'start')
-    assert.strictEqual(getComputedStyle(payments.table.table).direction, 'rtl')
+    ).should.be.true()
+    await the(getComputedStyle(payments.head('status')).textAlign).should.equal('start')
+    await the(getComputedStyle(payments.table.table).direction).should.equal('rtl')
     await payments.sort('email')
-    assert.strictEqual(payments.sortOf('email'), 'ascending')
-    assert.deepEqual(payments.columnIds, ['select', 'status', 'email', 'amount'], 'reading order')
+    await payments.read('sortOf', 'email').should.equal('ascending')
+    // reading order
+    await payments.read('columnIds').should.eql(['select', 'status', 'email', 'amount'])
     await a11yAudit()
   })
 
-  test('emberReactivity() makes a table of table-core’s own constructTable() tracked', async function (assert) {
+  test('emberReactivity() makes a table of table-core’s own constructTable() tracked', async function () {
     const bareFeatures = tableFeatures({
       coreReactivityFeature: emberReactivity(),
       rowSortingFeature,
@@ -765,24 +788,25 @@ module('Integration | components | data-table', function (hooks) {
         <ol>
           {{#let (bare.getRowModel) as |model|}}
             {{#each model.rows as |row|}}
-              <li data-case="email">{{row.original.email}}</li>
+              <li data-case="email" data-test-email>{{row.original.email}}</li>
             {{/each}}
           {{/let}}
         </ol>
-        <p data-case="sorting">{{sorting.value.length}}</p>
+        <p data-case="sorting" data-test-sorting>{{sorting.value.length}}</p>
       </template>,
     )
-    const emails = () =>
-      [...document.querySelectorAll('[data-case="email"]')].map(item => item.textContent)
-    assert.strictEqual(emails()[0], 'ken99@example.com')
+    const emails = () => new FixtureHarness('email').elements.map(item => item.textContent)
+    await the(emails()[0]).should.equal('ken99@example.com')
     bare.setSorting([{ id: 'email', desc: true }])
     await settled()
-    assert.strictEqual(emails()[0], 'Silas22@example.com', 'its state is tracked')
+    // its state is tracked
+    await the(emails()[0]).should.equal('Silas22@example.com')
 
     sorting.set([{ id: 'email', desc: false }])
     sorting.set(old => [...old, { id: 'amount', desc: true }])
     await settled()
-    assert.dom('[data-case="sorting"]').hasText('2', 'tableState takes values and updaters')
+    // tableState takes values and updaters
+    await new FixtureHarness('sorting').textOf().should.equal('2')
     await a11yAudit()
   })
 
@@ -821,15 +845,16 @@ module('Integration | components | data-table', function (hooks) {
     assert.throws(() => harness.sortButton('status'), /has no sort button/)
     assert.throws(() => harness.row(9), /no row 9 .*it has 5/)
     assert.throws(() => harness.viewOptions, /no column menu/)
-    assert.strictEqual(harness.rowCheckbox(0), null)
-    assert.strictEqual(harness.selectAll, null)
-    assert.false(harness.canNextPage, 'no page buttons: nowhere to go')
+    await harness.read('rowCheckbox', 0).should.equal(null)
+    await harness.read('selectAll').should.equal(null)
+    // no page buttons: nowhere to go
+    await harness.read('canNextPage').should.be.false()
     await assert.rejects(harness.nextPage(), /no next page button/)
 
     // Without checkboxes, a row's selection is its data-state.
     table.getRow('2').toggleSelected(true)
     await settled()
-    assert.deepEqual(harness.selectedRows, [2])
+    await harness.read('selectedRows').should.eql([2])
     await a11yAudit()
   })
 })

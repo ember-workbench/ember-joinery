@@ -1,6 +1,6 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
-import { click, render, settled } from '@ember/test-helpers'
+import { render, settled } from '@ember/test-helpers'
 import { tracked } from '@glimmer/tracking'
 import { on } from '@ember/modifier'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
@@ -13,6 +13,7 @@ import {
   PopoverHarness,
   pressKey,
   tab,
+  the,
 } from '@ember-joinery/test-support'
 
 const day = parseIsoDate
@@ -64,7 +65,7 @@ function focused(): Element | null {
 module('Integration | components | date picker', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a Popover whose content holds a Calendar: the trigger shows the date, or a placeholder', async function (assert) {
+  test('a Popover whose content holds a Calendar: the trigger shows the date, or a placeholder', async function () {
     const state = new State()
     await render(
       <template>
@@ -90,38 +91,45 @@ module('Integration | components | date picker', function (hooks) {
       </template>,
     )
     const picker = new DatePickerHarness('due')
-    assert.strictEqual(picker.text, 'Pick a date')
-    assert.dom(picker.trigger).hasAttribute('data-empty', 'true')
-    assert.false(picker.isOpen)
-    assert.false(picker.calendar.exists, 'the calendar renders only while it is open')
+    await picker.read('text').should.equal('Pick a date')
+    await picker.attributeOf('trigger', 'data-empty').should.equal('true')
+    await picker.read('isOpen').should.be.false()
+    // the calendar renders only while it is open
+    await the(picker.calendar.exists).should.be.false()
     await a11yAudit()
 
     await picker.open()
-    assert.true(picker.isShown, 'the content is in the top layer')
-    assert.true(picker.calendar.exists)
-    assert.strictEqual(picker.calendar.caption, 'January 2026', "today's month, with no date")
-    assert.strictEqual(picker.label, 'Pick a date', 'the trigger names the dialog')
-    assert.strictEqual(picker.align, 'start')
-    assert.dom(picker.content).hasAttribute('role', 'dialog')
+    // the content is in the top layer
+    await picker.read('isShown').should.be.true()
+    await the(picker.calendar.exists).should.be.true()
+    // today's month, with no date
+    await the(picker.calendar.caption).should.equal('January 2026')
+    // the trigger names the dialog
+    await picker.read('label').should.equal('Pick a date')
+    await picker.read('align').should.equal('start')
+    await picker.attributeOf('content', 'role').should.equal('dialog')
 
     await picker.pick('2026-01-20')
-    assert.strictEqual(picker.text, 'January 20, 2026')
-    assert.dom(picker.trigger).hasAttribute('data-empty', 'false')
-    assert.strictEqual(state.date && isoDate(state.date), '2026-01-20')
-    assert.true(picker.isOpen, 'an uncontrolled popover stays open, as upstream’s demo does')
-    assert.deepEqual(picker.calendar.selectedDays, ['2026-01-20'])
+    await picker.read('text').should.equal('January 20, 2026')
+    await picker.attributeOf('trigger', 'data-empty').should.equal('false')
+    await the(state.date && isoDate(state.date)).should.equal('2026-01-20')
+    // an uncontrolled popover stays open, as upstream’s demo does
+    await picker.read('isOpen').should.be.true()
+    await the(picker.calendar.selectedDays).should.eql(['2026-01-20'])
     await a11yAudit()
 
     await picker.pressEscape()
-    assert.false(picker.isOpen)
-    assert.dom(picker.trigger).isFocused('focus is back on the trigger')
+    await picker.read('isOpen').should.be.false()
+    // focus is back on the trigger
+    await picker.isFocusedAt('trigger').should.be.true()
     await picker.open()
-    assert.strictEqual(picker.calendar.caption, 'January 2026')
-    assert.true(picker.calendar.isSelected('2026-01-20'), 'it opens on the date picked')
+    await the(picker.calendar.caption).should.equal('January 2026')
+    // it opens on the date picked
+    await the(picker.calendar.isSelected('2026-01-20')).should.be.true()
     await a11yAudit()
   })
 
-  test('closing on a pick: a controlled popover closes and gives focus back to the trigger', async function (assert) {
+  test('closing on a pick: a controlled popover closes and gives focus back to the trigger', async function () {
     const state = new State()
     state.date = day('1990-07-14')
     await render(
@@ -147,32 +155,38 @@ module('Integration | components | date picker', function (hooks) {
       </template>,
     )
     const picker = new DatePickerHarness('dob')
-    assert.strictEqual(picker.text, 'July 14, 1990')
+    await picker.read('text').should.equal('July 14, 1990')
 
     await picker.open()
-    assert.true(state.open, 'the trigger asks to open')
-    assert.deepEqual(picker.calendar.months, ['1990-07-01'], 'it opens on the month of the date')
-    assert.strictEqual(picker.calendar.monthDropdown()?.value, '6')
-    assert.strictEqual(picker.calendar.yearDropdown()?.value, '1990')
+    // the trigger asks to open
+    await the(state.open).should.be.true()
+    // it opens on the month of the date
+    await the(picker.calendar.months).should.eql(['1990-07-01'])
+    await the(picker.calendar.monthDropdown()?.value).should.equal('6')
+    await the(picker.calendar.yearDropdown()?.value).should.equal('1990')
     await a11yAudit()
 
     await picker.pick('1985-03-02')
-    assert.false(picker.isOpen, 'a pick closes it')
-    assert.false(state.open)
-    assert.strictEqual(picker.text, 'March 2, 1985')
-    assert.dom(picker.trigger).isFocused('focus goes back to the trigger')
+    // a pick closes it
+    await picker.read('isOpen').should.be.false()
+    await the(state.open).should.be.false()
+    await picker.read('text').should.equal('March 2, 1985')
+    // focus goes back to the trigger
+    await picker.isFocusedAt('trigger').should.be.true()
 
     state.open = true
     await settled()
-    assert.true(picker.isOpen, 'it opens when @open says so')
-    assert.true(picker.calendar.isSelected('1985-03-02'))
+    // it opens when @open says so
+    await picker.read('isOpen').should.be.true()
+    await the(picker.calendar.isSelected('1985-03-02')).should.be.true()
     await picker.pressOutside()
-    assert.false(state.open, 'a press outside asks to close')
-    assert.false(picker.isOpen)
+    // a press outside asks to close
+    await the(state.open).should.be.false()
+    await picker.read('isOpen').should.be.false()
     await a11yAudit()
   })
 
-  test("keyboard: the APG date picker dialog's keys", async function (assert) {
+  test("keyboard: the APG date picker dialog's keys", async function () {
     const state = new State()
     state.date = day('2026-01-20')
     await render(
@@ -195,49 +209,59 @@ module('Integration | components | date picker', function (hooks) {
     )
     const picker = new DatePickerHarness('kb')
     // Enter or Space on the trigger, a button, is a click.
-    await click(picker.trigger)
-    assert.true(picker.isOpen)
+    await picker.locate('trigger').click()
+    await picker.read('isOpen').should.be.true()
     const calendar = picker.calendar
-    assert
-      .dom(calendar.previousButton)
-      .isFocused('focus moves to the first thing in it, as Radix’s')
+    // focus moves to the first thing in it, as Radix’s
+    await calendar.isFocusedAt('previousButton').should.be.true()
 
     await tab()
-    assert.dom(calendar.nextButton).isFocused()
+    await calendar.isFocusedAt('nextButton').should.be.true()
     await tab()
-    assert.strictEqual(calendar.focusedDay, '2026-01-20', 'Tab reaches the selected day')
+    // Tab reaches the selected day
+    await the(calendar.focusedDay).should.equal('2026-01-20')
     await pressKey('ArrowRight')
-    assert.strictEqual(calendar.focusedDay, '2026-01-21')
+    await the(calendar.focusedDay).should.equal('2026-01-21')
     await pressKey('ArrowDown')
-    assert.strictEqual(calendar.focusedDay, '2026-01-28')
+    await the(calendar.focusedDay).should.equal('2026-01-28')
     await pressKey('PageDown')
-    assert.strictEqual(calendar.focusedDay, '2026-02-28', 'the next month, shown')
-    assert.strictEqual(calendar.caption, 'February 2026')
+    // the next month, shown
+    await the(calendar.focusedDay).should.equal('2026-02-28')
+    await the(calendar.caption).should.equal('February 2026')
     await pressKey('Home')
-    assert.strictEqual(calendar.focusedDay, '2026-02-22', 'the start of the week')
+    // the start of the week
+    await the(calendar.focusedDay).should.equal('2026-02-22')
     await tab()
-    assert.dom(calendar.previousButton).isFocused('Tab goes round inside the popover')
+    // Tab goes round inside the popover
+    await calendar.isFocusedAt('previousButton').should.be.true()
     await tab({ shift: true })
-    assert.strictEqual(calendar.focusedDay, '2026-02-22')
+    await the(calendar.focusedDay).should.equal('2026-02-22')
 
-    await click(focused()!) // Enter on the focused day: its button is pressed
-    assert.false(picker.isOpen, 'the pick closes it')
-    assert.strictEqual(picker.text, 'February 22, 2026')
-    assert.dom(picker.trigger).isFocused('focus goes back to the trigger')
+    // Enter on the focused day: its button is pressed
+    await calendar.locate(focused()).click()
+    // the pick closes it
+    await picker.read('isOpen').should.be.false()
+    await picker.read('text').should.equal('February 22, 2026')
+    // focus goes back to the trigger
+    await picker.isFocusedAt('trigger').should.be.true()
 
-    await click(picker.trigger)
+    await picker.locate('trigger').click()
     await tab()
     await tab()
-    assert.strictEqual(calendar.focusedDay, '2026-02-22', 'the selected day is the tab stop')
+    // the selected day is the tab stop
+    await the(calendar.focusedDay).should.equal('2026-02-22')
     await pressKey('ArrowLeft')
     await picker.pressEscape()
-    assert.false(picker.isOpen, 'Escape closes it')
-    assert.dom(picker.trigger).isFocused('and focus goes back to the trigger')
-    assert.strictEqual(picker.text, 'February 22, 2026', 'moving focus picks nothing')
+    // Escape closes it
+    await picker.read('isOpen').should.be.false()
+    // and focus goes back to the trigger
+    await picker.isFocusedAt('trigger').should.be.true()
+    // moving focus picks nothing
+    await picker.read('text').should.equal('February 22, 2026')
     await a11yAudit()
   })
 
-  test('a range over two months: pickRange(), and the trigger shows both ends', async function (assert) {
+  test('a range over two months: pickRange(), and the trigger shows both ends', async function () {
     const state = new State()
     state.range = { from: day('2026-01-20'), to: day('2026-02-09') }
     await render(
@@ -270,25 +294,29 @@ module('Integration | components | date picker', function (hooks) {
       </template>,
     )
     const picker = new DatePickerHarness('stay')
-    assert.strictEqual(picker.text, 'Jan 20, 2026 - Feb 09, 2026')
+    await picker.read('text').should.equal('Jan 20, 2026 - Feb 09, 2026')
 
     await picker.open()
-    assert.deepEqual(picker.calendar.captions, ['January 2026', 'February 2026'])
-    assert.strictEqual(picker.calendar.rangePosition('2026-01-20'), 'start')
-    assert.strictEqual(picker.calendar.rangePosition('2026-02-09'), 'end')
-    assert.true(picker.shows('2026-02-09'), 'the second month counts as shown')
-    assert.false(picker.shows('2026-03-01'), 'an outside day does not')
+    await the(picker.calendar.captions).should.eql(['January 2026', 'February 2026'])
+    await the(picker.calendar.rangePosition('2026-01-20')).should.equal('start')
+    await the(picker.calendar.rangePosition('2026-02-09')).should.equal('end')
+    // the second month counts as shown
+    await the(picker.shows('2026-02-09')).should.be.true()
+    // an outside day does not
+    await the(picker.shows('2026-03-01')).should.be.false()
 
     await picker.pickRange('2026-03-02', '2026-04-10')
-    assert.strictEqual(picker.text, 'Mar 02, 2026 - Apr 10, 2026', 'not Jan 20 - Apr 10')
-    assert.deepEqual(picker.calendar.captions, ['March 2026', 'April 2026'])
-    assert.strictEqual(picker.calendar.rangePosition('2026-03-02'), 'start')
-    assert.strictEqual(picker.calendar.rangePosition('2026-04-10'), 'end')
-    assert.true(picker.isOpen, 'the range example stays open')
+    // not Jan 20 - Apr 10
+    await picker.read('text').should.equal('Mar 02, 2026 - Apr 10, 2026')
+    await the(picker.calendar.captions).should.eql(['March 2026', 'April 2026'])
+    await the(picker.calendar.rangePosition('2026-03-02')).should.equal('start')
+    await the(picker.calendar.rangePosition('2026-04-10')).should.equal('end')
+    // the range example stays open
+    await picker.read('isOpen').should.be.true()
     await a11yAudit()
   })
 
-  test('pickRange() picks just that range, whatever range the calendar holds', async function (assert) {
+  test('pickRange() picks just that range, whatever range the calendar holds', async function () {
     const state = new State()
     state.range = { from: day('2026-01-20'), to: day('2026-02-09') }
     await render(
@@ -312,32 +340,40 @@ module('Integration | components | date picker', function (hooks) {
     const range = () => [state.range?.from, state.range?.to].map(date => date && isoDate(date))
 
     await picker.pickRange('2026-01-05', '2026-01-10')
-    assert.deepEqual(range(), ['2026-01-05', '2026-01-10'], 'starting before the range')
+    // starting before the range
+    await the(range()).should.eql(['2026-01-05', '2026-01-10'])
     await picker.pickRange('2026-01-07', '2026-01-08')
-    assert.deepEqual(range(), ['2026-01-07', '2026-01-08'], 'inside it')
+    // inside it
+    await the(range()).should.eql(['2026-01-07', '2026-01-08'])
     await picker.pickRange('2026-01-08', '2026-02-12')
-    assert.deepEqual(range(), ['2026-01-08', '2026-02-12'], 'from its end')
+    // from its end
+    await the(range()).should.eql(['2026-01-08', '2026-02-12'])
     await picker.pickRange('2026-01-08', '2026-01-20')
-    assert.deepEqual(range(), ['2026-01-08', '2026-01-20'], 'from its start, inside it')
+    // from its start, inside it
+    await the(range()).should.eql(['2026-01-08', '2026-01-20'])
     await picker.pickRange('2026-01-22', '2026-01-22')
-    assert.deepEqual(range(), ['2026-01-22', '2026-01-22'], 'one day')
+    // one day
+    await the(range()).should.eql(['2026-01-22', '2026-01-22'])
     await picker.pickRange('2026-01-22', '2026-01-24')
-    assert.deepEqual(range(), ['2026-01-22', '2026-01-24'], 'from a one-day range')
+    // from a one-day range
+    await the(range()).should.eql(['2026-01-22', '2026-01-24'])
     state.range = { from: day('2026-01-26'), to: undefined }
     await settled()
     await picker.pickRange('2026-01-12', '2026-01-14')
-    assert.deepEqual(range(), ['2026-01-12', '2026-01-14'], 'from a range with no end yet')
-    assert.deepEqual(picker.calendar.captions, ['January 2026', 'February 2026'])
+    // from a range with no end yet
+    await the(range()).should.eql(['2026-01-12', '2026-01-14'])
+    await the(picker.calendar.captions).should.eql(['January 2026', 'February 2026'])
     try {
       await picker.pickRange('2026-01-14', '2026-01-12')
-      assert.ok(false, 'it should have thrown')
+      // it should have thrown
+      await the(false).should.be.true()
     } catch (error) {
-      assert.true(String(error).includes('takes from (2026-01-14) before to (2026-01-12)'))
+      await the(String(error)).should.include('takes from (2026-01-14) before to (2026-01-12)')
     }
     await a11yAudit()
   })
 
-  test("pickRange() throws when the calendar won't take the range", async function (assert) {
+  test("pickRange() throws when the calendar won't take the range", async function () {
     const state = new State()
     await render(
       <template>
@@ -357,23 +393,21 @@ module('Integration | components | date picker', function (hooks) {
     )
     const picker = new DatePickerHarness('nights')
     await picker.pickRange('2026-01-05', '2026-01-09')
-    assert.deepEqual(
-      [state.range?.from, state.range?.to].map(date => date && isoDate(date)),
-      ['2026-01-05', '2026-01-09'],
-    )
+    await the([state.range?.from, state.range?.to].map(date => date && isoDate(date))).should.eql([
+      '2026-01-05',
+      '2026-01-09',
+    ])
     try {
       await picker.pickRange('2026-01-12', '2026-01-25')
-      assert.ok(false, 'it should have thrown')
+      // it should have thrown
+      await the(false).should.be.true()
     } catch (error) {
-      assert.true(
-        String(error).includes("calendar didn't end the range on 2026-01-25"),
-        String(error),
-      )
+      await the(String(error)).should.include("calendar didn't end the range on 2026-01-25")
     }
     await a11yAudit()
   })
 
-  test('showMonth() and pick() go to the month: by the buttons, by the dropdowns, and no further than the calendar goes', async function (assert) {
+  test('showMonth() and pick() go to the month: by the buttons, by the dropdowns, and no further than the calendar goes', async function () {
     const state = new State()
     await render(
       <template>
@@ -406,30 +440,31 @@ module('Integration | components | date picker', function (hooks) {
     )
     const buttons = new DatePickerHarness('buttons')
     await buttons.pick('2026-04-03')
-    assert.strictEqual(buttons.calendar.caption, 'April 2026', 'three presses of next')
-    assert.strictEqual(state.date && isoDate(state.date), '2026-04-03')
+    // three presses of next
+    await the(buttons.calendar.caption).should.equal('April 2026')
+    await the(state.date && isoDate(state.date)).should.equal('2026-04-03')
     await buttons.showMonth(day('2025-11-30'))
-    assert.strictEqual(buttons.calendar.caption, 'November 2025', 'and back, for a Date')
+    // and back, for a Date
+    await the(buttons.calendar.caption).should.equal('November 2025')
     try {
       await buttons.showMonth('2025-10-31')
-      assert.ok(false, 'it should have thrown')
+      // it should have thrown
+      await the(false).should.be.true()
     } catch (error) {
-      assert.true(
-        String(error).includes("calendar can't go to the month of 2025-10-31"),
-        String(error),
-      )
+      await the(String(error)).should.include("calendar can't go to the month of 2025-10-31")
     }
     await buttons.close()
 
     const dropdowns = new DatePickerHarness('dropdowns')
     await dropdowns.pick('1936-02-29')
-    assert.deepEqual(dropdowns.calendar.months, ['1936-02-01'], 'ninety years back, at once')
-    assert.strictEqual(state.date && isoDate(state.date), '1936-02-29')
-    assert.true(dropdowns.calendar.isSelected('1936-02-29'))
+    // ninety years back, at once
+    await the(dropdowns.calendar.months).should.eql(['1936-02-01'])
+    await the(state.date && isoDate(state.date)).should.equal('1936-02-29')
+    await the(dropdowns.calendar.isSelected('1936-02-29')).should.be.true()
     await a11yAudit()
   })
 
-  test('right to left: the popover opens at its start, and the arrow keys flip', async function (assert) {
+  test('right to left: the popover opens at its start, and the arrow keys flip', async function () {
     const state = new State()
     state.date = day('2026-01-20')
     await render(
@@ -455,25 +490,28 @@ module('Integration | components | date picker', function (hooks) {
     await picker.open()
     const content = picker.content!
     for (const animation of content.getAnimations()) animation.finish()
-    assert.strictEqual(picker.align, 'start')
+    await picker.read('align').should.equal('start')
     const edge = Math.abs(
       content.getBoundingClientRect().right - picker.trigger.getBoundingClientRect().right,
     )
-    assert.true(edge <= 1, `its start, the right edge, meets the trigger's (${edge}px off)`)
-    assert.strictEqual(getComputedStyle(content).direction, 'rtl')
-    assert.strictEqual(picker.calendar.caption, 'يناير 2026', 'Arabic names, Latin digits')
+    // its start, the right edge, meets the trigger's
+    await the(edge <= 1).should.be.true()
+    await the(getComputedStyle(content).direction).should.equal('rtl')
+    // Arabic names, Latin digits
+    await the(picker.calendar.caption).should.equal('يناير 2026')
     await picker.calendar.focus('2026-01-20')
     await pressKey('ArrowLeft')
-    assert.strictEqual(picker.calendar.focusedDay, '2026-01-21', 'left is the next day')
+    // left is the next day
+    await the(picker.calendar.focusedDay).should.equal('2026-01-21')
     await pressKey('ArrowRight')
     await pressKey('ArrowRight')
-    assert.strictEqual(picker.calendar.focusedDay, '2026-01-19')
+    await the(picker.calendar.focusedDay).should.equal('2026-01-19')
     await picker.pick('2026-02-03')
-    assert.strictEqual(state.date && isoDate(state.date), '2026-02-03')
+    await the(state.date && isoDate(state.date)).should.equal('2026-02-03')
     await a11yAudit()
   })
 
-  test('beside an input: ArrowDown in the input opens it, and a pick writes the input', async function (assert) {
+  test('beside an input: ArrowDown in the input opens it, and a pick writes the input', async function () {
     const state = new State()
     state.text = 'January 20, 2026'
     state.date = day('2026-01-20')
@@ -505,27 +543,26 @@ module('Integration | components | date picker', function (hooks) {
     )
     const input = new InputGroupHarness('subscription')
     const picker = new DatePickerHarness('input')
-    assert.strictEqual(picker.trigger.getAttribute('aria-label'), 'Select date')
-    const addon = picker.trigger.closest<HTMLElement>('[data-slot="input-group-addon"]')!
-    assert.strictEqual(
-      getComputedStyle(addon).marginInlineEnd,
-      '-4.8px',
-      "the addon's has-[>button] margin reaches the button through the Popover's root",
-    )
+    await the(picker.trigger.getAttribute('aria-label')).should.equal('Select date')
+    // the addon that holds the trigger
+    const addon = input.addons.find(element => element.contains(picker.trigger))!
+    // the addon's has-[>button] margin reaches the button through the Popover's root
+    await the(getComputedStyle(addon).marginInlineEnd).should.equal('-4.8px')
 
     await input.focus()
     await pressKey('ArrowDown')
-    assert.true(picker.isOpen, 'ArrowDown opens it')
-    assert.true(picker.calendar.isSelected('2026-01-20'))
+    // ArrowDown opens it
+    await picker.read('isOpen').should.be.true()
+    await the(picker.calendar.isSelected('2026-01-20')).should.be.true()
 
     await picker.pick('2026-01-27')
-    assert.false(picker.isOpen)
-    assert.strictEqual(input.value, 'January 27, 2026')
-    assert.dom(picker.trigger).isFocused()
+    await picker.read('isOpen').should.be.false()
+    await input.read('value').should.equal('January 27, 2026')
+    await picker.isFocusedAt('trigger').should.be.true()
     await a11yAudit()
   })
 
-  test('DatePickerHarness is a PopoverHarness: it drives any popover, and says what it found', async function (assert) {
+  test('DatePickerHarness is a PopoverHarness: it drives any popover, and says what it found', async function () {
     await render(
       <template>
         <Popover @name="plain" as |p|>
@@ -535,15 +572,16 @@ module('Integration | components | date picker', function (hooks) {
       </template>,
     )
     const picker = new DatePickerHarness('plain')
-    assert.true(picker instanceof PopoverHarness)
-    assert.strictEqual(picker.text, 'Open')
+    await the(picker instanceof PopoverHarness).should.be.true()
+    await picker.read('text').should.equal('Open')
     await picker.open()
-    assert.false(picker.calendar.exists)
+    await the(picker.calendar.exists).should.be.false()
     try {
       await picker.pick('2026-01-20')
-      assert.ok(false, 'it should have thrown')
+      // it should have thrown
+      await the(false).should.be.true()
     } catch (error) {
-      assert.true(String(error).includes('no calendar in popover "plain" found'), String(error))
+      await the(String(error)).should.include('no calendar in popover "plain" found')
     }
     await a11yAudit()
   })

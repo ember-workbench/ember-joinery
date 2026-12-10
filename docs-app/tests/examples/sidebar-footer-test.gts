@@ -2,19 +2,9 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { DropdownMenuHarness, SidebarHarness, the } from '@ember-joinery/test-support'
+import { DropdownMenuHarness, the } from '@ember-joinery/test-support'
 import SidebarFooter from 'docs-app/examples/sidebar-footer'
-
-/** The sidebar, with the footer that holds the account button. */
-class AccountSidebar extends SidebarHarness {
-  get footer(): HTMLElement | null {
-    return this.menuButton('Username').element.closest('[data-slot="sidebar-footer"]')
-  }
-
-  get inner(): HTMLElement | null {
-    return this.footer?.closest('[data-slot="sidebar-inner"]') ?? null
-  }
-}
+import { AccountSidebar } from 'docs-app/tests/helpers/harnesses/examples/sidebar-footer'
 
 module('Example | sidebar-footer', function (hooks) {
   setupRenderingTest(hooks)

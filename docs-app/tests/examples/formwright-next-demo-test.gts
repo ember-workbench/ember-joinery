@@ -2,53 +2,23 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render, waitUntil } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { FormHarness, field } from '@ember-formwright/test-support'
 import { Toaster } from '@ember-joinery/ember'
-import {
-  ButtonHarness,
-  CardHarness,
-  SpinnerHarness,
-  ToasterHarness,
-  setupToaster,
-  the,
-} from '@ember-joinery/test-support'
-import { InputFieldHarness, form } from '@ember-joinery/formwright/test-support'
+import { SpinnerHarness, ToasterHarness, setupToaster, the } from '@ember-joinery/test-support'
 import FormwrightNextDemo from 'docs-app/examples/formwright-next-demo'
-
-class BugReport extends FormHarness {
-  @field(InputFieldHarness) declare title: InputFieldHarness
-  @field(InputFieldHarness) declare description: InputFieldHarness
-}
+import { BugReportCard } from 'docs-app/tests/helpers/harnesses/examples/formwright-next-demo'
 
 /*
+
  * While it saves, the description's Input Group is disabled, and its count fades with it
  * (upstream's `opacity-50`), under the 4.5:1 AA asks of text. That is text in an inactive
  * control, which WCAG's contrast minimum exempts, so the audit then runs every rule but colour
  * contrast, and colour contrast over all of it but the disabled group's count.
  */
 const ALL_BUT_CONTRAST = { rules: { 'color-contrast': { enabled: false } } }
+
 const BUT_THE_DISABLED_COUNT = {
   include: [['#ember-testing-container']],
   exclude: [['[data-test-fw-field="description"] [data-slot="input-group-addon"]']],
-}
-
-/** The card, with its form and its one button, Submit. */
-class BugReportCard extends CardHarness {
-  @form(BugReport, 'bug-report') declare report: BugReport
-
-  get submitButton(): ButtonHarness {
-    return this.find(ButtonHarness)
-  }
-
-  /** Whether the control of the field `name` is disabled. */
-  isDisabled(name: 'title' | 'description'): boolean {
-    return (this.report[name].control as HTMLInputElement).disabled
-  }
-
-  /** The form's Reset button, or `null`: the example has none. */
-  get resetButton(): HTMLElement | null {
-    return this.element.querySelector('[data-test-fw-reset]')
-  }
 }
 
 module('Example | formwright-next-demo', function (hooks) {

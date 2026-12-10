@@ -1,6 +1,6 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { click, render } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DrawerHarness, tab } from '@ember-joinery/test-support'
 import DrawerHeadless from 'docs-app/examples/drawer-headless'
@@ -27,7 +27,7 @@ module('Example | drawer-headless', function (hooks) {
     // a short drag springs back
     await drawer.read('isOpen').should.be.true()
     await drawer.textOf('description').should.equal('Drag me down to close me: 0% of the way.')
-    await click(drawer.part('close'))
+    await drawer.locate(drawer.part('close')).click()
     await drawer.read('isOpen').should.be.false()
     await drawer.isFocusedAt('trigger').should.be.true()
     await a11yAudit()

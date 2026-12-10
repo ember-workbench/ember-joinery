@@ -2,23 +2,8 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { AppShellHarness, ButtonHarness, child } from '@ember-joinery/test-support'
 import AppShellDemo from 'docs-app/examples/app-shell-demo'
-
-/** The shop's shell: a page object, with its button, its current link and its heading. */
-class Shop extends AppShellHarness {
-  @child(ButtonHarness) declare notifications: ButtonHarness
-
-  /** The link in the sidebar that has `aria-current="page"`. */
-  get currentLink(): HTMLElement | null {
-    return this.sidebar.querySelector('[aria-current="page"]')
-  }
-
-  /** The heading of the content. */
-  get heading(): HTMLElement | null {
-    return this.main.querySelector('h1')
-  }
-}
+import { Shop } from 'docs-app/tests/helpers/harnesses/examples/app-shell-demo'
 
 module('Example | app-shell-demo', function (hooks) {
   setupRenderingTest(hooks)

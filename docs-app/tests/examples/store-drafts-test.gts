@@ -1,22 +1,9 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { fillIn, render } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { Harness } from '@ember-joinery/test-support'
 import StoreDrafts from 'docs-app/examples/store-drafts'
-
-/** One reply box: its text, and the count its draft keeps. */
-class ReplyHarness extends Harness {
-  static component = 'reply'
-
-  get count() {
-    return this.part('count').textContent!.trim()
-  }
-
-  async write(text: string) {
-    await fillIn(this.part('text'), text)
-  }
-}
+import { ReplyHarness } from 'docs-app/tests/helpers/harnesses/examples/store-drafts'
 
 module('Example | store-drafts', function (hooks) {
   setupRenderingTest(hooks)

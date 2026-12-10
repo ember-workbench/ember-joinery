@@ -1,18 +1,11 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { click, render } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { CardHarness, the } from '@ember-joinery/test-support'
+import { the } from '@ember-joinery/test-support'
 import { ChartHarness } from '@ember-joinery/chart/test-support'
 import ChartDemo from 'docs-app/examples/chart-demo'
-
-/** The card, with the buttons in its header that pick the series. */
-class ChartCard extends CardHarness {
-  /** The header's buttons: Desktop, then Mobile. */
-  get toggles(): HTMLButtonElement[] {
-    return [...this.header.querySelectorAll('button')]
-  }
-}
+import { ChartCard } from 'docs-app/tests/helpers/harnesses/examples/chart-demo'
 
 module('Example | chart-demo', function (hooks) {
   setupRenderingTest(hooks)
@@ -28,7 +21,7 @@ module('Example | chart-demo', function (hooks) {
     await card.attributeOf(desktop!, 'data-active').should.equal('true')
     await the(chart.series[0]!.key).should.equal('desktop')
 
-    await click(mobile!)
+    await card.locate(mobile!).click()
     await card.attributeOf(mobile!, 'data-active').should.equal('true')
     await card.attributeOf(desktop!, 'data-active').should.equal('false')
     // the chart shows mobile

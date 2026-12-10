@@ -74,15 +74,16 @@ export default class SplitViewThreeColumn extends Component {
         <ul class="flex flex-col">
           {{#each MESSAGES as |message|}}
             <li class="border-b">
-              <button
+              <Button
+                @variant="ghost"
                 type="button"
-                class="flex w-full flex-col gap-0.5 p-3 text-start text-sm hover:bg-accent"
+                class="h-auto w-full flex-col items-start gap-0.5 rounded-none p-3 text-start text-sm font-normal"
                 aria-current={{if (isSame message this.message) "true"}}
                 {{on "click" (fn this.open view.showColumn message)}}
               >
                 <span class="font-medium">{{message.from}}</span>
                 <span>{{message.subject}}</span>
-              </button>
+              </Button>
             </li>
           {{/each}}
         </ul>

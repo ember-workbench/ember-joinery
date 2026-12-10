@@ -2,19 +2,9 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { ButtonHarness, PageHarness, child, the } from '@ember-joinery/test-support'
+import { the } from '@ember-joinery/test-support'
 import PageDemo from 'docs-app/examples/page-demo'
-
-/** The contacts page: a page object, with its buttons declared. */
-class ContactsPage extends PageHarness {
-  @child(ButtonHarness, { index: 0 }) declare back: ButtonHarness
-  @child(ButtonHarness, { index: 1 }) declare add: ButtonHarness
-
-  /** The contacts: the list items in the body. */
-  get contacts(): HTMLElement[] {
-    return [...this.body.querySelectorAll<HTMLElement>('li')]
-  }
-}
+import { ContactsPage } from 'docs-app/tests/helpers/harnesses/examples/page-demo'
 
 module('Example | page-demo', function (hooks) {
   setupRenderingTest(hooks)

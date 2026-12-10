@@ -2,15 +2,9 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { CollapsibleHarness, SidebarHarness } from '@ember-joinery/test-support'
+import { SidebarHarness } from '@ember-joinery/test-support'
 import SidebarGroupCollapsible from 'docs-app/examples/sidebar-group-collapsible'
-
-/** A collapsible, with the chevron in its trigger. */
-class Collapsible extends CollapsibleHarness {
-  get chevron(): SVGElement | null {
-    return this.trigger.querySelector('svg')
-  }
-}
+import { Collapsible } from 'docs-app/tests/helpers/harnesses/examples/sidebar-group-collapsible'
 
 module('Example | sidebar-group-collapsible', function (hooks) {
   setupRenderingTest(hooks)

@@ -1,6 +1,6 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
-import { click, focus, render, settled } from '@ember/test-helpers'
+import { render, settled } from '@ember/test-helpers'
 import { tracked } from '@glimmer/tracking'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
@@ -10,7 +10,9 @@ import {
   type QuestionnaireItemDefinition,
   type QuestionnaireItemStatus,
 } from '@ember-joinery/ember'
-import { QuestionnaireHarness } from '@ember-joinery/test-support'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
+import { StyledQuestionnaireHarness } from 'test-app/tests/helpers/harnesses/components/questionnaire'
+import { the } from '@ember-joinery/test-support'
 
 /** A rendered length in pixels. */
 const px = (value: string) => Number.parseFloat(value)
@@ -45,7 +47,7 @@ class Submissions {
 module('Integration | components | questionnaire', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it renders upstream classes, slots and ARIA on every part', async function (assert) {
+  test('it renders upstream classes, slots and ARIA on every part', async function () {
     const submissions = new Submissions()
     await render(
       <template>
@@ -95,119 +97,118 @@ module('Integration | components | questionnaire', function (hooks) {
         </Questionnaire>
       </template>,
     )
-    const plan = new QuestionnaireHarness('plan')
-    assert
-      .dom(plan.form)
-      .hasTagName('form')
-      .hasClass('jn-questionnaire')
-      .hasAttribute('data-slot', 'questionnaire')
-      .hasAttribute('novalidate', '', 'its own validation, not the browser’s')
-      .hasAttribute('data-shortcuts', 'letters')
-      .hasAttribute('data-current', '1')
-      .hasAttribute('data-total', '3')
-      .hasAttribute('data-first', '')
-    assert.deepEqual(plan.itemNames, ['direction', 'signals', 'timing'])
-    assert.strictEqual(plan.activeItem, 'direction', 'the first item, from @items')
+    const plan = new StyledQuestionnaireHarness('plan')
+    await plan.tagNameOf(plan.form).should.equal('form')
+    await plan.classesOf(plan.form).should.include('jn-questionnaire')
+    await plan.attributeOf(plan.form, 'data-slot').should.equal('questionnaire')
+    // its own validation, not the browser’s
+    await plan.attributeOf(plan.form, 'novalidate').should.equal('')
+    await plan.attributeOf(plan.form, 'data-shortcuts').should.equal('letters')
+    await plan.attributeOf(plan.form, 'data-current').should.equal('1')
+    await plan.attributeOf(plan.form, 'data-total').should.equal('3')
+    await plan.attributeOf(plan.form, 'data-first').should.equal('')
+    await plan.read('itemNames').should.eql(['direction', 'signals', 'timing'])
+    // the first item, from @items
+    await plan.read('activeItem').should.equal('direction')
 
-    assert
-      .dom(plan.progress)
-      .hasClass('jn-questionnaire-progress')
-      .hasAttribute('data-slot', 'questionnaire-progress')
-      .hasAttribute('role', 'progressbar')
-      .hasAttribute('aria-label', 'Questionnaire progress')
-      .hasAttribute('aria-live', 'polite')
-      .hasAttribute('aria-valuemin', '1')
-      .hasAttribute('aria-valuemax', '3')
-      .hasAttribute('aria-valuenow', '1')
-      .hasText('Question 1 of 3')
-    assert.strictEqual(plan.progressText, 'Question 1 of 3')
+    await plan.classesOf(plan.progress).should.include('jn-questionnaire-progress')
+    await plan.attributeOf(plan.progress, 'data-slot').should.equal('questionnaire-progress')
+    await plan.attributeOf(plan.progress, 'role').should.equal('progressbar')
+    await plan.attributeOf(plan.progress, 'aria-label').should.equal('Questionnaire progress')
+    await plan.attributeOf(plan.progress, 'aria-live').should.equal('polite')
+    await plan.attributeOf(plan.progress, 'aria-valuemin').should.equal('1')
+    await plan.attributeOf(plan.progress, 'aria-valuemax').should.equal('3')
+    await plan.attributeOf(plan.progress, 'aria-valuenow').should.equal('1')
+    await plan.textOf(plan.progress).should.equal('Question 1 of 3')
+    await plan.read('progressText').should.equal('Question 1 of 3')
 
     const item = plan.item('direction')
-    assert
-      .dom(item)
-      .hasTagName('fieldset')
-      .hasClass('jn-questionnaire-item')
-      .hasAttribute('data-slot', 'questionnaire-item')
-      .hasAttribute('tabindex', '-1')
-      .hasAttribute('data-active', '')
-      .hasAttribute('data-required', '')
-      .hasAttribute('data-status', 'unanswered')
-      .doesNotHaveAttribute('hidden')
-    assert.dom(plan.item('signals')).hasAttribute('hidden').hasAttribute('inert')
-    assert.dom(plan.item('signals')).hasAttribute('data-multiple')
-    assert
-      .dom(item.querySelector('legend'))
-      .hasClass('jn-questionnaire-title')
-      .hasClass('jn-font-heading')
-      .hasAttribute('data-slot', 'questionnaire-title')
-    assert.strictEqual(plan.title(), 'What should the agent build next?')
-    assert.strictEqual(
-      plan.describedBy(),
-      'Choose a direction or describe another task.',
-      'the description describes the item',
-    )
-    assert.strictEqual(plan.error(), '', 'no error until it is invalid')
+    await plan.tagNameOf(item).should.equal('fieldset')
+    await plan.classesOf(item).should.include('jn-questionnaire-item')
+    await plan.attributeOf(item, 'data-slot').should.equal('questionnaire-item')
+    await plan.attributeOf(item, 'tabindex').should.equal('-1')
+    await plan.attributeOf(item, 'data-active').should.equal('')
+    await plan.attributeOf(item, 'data-required').should.equal('')
+    await plan.attributeOf(item, 'data-status').should.equal('unanswered')
+    await plan.attributeOf(item, 'hidden').should.be.null()
+    await plan.attributeOf(plan.item('signals'), 'hidden').should.not.be.null()
+    await plan.attributeOf(plan.item('signals'), 'inert').should.not.be.null()
+    await plan.attributeOf(plan.item('signals'), 'data-multiple').should.not.be.null()
+    await plan.classesOf(plan.legend('direction')).should.include('jn-questionnaire-title')
+    await plan.classesOf(plan.legend('direction')).should.include('jn-font-heading')
+    await plan
+      .attributeOf(plan.legend('direction'), 'data-slot')
+      .should.equal('questionnaire-title')
+    await plan.read('title').should.equal('What should the agent build next?')
+    // the description describes the item
+    await plan.read('describedBy').should.equal('Choose a direction or describe another task.')
+    // no error until it is invalid
+    await plan.read('error').should.equal('')
 
     const choice = plan.choice('tool-calls')
-    assert
-      .dom(choice)
-      .hasTagName('label')
-      .hasClass('jn-questionnaire-choice')
-      .hasClass('group/questionnaire-choice')
-      .hasAttribute('data-slot', 'questionnaire-choice')
-      .hasAttribute('data-type', 'radio')
-      .hasAttribute('data-unchecked', '')
-      .hasAttribute('data-shortcut', 'A')
-    assert
-      .dom(plan.choiceInput('tool-calls'))
-      .hasClass('jn-questionnaire-choice-input')
-      .hasAttribute('type', 'radio')
-      .hasAttribute('name', 'direction')
-      .hasAttribute('value', 'tool-calls')
-      .hasAttribute('aria-keyshortcuts', 'A')
-      .doesNotHaveAttribute('required', 'not with a freeform answer beside it')
-    assert
-      .dom(choice.querySelector('[data-slot="questionnaire-choice-indicator"]'))
-      .hasAttribute('aria-hidden', 'true')
-    assert.dom(choice.querySelector('[data-slot="questionnaire-choice-description"]')).exists()
-    assert.strictEqual(plan.shortcut('tool-calls'), 'A')
-    assert.strictEqual(plan.shortcut('handoffs'), 'C')
-    assert.deepEqual(plan.choices(), ['tool-calls', 'approvals', 'handoffs'])
-    assert
-      .dom(plan.input())
-      .hasClass('jn-questionnaire-input')
-      .hasAttribute('data-slot', 'questionnaire-input')
-      .hasAttribute('form', '', 'outside the form until it is the answer')
-      .doesNotHaveAttribute('name')
-      .hasAttribute('data-empty', '')
-    assert.dom(plan.input()!.parentElement).hasClass('jn-questionnaire-input-wrapper')
+    await plan.tagNameOf(choice).should.equal('label')
+    await plan.classesOf(choice).should.include('jn-questionnaire-choice')
+    await plan.classesOf(choice).should.include('group/questionnaire-choice')
+    await plan.attributeOf(choice, 'data-slot').should.equal('questionnaire-choice')
+    await plan.attributeOf(choice, 'data-type').should.equal('radio')
+    await plan.attributeOf(choice, 'data-unchecked').should.equal('')
+    await plan.attributeOf(choice, 'data-shortcut').should.equal('A')
+    await plan
+      .classesOf(plan.choiceInput('tool-calls'))
+      .should.include('jn-questionnaire-choice-input')
+    await plan.attributeOf(plan.choiceInput('tool-calls'), 'type').should.equal('radio')
+    await plan.attributeOf(plan.choiceInput('tool-calls'), 'name').should.equal('direction')
+    await plan.attributeOf(plan.choiceInput('tool-calls'), 'value').should.equal('tool-calls')
+    await plan.attributeOf(plan.choiceInput('tool-calls'), 'aria-keyshortcuts').should.equal('A')
+    // not with a freeform answer beside it
+    await plan.attributeOf(plan.choiceInput('tool-calls'), 'required').should.be.null()
+    await plan
+      .attributeOf(plan.slot('questionnaire-choice-indicator', choice), 'aria-hidden')
+      .should.equal('true')
+    await plan.locate(plan.slot('questionnaire-choice-description', choice)).should.not.be.absent()
+    await plan.read('shortcut', 'tool-calls').should.equal('A')
+    await plan.read('shortcut', 'handoffs').should.equal('C')
+    await plan.read('choices').should.eql(['tool-calls', 'approvals', 'handoffs'])
+    await plan.classesOf(plan.input()).should.include('jn-questionnaire-input')
+    await plan.attributeOf(plan.input(), 'data-slot').should.equal('questionnaire-input')
+    // outside the form until it is the answer
+    await plan.attributeOf(plan.input(), 'form').should.equal('')
+    await plan.attributeOf(plan.input(), 'name').should.be.null()
+    await plan.attributeOf(plan.input(), 'data-empty').should.equal('')
+    await plan
+      .classesOf(plan.input()!.parentElement)
+      .should.include('jn-questionnaire-input-wrapper')
 
     const next = plan.button('next')
-    assert
-      .dom(next)
-      .hasClass('jn-button')
-      .hasClass('jn-button-variant-default')
-      .hasClass('jn-questionnaire-next')
-      .hasAttribute('data-slot', 'questionnaire-next')
-      .hasAttribute('data-variant', 'default')
-      .hasAttribute('data-size', 'default')
-      .hasAttribute('type', 'button')
-      .hasAttribute('aria-keyshortcuts', 'Enter')
-      .hasText('Next')
-    assert.dom(plan.button('previous')).hasClass('jn-button-variant-outline').hasText('Previous')
-    assert.dom(plan.button('submit')).hasAttribute('type', 'submit').hasText('Save plan')
-    assert.false(plan.canGoBack, 'no Previous on the first item')
-    assert.false(plan.canSkip, 'no Skip on a required item')
-    assert.true(plan.canGoNext)
-    assert.false(plan.canSubmit, 'Submit only on the last')
-    assert.dom(plan.button('previous')).hasAttribute('aria-hidden', 'true').hasAttribute('inert')
-    assert
-      .dom(plan.form.querySelector('[data-slot="questionnaire-actions"]'))
-      .hasClass('jn-questionnaire-actions')
+    await plan.classesOf(next).should.include('jn-button')
+    await plan.classesOf(next).should.include('jn-button-variant-default')
+    await plan.classesOf(next).should.include('jn-questionnaire-next')
+    await plan.attributeOf(next, 'data-slot').should.equal('questionnaire-next')
+    await plan.attributeOf(next, 'data-variant').should.equal('default')
+    await plan.attributeOf(next, 'data-size').should.equal('default')
+    await plan.attributeOf(next, 'type').should.equal('button')
+    await plan.attributeOf(next, 'aria-keyshortcuts').should.equal('Enter')
+    await plan.textOf(next).should.equal('Next')
+    await plan.classesOf(plan.button('previous')).should.include('jn-button-variant-outline')
+    await plan.textOf(plan.button('previous')).should.equal('Previous')
+    await plan.attributeOf(plan.button('submit'), 'type').should.equal('submit')
+    await plan.textOf(plan.button('submit')).should.equal('Save plan')
+    // no Previous on the first item
+    await plan.read('canGoBack').should.be.false()
+    // no Skip on a required item
+    await plan.read('canSkip').should.be.false()
+    await plan.read('canGoNext').should.be.true()
+    // Submit only on the last
+    await plan.read('canSubmit').should.be.false()
+    await plan.attributeOf(plan.button('previous'), 'aria-hidden').should.equal('true')
+    await plan.attributeOf(plan.button('previous'), 'inert').should.not.be.null()
+    await plan
+      .classesOf(plan.slot('questionnaire-actions'))
+      .should.include('jn-questionnaire-actions')
     await a11yAudit()
   })
 
-  test('the style sheet styles it: bordered rows, round radios, square checkboxes, a grid of actions', async function (assert) {
+  test('the style sheet styles it: bordered rows, round radios, square checkboxes, a grid of actions', async function () {
     await render(
       <template>
         <div style="width: 448px">
@@ -238,74 +239,72 @@ module('Integration | components | questionnaire', function (hooks) {
         </div>
       </template>,
     )
-    const q = new QuestionnaireHarness('q')
-    assert.strictEqual(q.activeItem, 'signals', '@defaultItem')
-    const form = getComputedStyle(q.form)
-    assert.strictEqual(form.display, 'flex')
-    assert.strictEqual(form.flexDirection, 'column')
-    assert.strictEqual(form.rowGap, '16px', 'gap-4')
+    const q = new StyledQuestionnaireHarness('q')
+    // @defaultItem
+    await q.read('activeItem').should.equal('signals')
+    await q.styleOf(q.form, 'display').should.equal('flex')
+    await q.styleOf(q.form, 'flex-direction').should.equal('column')
+    // gap-4
+    await q.styleOf(q.form, 'row-gap').should.equal('16px')
 
-    const item = getComputedStyle(q.item())
-    assert.strictEqual(item.display, 'flex')
-    assert.strictEqual(item.rowGap, '16px')
-    assert.strictEqual(item.borderTopWidth, '0px', 'a fieldset without its border')
-    assert.strictEqual(item.paddingTop, '0px')
+    await q.styleOf(q.item(), 'display').should.equal('flex')
+    await q.styleOf(q.item(), 'row-gap').should.equal('16px')
+    // a fieldset without its border
+    await q.styleOf(q.item(), 'border-top-width').should.equal('0px')
+    await q.styleOf(q.item(), 'padding-top').should.equal('0px')
 
-    const choices = getComputedStyle(q.choice('progress').parentElement!)
-    assert.strictEqual(choices.display, 'grid')
-    assert.strictEqual(choices.rowGap, '8px', 'gap-2')
+    await q.styleOf(q.choice('progress').parentElement!, 'display').should.equal('grid')
+    // gap-2
+    await q.styleOf(q.choice('progress').parentElement!, 'row-gap').should.equal('8px')
 
-    const row = getComputedStyle(q.choice('progress'))
-    assert.strictEqual(row.display, 'flex')
-    assert.strictEqual(row.borderTopWidth, '1px')
-    assert.strictEqual(row.borderTopLeftRadius, '10px', 'rounded-lg')
-    assert.strictEqual(px(row.minHeight), 44, 'min-h-11: a touch target')
-    assert.strictEqual(row.cursor, 'pointer')
-    assert.strictEqual(row.paddingInlineStart, '12px', 'px-3')
+    await q.styleOf(q.choice('progress'), 'display').should.equal('flex')
+    await q.styleOf(q.choice('progress'), 'border-top-width').should.equal('1px')
+    // rounded-lg
+    await q.styleOf(q.choice('progress'), 'border-top-left-radius').should.equal('10px')
+    // min-h-11: a touch target
+    await the(px(await q.styleOf(q.choice('progress'), 'min-height'))).should.equal(44)
+    await q.styleOf(q.choice('progress'), 'cursor').should.equal('pointer')
+    // px-3
+    await q.styleOf(q.choice('progress'), 'padding-inline-start').should.equal('12px')
 
-    const input = getComputedStyle(q.choiceInput('progress'))
-    assert.strictEqual(input.opacity, '0', 'the native control is invisible…')
-    assert.strictEqual(input.position, 'absolute', '…over the whole row')
-    const indicator = q
-      .choice('progress')
-      .querySelector<HTMLElement>('[data-slot="questionnaire-choice-indicator"]')!
-    assert.strictEqual(px(getComputedStyle(indicator).width), 16, 'size-4')
-    assert.strictEqual(
-      getComputedStyle(indicator).borderTopLeftRadius,
-      '4px',
-      'a checkbox: rounded-[4px]',
-    )
-    const check = indicator.querySelector('svg')!
-    assert.strictEqual(getComputedStyle(check).display, 'none', 'the check shows once checked')
+    // the native control is invisible…
+    await q.styleOf(q.choiceInput('progress'), 'opacity').should.equal('0')
+    // …over the whole row
+    await q.styleOf(q.choiceInput('progress'), 'position').should.equal('absolute')
+    const indicator = q.slot('questionnaire-choice-indicator', q.choice('progress'))!
+    // size-4
+    await the(px(await q.styleOf(indicator, 'width'))).should.equal(16)
+    // a checkbox: rounded-[4px]
+    await q.styleOf(indicator, 'border-top-left-radius').should.equal('4px')
+    const check = q.icon(indicator)!
+    // the check shows once checked
+    await q.styleOf(check, 'display').should.equal('none')
 
     await q.choose('progress')
-    assert.strictEqual(getComputedStyle(check).display, 'block', 'checked: the check shows')
-    assert.notStrictEqual(
-      getComputedStyle(q.choice('progress')).backgroundColor,
-      getComputedStyle(q.choice('decisions')).backgroundColor,
-      'data-checked:bg-muted',
-    )
+    // checked: the check shows
+    await q.styleOf(check, 'display').should.equal('block')
+    // data-checked:bg-muted
+    await q
+      .styleOf(q.choice('progress'), 'background-color')
+      .should.not.equal(await q.styleOf(q.choice('decisions'), 'background-color'))
 
-    const actions = getComputedStyle(q.form.querySelector('[data-slot="questionnaire-actions"]')!)
-    assert.strictEqual(actions.display, 'grid')
-    assert.strictEqual(actions.columnGap, '8px', 'gap-2')
-    assert.true(
-      window.matchMedia('(width >= 40rem)').matches,
-      'the suite runs at a desktop width (testem opens a 1440px window)',
-    )
-    assert.strictEqual(
-      px(actions.minHeight),
-      32,
-      "from sm up, the sheet's sm:min-h-8 beats the inline min-h-11, as in upstream's class order",
-    )
-    const previous = q.button('previous').getBoundingClientRect()
-    const next = q.button('next').getBoundingClientRect()
-    assert.ok(previous.left < next.left, 'Previous at the start, Next at the end')
-    assert.strictEqual(getComputedStyle(q.button('submit')).display, 'none', 'hidden: no space')
+    await q.styleOf(q.slot('questionnaire-actions')!, 'display').should.equal('grid')
+    // gap-2
+    await q.styleOf(q.slot('questionnaire-actions')!, 'column-gap').should.equal('8px')
+    // the suite runs at a desktop width (testem opens a 1440px window)
+    await the(window.matchMedia('(width >= 40rem)').matches).should.be.true()
+    // from sm up, the sheet's sm:min-h-8 beats the inline min-h-11, as in upstream's class order
+    await the(px(await q.styleOf(q.slot('questionnaire-actions')!, 'min-height'))).should.equal(32)
+    const previous = await q.boxOf(q.button('previous'))
+    const next = await q.boxOf(q.button('next'))
+    // Previous at the start, Next at the end
+    await the(previous.left < next.left).should.be.true()
+    // hidden: no space
+    await q.styleOf(q.button('submit'), 'display').should.equal('none')
     await a11yAudit()
   })
 
-  test('a single answer: choose, move on, go back, and submit the answers', async function (assert) {
+  test('a single answer: choose, move on, go back, and submit the answers', async function () {
     const submissions = new Submissions()
     await render(
       <template>
@@ -339,40 +338,45 @@ module('Integration | components | questionnaire', function (hooks) {
         </Questionnaire>
       </template>,
     )
-    const q = new QuestionnaireHarness('q')
+    const q = new StyledQuestionnaireHarness('q')
     await q.choose('approvals')
-    assert.true(q.isChecked('approvals'))
-    assert.strictEqual(q.status(), 'answered')
-    assert.dom(q.choice('approvals')).hasAttribute('data-checked', '')
-    assert.dom(q.choiceInput('approvals')).hasAttribute('aria-keyshortcuts', 'Enter')
+    await q.read('isChecked', 'approvals').should.be.true()
+    await q.read('status').should.equal('answered')
+    await q.attributeOf(q.choice('approvals'), 'data-checked').should.equal('')
+    await q.attributeOf(q.choiceInput('approvals'), 'aria-keyshortcuts').should.equal('Enter')
 
     await q.choose('tool-calls')
-    assert.deepEqual(q.checked(), ['tool-calls'], 'one answer: choosing another replaces it')
+    // one answer: choosing another replaces it
+    await q.read('checked').should.eql(['tool-calls'])
 
     await q.next()
-    assert.strictEqual(q.activeItem, 'signals')
-    assert.strictEqual(q.progressText, 'Question 2 of 3')
-    assert.true(q.isItemFocused(), 'focus moves to the item it moved to')
-    assert.true(q.canGoBack)
-    assert.true(q.canSkip, 'an optional item can be skipped')
+    await q.read('activeItem').should.equal('signals')
+    await q.read('progressText').should.equal('Question 2 of 3')
+    // focus moves to the item it moved to
+    await q.read('isItemFocused').should.be.true()
+    await q.read('canGoBack').should.be.true()
+    // an optional item can be skipped
+    await q.read('canSkip').should.be.true()
 
     await q.choose('progress')
     await q.choose('risks')
-    assert.deepEqual(q.checked(), ['progress', 'risks'], 'several answers')
-    assert.strictEqual(q.choiceInput('risks').type, 'checkbox')
+    // several answers
+    await q.read('checked').should.eql(['progress', 'risks'])
+    await q.attributeOf(q.choiceInput('risks'), 'type').should.equal('checkbox')
 
     await q.previous()
-    assert.strictEqual(q.activeItem, 'direction')
-    assert.true(q.isChecked('tool-calls'), 'answers stay as they were')
+    await q.read('activeItem').should.equal('direction')
+    // answers stay as they were
+    await q.read('isChecked', 'tool-calls').should.be.true()
     await q.next()
     await q.next()
-    assert.strictEqual(q.activeItem, 'timing')
-    assert.true(q.canSubmit)
-    assert.false(q.canGoNext)
+    await q.read('activeItem').should.equal('timing')
+    await q.read('canSubmit').should.be.true()
+    await q.read('canGoNext').should.be.false()
     await q.choose('now')
     await q.submit()
-    assert.strictEqual(submissions.count, 1)
-    assert.deepEqual(submissions.last, {
+    await the(submissions.count).should.equal(1)
+    await the(submissions.last).should.eql({
       direction: ['tool-calls'],
       signals: ['progress', 'risks'],
       timing: ['now'],
@@ -380,7 +384,7 @@ module('Integration | components | questionnaire', function (hooks) {
     await a11yAudit()
   })
 
-  test('an item must be answered (or skipped) before moving on: it shows its error', async function (assert) {
+  test('an item must be answered (or skipped) before moving on: it shows its error', async function () {
     const submissions = new Submissions()
     await render(
       <template>
@@ -413,45 +417,46 @@ module('Integration | components | questionnaire', function (hooks) {
         </Questionnaire>
       </template>,
     )
-    const q = new QuestionnaireHarness('q')
+    const q = new StyledQuestionnaireHarness('q')
     await q.next()
-    assert.strictEqual(q.activeItem, 'direction', 'it stays')
-    assert.true(q.isInvalid())
-    assert.strictEqual(q.error(), 'Choose an answer to continue.')
-    const error = q.item().querySelector('[data-slot="questionnaire-error"]')!
-    assert.dom(error).hasAttribute('role', 'alert').hasClass('jn-questionnaire-error')
-    assert.strictEqual(
-      q.describedBy(),
-      'Pick one. Choose an answer to continue.',
-      'the error describes the item while it is invalid',
-    )
-    assert.dom(q.choiceInput('tool-calls')).isFocused('focus goes to the first answer')
-    assert.dom(q.choiceInput('tool-calls')).hasAttribute('aria-invalid', 'true')
-    assert.dom(q.choice('tool-calls')).hasAttribute('data-invalid', '')
+    // it stays
+    await q.read('activeItem').should.equal('direction')
+    await q.read('isInvalid').should.be.true()
+    await q.read('error').should.equal('Choose an answer to continue.')
+    const error = q.slot('questionnaire-error', q.item())!
+    await q.attributeOf(error, 'role').should.equal('alert')
+    await q.classesOf(error).should.include('jn-questionnaire-error')
+    // the error describes the item while it is invalid
+    await q.read('describedBy').should.equal('Pick one. Choose an answer to continue.')
+    // focus goes to the first answer
+    await q.isFocusedAt(q.choiceInput('tool-calls')).should.be.true()
+    await q.attributeOf(q.choiceInput('tool-calls'), 'aria-invalid').should.equal('true')
+    await q.attributeOf(q.choice('tool-calls'), 'data-invalid').should.equal('')
 
     await q.choose('approvals')
-    assert.false(q.isInvalid(), 'answering it makes it valid')
-    assert.strictEqual(q.error(), '')
+    // answering it makes it valid
+    await q.read('isInvalid').should.be.false()
+    await q.read('error').should.equal('')
     await q.next()
 
     await q.next()
-    assert.strictEqual(q.activeItem, 'signals', 'an optional item is no different…')
-    assert.strictEqual(
-      q.error(),
-      'Choose an answer or skip this question.',
-      '…but says it can be skipped',
-    )
+    // an optional item is no different…
+    await q.read('activeItem').should.equal('signals')
+    // …but says it can be skipped
+    await q.read('error').should.equal('Choose an answer or skip this question.')
     await q.skip()
-    assert.strictEqual(q.activeItem, 'timing')
-    assert.strictEqual(q.status('signals'), 'skipped')
+    await q.read('activeItem').should.equal('timing')
+    await q.read('status', 'signals').should.equal('skipped')
 
     await q.submit()
-    assert.strictEqual(submissions.count, 0, 'an invalid item stops the submit')
-    assert.strictEqual(q.error(), 'Pick a time.', '@message')
+    // an invalid item stops the submit
+    await the(submissions.count).should.equal(0)
+    // @message
+    await q.read('error').should.equal('Pick a time.')
     await a11yAudit()
   })
 
-  test('submitting with an invalid item moves back to it and focuses its answer', async function (assert) {
+  test('submitting with an invalid item moves back to it and focuses its answer', async function () {
     const submissions = new Submissions()
     const items: QuestionnaireItemDefinition[] = [
       { name: 'one', required: true },
@@ -485,23 +490,26 @@ module('Integration | components | questionnaire', function (hooks) {
         </Questionnaire>
       </template>,
     )
-    const q = new QuestionnaireHarness('q')
-    assert.strictEqual(q.activeItem, 'two', 'controlled: @item')
+    const q = new StyledQuestionnaireHarness('q')
+    // controlled: @item
+    await q.read('activeItem').should.equal('two')
     await q.choose('b')
     await q.submit()
-    assert.strictEqual(submissions.count, 0)
-    assert.strictEqual(state.item, 'one', 'it asks the host to move to the invalid item')
-    assert.strictEqual(q.activeItem, 'one')
-    assert.strictEqual(q.error(), 'Choose an answer to continue.')
-    assert.dom(q.choiceInput('a')).isFocused()
+    await the(submissions.count).should.equal(0)
+    // it asks the host to move to the invalid item
+    await the(state.item).should.equal('one')
+    await q.read('activeItem').should.equal('one')
+    await q.read('error').should.equal('Choose an answer to continue.')
+    await q.isFocusedAt(q.choiceInput('a')).should.be.true()
 
     state.item = 'two'
     await settled()
-    assert.true(q.isItemFocused('two'), 'the host moving it focuses the new item too')
+    // the host moving it focuses the new item too
+    await q.read('isItemFocused', 'two').should.be.true()
     await a11yAudit()
   })
 
-  test('a freeform answer takes over from a fixed one, and only then submits', async function (assert) {
+  test('a freeform answer takes over from a fixed one, and only then submits', async function () {
     const submissions = new Submissions()
     const items = [{ name: 'approach', required: true }]
     await render(
@@ -519,31 +527,33 @@ module('Integration | components | questionnaire', function (hooks) {
         </Questionnaire>
       </template>,
     )
-    const q = new QuestionnaireHarness('q')
+    const q = new StyledQuestionnaireHarness('q')
     await q.choose('incremental')
     await q.fillIn('Pair with the team')
-    assert.false(q.isChecked('incremental'), 'typing an answer unchecks the fixed one')
-    assert
-      .dom(q.input())
-      .hasAttribute('name', 'approach')
-      .doesNotHaveAttribute('form')
-      .hasAttribute('data-filled', '')
-    assert.strictEqual(q.status(), 'answered')
+    // typing an answer unchecks the fixed one
+    await q.read('isChecked', 'incremental').should.be.false()
+    await q.attributeOf(q.input(), 'name').should.equal('approach')
+    await q.attributeOf(q.input(), 'form').should.be.null()
+    await q.attributeOf(q.input(), 'data-filled').should.equal('')
+    await q.read('status').should.equal('answered')
     await q.submit()
-    assert.deepEqual(submissions.last, { approach: ['Pair with the team'] })
+    await the(submissions.last).should.eql({ approach: ['Pair with the team'] })
 
     await q.choose('incremental')
-    assert.dom(q.input()).doesNotHaveAttribute('name').hasAttribute('form', '')
-    assert.strictEqual(q.input()!.value, 'Pair with the team', 'its text stays, out of the form')
+    await q.attributeOf(q.input(), 'name').should.be.null()
+    await q.attributeOf(q.input(), 'form').should.equal('')
+    // its text stays, out of the form
+    await the(q.input()!.value).should.equal('Pair with the team')
     await q.submit()
-    assert.deepEqual(submissions.last, { approach: ['incremental'] })
+    await the(submissions.last).should.eql({ approach: ['incremental'] })
 
     await q.fillIn('')
-    assert.strictEqual(q.status(), 'answered', 'clearing it leaves the fixed answer')
+    // clearing it leaves the fixed answer
+    await q.read('status').should.equal('answered')
     await a11yAudit()
   })
 
-  test('skipping an optional item clears it, reports its status, and on the last item submits', async function (assert) {
+  test('skipping an optional item clears it, reports its status, and on the last item submits', async function () {
     const submissions = new Submissions()
     const items = [{ name: 'task', required: true }, { name: 'constraints' }]
     const statuses: QuestionnaireItemStatus[] = []
@@ -566,26 +576,31 @@ module('Integration | components | questionnaire', function (hooks) {
         </Questionnaire>
       </template>,
     )
-    const q = new QuestionnaireHarness('q')
+    const q = new StyledQuestionnaireHarness('q')
     await q.choose('fix')
     await q.next()
     await q.choose('no-deps')
-    assert.deepEqual(statuses, ['answered'])
+    await the(statuses).should.eql(['answered'])
     await q.skip()
-    assert.deepEqual(statuses, ['answered', 'skipped'])
-    assert.strictEqual(q.status(), 'skipped')
-    assert.false(q.isChecked('no-deps'), 'its answer is cleared')
-    assert.dom(q.choiceInput('no-deps')).doesNotHaveAttribute('name', 'and left out of the form')
-    assert.strictEqual(submissions.count, 1, 'skipping the last item submits')
-    assert.deepEqual(submissions.last, { task: ['fix'] }, 'without the skipped answer')
+    await the(statuses).should.eql(['answered', 'skipped'])
+    await q.read('status').should.equal('skipped')
+    // its answer is cleared
+    await q.read('isChecked', 'no-deps').should.be.false()
+    // and left out of the form
+    await q.attributeOf(q.choiceInput('no-deps'), 'name').should.be.null()
+    // skipping the last item submits
+    await the(submissions.count).should.equal(1)
+    // without the skipped answer
+    await the(submissions.last).should.eql({ task: ['fix'] })
 
     await q.choose('no-deps')
-    assert.strictEqual(q.status(), 'answered', 'answering it again undoes the skip')
-    assert.deepEqual(statuses, ['answered', 'skipped', 'answered'])
+    // answering it again undoes the skip
+    await q.read('status').should.equal('answered')
+    await the(statuses).should.eql(['answered', 'skipped', 'answered'])
     await a11yAudit()
   })
 
-  test('the keyboard: arrows move between answers and items, Enter confirms, shortcuts pick', async function (assert) {
+  test('the keyboard: arrows move between answers and items, Enter confirms, shortcuts pick', async function () {
     const submissions = new Submissions()
     await render(
       <template>
@@ -624,54 +639,71 @@ module('Integration | components | questionnaire', function (hooks) {
         </Questionnaire>
       </template>,
     )
-    const q = new QuestionnaireHarness('q')
-    await focus(q.item())
-    assert
-      .dom(q.item())
-      .hasAttribute('aria-keyshortcuts', 'Meta+Enter Control+Enter ArrowUp ArrowDown')
-    assert.true(await q.press('ArrowDown'), 'ArrowDown from the item…')
-    assert.dom(q.choiceInput('tool-calls')).isFocused('…goes to the first answer')
-    assert.true(q.isChecked('tool-calls'), 'and a radio picks itself')
+    const q = new StyledQuestionnaireHarness('q')
+    await q.locate(q.item()).focus()
+    await q
+      .attributeOf(q.item(), 'aria-keyshortcuts')
+      .should.equal('Meta+Enter Control+Enter ArrowUp ArrowDown')
+    // ArrowDown from the item…
+    await the(await q.press('ArrowDown')).should.be.true()
+    // …goes to the first answer
+    await q.isFocusedAt(q.choiceInput('tool-calls')).should.be.true()
+    // and a radio picks itself
+    await q.read('isChecked', 'tool-calls').should.be.true()
 
     await q.focusChoice('handoffs')
-    assert.true(await q.press('ArrowDown'), 'from the last radio, ArrowDown…')
-    assert.dom(q.input()).isFocused('…reaches the freeform answer')
-    assert.true(await q.press('ArrowDown'), 'from an empty freeform answer, it wraps')
-    assert.dom(q.choiceInput('tool-calls')).isFocused()
+    // from the last radio, ArrowDown…
+    await the(await q.press('ArrowDown')).should.be.true()
+    // …reaches the freeform answer
+    await q.isFocusedAt(q.input()).should.be.true()
+    // from an empty freeform answer, it wraps
+    await the(await q.press('ArrowDown')).should.be.true()
+    await q.isFocusedAt(q.choiceInput('tool-calls')).should.be.true()
 
-    assert.true(await q.press('c'), 'a shortcut letter, in any case')
-    assert.true(q.isChecked('handoffs'))
-    assert.dom(q.choiceInput('handoffs')).isFocused()
+    // a shortcut letter, in any case
+    await the(await q.press('c')).should.be.true()
+    await q.read('isChecked', 'handoffs').should.be.true()
+    await q.isFocusedAt(q.choiceInput('handoffs')).should.be.true()
 
-    assert.true(await q.press('Enter'), 'Enter on a checked answer confirms the item')
-    assert.strictEqual(q.activeItem, 'signals')
-    assert.true(q.isItemFocused())
-    assert.strictEqual(q.item().getAttribute('aria-keyshortcuts')?.includes('ArrowLeft'), true)
+    // Enter on a checked answer confirms the item
+    await the(await q.press('Enter')).should.be.true()
+    await q.read('activeItem').should.equal('signals')
+    await q.read('isItemFocused').should.be.true()
+    await q.attributeOf(q.item(), 'aria-keyshortcuts').should.include('ArrowLeft')
 
-    assert.true(await q.press('ArrowRight'), 'ArrowRight on an unanswered item…')
-    assert.strictEqual(q.activeItem, 'signals', '…does nothing')
-    assert.true(await q.press('b'))
-    assert.deepEqual(q.checked(), ['decisions'])
-    assert.true(await q.press('a'), 'shortcuts toggle checkboxes')
-    assert.deepEqual(q.checked(), ['progress', 'decisions'])
-    assert.true(await q.press('ArrowRight'), 'an answered item: ArrowRight moves on')
-    assert.strictEqual(q.activeItem, 'timing')
-    assert.true(await q.press('ArrowLeft'), 'ArrowLeft goes back')
-    assert.strictEqual(q.activeItem, 'signals')
+    // ArrowRight on an unanswered item…
+    await the(await q.press('ArrowRight')).should.be.true()
+    // …does nothing
+    await q.read('activeItem').should.equal('signals')
+    await the(await q.press('b')).should.be.true()
+    await q.read('checked').should.eql(['decisions'])
+    // shortcuts toggle checkboxes
+    await the(await q.press('a')).should.be.true()
+    await q.read('checked').should.eql(['progress', 'decisions'])
+    // an answered item: ArrowRight moves on
+    await the(await q.press('ArrowRight')).should.be.true()
+    await q.read('activeItem').should.equal('timing')
+    // ArrowLeft goes back
+    await the(await q.press('ArrowLeft')).should.be.true()
+    await q.read('activeItem').should.equal('signals')
     await q.press('ArrowRight')
 
-    assert.strictEqual(q.activeItem, 'timing')
-    await focus(q.item())
-    assert.true(await q.press('Enter', { metaKey: true }), 'Meta+Enter confirms…')
-    assert.true(q.isInvalid(), '…once the item is valid')
+    await q.read('activeItem').should.equal('timing')
+    await q.locate(q.item()).focus()
+    // Meta+Enter confirms…
+    await the(await q.press('Enter', { metaKey: true })).should.be.true()
+    // …once the item is valid
+    await q.read('isInvalid').should.be.true()
     await q.press('b')
-    assert.true(await q.press('Enter', { ctrlKey: true }), 'Control+Enter on the last…')
-    assert.strictEqual(submissions.count, 1, '…submits')
-    assert.deepEqual(submissions.last?.['timing'], ['later'])
+    // Control+Enter on the last…
+    await the(await q.press('Enter', { ctrlKey: true })).should.be.true()
+    // …submits
+    await the(submissions.count).should.equal(1)
+    await the(submissions.last?.['timing']).should.eql(['later'])
     await a11yAudit()
   })
 
-  test('right to left, ArrowRight goes back and ArrowLeft moves on', async function (assert) {
+  test('right to left, ArrowRight goes back and ArrowLeft moves on', async function () {
     const items = [
       { name: 'one', required: true },
       { name: 'two', required: true },
@@ -694,41 +726,37 @@ module('Integration | components | questionnaire', function (hooks) {
         </DirectionProvider>
       </template>,
     )
-    const q = new QuestionnaireHarness('q')
-    assert.strictEqual(q.activeItem, 'two', 'between the first and last: Previous and Next show')
-    const actions = q.form
-      .querySelector('[data-slot="questionnaire-actions"]')!
-      .getBoundingClientRect()
-    const previous = q.button('previous').getBoundingClientRect()
-    const next = q.button('next').getBoundingClientRect()
-    assert.ok(previous.width > 0 && next.width > 0, 'both buttons show')
-    assert.ok(
-      previous.left > next.right,
-      'the grid mirrors: Previous on the right, Next on its left',
-    )
-    assert.ok(
-      Math.abs(actions.right - previous.right) < 1,
-      'Previous at the inline start, the right edge',
-    )
-    assert.ok(Math.abs(next.left - actions.left) < 1, 'Next at the inline end, the left edge')
+    const q = new StyledQuestionnaireHarness('q')
+    // between the first and last: Previous and Next show
+    await q.read('activeItem').should.equal('two')
+    const actions = await q.boxOf(q.slot('questionnaire-actions'))
+    const previous = await q.boxOf(q.button('previous'))
+    const next = await q.boxOf(q.button('next'))
+    // both buttons show
+    await the(previous.width > 0 && next.width > 0).should.be.true()
+    // the grid mirrors: Previous on the right, Next on its left
+    await the(previous.left > next.right).should.be.true()
+    // Previous at the inline start, the right edge
+    await the(Math.abs(actions.right - previous.right) < 1).should.be.true()
+    // Next at the inline end, the left edge
+    await the(Math.abs(next.left - actions.left) < 1).should.be.true()
 
     await q.choose('yes')
-    await focus(q.item())
-    assert.true(
-      q.item().getAttribute('aria-keyshortcuts')!.includes('ArrowRight ArrowLeft'),
-      'back is ArrowRight, forward ArrowLeft',
-    )
+    await q.locate(q.item()).focus()
+    // back is ArrowRight, forward ArrowLeft
+    await q.attributeOf(q.item(), 'aria-keyshortcuts').should.include('ArrowRight ArrowLeft')
     await q.press('ArrowLeft')
-    assert.strictEqual(q.activeItem, 'three', 'ArrowLeft moves on')
+    // ArrowLeft moves on
+    await q.read('activeItem').should.equal('three')
     await q.press('ArrowRight')
     await q.press('ArrowRight')
-    assert.strictEqual(q.activeItem, 'one', 'ArrowRight goes back')
-    const row = getComputedStyle(q.choice('yes'))
-    assert.strictEqual(row.textAlign, 'start')
+    // ArrowRight goes back
+    await q.read('activeItem').should.equal('one')
+    await q.styleOf(q.choice('yes'), 'text-align').should.equal('start')
     await a11yAudit()
   })
 
-  test('numbers for shortcuts, and none: no keys shown', async function (assert) {
+  test('numbers for shortcuts, and none: no keys shown', async function () {
     class State {
       @tracked shortcuts: 'letters' | 'numbers' | undefined = 'numbers'
     }
@@ -747,27 +775,28 @@ module('Integration | components | questionnaire', function (hooks) {
         </Questionnaire>
       </template>,
     )
-    const q = new QuestionnaireHarness('q')
-    assert.strictEqual(q.shortcut('b'), '2')
-    const key = q
-      .choice('b')
-      .querySelector<HTMLElement>('[data-slot="questionnaire-choice-shortcut"]')!
-    assert.strictEqual(getComputedStyle(key).display, 'flex', 'inline-flex, blockified in the row')
-    assert.strictEqual(px(getComputedStyle(key).width), 20, 'size-5')
-    assert.dom(key).hasAttribute('aria-hidden', 'true')
-    await focus(q.item())
+    const q = new StyledQuestionnaireHarness('q')
+    await q.read('shortcut', 'b').should.equal('2')
+    const key = q.slot('questionnaire-choice-shortcut', q.choice('b'))!
+    // inline-flex, blockified in the row
+    await q.styleOf(key, 'display').should.equal('flex')
+    // size-5
+    await the(px(await q.styleOf(key, 'width'))).should.equal(20)
+    await q.attributeOf(key, 'aria-hidden').should.equal('true')
+    await q.locate(q.item()).focus()
     await q.press('2')
-    assert.true(q.isChecked('b'))
+    await q.read('isChecked', 'b').should.be.true()
 
     state.shortcuts = undefined
     await settled()
-    assert.strictEqual(q.shortcut('b'), null)
-    assert.strictEqual(getComputedStyle(key).display, 'none')
-    assert.false(await q.press('1'), 'no shortcut, no key')
+    await q.read('shortcut', 'b').should.equal(null)
+    await q.styleOf(key, 'display').should.equal('none')
+    // no shortcut, no key
+    await the(await q.press('1')).should.be.false()
     await a11yAudit()
   })
 
-  test('defaults, and a reset that puts them back', async function (assert) {
+  test('defaults, and a reset that puts them back', async function () {
     const submissions = new Submissions()
     const resets: Event[] = []
     const onReset = (event: Event) => resets.push(event)
@@ -806,7 +835,7 @@ module('Integration | components | questionnaire', function (hooks) {
             <i.Input aria-label="Saved note" @defaultValue="Keep the API stable." />
           </q.Item>
           <q.Actions>
-            <button type="reset">Reset changes</button>
+            <button type="reset" data-test-reset>Reset changes</button>
             <q.Previous />
             <q.Next />
             <q.Submit />
@@ -814,29 +843,34 @@ module('Integration | components | questionnaire', function (hooks) {
         </Questionnaire>
       </template>,
     )
-    const q = new QuestionnaireHarness('q')
-    assert.strictEqual(q.activeItem, 'verification')
-    assert.deepEqual(q.checked(), ['tests', 'typecheck'], 'defaultChecked')
-    assert.strictEqual(q.status(), 'answered')
-    assert.deepEqual(q.checked('change'), ['incremental'])
-    assert.strictEqual(q.input('notes')!.value, 'Keep the API stable.')
-    assert.dom(q.input('notes')).hasAttribute('name', 'notes', 'a default answer is in the form')
+    const q = new StyledQuestionnaireHarness('q')
+    await q.read('activeItem').should.equal('verification')
+    // defaultChecked
+    await q.read('checked').should.eql(['tests', 'typecheck'])
+    await q.read('status').should.equal('answered')
+    await q.read('checked', 'change').should.eql(['incremental'])
+    await the(q.input('notes')!.value).should.equal('Keep the API stable.')
+    // a default answer is in the form
+    await q.attributeOf(q.input('notes'), 'name').should.equal('notes')
 
     await q.choose('manual')
     await q.choose('tests')
     await q.next()
     await q.fillIn('')
-    assert.strictEqual(q.status('notes'), 'unanswered')
+    await q.read('status', 'notes').should.equal('unanswered')
 
-    await click('button[type="reset"]')
-    assert.strictEqual(resets.length, 1, '@onReset')
-    assert.strictEqual(q.activeItem, 'verification', 'back to the item it started on')
-    assert.deepEqual(q.checked(), ['tests', 'typecheck'], 'and the answers it started with')
-    assert.strictEqual(q.input('notes')!.value, 'Keep the API stable.')
-    assert.strictEqual(q.status('notes'), 'answered')
+    await new FixtureHarness('reset').locate().click()
+    // @onReset
+    await the(resets).should.have.length(1)
+    // back to the item it started on
+    await q.read('activeItem').should.equal('verification')
+    // and the answers it started with
+    await q.read('checked').should.eql(['tests', 'typecheck'])
+    await the(q.input('notes')!.value).should.equal('Keep the API stable.')
+    await q.read('status', 'notes').should.equal('answered')
     await q.next()
     await q.submit()
-    assert.deepEqual(submissions.last, {
+    await the(submissions.last).should.eql({
       change: ['incremental'],
       verification: ['tests', 'typecheck'],
       notes: ['Keep the API stable.'],
@@ -844,7 +878,7 @@ module('Integration | components | questionnaire', function (hooks) {
     await a11yAudit()
   })
 
-  test('a disabled item is passed over and not submitted', async function (assert) {
+  test('a disabled item is passed over and not submitted', async function () {
     const submissions = new Submissions()
     class State {
       @tracked runtime = 'local'
@@ -892,26 +926,30 @@ module('Integration | components | questionnaire', function (hooks) {
         </Questionnaire>
       </template>,
     )
-    const q = new QuestionnaireHarness('q')
-    assert.true(q.isChecked('local'), 'controlled: @checked')
-    assert.strictEqual(q.status(), 'answered')
-    assert.strictEqual(q.progressText, 'Question 1 of 2', 'the disabled item is left out')
-    assert.true(q.isDisabled('environment'))
+    const q = new StyledQuestionnaireHarness('q')
+    // controlled: @checked
+    await q.read('isChecked', 'local').should.be.true()
+    await q.read('status').should.equal('answered')
+    // the disabled item is left out
+    await q.read('progressText').should.equal('Question 1 of 2')
+    await q.read('isDisabled', 'environment').should.be.true()
     await q.next()
-    assert.strictEqual(q.activeItem, 'approval', 'Next passes it')
+    // Next passes it
+    await q.read('activeItem').should.equal('approval')
 
     await q.previous()
     await q.choose('cloud')
-    assert.strictEqual(state.runtime, 'cloud', '@onCheckedChange')
-    assert.true(q.isChecked('cloud'))
-    assert.strictEqual(q.progressText, 'Question 1 of 3')
+    // @onCheckedChange
+    await the(state.runtime).should.equal('cloud')
+    await q.read('isChecked', 'cloud').should.be.true()
+    await q.read('progressText').should.equal('Question 1 of 3')
     await q.next()
-    assert.strictEqual(q.activeItem, 'environment')
+    await q.read('activeItem').should.equal('environment')
     await q.choose('preview')
     await q.next()
     await q.choose('writes')
     await q.submit()
-    assert.deepEqual(submissions.last, {
+    await the(submissions.last).should.eql({
       runtime: ['cloud'],
       environment: ['preview'],
       approval: ['writes'],
@@ -922,15 +960,12 @@ module('Integration | components | questionnaire', function (hooks) {
     await q.choose('local')
     await q.next()
     await q.submit()
-    assert.deepEqual(
-      submissions.last,
-      { runtime: ['local'], approval: ['writes'] },
-      'a disabled item is not submitted',
-    )
+    // a disabled item is not submitted
+    await the(submissions.last).should.eql({ runtime: ['local'], approval: ['writes'] })
     await a11yAudit()
   })
 
-  test('your own validation: @invalid and @message', async function (assert) {
+  test('your own validation: @invalid and @message', async function () {
     class State {
       @tracked error: string | undefined = 'Public answers need enough context.'
       clear = () => (this.error = undefined)
@@ -953,16 +988,17 @@ module('Integration | components | questionnaire', function (hooks) {
         </Questionnaire>
       </template>,
     )
-    const q = new QuestionnaireHarness('q')
-    assert.true(q.isInvalid(), '@invalid, though answered')
-    assert.strictEqual(q.error(), 'Public answers need enough context.')
+    const q = new StyledQuestionnaireHarness('q')
+    // @invalid, though answered
+    await q.read('isInvalid').should.be.true()
+    await q.read('error').should.equal('Public answers need enough context.')
     await q.choose('complete')
-    assert.false(q.isInvalid())
-    assert.strictEqual(q.error(), '')
+    await q.read('isInvalid').should.be.false()
+    await q.read('error').should.equal('')
     await a11yAudit()
   })
 
-  test('navigation state: a disabled Next, its status, and a variant', async function (assert) {
+  test('navigation state: a disabled Next, its status, and a variant', async function () {
     class State {
       @tracked status: QuestionnaireItemStatus = 'unanswered'
       setStatus = (status: QuestionnaireItemStatus) => (this.status = status)
@@ -992,20 +1028,25 @@ module('Integration | components | questionnaire', function (hooks) {
         </Questionnaire>
       </template>,
     )
-    const q = new QuestionnaireHarness('q')
+    const q = new StyledQuestionnaireHarness('q')
     const next = q.button('next')
-    assert.dom(next).isDisabled().hasAttribute('data-status', 'unanswered')
-    assert.dom(next).hasAttribute('data-variant', 'secondary').hasAttribute('data-size', 'sm')
-    assert.dom(next).hasClass('jn-button-variant-secondary').hasClass('jn-button-size-sm')
-    assert.dom(next).doesNotHaveAttribute('aria-keyshortcuts', 'no Enter while disabled')
+    await the(next.disabled).should.be.true()
+    await q.attributeOf(next, 'data-status').should.equal('unanswered')
+    await q.attributeOf(next, 'data-variant').should.equal('secondary')
+    await q.attributeOf(next, 'data-size').should.equal('sm')
+    await q.classesOf(next).should.include('jn-button-variant-secondary')
+    await q.classesOf(next).should.include('jn-button-size-sm')
+    // no Enter while disabled
+    await q.attributeOf(next, 'aria-keyshortcuts').should.be.null()
     await q.choose('a')
-    assert.dom(next).isNotDisabled().hasAttribute('data-status', 'answered')
+    await the(next.disabled).should.be.false()
+    await q.attributeOf(next, 'data-status').should.equal('answered')
     await q.next()
-    assert.strictEqual(q.activeItem, 'two')
+    await q.read('activeItem').should.equal('two')
     await a11yAudit()
   })
 
-  test('a custom progress, and the title on your own element', async function (assert) {
+  test('a custom progress, and the title on your own element', async function () {
     const items = [{ name: 'task', required: true }, { name: 'output' }]
     const format = (current: number, total: number) => `Checkpoint ${current} of ${total}`
     await render(
@@ -1026,25 +1067,22 @@ module('Integration | components | questionnaire', function (hooks) {
         </Questionnaire>
       </template>,
     )
-    const q = new QuestionnaireHarness('q')
-    assert.dom('[data-test-steps]').hasText('1 / 2')
-    assert.strictEqual(q.progressText, 'Checkpoint 1 of 2', '@formatValue')
-    const title = q.form.querySelector('#task-title')!
-    assert
-      .dom(title)
-      .hasClass('jn-questionnaire-title')
-      .hasAttribute('data-slot', 'questionnaire-title')
-    assert.strictEqual(q.title(), 'What should the agent work on?')
-    assert.strictEqual(q.describedBy(), 'Choose the task.', 'a description of your own, named')
-    assert.strictEqual(
-      getComputedStyle(title).fontWeight,
-      '500',
-      'the title rule styles your element',
-    )
+    const q = new StyledQuestionnaireHarness('q')
+    await new FixtureHarness('steps').textOf().should.equal('1 / 2')
+    // @formatValue
+    await q.read('progressText').should.equal('Checkpoint 1 of 2')
+    const title = q.partIn('title')!
+    await q.classesOf(title).should.include('jn-questionnaire-title')
+    await q.attributeOf(title, 'data-slot').should.equal('questionnaire-title')
+    await q.read('title').should.equal('What should the agent work on?')
+    // a description of your own, named
+    await q.read('describedBy').should.equal('Choose the task.')
+    // the title rule styles your element
+    await q.styleOf(title, 'font-weight').should.equal('500')
     await a11yAudit()
   })
 
-  test('without @items, the rendered items are stepped through in order', async function (assert) {
+  test('without @items, the rendered items are stepped through in order', async function () {
     await render(
       <template>
         <Questionnaire @name="q" as |q|>
@@ -1061,17 +1099,17 @@ module('Integration | components | questionnaire', function (hooks) {
         </Questionnaire>
       </template>,
     )
-    const q = new QuestionnaireHarness('q')
-    assert.strictEqual(q.activeItem, 'first')
-    assert.strictEqual(q.progressText, 'Question 1 of 2')
+    const q = new StyledQuestionnaireHarness('q')
+    await q.read('activeItem').should.equal('first')
+    await q.read('progressText').should.equal('Question 1 of 2')
     await q.choose('a')
     await q.next()
-    assert.strictEqual(q.activeItem, 'second')
-    assert.true(q.canSubmit)
+    await q.read('activeItem').should.equal('second')
+    await q.read('canSubmit').should.be.true()
     await a11yAudit()
   })
 
-  test('a controlled freeform answer: @value and @onValueChange, and the host has the last word', async function (assert) {
+  test('a controlled freeform answer: @value and @onValueChange, and the host has the last word', async function () {
     const submissions = new Submissions()
     const items = [{ name: 'approach', required: true }]
     class State {
@@ -1101,41 +1139,46 @@ module('Integration | components | questionnaire', function (hooks) {
         </Questionnaire>
       </template>,
     )
-    const q = new QuestionnaireHarness('q')
-    assert.strictEqual(q.input()!.value, 'Pair with the team', 'it shows @value')
-    assert
-      .dom(q.input())
-      .hasAttribute('name', 'approach', 'a value with text is the answer from the first render')
-    assert.strictEqual(q.status(), 'answered')
+    const q = new StyledQuestionnaireHarness('q')
+    // it shows @value
+    await the(q.input()!.value).should.equal('Pair with the team')
+    // a value with text is the answer from the first render
+    await q.attributeOf(q.input(), 'name').should.equal('approach')
+    await q.read('status').should.equal('answered')
 
     await q.choose('incremental')
-    assert.dom(q.input()).doesNotHaveAttribute('name', 'a fixed answer takes over')
-    assert.strictEqual(q.input()!.value, 'Pair with the team', 'its text stays')
+    // a fixed answer takes over
+    await q.attributeOf(q.input(), 'name').should.be.null()
+    // its text stays
+    await the(q.input()!.value).should.equal('Pair with the team')
 
     await q.fillIn('Ship It')
-    assert.deepEqual(state.changes, ['Ship It'], '@onValueChange hears the typing')
-    assert.strictEqual(q.input()!.value, 'ship it', 'it shows what the host passed back')
-    assert.false(q.isChecked('incremental'), 'the new value is the answer again')
-    assert.dom(q.input()).hasAttribute('name', 'approach')
+    // @onValueChange hears the typing
+    await the(state.changes).should.eql(['Ship It'])
+    // it shows what the host passed back
+    await the(q.input()!.value).should.equal('ship it')
+    // the new value is the answer again
+    await q.read('isChecked', 'incremental').should.be.false()
+    await q.attributeOf(q.input(), 'name').should.equal('approach')
     await q.submit()
-    assert.deepEqual(submissions.last, { approach: ['ship it'] })
+    await the(submissions.last).should.eql({ approach: ['ship it'] })
 
     state.text = ''
     await settled()
-    assert.dom(q.input()).doesNotHaveAttribute('name', 'the host clearing it clears the answer')
-    assert.strictEqual(q.status(), 'unanswered')
+    // the host clearing it clears the answer
+    await q.attributeOf(q.input(), 'name').should.be.null()
+    await q.read('status').should.equal('unanswered')
 
     state.text = 'Later'
     await settled()
-    assert.strictEqual(q.input()!.value, 'Later')
-    assert
-      .dom(q.input())
-      .hasAttribute('name', 'approach', 'the host filling it makes it the answer')
-    assert.strictEqual(q.status(), 'answered')
+    await the(q.input()!.value).should.equal('Later')
+    // the host filling it makes it the answer
+    await q.attributeOf(q.input(), 'name').should.equal('approach')
+    await q.read('status').should.equal('answered')
     await a11yAudit()
   })
 
-  test('an active item that no longer applies gives way to the first, and @onItemChange hears it', async function (assert) {
+  test('an active item that no longer applies gives way to the first, and @onItemChange hears it', async function () {
     class State {
       @tracked item = 'unknown'
       @tracked twoApplies = true
@@ -1170,23 +1213,26 @@ module('Integration | components | questionnaire', function (hooks) {
         </Questionnaire>
       </template>,
     )
-    const q = new QuestionnaireHarness('q')
-    assert.deepEqual(state.changes, ['one'], 'an unknown @item: the host is told of the first')
-    assert.strictEqual(state.item, 'one')
-    assert.strictEqual(q.activeItem, 'one')
-    assert.true(q.isItemFocused('one'), 'and it takes focus, as upstream moves to it')
+    const q = new StyledQuestionnaireHarness('q')
+    // an unknown @item: the host is told of the first
+    await the(state.changes).should.eql(['one'])
+    await the(state.item).should.equal('one')
+    await q.read('activeItem').should.equal('one')
+    // and it takes focus, as upstream moves to it
+    await q.read('isItemFocused', 'one').should.be.true()
 
     await q.choose('a')
     await q.next()
-    assert.strictEqual(state.item, 'two')
+    await the(state.item).should.equal('two')
     state.twoApplies = false
     await settled()
-    assert.deepEqual(state.changes, ['one', 'two', 'one'], 'the active item disabled: the first')
-    assert.strictEqual(q.activeItem, 'one')
+    // the active item disabled: the first
+    await the(state.changes).should.eql(['one', 'two', 'one'])
+    await q.read('activeItem').should.equal('one')
     await a11yAudit()
   })
 
-  test('without @items or @defaultItem, it starts on the first rendered item without a word', async function (assert) {
+  test('without @items or @defaultItem, it starts on the first rendered item without a word', async function () {
     const changes: string[] = []
     const onItemChange = (item: string) => changes.push(item)
     await render(
@@ -1204,16 +1250,18 @@ module('Integration | components | questionnaire', function (hooks) {
         </Questionnaire>
       </template>,
     )
-    const q = new QuestionnaireHarness('q')
-    assert.strictEqual(q.activeItem, 'first')
-    assert.deepEqual(changes, [], 'nothing to tell: it named no item of its own')
-    assert.false(q.isFocused(), 'and it takes no focus')
+    const q = new StyledQuestionnaireHarness('q')
+    await q.read('activeItem').should.equal('first')
+    // nothing to tell: it named no item of its own
+    await the(changes).should.eql([])
+    // and it takes no focus
+    await q.read('isFocused').should.be.false()
     await q.skip()
-    assert.deepEqual(changes, ['second'])
+    await the(changes).should.eql(['second'])
     await a11yAudit()
   })
 
-  test('in development, it warns where @items and the rendered items part, once each', async function (assert) {
+  test('in development, it warns where @items and the rendered items part, once each', async function () {
     const warnings: string[] = []
     const original = console.warn
     console.warn = (...args: unknown[]) => warnings.push(args.map(String).join(' '))
@@ -1254,7 +1302,7 @@ module('Integration | components | questionnaire', function (hooks) {
           </Questionnaire>
         </template>,
       )
-      await new QuestionnaireHarness('q').choose('b')
+      await new StyledQuestionnaireHarness('q').choose('b')
     } finally {
       console.warn = original
     }
@@ -1269,16 +1317,15 @@ module('Integration | components | questionnaire', function (hooks) {
       'Item "ghost" is defined in @items but has no rendered Item.',
       'Rendered item "extra" is missing from @items and is excluded from the questionnaire.',
     ]) {
-      assert.strictEqual(logged(text), 1, text)
+      // each warning shows once
+      await the(logged(text)).should.equal(1)
     }
-    assert.true(
-      warnings.every(warning => warning.includes('[Questionnaire]')),
-      'each says where it comes from',
-    )
+    // each says where it comes from
+    await the(warnings.every(warning => warning.includes('[Questionnaire]'))).should.be.true()
     await a11yAudit()
   })
 
-  test('@as on every part, and the navigation buttons as modifiers on your own elements', async function (assert) {
+  test('@as on every part, and the navigation buttons as modifiers on your own elements', async function () {
     const items = [{ name: 'one' }, { name: 'two' }]
     await render(
       <template>
@@ -1305,52 +1352,54 @@ module('Integration | components | questionnaire', function (hooks) {
         </Questionnaire>
       </template>,
     )
-    const q = new QuestionnaireHarness('q')
-    assert.dom(q.form).hasTagName('form')
-    assert.dom(q.item('one')).hasTagName('section').hasClass('jn-questionnaire-item')
-    assert.dom(q.item('one').querySelector('[data-test-jn-part="title"]')).hasTagName('h3')
-    assert.dom(q.item('one').querySelector('[data-test-jn-part="choices"]')).hasTagName('section')
-    assert.dom(q.input('two')).hasTagName('textarea').hasClass('jn-questionnaire-input')
+    const q = new StyledQuestionnaireHarness('q')
+    await q.tagNameOf(q.form).should.equal('form')
+    await q.tagNameOf(q.item('one')).should.equal('section')
+    await q.classesOf(q.item('one')).should.include('jn-questionnaire-item')
+    await q.tagNameOf(q.partIn('title', 'one')).should.equal('h3')
+    await q.tagNameOf(q.partIn('choices', 'one')).should.equal('section')
+    await q.tagNameOf(q.input('two')).should.equal('textarea')
+    await q.classesOf(q.input('two')).should.include('jn-questionnaire-input')
 
     const previous = q.button('previous')
-    assert
-      .dom(previous)
-      .hasTagName('span')
-      .hasClass('jn-button')
-      .hasClass('jn-questionnaire-previous')
-    assert.false(q.canGoBack, 'hidden on the first item, as a button would be')
+    await q.tagNameOf(previous).should.equal('span')
+    await q.classesOf(previous).should.include('jn-button')
+    await q.classesOf(previous).should.include('jn-questionnaire-previous')
+    // hidden on the first item, as a button would be
+    await q.read('canGoBack').should.be.false()
 
     const next = q.button('next')
-    assert
-      .dom(next)
-      .hasClass('jn-button')
-      .hasClass('jn-button-variant-secondary')
-      .hasClass('jn-button-size-sm')
-      .hasClass('jn-questionnaire-next')
-      .hasAttribute('data-slot', 'questionnaire-next')
-      .hasAttribute('data-variant', 'secondary')
-      .hasAttribute('data-size', 'sm')
-      .hasAttribute('aria-keyshortcuts', 'Enter')
-      .hasText('Continue')
-    assert
-      .dom(q.button('skip'))
-      .hasClass('jn-button-variant-outline', 'Skip keeps its default variant')
-      .hasClass('jn-questionnaire-skip')
+    await q.classesOf(next).should.include('jn-button')
+    await q.classesOf(next).should.include('jn-button-variant-secondary')
+    await q.classesOf(next).should.include('jn-button-size-sm')
+    await q.classesOf(next).should.include('jn-questionnaire-next')
+    await q.attributeOf(next, 'data-slot').should.equal('questionnaire-next')
+    await q.attributeOf(next, 'data-variant').should.equal('secondary')
+    await q.attributeOf(next, 'data-size').should.equal('sm')
+    await q.attributeOf(next, 'aria-keyshortcuts').should.equal('Enter')
+    await q.textOf(next).should.equal('Continue')
+    // Skip keeps its default variant
+    await q.classesOf(q.button('skip')).should.include('jn-button-variant-outline')
+    await q.classesOf(q.button('skip')).should.include('jn-questionnaire-skip')
 
     await q.choose('a')
-    await click(next)
-    assert.strictEqual(q.activeItem, 'two', 'the modifier moves on, as Next does')
-    assert.false(q.isShown('next'), 'and hides on the last item')
-    assert.true(q.canGoBack)
-    await click(previous)
-    assert.strictEqual(q.activeItem, 'one')
-    await click(q.button('skip'))
-    assert.strictEqual(q.activeItem, 'two', 'skipped')
-    assert.strictEqual(q.status('one'), 'skipped')
+    await q.next()
+    // the modifier moves on, as Next does
+    await q.read('activeItem').should.equal('two')
+    // and hides on the last item
+    await q.read('isShown', 'next').should.be.false()
+    await q.read('canGoBack').should.be.true()
+    await q.previous()
+    await q.read('activeItem').should.equal('one')
+    await q.skip()
+    // skipped
+    await q.read('activeItem').should.equal('two')
+    await q.read('status', 'one').should.equal('skipped')
 
     await q.fillIn('Something else')
-    assert.strictEqual(q.status('two'), 'answered', 'the textarea is the answer')
-    assert.dom(q.input('two')).hasAttribute('name', 'two')
+    // the textarea is the answer
+    await q.read('status', 'two').should.equal('answered')
+    await q.attributeOf(q.input('two'), 'name').should.equal('two')
     await a11yAudit()
   })
 })

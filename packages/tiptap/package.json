@@ -1,6 +1,6 @@
 {
   "name": "@ember-joinery/tiptap",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "A rich-text editor in shadcn/ui's look for Ember: a toolbar of toggles, a heading menu and tooltips over a Tiptap document, stored as HTML or JSON.",
   "keywords": [
     "ember-addon",

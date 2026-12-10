@@ -1,44 +1,13 @@
 import { module, test } from 'qunit'
-import { Harness } from '@ember-joinery/test-support'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { getRootElement, render } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import TypographyTable from 'docs-app/examples/typography-table'
-
-/** The test's root element. */
-class Page extends Harness {
-  override get element(): HTMLElement {
-    return getRootElement() as HTMLElement
-  }
-
-  /** The header cells. */
-  get headers(): HTMLElement[] {
-    return [...this.element.querySelectorAll<HTMLElement>('th')]
-  }
-
-  /** The text of each header cell. */
-  get headerTexts(): string[] {
-    return this.headers.map(th => th.textContent!.trim())
-  }
-
-  /** The rows of the body. */
-  get rows(): HTMLElement[] {
-    return [...this.element.querySelectorAll<HTMLElement>('tbody tr')]
-  }
-
-  /** The layout width of the table. */
-  get tableWidth(): number {
-    return this.element.querySelector('table')!.offsetWidth
-  }
-
-  /** The inner width of the box around the table. */
-  get wrapperWidth(): number {
-    return this.element.querySelector('div')!.clientWidth
-  }
-}
+import { Page } from 'docs-app/tests/helpers/harnesses/examples/typography-table'
 
 // Typography is upstream's own markup, styled with utility classes; there is no component, so
 // the test reads the elements and the styles the classes give them.
+
 module('Example | typography-table', function (hooks) {
   setupRenderingTest(hooks)
 

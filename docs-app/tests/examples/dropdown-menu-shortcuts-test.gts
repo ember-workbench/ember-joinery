@@ -2,15 +2,9 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { DropdownMenuHarness, the } from '@ember-joinery/test-support'
+import { the } from '@ember-joinery/test-support'
 import DropdownMenuShortcuts from 'docs-app/examples/dropdown-menu-shortcuts'
-
-/** The menu, with the shortcut element of each item. */
-class ShortcutMenu extends DropdownMenuHarness {
-  shortcutOf(label: string): HTMLElement {
-    return this.item(label).querySelector<HTMLElement>('[data-slot$="shortcut"]')!
-  }
-}
+import { ShortcutMenu } from 'docs-app/tests/helpers/harnesses/examples/dropdown-menu-shortcuts'
 
 module('Example | dropdown-menu-shortcuts', function (hooks) {
   setupRenderingTest(hooks)

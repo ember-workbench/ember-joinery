@@ -2,21 +2,9 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import {
-  ButtonHarness,
-  CardHarness,
-  CollapsibleHarness,
-  InputHarness,
-  the,
-} from '@ember-joinery/test-support'
+import { CardHarness, CollapsibleHarness, InputHarness, the } from '@ember-joinery/test-support'
 import CollapsibleSettings from 'docs-app/examples/collapsible-settings'
-
-/** The toggle button, with the markup of its icon. */
-class Toggle extends ButtonHarness {
-  get iconMarkup(): string {
-    return this.element.querySelector('svg')!.innerHTML
-  }
-}
+import { Toggle } from 'docs-app/tests/helpers/harnesses/examples/collapsible-settings'
 
 module('Example | collapsible-settings', function (hooks) {
   setupRenderingTest(hooks)

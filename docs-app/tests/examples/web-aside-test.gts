@@ -1,51 +1,13 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { click, getRootElement, render, settled, waitUntil } from '@ember/test-helpers'
+import { render, waitUntil, settled } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import {
-  AppShellHarness,
-  ButtonHarness,
-  EmptyHarness,
-  InspectorHarness,
-  PageHarness,
-  Harness,
-  SelectHarness,
-  SidebarHarness,
-  TableHarness,
-  child,
-  setupSystemRail,
-  the,
-} from '@ember-joinery/test-support'
+import { EmptyHarness, the, POSTURE_INPUTS, setupDevicePosture } from '@ember-joinery/test-support'
 import WebAside from 'docs-app/examples/web-aside'
 import { Example } from 'docs-app/components/example'
-
-/** The `aria-label` of each element, or its text. */
-const names = (elements: Element[]) =>
-  elements.map(element => element.getAttribute('aria-label') ?? element.textContent!.trim())
-
-/** The names of the buttons in an element. */
-const buttons = (within: Element) => names([...within.querySelectorAll('button')])
-
-/** The guide's example frame, with its width switcher. */
-class Frame extends Harness {
-  override get element(): HTMLElement {
-    return getRootElement() as HTMLElement
-  }
-
-  /** The body of the frame at 375px, once it shows. */
-  get phoneBody(): HTMLElement | undefined {
-    const frame = this.element.querySelector<HTMLIFrameElement>('iframe[width="375"]')
-    return frame?.contentDocument?.body
-  }
-
-  /** Shows the example at 375px, and waits for the inspector in the frame. */
-  async showPhone(): Promise<HTMLElement> {
-    await click(this.element.querySelector('[data-test-example-width="375"]')!)
-    await waitUntil(() => this.phoneBody?.querySelector('[data-jn-inspector]'))
-    return this.phoneBody!
-  }
-}
+import { Frame, Shell } from 'docs-app/tests/helpers/harnesses/examples/web-aside'
+import { Region } from 'docs-app/tests/helpers/harnesses/examples/region'
 
 /** The example in the guide's frame at 375px, as its width switcher shows it: the frame's body. */
 async function phoneFrame(name: string): Promise<HTMLElement> {
@@ -55,50 +17,6 @@ async function phoneFrame(name: string): Promise<HTMLElement> {
     </template>,
   )
   return new Frame().showPhone()
-}
-
-/** The shell, as a page object: the sidebar's provider is its root, and the frame is in it. */
-class Shell extends SidebarHarness {
-  @child(AppShellHarness) declare frame: AppShellHarness
-  @child(InspectorHarness, 'order') declare inspector: InspectorHarness
-  @child(PageHarness) declare page: PageHarness
-  @child(TableHarness) declare table: TableHarness
-  @child(SelectHarness, 'status') declare status: SelectHarness
-
-  /** The number of `<main>` landmarks in the shell. */
-  get mainCount(): number {
-    return this.element.querySelectorAll('main').length
-  }
-
-  /** The number of `<h1>` headings in the shell. */
-  get h1Count(): number {
-    return this.element.querySelectorAll('h1').length
-  }
-
-  /** Whether the Sidebar is in the frame's sidebar region. */
-  get sidebarInRegion(): boolean {
-    return this.frame.sidebar.contains(this.container)
-  }
-
-  /** Whether the sidebar's trigger is in the page header's nav. */
-  get triggerInHeader(): boolean {
-    return this.page.nav.contains(this.trigger)
-  }
-
-  /** Whether the inspector's trigger is in the page header's actions. */
-  get inspectorTriggerInHeader(): boolean {
-    return this.page.actions.contains(this.inspector.trigger)
-  }
-
-  /** The height of the inspector's trigger, in pixels. */
-  get inspectorTriggerHeight(): number {
-    return this.inspector.trigger!.getBoundingClientRect().height
-  }
-
-  /** The button of a row, by the id of its order. */
-  order(id: string): ButtonHarness {
-    return this.page.findAll(ButtonHarness).find(button => button.text === id)!
-  }
 }
 
 module('Example | web-aside', function (hooks) {
@@ -243,27 +161,29 @@ module('Example | web-aside', function (hooks) {
 
 module('Example | web-aside | on the Duo', function (hooks) {
   setupRenderingTest(hooks)
-  const rail = setupSystemRail(hooks)
+  const posture = setupDevicePosture(hooks, POSTURE_INPUTS.closedPortrait)
 
-  test('the triggers and the main action go to the rail, and come back without it', async function (assert) {
+  test('the triggers and the main action go to the rail, and come back without it', async function () {
     await render(<template><WebAside /></template>)
     const app = new Shell()
-    assert.true(app.frame.hasShellToolbar)
+    await app.frame.read('hasShellToolbar').should.be.true()
     const toolbar = app.frame.shellToolbar
-    assert.deepEqual(
-      names(toolbar.controls).sort(),
-      ['Toggle Sidebar', 'Toggle the details'],
-      'the sidebar and inspector triggers are in the rail',
-    )
-    assert.deepEqual(names(toolbar.items), ['New order'], 'the main action is in the rail')
-    assert.deepEqual(buttons(app.page.header), [], 'and not in the page header')
+    // the sidebar and inspector triggers are in the rail
+    await toolbar.read('controlNames').should.have.length(2)
+    await toolbar.read('controlNames').should.include('Toggle Sidebar')
+    await toolbar.read('controlNames').should.include('Toggle the details')
+    // the main action is in the rail
+    await toolbar.read('itemNames').should.eql(['New order'])
+    // and not in the page header
+    await new Region(() => app.page.header).read('buttons').should.eql([])
     await a11yAudit()
 
-    rail.set(false)
+    posture.set(undefined)
     await settled()
-    assert.false(app.frame.hasShellToolbar)
+    await app.frame.read('hasShellToolbar').should.be.false()
     await app.read('triggerInHeader').should.be.true()
     await app.read('inspectorTriggerInHeader').should.be.true()
-    assert.dom(app.page.actions).includesText('New order', 'the main action is back in place')
+    // the main action is back in place
+    await app.page.textOf('actions').should.include('New order')
   })
 })

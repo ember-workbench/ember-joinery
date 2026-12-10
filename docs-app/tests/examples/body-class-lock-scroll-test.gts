@@ -1,21 +1,10 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { click, render } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { DocumentHarness, Harness } from '@ember-joinery/test-support'
+import { DocumentHarness } from '@ember-joinery/test-support'
 import BodyClassLockScroll from 'docs-app/examples/body-class-lock-scroll'
-
-class ScrollLockHarness extends Harness {
-  static component = 'scroll-lock'
-
-  get status() {
-    return this.part('status').textContent!.replace(/\s+/g, ' ').trim()
-  }
-
-  async toggle() {
-    await click(this.part('toggle'))
-  }
-}
+import { ScrollLockHarness } from 'docs-app/tests/helpers/harnesses/examples/body-class-lock-scroll'
 
 module('Example | body-class-lock-scroll', function (hooks) {
   setupRenderingTest(hooks)

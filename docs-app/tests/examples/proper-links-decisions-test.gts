@@ -2,16 +2,8 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { Harness } from '@ember-joinery/test-support'
 import ProperLinksDecisions from 'docs-app/examples/proper-links-decisions'
-
-class DecisionsHarness extends Harness {
-  static component = 'link-decisions'
-
-  decision(label: string) {
-    return this.part('link', label).querySelector('[data-test-jn-part="decision"]')!.textContent
-  }
-}
+import { DecisionsHarness } from 'docs-app/tests/helpers/harnesses/examples/proper-links-decisions'
 
 module('Example | proper-links-decisions', function (hooks) {
   setupRenderingTest(hooks)

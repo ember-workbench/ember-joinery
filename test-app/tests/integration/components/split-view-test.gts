@@ -1,7 +1,7 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
 import { unlocalized } from 'test-app/tests/helpers/pseudo'
-import { click, render, settled } from '@ember/test-helpers'
+import { render, settled } from '@ember/test-helpers'
 import { tracked } from '@glimmer/tracking'
 import { array, fn } from '@ember/helper'
 import { on } from '@ember/modifier'
@@ -14,15 +14,10 @@ import {
   type SplitViewLayout,
   type SplitViewVisibility,
 } from '@ember-joinery/ember'
-import {
-  SplitViewHarness,
-  pressKey,
-  pseudoTranslator,
-  setupTranslator,
-} from '@ember-joinery/test-support'
+import { pressKey, pseudoTranslator, setupTranslator, the } from '@ember-joinery/test-support'
+import { SplitViewPage } from 'test-app/tests/helpers/harnesses/components/split-view'
 
 const box = (element: Element) => element.getBoundingClientRect()
-const style = (element: Element) => getComputedStyle(element)
 const near = (actual: number, expected: number) => Math.abs(actual - expected) <= 2
 
 /** Waits for the browser to tell the view its new width. */
@@ -48,30 +43,10 @@ const auditLightAndDark = async () => {
   }
 }
 
-/** A split view: a page object, with the test's own buttons and the box around the view. */
-class View extends SplitViewHarness {
-  /** The test's button with the attribute `data-test-<name>`. */
-  button(name: string): HTMLElement {
-    const button = this.element.querySelector<HTMLElement>(`[data-test-${name}]`)
-    if (!button) throw new Error(`no button "${name}" in ${this}`)
-    return button
-  }
-
-  /** The first button in the sidebar. */
-  get sidebarButton(): HTMLElement {
-    return this.sidebar.querySelector('button')!
-  }
-
-  /** The test's box around the view, whose width the test changes. */
-  get box(): HTMLElement {
-    return this.element.closest<HTMLElement>('[data-test-box]')!
-  }
-}
-
 module('Integration | components | split-view', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it renders two columns side by side, each a labelled region', async function (assert) {
+  test('it renders two columns side by side, each a labelled region', async function () {
     await render(
       <template>
         <div style="width: 1000px; height: 300px">
@@ -82,72 +57,54 @@ module('Integration | components | split-view', function (hooks) {
         </div>
       </template>,
     )
-    const view = new View('notes')
-    assert
-      .dom(view.element)
-      .hasTagName('div')
-      .hasAttribute('data-jn-split-view')
-      .hasAttribute('data-test-jn-wrapper')
-      .hasAttribute('data-visibility', 'all')
-      .hasAttribute('data-mode', 'tile')
-      .hasAttribute('data-sidebar', 'tiled')
-      .doesNotHaveAttribute('data-compact')
-    assert.strictEqual(view.visibility, 'all')
-    assert.strictEqual(view.mode, 'tile')
-    assert.strictEqual(view.sidebarLayout, 'tiled')
-    assert.false(view.isCompact)
-    assert.deepEqual(view.columnNames, ['sidebar', 'detail'])
-    assert.true(view.has('sidebar'))
-    assert.false(view.has('content'))
+    const view = new SplitViewPage('notes')
+    await view.tagNameOf('element').should.equal('div')
+    await view.attributeOf('element', 'data-jn-split-view').should.not.be.null()
+    await view.attributeOf('element', 'data-test-jn-wrapper').should.not.be.null()
+    await view.attributeOf('element', 'data-visibility').should.equal('all')
+    await view.attributeOf('element', 'data-mode').should.equal('tile')
+    await view.attributeOf('element', 'data-sidebar').should.equal('tiled')
+    await view.attributeOf('element', 'data-compact').should.be.null()
+    await view.read('visibility').should.equal('all')
+    await view.read('mode').should.equal('tile')
+    await view.read('sidebarLayout').should.equal('tiled')
+    await view.read('isCompact').should.be.false()
+    await view.read('columnNames').should.eql(['sidebar', 'detail'])
+    await view.read('has', 'sidebar').should.be.true()
+    await view.read('has', 'content').should.be.false()
 
-    assert.dom(view.sidebar).hasTagName('section').hasAttribute('aria-label', 'Sidebar')
-    assert.dom(view.detail).hasTagName('section').hasAttribute('aria-label', 'Detail')
-    assert.strictEqual(view.widthOf('sidebar'), 256, 'the default width')
-    assert.ok(box(view.sidebar).right <= box(view.detail).left, 'the sidebar is before the detail')
-    assert.ok(near(view.widthOf('sidebar') + view.widthOf('detail') + 1, 1000), 'they fill it')
-    assert.strictEqual(style(view.element).position, 'relative')
-    assert.strictEqual(style(view.detail.firstElementChild!).overflowY, 'auto')
+    await view.tagNameOf('sidebar').should.equal('section')
+    await view.attributeOf('sidebar', 'aria-label').should.equal('Sidebar')
+    await view.tagNameOf('detail').should.equal('section')
+    await view.attributeOf('detail', 'aria-label').should.equal('Detail')
+    // the default width
+    await view.read('widthOf', 'sidebar').should.equal(256)
+    // the sidebar is before the detail
+    await the(box(view.sidebar).right <= box(view.detail).left).should.be.true()
+    // they fill it
+    await the(
+      Boolean(near(view.widthOf('sidebar') + view.widthOf('detail') + 1, 1000)),
+    ).should.be.true()
+    await view.styleOf('element', 'position').should.equal('relative')
+    await view.styleOf(view.detail.firstElementChild!, 'overflow-y').should.equal('auto')
 
     const [separator] = view.separators
-    assert
-      .dom(separator)
-      .hasAttribute('role', 'separator')
-      .hasAttribute('aria-orientation', 'vertical')
-      .hasAttribute('aria-label', 'Resize the sidebar')
-      .hasAttribute('aria-controls', view.sidebar.id)
-      .hasAttribute('tabindex', '0')
-    assert.strictEqual(style(separator!).width, '1px')
+    await view.attributeOf(separator!, 'role').should.equal('separator')
+    await view.attributeOf(separator!, 'aria-orientation').should.equal('vertical')
+    await view.attributeOf(separator!, 'aria-label').should.equal('Resize the sidebar')
+    await view.attributeOf(separator!, 'aria-controls').should.equal(view.sidebar.id)
+    await view.attributeOf(separator!, 'tabindex').should.equal('0')
+    await view.styleOf(separator!, 'width').should.equal('1px')
 
-    assert
-      .dom(view.sidebarToggle)
-      .hasTagName('button')
-      .hasAttribute('aria-expanded', 'true')
-      .hasAttribute('aria-controls', view.sidebar.id)
-      .hasText('Toggle Sidebar')
-    assert.strictEqual(view.backButton, null)
+    await view.tagNameOf('sidebarToggle').should.equal('button')
+    await view.attributeOf('sidebarToggle', 'aria-expanded').should.equal('true')
+    await view.attributeOf('sidebarToggle', 'aria-controls').should.equal(view.sidebar.id)
+    await view.textOf('sidebarToggle').should.equal('Toggle Sidebar')
+    await view.read('backButton').should.be.null()
     await a11yAudit()
   })
 
-  test('a column of text only scrolls with the keyboard', async function (assert) {
-    await render(
-      <template>
-        <div style="width: 800px; height: 200px">
-          <SplitView @name="text" @cookieName={{false}} as |view|>
-            <view.Sidebar @label="Plants"><p>Ferns</p></view.Sidebar>
-            <view.Detail @label="Plant">
-              {{#each (array 1 2 3 4 5 6 7 8 9 10 11 12) as |n|}}<p>Row {{n}}</p>{{/each}}
-            </view.Detail>
-          </SplitView>
-        </div>
-      </template>,
-    )
-    for (const scroller of document.querySelectorAll('[data-jn-split-view-scroller]')) {
-      assert.dom(scroller).hasAttribute('tabindex', '0', 'each column is in the tab order')
-    }
-    await a11yAudit()
-  })
-
-  test('three columns, with widths, labels, tags and materials', async function (assert) {
+  test('three columns, with widths, labels, tags and materials', async function () {
     await render(
       <template>
         <div style="width: 1200px; height: 300px">
@@ -163,30 +120,46 @@ module('Integration | components | split-view', function (hooks) {
         </div>
       </template>,
     )
-    const view = new View()
-    assert.deepEqual(view.columnNames, ['sidebar', 'content', 'detail'])
-    assert
-      .dom(view.sidebar)
-      .hasTagName('nav')
-      .hasAttribute('aria-label', 'Mailboxes')
-      .hasClass('jn-material')
-      .hasAttribute('data-material', 'sidebar')
-      .hasAttribute('data-material-blending', 'behind-window')
-    assert
-      .dom(view.content)
-      .hasAttribute('aria-label', 'Messages')
-      .hasClass('jn-material')
-      .doesNotHaveAttribute('data-material-blending')
-    assert.dom(view.detail).hasTagName('main').doesNotHaveClass('jn-material')
-    assert.strictEqual(view.widthOf('sidebar'), 200)
-    assert.strictEqual(view.widthOf('content'), 300)
-    assert.ok(near(view.widthOf('detail'), 1200 - 200 - 300 - 2), 'the detail takes the rest')
-    assert.strictEqual(view.separators.length, 2)
-    assert.dom(view.separators[1]).hasAttribute('aria-label', 'Resize the content')
+    const view = new SplitViewPage()
+    await view.read('columnNames').should.eql(['sidebar', 'content', 'detail'])
+    await view.tagNameOf('sidebar').should.equal('nav')
+    await view.attributeOf('sidebar', 'aria-label').should.equal('Mailboxes')
+    await view.classesOf('sidebar').should.include('jn-material')
+    await view.attributeOf('sidebar', 'data-material').should.equal('sidebar')
+    await view.attributeOf('sidebar', 'data-material-blending').should.equal('behind-window')
+    await view.attributeOf('content', 'aria-label').should.equal('Messages')
+    await view.classesOf('content').should.include('jn-material')
+    await view.attributeOf('content', 'data-material-blending').should.be.null()
+    await view.tagNameOf('detail').should.equal('main')
+    await view.classesOf('detail').should.not.include('jn-material')
+    await view.read('widthOf', 'sidebar').should.equal(200)
+    await view.read('widthOf', 'content').should.equal(300)
+    // the detail takes the rest
+    await the(near(view.widthOf('detail'), 1200 - 200 - 300 - 2)).should.be.true()
+    await view.read('separators').should.have.length(2)
+    await view.attributeOf(view.separators[1]!, 'aria-label').should.equal('Resize the content')
     await a11yAudit()
   })
 
-  test('the separators resize the columns with the keyboard, in their limits', async function (assert) {
+  test('a column of text only scrolls with the keyboard', async function () {
+    await render(
+      <template>
+        <div style="width: 800px; height: 200px">
+          <SplitView @name="text" @cookieName={{false}} as |view|>
+            <view.Sidebar @label="Plants"><p>Ferns</p></view.Sidebar>
+            <view.Detail @label="Plant">
+              {{#each (array 1 2 3 4 5 6 7 8 9 10 11 12) as |n|}}<p>Row {{n}}</p>{{/each}}
+            </view.Detail>
+          </SplitView>
+        </div>
+      </template>,
+    )
+    // each column is in the tab order
+    await new SplitViewPage('text').read('scrollerTabIndexes').should.eql(['0', '0'])
+    await a11yAudit()
+  })
+
+  test('the separators resize the columns with the keyboard, in their limits', async function () {
     await render(
       <template>
         <div style="width: 1000px; height: 300px">
@@ -199,17 +172,20 @@ module('Integration | components | split-view', function (hooks) {
         </div>
       </template>,
     )
-    const view = new View()
+    const view = new SplitViewPage()
     await view.pressSeparator(0, 'ArrowRight')
-    assert.ok(view.widthOf('sidebar') > 250, 'the right arrow makes the sidebar wider')
+    // the right arrow makes the sidebar wider
+    await the(view.widthOf('sidebar') > 250).should.be.true()
     await view.pressSeparator(0, 'End')
-    assert.ok(near(view.widthOf('sidebar'), 300), 'End goes to its maximum')
+    // End goes to its maximum
+    await the(near(view.widthOf('sidebar'), 300)).should.be.true()
     await view.pressSeparator(0, 'Home')
-    assert.ok(near(view.widthOf('sidebar'), 200), 'Home goes to its minimum')
+    // Home goes to its minimum
+    await the(near(view.widthOf('sidebar'), 200)).should.be.true()
     await a11yAudit()
   })
 
-  test('@resizable={{false}} gives fixed widths and a 1px divider', async function (assert) {
+  test('@resizable={{false}} gives fixed widths and a 1px divider', async function () {
     await render(
       <template>
         <div style="width: 1000px; height: 300px">
@@ -220,18 +196,19 @@ module('Integration | components | split-view', function (hooks) {
         </div>
       </template>,
     )
-    const view = new View()
+    const view = new SplitViewPage()
     const [separator] = view.separators
-    assert.dom(separator).hasAttribute('aria-disabled', 'true').doesNotHaveAttribute('tabindex')
-    assert.strictEqual(style(separator!).width, '1px')
-    assert.notStrictEqual(style(separator!).cursor, 'not-allowed')
+    await view.attributeOf(separator!, 'aria-disabled').should.equal('true')
+    await view.attributeOf(separator!, 'tabindex').should.be.null()
+    await view.styleOf(separator!, 'width').should.equal('1px')
+    await view.styleOf(separator!, 'cursor').should.not.equal('not-allowed')
     separator!.focus()
     await pressKey('ArrowRight')
-    assert.strictEqual(view.widthOf('sidebar'), 256)
+    await view.read('widthOf', 'sidebar').should.equal(256)
     await a11yAudit()
   })
 
-  test('uncontrolled visibility: the toggle hides and shows the sidebar', async function (assert) {
+  test('uncontrolled visibility: the toggle hides and shows the sidebar', async function () {
     const changes: string[] = []
     const changed = (visibility: SplitViewVisibility) => changes.push(visibility)
     await render(
@@ -249,26 +226,30 @@ module('Integration | components | split-view', function (hooks) {
         </div>
       </template>,
     )
-    const view = new View()
-    assert.dom(view.sidebarToggle).hasText('Navigation')
+    const view = new SplitViewPage()
+    await view.textOf('sidebarToggle').should.equal('Navigation')
     view.sidebarButton.focus()
     await view.toggleSidebar()
-    assert.strictEqual(view.visibility, 'detail-only', 'two columns: the toggle leaves the detail')
-    assert.strictEqual(view.sidebarLayout, 'hidden')
-    assert.deepEqual(view.columnNames, ['detail'])
-    assert.strictEqual(view.separators.length, 0)
-    assert.ok(near(view.widthOf('detail'), 1000), 'the detail takes the width')
-    assert.dom(view.sidebarToggle).hasAttribute('aria-expanded', 'false').isFocused()
+    // two columns: the toggle leaves the detail
+    await view.read('visibility').should.equal('detail-only')
+    await view.read('sidebarLayout').should.equal('hidden')
+    await view.read('columnNames').should.eql(['detail'])
+    await view.read('separators').should.have.length(0)
+    // the detail takes the width
+    await the(near(view.widthOf('detail'), 1000)).should.be.true()
+    await view.attributeOf('sidebarToggle', 'aria-expanded').should.equal('false')
+    await view.isFocusedAt('sidebarToggle').should.be.true()
 
-    await click(view.button('all'))
-    assert.dom(view.button('all')).hasText('all')
-    assert.deepEqual(view.columnNames, ['sidebar', 'detail'])
-    assert.ok(near(view.widthOf('sidebar'), 256), 'the sidebar comes back at its width')
-    assert.deepEqual(changes, ['detail-only', 'all'])
+    await view.clickButton('all')
+    await view.textOf(view.button('all')).should.equal('all')
+    await view.read('columnNames').should.eql(['sidebar', 'detail'])
+    // the sidebar comes back at its width
+    await the(near(view.widthOf('sidebar'), 256)).should.be.true()
+    await the(changes).should.eql(['detail-only', 'all'])
     await a11yAudit()
   })
 
-  test('@defaultVisibility, and the toggle of three columns keeps the content', async function (assert) {
+  test('@defaultVisibility, and the toggle of three columns keeps the content', async function () {
     await render(
       <template>
         <div style="width: 1200px; height: 300px">
@@ -287,20 +268,21 @@ module('Integration | components | split-view', function (hooks) {
         </div>
       </template>,
     )
-    const view = new View()
-    assert.deepEqual(view.columnNames, ['detail'])
-    await click(view.button('double'))
-    assert.deepEqual(view.columnNames, ['content', 'detail'])
-    assert.ok(near(view.widthOf('content'), 320), 'the content has its default width')
+    const view = new SplitViewPage()
+    await view.read('columnNames').should.eql(['detail'])
+    await view.clickButton('double')
+    await view.read('columnNames').should.eql(['content', 'detail'])
+    // the content has its default width
+    await the(near(view.widthOf('content'), 320)).should.be.true()
     await view.toggleSidebar()
-    assert.strictEqual(view.visibility, 'all')
-    assert.deepEqual(view.columnNames, ['sidebar', 'content', 'detail'])
+    await view.read('visibility').should.equal('all')
+    await view.read('columnNames').should.eql(['sidebar', 'content', 'detail'])
     await view.toggleSidebar()
-    assert.strictEqual(view.visibility, 'double-column')
+    await view.read('visibility').should.equal('double-column')
     await a11yAudit()
   })
 
-  test('controlled visibility stays as the caller passes it', async function (assert) {
+  test('controlled visibility stays as the caller passes it', async function () {
     class State {
       @tracked visibility: SplitViewVisibility = 'all'
       asked: string[] = []
@@ -322,16 +304,17 @@ module('Integration | components | split-view', function (hooks) {
         </div>
       </template>,
     )
-    const view = new View()
+    const view = new SplitViewPage()
     await view.toggleSidebar()
-    assert.deepEqual(state.asked, ['detail-only'])
-    assert.strictEqual(view.visibility, 'all', 'it does not change itself')
+    await the(state.asked).should.eql(['detail-only'])
+    // it does not change itself
+    await view.read('visibility').should.equal('all')
     state.visibility = 'detail-only'
     await settled()
-    assert.deepEqual(view.columnNames, ['detail'])
+    await view.read('columnNames').should.eql(['detail'])
   })
 
-  test('@mode="overlay": a sidebar shown in a tight view slides over the detail', async function (assert) {
+  test('@mode="overlay": a sidebar shown in a tight view slides over the detail', async function () {
     await render(
       <template>
         <div style="width: 500px; height: 300px">
@@ -349,32 +332,40 @@ module('Integration | components | split-view', function (hooks) {
         </div>
       </template>,
     )
-    const view = new View('tight')
-    assert.strictEqual(view.mode, 'overlay')
-    assert.strictEqual(view.sidebarLayout, 'hidden')
-    assert.strictEqual(view.backdrop, null)
+    const view = new SplitViewPage('tight')
+    await view.read('mode').should.equal('overlay')
+    await view.read('sidebarLayout').should.equal('hidden')
+    await view.read('backdrop').should.be.null()
 
     await view.toggleSidebar()
-    assert.strictEqual(view.sidebarLayout, 'overlaid', '500px is less than 256px + 320px')
-    assert.strictEqual(style(view.sidebar).position, 'absolute')
-    assert.ok(near(view.widthOf('sidebar'), 256))
-    assert.ok(near(view.widthOf('detail'), 500), 'the detail keeps the width')
-    assert.strictEqual(view.sidebar.offsetLeft, view.detail.offsetLeft, 'the sidebar is over it')
-    assert.strictEqual(view.separators.length, 0)
-    assert.ok(view.backdrop, 'a backdrop is behind the sidebar')
-    assert.dom(view.sidebar).isFocused('focus moves into the sidebar')
+    // 500px is less than 256px + 320px
+    await view.read('sidebarLayout').should.equal('overlaid')
+    await view.styleOf('sidebar', 'position').should.equal('absolute')
+    await the(near(view.widthOf('sidebar'), 256)).should.be.true()
+    // the detail keeps the width
+    await the(near(view.widthOf('detail'), 500)).should.be.true()
+    // the sidebar is over it
+    await the(view.sidebar.offsetLeft).should.equal(view.detail.offsetLeft)
+    await view.read('separators').should.have.length(0)
+    // a backdrop is behind the sidebar
+    await view.locate('backdrop').should.not.be.absent()
+    // focus moves into the sidebar
+    await view.isFocusedAt('sidebar').should.be.true()
     await a11yAudit()
 
     await pressKey('Escape')
-    assert.strictEqual(view.sidebarLayout, 'hidden', 'Escape closes it')
-    assert.dom(view.sidebarToggle).isFocused('focus returns')
+    // Escape closes it
+    await view.read('sidebarLayout').should.equal('hidden')
+    // focus returns
+    await view.isFocusedAt('sidebarToggle').should.be.true()
 
     await view.toggleSidebar()
     await view.pressBackdrop()
-    assert.strictEqual(view.visibility, 'detail-only', 'a click on the backdrop closes it')
+    // a click on the backdrop closes it
+    await view.read('visibility').should.equal('detail-only')
   })
 
-  test('@mode="displace": a sidebar shown in a tight view pushes the detail off the edge', async function (assert) {
+  test('@mode="displace": a sidebar shown in a tight view pushes the detail off the edge', async function () {
     await render(
       <template>
         <div style="width: 500px; height: 300px">
@@ -385,19 +376,23 @@ module('Integration | components | split-view', function (hooks) {
         </div>
       </template>,
     )
-    const view = new View()
-    assert.strictEqual(view.sidebarLayout, 'displaced')
-    assert.ok(near(view.widthOf('sidebar'), 256))
-    assert.ok(near(view.widthOf('detail'), 499), 'the detail keeps the width of the view')
-    assert.ok(box(view.detail).right > box(view.element).right + 100, 'part of it is off the edge')
-    assert.notStrictEqual(style(view.element).overflowX, 'visible', 'the view cuts it')
-    assert.strictEqual(view.backdrop, null)
+    const view = new SplitViewPage()
+    await view.read('sidebarLayout').should.equal('displaced')
+    await the(near(view.widthOf('sidebar'), 256)).should.be.true()
+    // the detail keeps the width of the view
+    await the(near(view.widthOf('detail'), 499)).should.be.true()
+    // part of it is off the edge
+    await the(box(view.detail).right > box(view.element).right + 100).should.be.true()
+    // the view cuts it
+    await view.styleOf('element', 'overflow-x').should.not.equal('visible')
+    await view.read('backdrop').should.be.null()
     await view.toggleSidebar()
-    assert.ok(near(box(view.detail).right, box(view.element).right), 'the detail comes back')
+    // the detail comes back
+    await the(near(box(view.detail).right, box(view.element).right)).should.be.true()
     await a11yAudit()
   })
 
-  test('a view with room tiles the sidebar in each mode', async function (assert) {
+  test('a view with room tiles the sidebar in each mode', async function () {
     await render(
       <template>
         <div style="width: 1000px; height: 300px">
@@ -408,10 +403,10 @@ module('Integration | components | split-view', function (hooks) {
         </div>
       </template>,
     )
-    assert.strictEqual(new View().sidebarLayout, 'tiled')
+    await the(new SplitViewPage().sidebarLayout).should.equal('tiled')
   })
 
-  test('compact: a narrow view shows one column at a time', async function (assert) {
+  test('compact: a narrow view shows one column at a time', async function () {
     const shown: string[] = []
     const changed = (column: SplitViewColumn) => shown.push(column)
     await render(
@@ -439,34 +434,41 @@ module('Integration | components | split-view', function (hooks) {
         </div>
       </template>,
     )
-    const view = new View()
-    assert.true(view.isCompact, '400px is less than 768px')
-    assert.dom(view.element).hasAttribute('data-compact').doesNotHaveAttribute('data-sidebar')
-    assert.strictEqual(view.compactColumn, 'sidebar')
-    assert.deepEqual(view.columnNames, ['sidebar'])
-    assert.ok(near(view.widthOf('sidebar'), 400), 'the column fills the view')
-    assert.strictEqual(view.separators.length, 0)
-    assert.strictEqual(view.sidebarToggle, null, 'a narrow view has no sidebar toggle')
-    assert.strictEqual(view.backButton, null, 'the first column has no back button')
+    const view = new SplitViewPage()
+    // 400px is less than 768px
+    await view.read('isCompact').should.be.true()
+    await view.attributeOf('element', 'data-compact').should.not.be.null()
+    await view.attributeOf('element', 'data-sidebar').should.be.null()
+    await view.read('compactColumn').should.equal('sidebar')
+    await view.read('columnNames').should.eql(['sidebar'])
+    // the column fills the view
+    await the(near(view.widthOf('sidebar'), 400)).should.be.true()
+    await view.read('separators').should.have.length(0)
+    // a narrow view has no sidebar toggle
+    await view.read('sidebarToggle').should.be.null()
+    // the first column has no back button
+    await view.read('backButton').should.be.null()
 
-    await click(view.button('list'))
-    assert.deepEqual(view.columnNames, ['content'])
-    assert.dom(view.backButton).hasTagName('button').hasText('Back')
-    await click(view.button('open'))
-    assert.strictEqual(view.compactColumn, 'detail')
-    assert.dom(view.detail).includesText('narrow')
+    await view.clickButton('list')
+    await view.read('columnNames').should.eql(['content'])
+    await view.tagNameOf('backButton').should.equal('button')
+    await view.textOf('backButton').should.equal('Back')
+    await view.clickButton('open')
+    await view.read('compactColumn').should.equal('detail')
+    await view.textOf('detail').should.include('narrow')
     await view.back()
-    assert.strictEqual(view.compactColumn, 'content', 'back goes to the column before')
+    // back goes to the column before
+    await view.read('compactColumn').should.equal('content')
     await view.showColumn('detail')
-    await click(view.button('back'))
-    assert.strictEqual(view.compactColumn, 'content')
+    await view.clickButton('back')
+    await view.read('compactColumn').should.equal('content')
     await view.back()
-    assert.strictEqual(view.compactColumn, 'sidebar')
-    assert.deepEqual(shown, ['content', 'detail', 'content', 'detail', 'content', 'sidebar'])
+    await view.read('compactColumn').should.equal('sidebar')
+    await the(shown).should.eql(['content', 'detail', 'content', 'detail', 'content', 'sidebar'])
     await a11yAudit()
   })
 
-  test('compact: @defaultCompactColumn, and back skips a column the view does not have', async function (assert) {
+  test('compact: @defaultCompactColumn, and back skips a column the view does not have', async function () {
     await render(
       <template>
         <div style="width: 400px; height: 300px">
@@ -477,14 +479,14 @@ module('Integration | components | split-view', function (hooks) {
         </div>
       </template>,
     )
-    const view = new View()
-    assert.deepEqual(view.columnNames, ['detail'])
-    assert.dom(view.backButton).hasText('Mailboxes')
+    const view = new SplitViewPage()
+    await view.read('columnNames').should.eql(['detail'])
+    await view.textOf('backButton').should.equal('Mailboxes')
     await view.back()
-    assert.strictEqual(view.compactColumn, 'sidebar')
+    await view.read('compactColumn').should.equal('sidebar')
   })
 
-  test('compact: focus goes to the column that shows when its own column hides', async function (assert) {
+  test('compact: focus goes to the column that shows when its own column hides', async function () {
     await render(
       <template>
         <div style="width: 400px; height: 300px">
@@ -504,19 +506,23 @@ module('Integration | components | split-view', function (hooks) {
         </div>
       </template>,
     )
-    const view = new View()
-    await click(view.button('list'))
-    assert.strictEqual(document.activeElement, view.content, 'not the body')
-    assert.dom(view.content).hasAttribute('tabindex', '-1', 'it is not a tab stop')
-    assert.strictEqual(style(view.content).outlineStyle, 'none', 'no focus ring')
-    await click(view.button('open'))
-    assert.strictEqual(document.activeElement, view.detail)
+    const view = new SplitViewPage()
+    await view.clickButton('list')
+    // not the body
+    await the(document.activeElement).should.equal(view.content)
+    // it is not a tab stop
+    await view.attributeOf('content', 'tabindex').should.equal('-1')
+    // no focus ring
+    await view.styleOf('content', 'outline-style').should.equal('none')
+    await view.clickButton('open')
+    await the(document.activeElement).should.equal(view.detail)
     await view.back()
-    assert.strictEqual(document.activeElement, view.content, 'the back button went')
+    // the back button went
+    await the(document.activeElement).should.equal(view.content)
     await a11yAudit()
   })
 
-  test('a leading column that the app stops rendering is not a column any more', async function (assert) {
+  test('a leading column that the app stops rendering is not a column any more', async function () {
     class State {
       @tracked list = true
     }
@@ -534,17 +540,19 @@ module('Integration | components | split-view', function (hooks) {
         </div>
       </template>,
     )
-    const view = new View()
+    const view = new SplitViewPage()
     state.list = false
     await settled()
     await view.back()
-    assert.strictEqual(view.compactColumn, 'sidebar', 'back skips the content that went')
-    assert.deepEqual(view.columnNames, ['sidebar'])
+    // back skips the content that went
+    await view.read('compactColumn').should.equal('sidebar')
+    await view.read('columnNames').should.eql(['sidebar'])
 
     view.box.style.width = '1000px'
     await nextFrame()
     await view.toggleSidebar()
-    assert.strictEqual(view.visibility, 'detail-only', 'no content column to keep')
+    // no content column to keep
+    await view.read('visibility').should.equal('detail-only')
   })
 
   test('the harness has no back button when the only one is in a hidden column', async function (assert) {
@@ -559,12 +567,12 @@ module('Integration | components | split-view', function (hooks) {
         </div>
       </template>,
     )
-    const view = new View()
-    assert.strictEqual(view.backButton, null)
+    const view = new SplitViewPage()
+    await view.read('backButton').should.be.null()
     await assert.rejects(view.back(), /no back button/)
   })
 
-  test('compact: a controlled @compactColumn, and @compactBreakpoint', async function (assert) {
+  test('compact: a controlled @compactColumn, and @compactBreakpoint', async function () {
     class State {
       @tracked column: SplitViewColumn = 'detail'
       show = (column: SplitViewColumn) => (this.column = column)
@@ -586,23 +594,24 @@ module('Integration | components | split-view', function (hooks) {
         </div>
       </template>,
     )
-    const view = new View()
-    assert.true(view.isCompact)
-    assert.strictEqual(view.compactColumn, 'detail')
+    const view = new SplitViewPage()
+    await view.read('isCompact').should.be.true()
+    await view.read('compactColumn').should.equal('detail')
     await view.back()
-    assert.strictEqual(state.column, 'sidebar')
-    assert.deepEqual(view.columnNames, ['sidebar'])
+    await the(state.column).should.equal('sidebar')
+    await view.read('columnNames').should.eql(['sidebar'])
 
     view.box.style.width = '600px'
     await nextFrame()
-    assert.false(view.isCompact, '600px is not less than 500px')
-    assert.deepEqual(view.columnNames, ['sidebar', 'detail'])
+    // 600px is not less than 500px
+    await view.read('isCompact').should.be.false()
+    await view.read('columnNames').should.eql(['sidebar', 'detail'])
   })
 
-  test('it keeps the visibility and the widths in a cookie', async function (assert) {
+  test('it keeps the visibility and the widths in a cookie', async function () {
     clearCookie('split_view_state')
     clearCookie('mail_split')
-    assert.deepEqual(splitViewStateFromCookie(), {})
+    await the(splitViewStateFromCookie()).should.eql({})
     await render(
       <template>
         <div style="width: 1000px; height: 300px">
@@ -613,15 +622,18 @@ module('Integration | components | split-view', function (hooks) {
         </div>
       </template>,
     )
-    const view = new View()
-    assert.deepEqual(splitViewStateFromCookie(), {}, 'nothing is kept before a change')
+    const view = new SplitViewPage()
+    // nothing is kept before a change
+    await the(splitViewStateFromCookie()).should.eql({})
     await view.pressSeparator(0, 'End')
-    assert.ok(near(splitViewStateFromCookie().sidebar!, 400))
+    await the(near(splitViewStateFromCookie().sidebar!, 400)).should.be.true()
     await view.toggleSidebar()
-    assert.strictEqual(splitViewStateFromCookie().visibility, 'detail-only')
-    assert.ok(near(splitViewStateFromCookie().sidebar!, 400), 'the width stays')
+    await the(splitViewStateFromCookie().visibility).should.equal('detail-only')
+    // the width stays
+    await the(near(splitViewStateFromCookie().sidebar!, 400)).should.be.true()
     await view.toggleSidebar()
-    assert.ok(near(view.widthOf('sidebar'), 400), 'the sidebar comes back at the width it had')
+    // the sidebar comes back at the width it had
+    await the(near(view.widthOf('sidebar'), 400)).should.be.true()
 
     const saved = splitViewStateFromCookie()
     await render(
@@ -634,18 +646,21 @@ module('Integration | components | split-view', function (hooks) {
         </div>
       </template>,
     )
-    assert.ok(near(view.widthOf('sidebar'), 400), 'a new view starts from what the cookie has')
+    // a new view starts from what the cookie has
+    await the(near(view.widthOf('sidebar'), 400)).should.be.true()
     await view.toggleSidebar()
-    assert.strictEqual(splitViewStateFromCookie('mail_split').visibility, 'detail-only')
-    assert.strictEqual(splitViewStateFromCookie().visibility, 'all', 'each name is its own cookie')
+    await the(splitViewStateFromCookie('mail_split').visibility).should.equal('detail-only')
+    // each name is its own cookie
+    await the(splitViewStateFromCookie().visibility).should.equal('all')
 
     document.cookie = 'mail_split=not%20json; path=/'
-    assert.deepEqual(splitViewStateFromCookie('mail_split'), {}, 'a bad cookie reads as nothing')
+    // a bad cookie reads as nothing
+    await the(splitViewStateFromCookie('mail_split')).should.eql({})
     clearCookie('split_view_state')
     clearCookie('mail_split')
   })
 
-  test('right to left, the sidebar is on the right', async function (assert) {
+  test('right to left, the sidebar is on the right', async function () {
     await render(
       <template>
         <DirectionProvider @dir="rtl">
@@ -658,14 +673,16 @@ module('Integration | components | split-view', function (hooks) {
         </DirectionProvider>
       </template>,
     )
-    const view = new View()
-    assert.ok(box(view.sidebar).left >= box(view.detail).right, 'the sidebar is on the right')
+    const view = new SplitViewPage()
+    // the sidebar is on the right
+    await the(box(view.sidebar).left >= box(view.detail).right).should.be.true()
     await view.pressSeparator(0, 'ArrowLeft')
-    assert.ok(view.widthOf('sidebar') > 256, 'the left arrow makes the sidebar wider')
+    // the left arrow makes the sidebar wider
+    await the(view.widthOf('sidebar') > 256).should.be.true()
     await a11yAudit()
   })
 
-  test('two breakpoints: the compact, the medium and the expanded layout', async function (assert) {
+  test('two breakpoints: the compact, the medium and the expanded layout', async function () {
     const layouts: SplitViewLayout[] = []
     const changed = (layout: SplitViewLayout) => layouts.push(layout)
     await render(
@@ -691,52 +708,63 @@ module('Integration | components | split-view', function (hooks) {
         </div>
       </template>,
     )
-    const view = new View()
-    assert.strictEqual(view.layout, 'compact', '400px is less than 600px')
-    assert.dom(view.element).hasAttribute('data-layout', 'compact').hasAttribute('data-compact')
-    assert.true(view.isCompact)
-    assert.deepEqual(view.columnNames, ['detail'])
-    assert.dom(view.detail).includesText('compact', 'the view yields its layout')
+    const view = new SplitViewPage()
+    // 400px is less than 600px
+    await view.read('layout').should.equal('compact')
+    await view.attributeOf('element', 'data-layout').should.equal('compact')
+    await view.attributeOf('element', 'data-compact').should.not.be.null()
+    await view.read('isCompact').should.be.true()
+    await view.read('columnNames').should.eql(['detail'])
+    // the view yields its layout
+    await view.textOf('detail').should.include('compact')
     const detail = view.detail
     const scroller = detail.firstElementChild as HTMLElement
-    const link = detail.querySelector('a')!
+    const link = view.detailLink
     link.focus()
     scroller.scrollTop = 200
 
     view.box.style.width = '800px'
     await nextFrame()
-    assert.strictEqual(view.layout, 'medium', '800px is from 600px and less than 1024px')
-    assert
-      .dom(view.element)
-      .hasAttribute('data-layout', 'medium')
-      .doesNotHaveAttribute('data-compact')
-    assert.false(view.isCompact)
-    assert.deepEqual(view.columnNames, ['sidebar', 'detail'], 'two panes')
-    assert.strictEqual(view.sidebarLayout, 'tiled', '@mode="tile" tiles the sidebar')
-    assert.strictEqual(view.widthOf('sidebar'), 192, 'the width the app gives the medium layout')
-    assert.strictEqual(view.detail, detail, 'the detail stays in the page')
-    assert.strictEqual(scroller.scrollTop, 200, 'and keeps its place')
-    assert.dom(link).isFocused('and its focus')
+    // 800px is from 600px and less than 1024px
+    await view.read('layout').should.equal('medium')
+    await view.attributeOf('element', 'data-layout').should.equal('medium')
+    await view.attributeOf('element', 'data-compact').should.be.null()
+    await view.read('isCompact').should.be.false()
+    // two panes
+    await view.read('columnNames').should.eql(['sidebar', 'detail'])
+    // @mode="tile" tiles the sidebar
+    await view.read('sidebarLayout').should.equal('tiled')
+    // the width the app gives the medium layout
+    await view.read('widthOf', 'sidebar').should.equal(192)
+    // the detail stays in the page
+    await view.read('detail').should.equal(detail)
+    // and keeps its place
+    await the(scroller.scrollTop).should.equal(200)
+    // and its focus
+    await view.isFocusedAt(link).should.be.true()
     await a11yAudit()
 
     view.box.style.width = '1200px'
     await nextFrame()
-    assert.strictEqual(view.layout, 'expanded', '1200px is from 1024px')
-    assert.dom(view.element).hasAttribute('data-layout', 'expanded')
-    assert.strictEqual(view.widthOf('sidebar'), 256, 'the width the app gives the expanded layout')
-    assert.strictEqual(view.detail, detail)
-    assert.strictEqual(scroller.scrollTop, 200)
+    // 1200px is from 1024px
+    await view.read('layout').should.equal('expanded')
+    await view.attributeOf('element', 'data-layout').should.equal('expanded')
+    // the width the app gives the expanded layout
+    await view.read('widthOf', 'sidebar').should.equal(256)
+    await view.read('detail').should.equal(detail)
+    await the(scroller.scrollTop).should.equal(200)
 
     view.box.style.width = '400px'
     await nextFrame()
-    assert.strictEqual(view.detail, detail, 'a fold back keeps the detail too')
-    assert.strictEqual(scroller.scrollTop, 200)
-    assert.dom(link).isFocused()
-    assert.deepEqual(layouts, ['compact', 'medium', 'expanded', 'compact'])
+    // a fold back keeps the detail too
+    await view.read('detail').should.equal(detail)
+    await the(scroller.scrollTop).should.equal(200)
+    await view.isFocusedAt(link).should.be.true()
+    await the(layouts).should.eql(['compact', 'medium', 'expanded', 'compact'])
     await auditLightAndDark()
   })
 
-  test('without @expandedBreakpoint, a view has no medium layout', async function (assert) {
+  test('without @expandedBreakpoint, a view has no medium layout', async function () {
     await render(
       <template>
         <div data-test-box style="width: 700px; height: 300px">
@@ -747,17 +775,20 @@ module('Integration | components | split-view', function (hooks) {
         </div>
       </template>,
     )
-    const view = new View()
-    assert.strictEqual(view.layout, 'expanded', 'from 600px, as one breakpoint gives')
-    assert.strictEqual(view.compactMode, 'stack', 'the default compact mode')
+    const view = new SplitViewPage()
+    // from 600px, as one breakpoint gives
+    await view.read('layout').should.equal('expanded')
+    // the default compact mode
+    await view.read('compactMode').should.equal('stack')
     view.box.style.width = '500px'
     await nextFrame()
-    assert.strictEqual(view.layout, 'compact')
-    assert.strictEqual(view.compactColumn, 'sidebar', 'the stack starts at the sidebar')
+    await view.read('layout').should.equal('compact')
+    // the stack starts at the sidebar
+    await view.read('compactColumn').should.equal('sidebar')
     await a11yAudit()
   })
 
-  test('medium: @mode="overlay" shows the sidebar over the detail, though the columns fit', async function (assert) {
+  test('medium: @mode="overlay" shows the sidebar over the detail, though the columns fit', async function () {
     await render(
       <template>
         <div data-test-box style="width: 900px; height: 300px">
@@ -778,30 +809,38 @@ module('Integration | components | split-view', function (hooks) {
         </div>
       </template>,
     )
-    const view = new View()
-    assert.strictEqual(view.layout, 'medium')
-    assert.strictEqual(view.sidebarLayout, 'hidden')
+    const view = new SplitViewPage()
+    await view.read('layout').should.equal('medium')
+    await view.read('sidebarLayout').should.equal('hidden')
 
     await view.toggleSidebar()
-    assert.strictEqual(view.sidebarLayout, 'overlaid', '900px is more than 256px + 320px')
-    assert.dom(view.sidebar).hasAttribute('data-floating').isFocused('focus moves into it')
-    assert.ok(view.backdrop, 'a backdrop is behind the sidebar')
-    assert.ok(near(view.widthOf('detail'), 900), 'the detail keeps the width')
+    // 900px is more than 256px + 320px
+    await view.read('sidebarLayout').should.equal('overlaid')
+    await view.attributeOf('sidebar', 'data-floating').should.not.be.null()
+    // focus moves into it
+    await view.isFocusedAt('sidebar').should.be.true()
+    // a backdrop is behind the sidebar
+    await view.locate('backdrop').should.not.be.absent()
+    // the detail keeps the width
+    await the(near(view.widthOf('detail'), 900)).should.be.true()
     await auditLightAndDark()
 
     await pressKey('Escape')
-    assert.strictEqual(view.sidebarLayout, 'hidden', 'Escape closes it')
-    assert.dom(view.sidebarToggle).isFocused('focus returns')
+    // Escape closes it
+    await view.read('sidebarLayout').should.equal('hidden')
+    // focus returns
+    await view.isFocusedAt('sidebarToggle').should.be.true()
 
     view.box.style.width = '1200px'
     await nextFrame()
     await view.toggleSidebar()
-    assert.strictEqual(view.layout, 'expanded')
-    assert.strictEqual(view.sidebarLayout, 'tiled', 'the expanded layout has room for it')
-    assert.strictEqual(view.backdrop, null)
+    await view.read('layout').should.equal('expanded')
+    // the expanded layout has room for it
+    await view.read('sidebarLayout').should.equal('tiled')
+    await view.read('backdrop').should.be.null()
   })
 
-  test('@compactMode="overlay": a compact view shows the detail, and the sidebar over it', async function (assert) {
+  test('@compactMode="overlay": a compact view shows the detail, and the sidebar over it', async function () {
     await render(
       <template>
         <div data-test-box style="width: 400px; height: 300px">
@@ -820,55 +859,64 @@ module('Integration | components | split-view', function (hooks) {
         </div>
       </template>,
     )
-    const view = new View()
-    assert.true(view.isCompact)
-    assert.strictEqual(view.compactMode, 'overlay')
-    assert.dom(view.element).hasAttribute('data-compact-mode', 'overlay')
-    assert.strictEqual(view.compactColumn, 'detail', 'the sidebar is not a column of the stack')
-    assert.deepEqual(view.columnNames, ['detail'])
-    assert.strictEqual(view.sidebarLayout, 'hidden')
-    assert.strictEqual(view.backButton, null, 'the detail is the first column')
-    assert
-      .dom(view.sidebarToggle)
-      .hasTagName('button')
-      .hasAttribute('aria-expanded', 'false')
-      .hasText('Stack #12, 2 of 4')
+    const view = new SplitViewPage()
+    await view.read('isCompact').should.be.true()
+    await view.read('compactMode').should.equal('overlay')
+    await view.attributeOf('element', 'data-compact-mode').should.equal('overlay')
+    // the sidebar is not a column of the stack
+    await view.read('compactColumn').should.equal('detail')
+    await view.read('columnNames').should.eql(['detail'])
+    await view.read('sidebarLayout').should.equal('hidden')
+    // the detail is the first column
+    await view.read('backButton').should.be.null()
+    await view.tagNameOf('sidebarToggle').should.equal('button')
+    await view.attributeOf('sidebarToggle', 'aria-expanded').should.equal('false')
+    await view.textOf('sidebarToggle').should.equal('Stack #12, 2 of 4')
 
     await view.toggleSidebar()
-    assert.strictEqual(view.sidebarLayout, 'overlaid')
-    assert.deepEqual(view.columnNames, ['sidebar', 'detail'], 'the sidebar is over the detail')
-    assert.dom(view.sidebar).hasAttribute('data-floating').isFocused('focus moves into it')
-    assert.strictEqual(style(view.sidebar).position, 'absolute')
-    assert.ok(near(view.widthOf('detail'), 400), 'the detail keeps the width')
-    assert
-      .dom(view.sidebarToggle)
-      .hasAttribute('aria-expanded', 'true')
-      .hasAttribute('aria-controls', view.sidebar.id)
-    assert.ok(view.backdrop, 'a backdrop is behind the sidebar')
+    await view.read('sidebarLayout').should.equal('overlaid')
+    // the sidebar is over the detail
+    await view.read('columnNames').should.eql(['sidebar', 'detail'])
+    await view.attributeOf('sidebar', 'data-floating').should.not.be.null()
+    // focus moves into it
+    await view.isFocusedAt('sidebar').should.be.true()
+    await view.styleOf('sidebar', 'position').should.equal('absolute')
+    // the detail keeps the width
+    await the(near(view.widthOf('detail'), 400)).should.be.true()
+    await view.attributeOf('sidebarToggle', 'aria-expanded').should.equal('true')
+    await view.attributeOf('sidebarToggle', 'aria-controls').should.equal(view.sidebar.id)
+    // a backdrop is behind the sidebar
+    await view.locate('backdrop').should.not.be.absent()
     await auditLightAndDark()
 
     await pressKey('Escape')
-    assert.strictEqual(view.sidebarLayout, 'hidden', 'Escape closes it')
-    assert.dom(view.sidebarToggle).isFocused('focus returns to the toggle')
+    // Escape closes it
+    await view.read('sidebarLayout').should.equal('hidden')
+    // focus returns to the toggle
+    await view.isFocusedAt('sidebarToggle').should.be.true()
 
     await view.toggleSidebar()
-    await click(view.button('pick'))
-    assert.strictEqual(view.sidebarLayout, 'hidden', 'showColumn() closes it')
-    assert.strictEqual(view.compactColumn, 'detail')
-    assert.dom(view.sidebarToggle).isFocused('focus does not go to the body')
+    await view.clickButton('pick')
+    // showColumn() closes it
+    await view.read('sidebarLayout').should.equal('hidden')
+    await view.read('compactColumn').should.equal('detail')
+    // focus does not go to the body
+    await view.isFocusedAt('sidebarToggle').should.be.true()
 
     await view.toggleSidebar()
     await view.pressBackdrop()
-    assert.strictEqual(view.sidebarLayout, 'hidden', 'a click on the backdrop closes it')
+    // a click on the backdrop closes it
+    await view.read('sidebarLayout').should.equal('hidden')
 
     view.box.style.width = '1000px'
     await nextFrame()
-    assert.false(view.isCompact)
-    assert.strictEqual(view.sidebarLayout, 'tiled', 'a wide view keeps its own visibility')
-    assert.dom(view.sidebarToggle).hasAttribute('aria-expanded', 'true')
+    await view.read('isCompact').should.be.false()
+    // a wide view keeps its own visibility
+    await view.read('sidebarLayout').should.equal('tiled')
+    await view.attributeOf('sidebarToggle', 'aria-expanded').should.equal('true')
   })
 
-  test('@compactMode="overlay" with three columns: the stack is the content and the detail', async function (assert) {
+  test('@compactMode="overlay" with three columns: the stack is the content and the detail', async function () {
     await render(
       <template>
         <div style="width: 400px; height: 300px">
@@ -891,22 +939,24 @@ module('Integration | components | split-view', function (hooks) {
         </div>
       </template>,
     )
-    const view = new View()
-    assert.deepEqual(view.columnNames, ['content'])
-    assert.strictEqual(view.backButton, null, 'the content is the first column')
-    await click(view.button('open'))
-    assert.deepEqual(view.columnNames, ['detail'])
+    const view = new SplitViewPage()
+    await view.read('columnNames').should.eql(['content'])
+    // the content is the first column
+    await view.read('backButton').should.be.null()
+    await view.clickButton('open')
+    await view.read('columnNames').should.eql(['detail'])
     await view.back()
-    assert.strictEqual(view.compactColumn, 'content', 'back goes to the content')
+    // back goes to the content
+    await view.read('compactColumn').should.equal('content')
     await view.toggleSidebar()
-    assert.deepEqual(view.columnNames, ['sidebar', 'content'])
+    await view.read('columnNames').should.eql(['sidebar', 'content'])
     await a11yAudit()
   })
 
   module('with the pseudo-locale', function (hooks) {
     setupTranslator(hooks, pseudoTranslator)
 
-    test('every built-in string goes through the translator', async function (assert) {
+    test('every built-in string goes through the translator', async function () {
       await render(
         <template>
           <div style="width: 1200px; height: 300px">
@@ -924,7 +974,7 @@ module('Integration | components | split-view', function (hooks) {
           </div>
         </template>,
       )
-      assert.deepEqual(unlocalized(), [])
+      await the(unlocalized()).should.eql([])
     })
   })
 })

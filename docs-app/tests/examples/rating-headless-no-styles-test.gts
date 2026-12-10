@@ -2,16 +2,8 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { RatingHarness } from '@ember-joinery/test-support'
 import RatingHeadlessNoStyles from 'docs-app/examples/rating-headless-no-styles'
-
-/** The rating, with the icons that the example's Star component draws. */
-class StarRating extends RatingHarness {
-  /** The icon in each item. */
-  get icons(): Element[] {
-    return [...this.element.querySelectorAll('.item > .icon')]
-  }
-}
+import { StarRating } from 'docs-app/tests/helpers/harnesses/examples/rating-headless-no-styles'
 
 module('Example | rating-headless-no-styles', function (hooks) {
   setupRenderingTest(hooks)

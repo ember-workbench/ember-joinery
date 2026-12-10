@@ -1,17 +1,21 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
 import { unlocalized } from 'test-app/tests/helpers/pseudo'
-import { click, render, settled, triggerKeyEvent } from '@ember/test-helpers'
+import { render, settled } from '@ember/test-helpers'
 import { tracked } from '@glimmer/tracking'
 import { fn } from '@ember/helper'
 import { on } from '@ember/modifier'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
 import { Inspector, inspectorStateFromCookie, type InspectorLayout } from '@ember-joinery/ember'
-import { InspectorHarness, pseudoTranslator, setupTranslator } from '@ember-joinery/test-support'
+import {
+  InspectorHarness,
+  pseudoTranslator,
+  setupTranslator,
+  the,
+} from '@ember-joinery/test-support'
+import { TestInspector } from 'test-app/tests/helpers/harnesses/components/inspector'
 
-const box = (element: Element) => element.getBoundingClientRect()
-const style = (element: Element) => getComputedStyle(element)
 const near = (actual: number, expected: number) => Math.abs(actual - expected) <= 2
 
 const clearCookie = (name: string) => (document.cookie = `${name}=; path=/; max-age=0`)
@@ -37,33 +41,10 @@ const auditLightAndDark = async () => {
   }
 }
 
-/** An inspector: a page object, with its title element and the test's own buttons. */
-class TestInspector extends InspectorHarness {
-  /** The pane's title element. */
-  get titleElement(): HTMLElement | null {
-    return this.pane?.querySelector('[data-jn-inspector-title]') ?? null
-  }
-
-  /** Clicks the test's Hide button in the pane, which calls `setOpen(false)`. */
-  async hide(): Promise<void> {
-    await click(this.pane!.querySelector('[data-test-hide]')!)
-  }
-
-  /** Clicks the test's Toggle button in the content, which calls `toggle`. */
-  async pressToggle(): Promise<void> {
-    await click(this.content.querySelector('[data-test-toggle]')!)
-  }
-
-  /** The test's box around the inspector, whose width the test changes. */
-  get box(): HTMLElement {
-    return this.element.closest<HTMLElement>('[data-test-box]')!
-  }
-}
-
 module('Integration | components | inspector', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it renders the content with an open pane after it', async function (assert) {
+  test('it renders the content with an open pane after it', async function () {
     await render(
       <template>
         <div style="width: 1000px; height: 300px">
@@ -78,35 +59,37 @@ module('Integration | components | inspector', function (hooks) {
       </template>,
     )
     const inspector = new TestInspector('document')
-    assert
-      .dom(inspector.element)
-      .hasTagName('div')
-      .hasAttribute('data-jn-inspector')
-      .hasAttribute('data-test-jn-wrapper')
-      .hasAttribute('data-state', 'open')
-      .doesNotHaveAttribute('data-compact')
-    assert.true(inspector.isOpen)
-    assert.false(inspector.isCompact)
-    assert.strictEqual(inspector.label, 'Inspector')
-    assert.strictEqual(inspector.title, 'Format')
-    assert.dom(inspector.pane).hasTagName('aside').hasAttribute('aria-label', 'Inspector')
-    assert.dom(inspector.titleElement).hasTagName('h2')
-    assert.strictEqual(inspector.width, 288, '18rem')
-    assert.ok(near(inspector.content.offsetWidth, 1000 - 288), 'the content takes the rest')
-    assert.ok(box(inspector.pane!).left >= box(inspector.content).right - 1, 'the pane is after it')
-    assert.strictEqual(style(inspector.element).display, 'flex')
-    assert.strictEqual(style(inspector.pane!).borderInlineStartWidth, '1px')
-    assert.strictEqual(inspector.separator, null, 'no resize handle by default')
-    assert
-      .dom(inspector.trigger)
-      .hasTagName('button')
-      .hasAttribute('aria-expanded', 'true')
-      .hasAttribute('aria-controls', inspector.pane!.id)
-      .hasText('Toggle Inspector')
+    await inspector.tagNameOf().should.equal('div')
+    await inspector.attributeOf('element', 'data-jn-inspector').should.not.be.null()
+    await inspector.attributeOf('element', 'data-test-jn-wrapper').should.not.be.null()
+    await inspector.attributeOf('element', 'data-state').should.equal('open')
+    await inspector.attributeOf('element', 'data-compact').should.be.null()
+    await inspector.read('isOpen').should.be.true()
+    await inspector.read('isCompact').should.be.false()
+    await inspector.read('label').should.equal('Inspector')
+    await inspector.read('title').should.equal('Format')
+    await inspector.tagNameOf('pane').should.equal('aside')
+    await inspector.attributeOf('pane', 'aria-label').should.equal('Inspector')
+    await inspector.tagNameOf('titleElement').should.equal('h2')
+    // 18rem
+    await inspector.read('width').should.equal(288)
+    // the content takes the rest
+    await the(near(inspector.content.offsetWidth, 1000 - 288)).should.be.true()
+    const contentRight = (await inspector.boxOf('content')).right
+    // the pane is after it
+    await the((await inspector.boxOf('pane')).left).should.not.be.below(contentRight - 1)
+    await inspector.styleOf('element', 'display').should.equal('flex')
+    await inspector.styleOf('pane', 'border-inline-start-width').should.equal('1px')
+    // no resize handle by default
+    await inspector.read('separator').should.be.null()
+    await inspector.tagNameOf('trigger').should.equal('button')
+    await inspector.attributeOf('trigger', 'aria-expanded').should.equal('true')
+    await inspector.attributeOf('trigger', 'aria-controls').should.equal(inspector.pane!.id)
+    await inspector.textOf('trigger').should.equal('Toggle Inspector')
     await a11yAudit()
   })
 
-  test('uncontrolled: the trigger closes and opens it, and focus leaves a closed pane', async function (assert) {
+  test('uncontrolled: the trigger closes and opens it, and focus leaves a closed pane', async function () {
     const changes: boolean[] = []
     const changed = (open: boolean) => changes.push(open)
     await render(
@@ -128,24 +111,28 @@ module('Integration | components | inspector', function (hooks) {
       </template>,
     )
     const inspector = new TestInspector()
-    assert.dom(inspector.pane).hasAttribute('aria-label', 'Details').hasClass('mine')
-    assert.dom(inspector.trigger).hasText('Details')
+    await inspector.attributeOf('pane', 'aria-label').should.equal('Details')
+    await inspector.classesOf('pane').should.include('mine')
+    await inspector.textOf('trigger').should.equal('Details')
     await inspector.hide()
-    assert.false(inspector.isOpen)
-    assert.strictEqual(inspector.pane, null)
-    assert.dom(inspector.content).includesText('is closed')
-    assert.ok(near(inspector.content.offsetWidth, 1000), 'the content takes the width')
-    assert.dom(inspector.trigger).hasAttribute('aria-expanded', 'false').isFocused()
+    await inspector.read('isOpen').should.be.false()
+    await inspector.read('pane').should.be.null()
+    await inspector.textOf('content').should.include('is closed')
+    // the content takes the width
+    await the(near(inspector.content.offsetWidth, 1000)).should.be.true()
+    await inspector.attributeOf('trigger', 'aria-expanded').should.equal('false')
+    await inspector.isFocusedAt('trigger').should.be.true()
     await inspector.open()
-    assert.true(inspector.isOpen)
+    await inspector.read('isOpen').should.be.true()
     await inspector.pressToggle()
-    assert.false(inspector.isOpen)
+    await inspector.read('isOpen').should.be.false()
     await inspector.close()
-    assert.deepEqual(changes, [false, true, false], 'close() does nothing to a closed pane')
+    // close() does nothing to a closed pane
+    await the(changes).should.eql([false, true, false])
     await a11yAudit()
   })
 
-  test('@defaultOpen={{false}}, and a controlled @open', async function (assert) {
+  test('@defaultOpen={{false}}, and a controlled @open', async function () {
     class State {
       @tracked open = false
       asked: boolean[] = []
@@ -172,17 +159,18 @@ module('Integration | components | inspector', function (hooks) {
         </div>
       </template>,
     )
-    assert.false(new InspectorHarness('own').isOpen)
+    await new InspectorHarness('own').read('isOpen').should.be.false()
     const held = new InspectorHarness('held')
     await held.toggle()
-    assert.deepEqual(state.asked, [true])
-    assert.false(held.isOpen, 'it does not change itself')
+    await the(state.asked).should.eql([true])
+    // it does not change itself
+    await held.read('isOpen').should.be.false()
     state.open = true
     await settled()
-    assert.true(held.isOpen)
+    await held.read('isOpen').should.be.true()
   })
 
-  test('the width: --inspector-width, @defaultWidth, @minWidth and @maxWidth', async function (assert) {
+  test('the width: --inspector-width, @defaultWidth, @minWidth and @maxWidth', async function () {
     await render(
       <template>
         <div style="width: 1000px; height: 300px">
@@ -213,12 +201,12 @@ module('Integration | components | inspector', function (hooks) {
         </div>
       </template>,
     )
-    assert.strictEqual(new InspectorHarness('variable').width, 320)
-    assert.strictEqual(new InspectorHarness('wide').width, 400)
-    assert.strictEqual(new InspectorHarness('narrow').width, 200)
+    await new InspectorHarness('variable').read('width').should.equal(320)
+    await new InspectorHarness('wide').read('width').should.equal(400)
+    await new InspectorHarness('narrow').read('width').should.equal(200)
   })
 
-  test('@resizable adds a separator that the keyboard moves', async function (assert) {
+  test('@resizable adds a separator that the keyboard moves', async function () {
     await render(
       <template>
         <div style="width: 1000px; height: 300px">
@@ -236,32 +224,35 @@ module('Integration | components | inspector', function (hooks) {
       </template>,
     )
     const inspector = new InspectorHarness()
-    assert
-      .dom(inspector.separator)
-      .hasAttribute('role', 'separator')
-      .hasAttribute('aria-orientation', 'vertical')
-      .hasAttribute('aria-label', 'Resize the inspector')
-      .hasAttribute('aria-controls', inspector.pane!.id)
-      .hasAttribute('aria-valuenow', '288')
-      .hasAttribute('aria-valuemin', '200')
-      .hasAttribute('aria-valuemax', '400')
-      .hasAttribute('tabindex', '0')
-    assert.strictEqual(style(inspector.separator!).cursor, 'col-resize')
-    assert.ok(box(inspector.separator!).right <= box(inspector.pane!).left + 1, 'it is before it')
+    await inspector.attributeOf('separator', 'role').should.equal('separator')
+    await inspector.attributeOf('separator', 'aria-orientation').should.equal('vertical')
+    await inspector.attributeOf('separator', 'aria-label').should.equal('Resize the inspector')
+    await inspector.attributeOf('separator', 'aria-controls').should.equal(inspector.pane!.id)
+    await inspector.attributeOf('separator', 'aria-valuenow').should.equal('288')
+    await inspector.attributeOf('separator', 'aria-valuemin').should.equal('200')
+    await inspector.attributeOf('separator', 'aria-valuemax').should.equal('400')
+    await inspector.attributeOf('separator', 'tabindex').should.equal('0')
+    await inspector.styleOf('separator', 'cursor').should.equal('col-resize')
+    const paneLeft = (await inspector.boxOf('pane')).left
+    // it is before it
+    await the((await inspector.boxOf('separator')).right).should.not.be.above(paneLeft + 1)
 
     await inspector.pressSeparator('ArrowLeft')
-    assert.strictEqual(inspector.width, 304, 'the left arrow makes the pane wider')
-    assert.dom(inspector.separator).hasAttribute('aria-valuenow', '304')
+    // the left arrow makes the pane wider
+    await inspector.read('width').should.equal(304)
+    await inspector.attributeOf('separator', 'aria-valuenow').should.equal('304')
     await inspector.pressSeparator('ArrowRight')
-    assert.strictEqual(inspector.width, 288)
+    await inspector.read('width').should.equal(288)
     await inspector.pressSeparator('End')
-    assert.strictEqual(inspector.width, 400, 'End goes to its maximum')
+    // End goes to its maximum
+    await inspector.read('width').should.equal(400)
     await inspector.pressSeparator('Home')
-    assert.strictEqual(inspector.width, 200, 'Home goes to its minimum')
+    // Home goes to its minimum
+    await inspector.read('width').should.equal(200)
     await a11yAudit()
   })
 
-  test('compact: a narrow inspector shows the pane in a sheet, closed at the start', async function (assert) {
+  test('compact: a narrow inspector shows the pane in a sheet, closed at the start', async function () {
     await render(
       <template>
         <div style="width: 400px; height: 300px">
@@ -279,32 +270,34 @@ module('Integration | components | inspector', function (hooks) {
       </template>,
     )
     const inspector = new InspectorHarness()
-    assert.true(inspector.isCompact, '400px is less than 768px')
-    assert.dom(inspector.element).hasAttribute('data-compact').hasAttribute('data-state', 'closed')
-    assert.false(inspector.isOpen)
-    assert.strictEqual(inspector.pane, null)
-    assert.dom(inspector.content).includesText('narrow')
-    assert.ok(near(inspector.content.offsetWidth, 400))
-    assert
-      .dom(inspector.trigger)
-      .hasAttribute('aria-expanded', 'false')
-      .hasAttribute('aria-haspopup', 'dialog')
+    // 400px is less than 768px
+    await inspector.read('isCompact').should.be.true()
+    await inspector.attributeOf('element', 'data-compact').should.not.be.null()
+    await inspector.attributeOf('element', 'data-state').should.equal('closed')
+    await inspector.read('isOpen').should.be.false()
+    await inspector.read('pane').should.be.null()
+    await inspector.textOf('content').should.include('narrow')
+    await the(near(inspector.content.offsetWidth, 400)).should.be.true()
+    await inspector.attributeOf('trigger', 'aria-expanded').should.equal('false')
+    await inspector.attributeOf('trigger', 'aria-haspopup').should.equal('dialog')
 
     await inspector.open()
-    assert.true(inspector.isOpen)
-    assert.true(inspector.sheet.isOpen)
-    assert.strictEqual(inspector.sheet.side, 'bottom')
-    assert.strictEqual(inspector.sheet.label, 'Format', 'the sheet has the name of the pane')
-    assert.strictEqual(inspector.label, 'Format')
-    assert.strictEqual(inspector.title, 'Text')
-    assert.dom(inspector.pane).includesText('Options')
+    await inspector.read('isOpen').should.be.true()
+    await inspector.sheet.read('isOpen').should.be.true()
+    await inspector.sheet.read('side').should.equal('bottom')
+    // the sheet has the name of the pane
+    await inspector.sheet.read('label').should.equal('Format')
+    await inspector.read('label').should.equal('Format')
+    await inspector.read('title').should.equal('Text')
+    await inspector.textOf('pane').should.include('Options')
     await a11yAudit()
     await inspector.close()
-    assert.false(inspector.isOpen)
-    assert.dom(inspector.trigger).isFocused('focus returns to the trigger')
+    await inspector.read('isOpen').should.be.false()
+    // focus returns to the trigger
+    await inspector.isFocusedAt('trigger').should.be.true()
   })
 
-  test('compact: @compactSide and @compactBreakpoint', async function (assert) {
+  test('compact: @compactSide and @compactBreakpoint', async function () {
     await render(
       <template>
         <div style="width: 400px; height: 300px">
@@ -321,12 +314,13 @@ module('Integration | components | inspector', function (hooks) {
     )
     const side = new InspectorHarness('side')
     await side.open()
-    assert.strictEqual(side.sheet.side, 'right')
+    await side.sheet.read('side').should.equal('right')
     await side.close()
-    assert.false(new InspectorHarness('small').isCompact, '400px is not less than 300px')
+    // 400px is not less than 300px
+    await new InspectorHarness('small').read('isCompact').should.be.false()
   })
 
-  test('@keyboardShortcut toggles it with Ctrl+Alt and the key', async function (assert) {
+  test('@keyboardShortcut toggles it with Ctrl+Alt and the key', async function () {
     await render(
       <template>
         <div style="width: 1000px; height: 300px">
@@ -341,20 +335,22 @@ module('Integration | components | inspector', function (hooks) {
         </div>
       </template>,
     )
-    const keyed = new InspectorHarness('keyed')
-    await triggerKeyEvent(document.body, 'keydown', 'I', { ctrlKey: true })
-    assert.true(keyed.isOpen, 'not without Alt')
-    await triggerKeyEvent(document.body, 'keydown', 'I', { ctrlKey: true, altKey: true })
-    assert.false(keyed.isOpen)
-    await triggerKeyEvent(document.body, 'keydown', 'I', { metaKey: true, altKey: true })
-    assert.true(keyed.isOpen)
-    assert.true(new InspectorHarness('plain').isOpen, 'no shortcut by default')
+    const keyed = new TestInspector('keyed')
+    await keyed.pressOnPage('I', { ctrlKey: true })
+    // not without Alt
+    await keyed.read('isOpen').should.be.true()
+    await keyed.pressOnPage('I', { ctrlKey: true, altKey: true })
+    await keyed.read('isOpen').should.be.false()
+    await keyed.pressOnPage('I', { metaKey: true, altKey: true })
+    await keyed.read('isOpen').should.be.true()
+    // no shortcut by default
+    await new InspectorHarness('plain').read('isOpen').should.be.true()
   })
 
-  test('it keeps the open state and the width in a cookie', async function (assert) {
+  test('it keeps the open state and the width in a cookie', async function () {
     clearCookie('inspector_state')
     clearCookie('format_pane')
-    assert.deepEqual(inspectorStateFromCookie(), {})
+    await the(inspectorStateFromCookie()).should.eql({})
     await render(
       <template>
         <div style="width: 1000px; height: 300px">
@@ -366,11 +362,12 @@ module('Integration | components | inspector', function (hooks) {
       </template>,
     )
     const inspector = new InspectorHarness()
-    assert.deepEqual(inspectorStateFromCookie(), {}, 'nothing is kept before a change')
+    // nothing is kept before a change
+    await the(inspectorStateFromCookie()).should.eql({})
     await inspector.pressSeparator('End')
-    assert.deepEqual(inspectorStateFromCookie(), { open: true, width: 480 })
+    await the(inspectorStateFromCookie()).should.eql({ open: true, width: 480 })
     await inspector.close()
-    assert.deepEqual(inspectorStateFromCookie(), { open: false, width: 480 })
+    await the(inspectorStateFromCookie()).should.eql({ open: false, width: 480 })
 
     const saved = inspectorStateFromCookie()
     await render(
@@ -388,19 +385,22 @@ module('Integration | components | inspector', function (hooks) {
         </div>
       </template>,
     )
-    assert.false(inspector.isOpen, 'a new inspector starts from what the cookie has')
+    // a new inspector starts from what the cookie has
+    await inspector.read('isOpen').should.be.false()
     await inspector.open()
-    assert.strictEqual(inspector.width, 480)
-    assert.true(inspectorStateFromCookie('format_pane').open)
-    assert.false(inspectorStateFromCookie().open, 'each name is its own cookie')
+    await inspector.read('width').should.equal(480)
+    await the(inspectorStateFromCookie('format_pane').open).should.be.true()
+    // each name is its own cookie
+    await the(inspectorStateFromCookie().open).should.be.false()
 
     document.cookie = 'format_pane=not%20json; path=/'
-    assert.deepEqual(inspectorStateFromCookie('format_pane'), {}, 'a bad cookie reads as nothing')
+    // a bad cookie reads as nothing
+    await the(inspectorStateFromCookie('format_pane')).should.eql({})
     clearCookie('inspector_state')
     clearCookie('format_pane')
   })
 
-  test('@material makes the pane a material', async function (assert) {
+  test('@material makes the pane a material', async function () {
     await render(
       <template>
         <div style="width: 1000px; height: 300px">
@@ -411,13 +411,11 @@ module('Integration | components | inspector', function (hooks) {
         </div>
       </template>,
     )
-    assert
-      .dom(new InspectorHarness().pane)
-      .hasClass('jn-material')
-      .hasAttribute('data-material', 'sidebar')
+    await new InspectorHarness().classesOf('pane').should.include('jn-material')
+    await new InspectorHarness().attributeOf('pane', 'data-material').should.equal('sidebar')
   })
 
-  test('right to left, the pane is on the left, and the arrows swap', async function (assert) {
+  test('right to left, the pane is on the left, and the arrows swap', async function () {
     await render(
       <template>
         <DirectionProvider @dir="rtl">
@@ -431,13 +429,16 @@ module('Integration | components | inspector', function (hooks) {
       </template>,
     )
     const inspector = new InspectorHarness()
-    assert.ok(box(inspector.pane!).right <= box(inspector.content).left + 1, 'it is on the left')
+    const contentLeft = (await inspector.boxOf('content')).left
+    // it is on the left
+    await the((await inspector.boxOf('pane')).right).should.not.be.above(contentLeft + 1)
     await inspector.pressSeparator('ArrowRight')
-    assert.strictEqual(inspector.width, 304, 'the right arrow makes the pane wider')
+    // the right arrow makes the pane wider
+    await inspector.read('width').should.equal(304)
     await a11yAudit()
   })
 
-  test('two breakpoints: a sheet from the bottom, a sheet from the side, and a pane', async function (assert) {
+  test('two breakpoints: a sheet from the bottom, a sheet from the side, and a pane', async function () {
     const layouts: InspectorLayout[] = []
     const changed = (layout: InspectorLayout) => layouts.push(layout)
     await render(
@@ -461,55 +462,60 @@ module('Integration | components | inspector', function (hooks) {
     )
     const inspector = new TestInspector()
     const content = inspector.content
-    assert.strictEqual(inspector.layout, 'compact', '400px is less than 600px')
-    assert
-      .dom(inspector.element)
-      .hasAttribute('data-layout', 'compact')
-      .hasAttribute('data-compact')
-    assert.true(inspector.isCompact)
-    assert.true(inspector.isSheet)
-    assert.dom(content).includesText('compact', 'the inspector yields its layout')
+    // 400px is less than 600px
+    await inspector.read('layout').should.equal('compact')
+    await inspector.attributeOf('element', 'data-layout').should.equal('compact')
+    await inspector.attributeOf('element', 'data-compact').should.not.be.null()
+    await inspector.read('isCompact').should.be.true()
+    await inspector.read('isSheet').should.be.true()
+    // the inspector yields its layout
+    await inspector.textOf(content).should.include('compact')
     await inspector.open()
-    assert.strictEqual(inspector.sheet.side, 'bottom')
+    await inspector.sheet.read('side').should.equal('bottom')
     await inspector.close()
 
     inspector.box.style.width = '800px'
     await nextFrame()
-    assert.strictEqual(inspector.layout, 'medium', '800px is from 600px and less than 1024px')
-    assert.dom(inspector.element).hasAttribute('data-layout', 'medium')
-    assert.dom(inspector.element).doesNotHaveAttribute('data-compact')
-    assert.false(inspector.isCompact)
-    assert.true(inspector.isSheet, 'the pane is still a sheet')
-    assert.false(inspector.isOpen, 'closed at the start, as a compact sheet')
-    assert.strictEqual(inspector.pane, null)
-    assert
-      .dom(inspector.trigger)
-      .hasAttribute('aria-expanded', 'false')
-      .hasAttribute('aria-haspopup', 'dialog')
+    // 800px is from 600px and less than 1024px
+    await inspector.read('layout').should.equal('medium')
+    await inspector.attributeOf('element', 'data-layout').should.equal('medium')
+    await inspector.attributeOf('element', 'data-compact').should.be.null()
+    await inspector.read('isCompact').should.be.false()
+    // the pane is still a sheet
+    await inspector.read('isSheet').should.be.true()
+    // closed at the start, as a compact sheet
+    await inspector.read('isOpen').should.be.false()
+    await inspector.read('pane').should.be.null()
+    await inspector.attributeOf('trigger', 'aria-expanded').should.equal('false')
+    await inspector.attributeOf('trigger', 'aria-haspopup').should.equal('dialog')
     await inspector.open()
-    assert.strictEqual(inspector.sheet.side, 'right', 'it comes from the inline end')
-    assert.strictEqual(inspector.label, 'Plan')
-    assert.dom(inspector.pane).includesText('Links')
+    // it comes from the inline end
+    await inspector.sheet.read('side').should.equal('right')
+    await inspector.read('label').should.equal('Plan')
+    await inspector.textOf('pane').should.include('Links')
     await auditLightAndDark()
     await inspector.close()
-    assert.dom(inspector.trigger).isFocused('focus returns to the trigger')
+    // focus returns to the trigger
+    await inspector.isFocusedAt('trigger').should.be.true()
 
     inspector.box.style.width = '1200px'
     await nextFrame()
-    assert.strictEqual(inspector.layout, 'expanded', '1200px is from 1024px')
-    assert.false(inspector.isSheet)
-    assert.true(inspector.isOpen, 'the pane beside the content is open at the start')
-    assert.dom(inspector.pane).hasTagName('aside').hasAttribute('data-jn-inspector-pane', 'inline')
-    assert
-      .dom(inspector.trigger)
-      .hasAttribute('aria-controls', inspector.pane!.id)
-      .doesNotHaveAttribute('aria-haspopup')
-    assert.strictEqual(inspector.content, content, 'the content stays in the page')
-    assert.deepEqual(layouts, ['compact', 'medium', 'expanded'])
+    // 1200px is from 1024px
+    await inspector.read('layout').should.equal('expanded')
+    await inspector.read('isSheet').should.be.false()
+    // the pane beside the content is open at the start
+    await inspector.read('isOpen').should.be.true()
+    await inspector.tagNameOf('pane').should.equal('aside')
+    await inspector.attributeOf('pane', 'data-jn-inspector-pane').should.equal('inline')
+    await inspector.attributeOf('trigger', 'aria-controls').should.equal(inspector.pane!.id)
+    await inspector.attributeOf('trigger', 'aria-haspopup').should.be.null()
+    // the content stays in the page
+    await inspector.read('content').should.equal(content)
+    await the(layouts).should.eql(['compact', 'medium', 'expanded'])
     await auditLightAndDark()
   })
 
-  test('without @expandedBreakpoint, an inspector has no medium layout', async function (assert) {
+  test('without @expandedBreakpoint, an inspector has no medium layout', async function () {
     await render(
       <template>
         <div style="width: 700px; height: 300px">
@@ -521,13 +527,14 @@ module('Integration | components | inspector', function (hooks) {
       </template>,
     )
     const inspector = new TestInspector()
-    assert.strictEqual(inspector.layout, 'expanded', 'from 600px, as one breakpoint gives')
-    assert.false(inspector.isSheet)
-    assert.dom(inspector.pane).hasTagName('aside')
+    // from 600px, as one breakpoint gives
+    await inspector.read('layout').should.equal('expanded')
+    await inspector.read('isSheet').should.be.false()
+    await inspector.tagNameOf('pane').should.equal('aside')
     await a11yAudit()
   })
 
-  test('the app shows chips in place of a closed sheet, and a chip opens it', async function (assert) {
+  test('the app shows chips in place of a closed sheet, and a chip opens it', async function () {
     await render(
       <template>
         <div style="width: 800px; height: 300px">
@@ -550,19 +557,20 @@ module('Integration | components | inspector', function (hooks) {
       </template>,
     )
     const inspector = new TestInspector()
-    await click(inspector.content.querySelector('[data-test-chip]')!)
-    assert.true(inspector.isOpen)
-    assert.strictEqual(inspector.sheet.side, 'right')
-    assert.dom(inspector.pane).includesText('Issue #142')
+    await inspector.pressChip()
+    await inspector.read('isOpen').should.be.true()
+    await inspector.sheet.read('side').should.equal('right')
+    await inspector.textOf('pane').should.include('Issue #142')
     await a11yAudit()
     await inspector.close()
-    assert.dom('[data-test-chip]').isFocused('focus returns to the chip')
+    // focus returns to the chip
+    await inspector.isFocusedAt('chip').should.be.true()
   })
 
   module('with the pseudo-locale', function (hooks) {
     setupTranslator(hooks, pseudoTranslator)
 
-    test('every built-in string goes through the translator', async function (assert) {
+    test('every built-in string goes through the translator', async function () {
       await render(
         <template>
           <div style="width: 1000px; height: 300px">
@@ -580,7 +588,7 @@ module('Integration | components | inspector', function (hooks) {
         </template>,
       )
       await new InspectorHarness('narrow').open()
-      assert.deepEqual(unlocalized(), [])
+      await the(unlocalized()).should.eql([])
     })
   })
 })

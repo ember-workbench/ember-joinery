@@ -1,5 +1,12 @@
 # @ember-joinery/primitives
 
+## 2.2.0
+
+### Patch Changes
+
+- e5e925a: When `anchorTo` stops, it now removes the `style` attribute that it added. Before, Chrome could
+  leave an empty `style=""` on the element. The attribute stays when the element had it before.
+
 ## 2.1.0
 
 ### Minor Changes

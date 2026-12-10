@@ -2,8 +2,9 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { BubbleHarness, ButtonHarness, CollapsibleHarness } from '@ember-joinery/test-support'
+import { BubbleHarness, ButtonHarness } from '@ember-joinery/test-support'
 import BubbleCollapsible from 'docs-app/examples/bubble-collapsible'
+import { ShowMore } from 'docs-app/tests/helpers/harnesses/examples/bubble-collapsible'
 
 /**
  * The audits, but for the contrast of the Show more button: upstream's example draws it
@@ -12,26 +13,10 @@ import BubbleCollapsible from 'docs-app/examples/bubble-collapsible'
  * it; the other checks the contrast of everything else.
  */
 const ALL_BUT_CONTRAST = { rules: { 'color-contrast': { enabled: false } } }
+
 const BUT_SHOW_MORE = {
   include: [['#ember-testing-container']],
   exclude: [['[data-slot="bubble-content"] [data-slot="collapsible-trigger"]']],
-}
-
-/** The Show more collapsible, with the message text inside its content. */
-class ShowMore extends CollapsibleHarness {
-  get message(): HTMLElement {
-    return this.content!.querySelector('div')!
-  }
-
-  /** The height of the message, as the layout gives it. */
-  get messageHeight(): number {
-    return this.message.offsetHeight
-  }
-
-  /** The message text as it is, white space kept. */
-  get messageText(): string {
-    return this.message.textContent!
-  }
 }
 
 module('Example | bubble-collapsible', function (hooks) {

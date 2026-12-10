@@ -2,51 +2,9 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { BreadcrumbHarness, DialogHarness, SidebarHarness, the } from '@ember-joinery/test-support'
+import { the } from '@ember-joinery/test-support'
 import Sidebar13 from 'docs-app/examples/sidebar-13'
-
-/** The settings dialog, as a page object: its sidebar of sections and its breadcrumb. */
-class SettingsDialog extends DialogHarness {
-  get sidebar(): SidebarHarness {
-    return new SidebarHarness({ within: this.content! })
-  }
-
-  get breadcrumb(): BreadcrumbHarness {
-    return new BreadcrumbHarness({ within: this.content! })
-  }
-
-  /** The main area of the dialog, beside the sidebar. */
-  get main(): HTMLElement {
-    return this.content!.querySelector('main')!
-  }
-
-  get mainHeight(): number {
-    return this.main.offsetHeight
-  }
-
-  get contentWidth(): number {
-    return this.content!.offsetWidth
-  }
-
-  get contentHeight(): number {
-    return this.content!.offsetHeight
-  }
-
-  /** The placeholders in the panel. */
-  get placeholders(): Element[] {
-    return Array.from(this.panel.children)
-  }
-
-  /** Whether the panel scrolls. */
-  get panelScrolls(): boolean {
-    return this.panel.scrollHeight > this.panel.clientHeight
-  }
-
-  /** The panel beside the sidebar, which scrolls. */
-  get panel(): HTMLElement {
-    return this.content!.querySelector<HTMLElement>('main > .overflow-y-auto')!
-  }
-}
+import { SettingsDialog } from 'docs-app/tests/helpers/harnesses/examples/sidebar-13'
 
 const SECTIONS = [
   'Notifications',

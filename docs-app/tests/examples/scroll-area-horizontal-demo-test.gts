@@ -2,26 +2,9 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { ScrollAreaHarness, the } from '@ember-joinery/test-support'
+import { the } from '@ember-joinery/test-support'
 import ScrollAreaHorizontalDemo from 'docs-app/examples/scroll-area-horizontal-demo'
-
-/** The scroll area, with the photos in its viewport. */
-class PhotoRow extends ScrollAreaHarness {
-  /** Each photo's figure. */
-  get figures(): HTMLElement[] {
-    return [...this.viewport.querySelectorAll('figure')]
-  }
-
-  /** The first photo. */
-  get image(): HTMLElement | null {
-    return this.viewport.querySelector('img')
-  }
-
-  /** The first photo's caption. */
-  get caption(): HTMLElement | null {
-    return this.viewport.querySelector('figcaption')
-  }
-}
+import { PhotoRow } from 'docs-app/tests/helpers/harnesses/examples/scroll-area-horizontal-demo'
 
 module('Example | scroll-area-horizontal-demo', function (hooks) {
   setupRenderingTest(hooks)

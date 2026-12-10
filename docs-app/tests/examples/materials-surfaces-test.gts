@@ -1,31 +1,10 @@
 import { module, test } from 'qunit'
-import { Harness, the } from '@ember-joinery/test-support'
+import { the } from '@ember-joinery/test-support'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { getRootElement, render } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import MaterialsSurfaces from 'docs-app/examples/materials-surfaces'
-
-/** The rendered example as a whole, with its surfaces. */
-class Example extends Harness {
-  override get element(): HTMLElement {
-    return getRootElement() as HTMLElement
-  }
-
-  /** The surfaces of the example, in order. */
-  get surfaces(): HTMLElement[] {
-    return [...this.element.querySelectorAll<HTMLElement>('.jn-material')]
-  }
-
-  /** The material of each surface, in order. */
-  get materials(): (string | undefined)[] {
-    return this.surfaces.map(surface => surface.dataset['material'])
-  }
-
-  /** The element that holds the surfaces. */
-  get surfaceRoot(): HTMLElement {
-    return this.surfaces[0]!.parentElement!
-  }
-}
+import { Example } from 'docs-app/tests/helpers/harnesses/examples/materials-surfaces'
 
 module('Example | materials-surfaces', function (hooks) {
   setupRenderingTest(hooks)

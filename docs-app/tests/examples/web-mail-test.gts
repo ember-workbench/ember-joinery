@@ -1,143 +1,12 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import {
-  click,
-  focus,
-  getRootElement,
-  render,
-  settled,
-  triggerKeyEvent,
-  waitUntil,
-} from '@ember/test-helpers'
+import { focus, render, triggerKeyEvent, waitUntil, settled } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import {
-  AppShellHarness,
-  ButtonHarness,
-  DocumentHarness,
-  InputHarness,
-  SplitViewHarness,
-  TextareaHarness,
-  ToggleHarness,
-  ToolbarHarness,
-  child,
-  POSTURE_INPUTS,
-  setupDevicePosture,
-  the,
-} from '@ember-joinery/test-support'
+import { the, POSTURE_INPUTS, setupDevicePosture } from '@ember-joinery/test-support'
 import WebMail from 'docs-app/examples/web-mail'
-import { Example } from 'docs-app/components/example'
-
-const text = (element: Element | null | undefined) => element?.textContent?.trim() ?? ''
-
-/** The guide's example: its width switcher, and the frame that shows the example at 375px. */
-class ExampleFrame extends DocumentHarness {
-  get phoneWidth(): HTMLElement | null {
-    return getRootElement().querySelector('[data-test-example-width="375"]')
-  }
-
-  get phone(): HTMLIFrameElement | null {
-    return getRootElement().querySelector('iframe[width="375"]')
-  }
-
-  /** Switches to 375px, and gives the frame's body once `selector` is in it. */
-  async phoneBody(selector: string): Promise<HTMLElement> {
-    await click(this.phoneWidth!)
-    await waitUntil(() => this.phone?.contentDocument?.querySelector(selector))
-    return this.phone!.contentDocument!.body
-  }
-}
-
-/** Renders the example in its 375px frame, and gives the body of the frame's document. */
-async function phoneFrame(name: string): Promise<HTMLElement> {
-  await render(
-    <template>
-      <Example @name={{name}} @title={{name}} @block={{true}} @blockHeight={{800}} />
-    </template>,
-  )
-  return new ExampleFrame().phoneBody('[data-jn-split-view]')
-}
-
-/** The shell, as a page object: the frame is its root. */
-class Shell extends AppShellHarness {
-  @child(SplitViewHarness, 'mail') declare split: SplitViewHarness
-  @child(InputHarness, 'search') declare search: InputHarness
-  @child(ToggleHarness, 'unread') declare unread: ToggleHarness
-  @child(ToolbarHarness) declare toolbar: ToolbarHarness
-  @child(TextareaHarness, 'reply') declare reply: TextareaHarness
-
-  /** The title of the mailbox: the shell's one `<h1>`. */
-  get title(): string {
-    return text(this.header.querySelector('h1'))
-  }
-
-  /** The number of `<main>` and of `<h1>` elements in the shell. */
-  count(tag: 'main' | 'h1'): number {
-    return this.element.querySelectorAll(tag).length
-  }
-
-  /** The links of the first column: the folders, then the labels. */
-  get mailboxes(): HTMLElement[] {
-    return [...this.split.sidebar.querySelectorAll<HTMLElement>('a')]
-  }
-
-  get mailboxTitles(): string[] {
-    return this.mailboxes.map(link => text(link.querySelector('[data-title]')))
-  }
-
-  mailbox(title: string): HTMLElement {
-    return this.mailboxes.find(link => text(link.querySelector('[data-title]')) === title)!
-  }
-
-  get list(): HTMLElement {
-    return this.split.content.querySelector<HTMLElement>('[role="listbox"]')!
-  }
-
-  get options(): HTMLElement[] {
-    return [...this.list.querySelectorAll<HTMLElement>('[role="option"]')]
-  }
-
-  /** The options that Tab stops on. */
-  get tabStops(): HTMLElement[] {
-    return this.options.filter(option => option.tabIndex === 0)
-  }
-
-  /** The height of the split view's back button now, or 0 without one. */
-  get backButtonHeight(): number {
-    return this.split.backButton?.getBoundingClientRect().height ?? 0
-  }
-
-  /** The subject of the selected message in the list. */
-  get selected(): string {
-    const option = this.options.find(option => option.getAttribute('aria-selected') === 'true')
-    return text(option?.querySelector('[data-subject]'))
-  }
-
-  /** The subject of the message in the third column. */
-  get subject(): string {
-    return text(this.split.detail.querySelector('[data-subject]'))
-  }
-
-  /** The button that sends the reply. */
-  get send(): ButtonHarness {
-    return this.split.findAll(ButtonHarness).find(button => button.text === 'Send')!
-  }
-
-  /** The status line under the reply. */
-  get replyStatus(): HTMLElement {
-    return this.split.detail.querySelector<HTMLElement>('[role="status"]')!
-  }
-}
-
-/** The accessible name of each element: its `aria-label`, else its text. */
-const railNames = (elements: Iterable<Element>) =>
-  [...elements].map(
-    element =>
-      element.getAttribute('aria-label') || (element.textContent ?? '').replace(/\s+/g, ' ').trim(),
-  )
-
-/** The names of the buttons in `region`. */
-const buttonNames = (region: Element) => railNames(region.querySelectorAll('button'))
+import { phoneFrame, Shell } from 'docs-app/tests/helpers/harnesses/examples/web-mail'
+import { Region } from 'docs-app/tests/helpers/harnesses/examples/region'
 
 module('Example | web-mail', function (hooks) {
   setupRenderingTest(hooks)
@@ -167,7 +36,7 @@ module('Example | web-mail', function (hooks) {
     await app.read('selected').should.equal('Contract draft for review')
     await app.read('subject').should.equal('Contract draft for review')
 
-    await click(app.options[3]!)
+    await app.locate(app.options[3]!).click()
     // a click shows the message
     await app.read('subject').should.equal('Receipt for your order 48213')
 
@@ -180,7 +49,7 @@ module('Example | web-mail', function (hooks) {
     await app.read('options').should.have.length(1)
     await app.search.clear()
 
-    await click(app.mailbox('Travel'))
+    await app.locate(app.mailbox('Travel')).click()
     await app.read('title').should.equal('Travel')
     // a label is a mailbox too
     await app.read('options').should.have.length(3)
@@ -241,13 +110,13 @@ module('Example | web-mail', function (hooks) {
     // a 44px target
     await the((await app.boxOf(app.mailbox('Sent'))).height >= 44).should.be.true()
 
-    await click(app.mailbox('Sent'))
+    await app.locate(app.mailbox('Sent')).click()
     // a mailbox shows its messages
     await app.split.read('compactColumn').should.equal('content')
     await app.read('title').should.equal('Sent')
     await app.read('options').should.have.length(2)
 
-    await click(app.options[1]!)
+    await app.locate(app.options[1]!).click()
     // a message shows in its own screen
     await app.split.read('compactColumn').should.equal('detail')
     await app.read('subject').should.equal('Booking request for June')
@@ -305,22 +174,24 @@ module('Example | web-mail', function (hooks) {
 module('Example | web-mail | on the Duo', function (hooks) {
   setupRenderingTest(hooks)
   // Open in landscape, the page is 867px wide: the shell shows its columns, and the strip has the rail.
-  const rail = setupDevicePosture(hooks, POSTURE_INPUTS.openLandscape)
+  const posture = setupDevicePosture(hooks, POSTURE_INPUTS.openLandscape)
 
-  test('the mailboxes toggle and Compose go to the rail, and come back without it', async function (assert) {
+  test('the mailboxes toggle and Compose go to the rail, and come back without it', async function () {
     await render(<template><WebMail /></template>)
     const app = new Shell()
-    assert.true(app.hasShellToolbar)
-    assert.deepEqual(railNames(app.shellToolbar.controls), ['Toggle the mailboxes'])
-    assert.deepEqual(railNames(app.shellToolbar.items), ['Compose'])
-    assert.notOk(buttonNames(app.header).includes('Compose'), 'not in the header')
-    assert.notOk(buttonNames(app.split.element).includes('Toggle the mailboxes'), 'not in the list')
+    const header = new Region(() => app.header)
+    const split = new Region(() => app.split.element)
+    await app.read('hasShellToolbar').should.be.true()
+    await app.shellToolbar.read('controlNames').should.eql(['Toggle the mailboxes'])
+    await app.shellToolbar.read('itemNames').should.eql(['Compose'])
+    await header.read('buttons').should.not.include('Compose')
+    await split.read('buttons').should.not.include('Toggle the mailboxes')
     await a11yAudit()
 
-    rail.set(undefined)
+    posture.set(undefined)
     await settled()
-    assert.false(app.hasShellToolbar)
-    assert.ok(buttonNames(app.header).includes('Compose'), 'back in the header')
-    assert.ok(buttonNames(app.split.element).includes('Toggle the mailboxes'), 'back in the list')
+    await app.read('hasShellToolbar').should.be.false()
+    await header.read('buttons').should.include('Compose')
+    await split.read('buttons').should.include('Toggle the mailboxes')
   })
 })

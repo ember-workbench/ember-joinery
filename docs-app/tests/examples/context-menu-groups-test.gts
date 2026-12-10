@@ -2,15 +2,9 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { ContextMenuHarness, typeKeys } from '@ember-joinery/test-support'
+import { typeKeys } from '@ember-joinery/test-support'
 import ContextMenuGroups from 'docs-app/examples/context-menu-groups'
-
-/** The context menu, with the groups in its content. */
-class GroupedMenu extends ContextMenuHarness {
-  get groups(): Element[] {
-    return Array.from(this.content?.querySelectorAll('[role=group]') ?? [])
-  }
-}
+import { GroupedMenu } from 'docs-app/tests/helpers/harnesses/examples/context-menu-groups'
 
 module('Example | context-menu-groups', function (hooks) {
   setupRenderingTest(hooks)

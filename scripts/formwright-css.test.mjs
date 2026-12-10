@@ -48,3 +48,40 @@ test("formwright.css restates field.css's child widths and checkbox nudge one le
     assert.ok(ours.includes(restated), `formwright.css restates ${restated}`)
   }
 })
+
+/** The utilities each `@variant style-<name>` block applies, in the rule for `selector`. */
+function perStyle(css, selector) {
+  const start = css.indexOf(`${selector} {`)
+  assert.ok(start >= 0, `formwright.css has ${selector}`)
+  const body = css.slice(start, css.indexOf('\n}\n', start))
+  const blocks = {}
+  for (const [, style, utilities] of body.matchAll(/@variant style-(\w+) \{\s*@apply ([^;]+);/g)) {
+    blocks[style] = utilities.split(/\s+/)
+  }
+  return blocks
+}
+
+const sorted = list => [...list].sort()
+
+test("formwright.css gives f.List's legend each sheet's FieldLegend, variant legend", () => {
+  const blocks = perStyle(
+    withoutComments(read('components/formwright.css')),
+    ':where(.fw-list) > :where(.fw-legend)',
+  )
+  for (const style of styles()) {
+    const sheet = utilities(read(`styles/${style}.css`), ':where(.jn-field-legend)')
+    const expected = sheet
+      .filter(u => !u.startsWith('data-[variant=label]:'))
+      .map(u => u.replace(/^data-\[variant=legend\]:/, ''))
+    assert.deepStrictEqual(sorted(blocks[style] ?? []), sorted(expected), `${style}'s legend`)
+  }
+})
+
+test("formwright.css gives f.List each sheet's FieldSet gap", () => {
+  const blocks = perStyle(withoutComments(read('components/formwright.css')), ':where(.fw-list)')
+  for (const style of styles()) {
+    const sheet = utilities(read(`styles/${style}.css`), ':where(.jn-field-set)')
+    const expected = sheet.filter(u => /^gap-/.test(u))
+    assert.deepStrictEqual(blocks[style], expected, `${style}'s gap`)
+  }
+})

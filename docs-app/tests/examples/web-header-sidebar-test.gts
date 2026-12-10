@@ -1,94 +1,18 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { click, getRootElement, render, settled, waitUntil } from '@ember/test-helpers'
+import { render, waitUntil, settled } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
 import {
-  AppShellHarness,
-  ButtonHarness,
-  DocumentHarness,
-  DropdownMenuHarness,
   EmptyHarness,
-  InputHarness,
-  PageHarness,
-  SidebarHarness,
   TableHarness,
-  child,
-  setupSystemRail,
   the,
+  POSTURE_INPUTS,
+  setupDevicePosture,
 } from '@ember-joinery/test-support'
 import WebHeaderSidebar from 'docs-app/examples/web-header-sidebar'
-import { Example } from 'docs-app/components/example'
-
-/** The `aria-label` of each element, or its text. */
-const names = (elements: Element[]) =>
-  elements.map(element => element.getAttribute('aria-label') ?? element.textContent!.trim())
-
-/** The names of the buttons in an element. */
-const buttons = (within: Element) => names([...within.querySelectorAll('button')])
-
-/** The guide's example: its width switcher, and the frame that shows the example at 375px. */
-class ExampleFrame extends DocumentHarness {
-  get phoneWidth(): HTMLElement | null {
-    return getRootElement().querySelector('[data-test-example-width="375"]')
-  }
-
-  get phone(): HTMLIFrameElement | null {
-    return getRootElement().querySelector('iframe[width="375"]')
-  }
-
-  /** Switches to 375px, and gives the frame's body once `selector` is in it. */
-  async phoneBody(selector: string): Promise<HTMLElement> {
-    await click(this.phoneWidth!)
-    await waitUntil(() => this.phone?.contentDocument?.querySelector(selector))
-    return this.phone!.contentDocument!.body
-  }
-}
-
-/** The example in the guide's frame at 375px, as its width switcher shows it: the frame's body. */
-async function phoneFrame(name: string): Promise<HTMLElement> {
-  await render(
-    <template>
-      <Example @name={{name}} @title={{name}} @block={{true}} @blockHeight={{800}} />
-    </template>,
-  )
-  return new ExampleFrame().phoneBody('[data-jn-page-title]')
-}
-
-/** The shell, as a page object: the sidebar's provider is its root, and the frame is in it. */
-class Shell extends SidebarHarness {
-  @child(AppShellHarness) declare frame: AppShellHarness
-  @child(PageHarness) declare page: PageHarness
-  @child(InputHarness, 'search') declare search: InputHarness
-  @child(DropdownMenuHarness) declare user: DropdownMenuHarness
-
-  /** The number of `<main>` landmarks in the shell. */
-  get mainCount(): number {
-    return this.element.querySelectorAll('main').length
-  }
-
-  /** The number of `<h1>` headings in the shell. */
-  get h1Count(): number {
-    return this.element.querySelectorAll('h1').length
-  }
-
-  /** The height of the sidebar's trigger, which grows in a transition. */
-  get triggerHeight(): number {
-    return this.trigger.getBoundingClientRect().height
-  }
-
-  /** The button of an invoice in the table, by its id. */
-  invoice(id: string): ButtonHarness {
-    return this.page.findAll(ButtonHarness).find(button => button.text === id)!
-  }
-
-  /** The button that shows the search field on a phone ("Search", then "Close search"). */
-  get searchToggle(): ButtonHarness {
-    return this.frame
-      .findAll(ButtonHarness)
-      .find(button => ['Search', 'Close search'].includes(button.label))!
-  }
-}
+import { phoneFrame, Shell } from 'docs-app/tests/helpers/harnesses/examples/web-header-sidebar'
+import { Region } from 'docs-app/tests/helpers/harnesses/examples/region'
 
 module('Example | web-header-sidebar', function (hooks) {
   setupRenderingTest(hooks)
@@ -219,22 +143,24 @@ module('Example | web-header-sidebar', function (hooks) {
 
 module('Example | web-header-sidebar | on the Duo', function (hooks) {
   setupRenderingTest(hooks)
-  const rail = setupSystemRail(hooks)
+  const posture = setupDevicePosture(hooks, POSTURE_INPUTS.closedPortrait)
 
-  test('the sidebar trigger and New invoice go to the rail, and come back without it', async function (assert) {
+  test('the sidebar trigger and New invoice go to the rail, and come back without it', async function () {
     await render(<template><WebHeaderSidebar /></template>)
     const app = new Shell()
-    assert.true(app.frame.hasShellToolbar)
-    assert.deepEqual(names(app.frame.shellToolbar.controls), ['Toggle Sidebar'])
-    assert.deepEqual(names(app.frame.shellToolbar.items), ['New invoice'])
-    assert.notOk(buttons(app.frame.header).includes('Toggle Sidebar'), 'not in the header')
-    assert.deepEqual(buttons(app.page.header), [], 'not in the page header')
+    const header = new Region(() => app.frame.header)
+    const pageHeader = new Region(() => app.page.header)
+    await app.frame.read('hasShellToolbar').should.be.true()
+    await app.frame.shellToolbar.read('controlNames').should.eql(['Toggle Sidebar'])
+    await app.frame.shellToolbar.read('itemNames').should.eql(['New invoice'])
+    await header.read('buttons').should.not.include('Toggle Sidebar')
+    await pageHeader.read('buttons').should.eql([])
     await a11yAudit()
 
-    rail.set(false)
+    posture.set(undefined)
     await settled()
-    assert.false(app.frame.hasShellToolbar)
-    assert.ok(buttons(app.frame.header).includes('Toggle Sidebar'), 'back in the header')
-    assert.deepEqual(buttons(app.page.header), ['New invoice'], 'back in the page header')
+    await app.frame.read('hasShellToolbar').should.be.false()
+    await header.read('buttons').should.include('Toggle Sidebar')
+    await pageHeader.read('buttons').should.eql(['New invoice'])
   })
 })

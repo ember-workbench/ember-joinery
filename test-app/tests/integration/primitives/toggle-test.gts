@@ -11,7 +11,7 @@ import {
   toggleStateAttributes,
   type ToggleOptions,
 } from '@ember-joinery/primitives/toggle'
-import { ToggleHarness } from '@ember-joinery/test-support'
+import { ToggleHarness, the } from '@ember-joinery/test-support'
 
 class State {
   @tracked pressed = false
@@ -25,28 +25,31 @@ class State {
 module('Integration | primitives | toggle', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it is a button with aria-pressed and data-state, which a press flips', async function (assert) {
+  test('it is a button with aria-pressed and data-state, which a press flips', async function () {
     await render(
       <template>
         <Toggle @name="bold" as |pressed|>Bold {{if pressed "on" "off"}}</Toggle>
       </template>,
     )
     const bold = new ToggleHarness('bold')
-    assert.dom(bold.element).hasTagName('button').hasAttribute('type', 'button')
-    assert.dom(bold.element).hasAttribute('aria-pressed', 'false').hasAttribute('data-state', 'off')
-    assert.false(bold.isPressed)
-    assert.strictEqual(bold.text, 'Bold off')
+    await bold.tagNameOf('element').should.equal('button')
+    await bold.attributeOf('element', 'type').should.equal('button')
+    await bold.attributeOf('element', 'aria-pressed').should.equal('false')
+    await bold.attributeOf('element', 'data-state').should.equal('off')
+    await bold.read('isPressed').should.be.false()
+    await bold.read('text').should.equal('Bold off')
 
     await bold.toggle()
-    assert.true(bold.isPressed)
-    assert.strictEqual(bold.state, 'on')
-    assert.strictEqual(bold.text, 'Bold on', 'it yields the state')
+    await bold.read('isPressed').should.be.true()
+    await bold.read('state').should.equal('on')
+    // it yields the state
+    await bold.read('text').should.equal('Bold on')
     await bold.toggle()
-    assert.false(bold.isPressed)
+    await bold.read('isPressed').should.be.false()
     await a11yAudit()
   })
 
-  test('uncontrolled: @defaultPressed starts it, and @onPressedChange hears each change', async function (assert) {
+  test('uncontrolled: @defaultPressed starts it, and @onPressedChange hears each change', async function () {
     const changes: boolean[] = []
     const change = (pressed: boolean) => changes.push(pressed)
     await render(
@@ -55,15 +58,15 @@ module('Integration | primitives | toggle', function (hooks) {
       </template>,
     )
     const italic = new ToggleHarness()
-    assert.true(italic.isPressed)
+    await italic.read('isPressed').should.be.true()
     await italic.toggle()
     await italic.toggle()
-    assert.deepEqual(changes, [false, true])
-    assert.true(italic.isPressed)
+    await the(changes).should.eql([false, true])
+    await italic.read('isPressed').should.be.true()
     await a11yAudit()
   })
 
-  test('controlled: @pressed is the state, and @onPressedChange asks for a new one', async function (assert) {
+  test('controlled: @pressed is the state, and @onPressedChange asks for a new one', async function () {
     const state = new State()
     const asked: boolean[] = []
     const ask = (pressed: boolean) => asked.push(pressed)
@@ -75,37 +78,39 @@ module('Integration | primitives | toggle', function (hooks) {
     )
     const taken = new ToggleHarness('taken')
     await taken.toggle()
-    assert.true(taken.isPressed)
-    assert.deepEqual(state.changes, [true])
+    await taken.read('isPressed').should.be.true()
+    await the(state.changes).should.eql([true])
     state.pressed = false
     await settled()
-    assert.false(taken.isPressed, 'it follows @pressed')
+    // it follows @pressed
+    await taken.read('isPressed').should.be.false()
 
     const kept = new ToggleHarness('kept')
     await kept.toggle()
-    assert.deepEqual(asked, [true], 'it asked')
-    assert.false(kept.isPressed, 'but stays as the caller has it')
+    // it asked
+    await the(asked).should.eql([true])
+    // but stays as the caller has it
+    await kept.read('isPressed').should.be.false()
     await a11yAudit()
   })
 
-  test('keyboard: a native button, so Enter and Space press it', async function (assert) {
+  test('keyboard: a native button, so Enter and Space press it', async function () {
     await render(
       <template>
         <Toggle>Bold</Toggle>
       </template>,
     )
     const bold = new ToggleHarness()
-    assert.strictEqual(bold.element.tabIndex, 0, 'in the tab order')
-    assert.ok(
-      bold.element instanceof HTMLButtonElement,
-      'the browser presses it on Enter and Space',
-    )
+    // in the tab order
+    await the(bold.element.tabIndex).should.equal(0)
+    // the browser presses it on Enter and Space
+    await the(bold.element instanceof HTMLButtonElement).should.be.true()
     await bold.focus()
-    assert.true(bold.isFocused)
+    await bold.read('isFocused').should.be.true()
     await a11yAudit()
   })
 
-  test('disabled: data-disabled, and a press does nothing', async function (assert) {
+  test('disabled: data-disabled, and a press does nothing', async function () {
     const changes: boolean[] = []
     const change = (pressed: boolean) => changes.push(pressed)
     await render(
@@ -114,15 +119,15 @@ module('Integration | primitives | toggle', function (hooks) {
       </template>,
     )
     const bold = new ToggleHarness()
-    assert.true(bold.isDisabled)
-    assert.dom(bold.element).hasAttribute('data-disabled', '')
+    await bold.read('isDisabled').should.be.true()
+    await bold.attributeOf('element', 'data-disabled').should.equal('')
     await bold.toggle().catch(() => undefined)
-    assert.deepEqual(changes, [])
-    assert.false(bold.isPressed)
+    await the(changes).should.eql([])
+    await bold.read('isPressed').should.be.false()
     await a11yAudit()
   })
 
-  test('a caller listener that prevents the default keeps it as it is', async function (assert) {
+  test('a caller listener that prevents the default keeps it as it is', async function () {
     const stop = (event: Event) => event.preventDefault()
     await render(
       <template>
@@ -131,11 +136,11 @@ module('Integration | primitives | toggle', function (hooks) {
     )
     const bold = new ToggleHarness()
     await bold.toggle()
-    assert.false(bold.isPressed)
+    await bold.read('isPressed').should.be.false()
     await a11yAudit()
   })
 
-  test('@as, and toggleSpec on an element of your own', async function (assert) {
+  test('@as, and toggleSpec on an element of your own', async function () {
     const state = new State()
     const asToggle = part((options: ToggleOptions) => toggleSpec(options))
     await render(
@@ -149,13 +154,14 @@ module('Integration | primitives | toggle', function (hooks) {
         >Own</button>
       </template>,
     )
-    assert.dom(new ToggleHarness('span').element).hasTagName('span')
+    await new ToggleHarness('span').tagNameOf('element').should.equal('span')
     const own = new ToggleHarness('own')
-    assert.false(own.isPressed)
+    await own.read('isPressed').should.be.false()
     await own.toggle()
-    assert.true(own.isPressed, 'the modifier asked, and the state came back')
-    assert.strictEqual(own.state, 'on')
-    assert.deepEqual(toggleStateAttributes({ pressed: true }), {
+    // the modifier asked, and the state came back
+    await own.read('isPressed').should.be.true()
+    await own.read('state').should.equal('on')
+    await the(toggleStateAttributes({ pressed: true })).should.eql({
       'aria-pressed': 'true',
       'data-state': 'on',
       'data-disabled': undefined,

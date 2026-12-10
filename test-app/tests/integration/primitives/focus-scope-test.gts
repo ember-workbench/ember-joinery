@@ -1,6 +1,6 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
-import { click, find, focus, render, settled } from '@ember/test-helpers'
+import { render, settled } from '@ember/test-helpers'
 import { on } from '@ember/modifier'
 import { tracked } from '@glimmer/tracking'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
@@ -10,7 +10,9 @@ import {
   createFocusScope,
   focusScope,
 } from '@ember-joinery/primitives/focus-scope'
-import { tab } from '@ember-joinery/test-support'
+import { tab, the } from '@ember-joinery/test-support'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
+import { FocusGuardsHarness } from 'test-app/tests/helpers/harnesses/primitives/focus-scope'
 
 class Toggle {
   @tracked open = false
@@ -19,60 +21,68 @@ class Toggle {
   hide = () => (this.open = false)
 }
 
-/** The focus guards in the page: at the ends of <body>, outside the test's root. */
+/** The test's own element with `data-test-<id>`. */
+const fixture = (id: string) => new FixtureHarness(id)
+
+/** How many focus guards the page has. */
 function guards(): number {
-  return document.querySelectorAll('[data-jn-focus-guard]').length
+  return new FocusGuardsHarness().guards.length
 }
 
 module('Integration | primitives | focus-scope', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('focus moves in when the scope starts, to the first tabbable element that is not a link', async function (assert) {
+  test('focus moves in when the scope starts, to the first tabbable element that is not a link', async function () {
     const state = new Toggle()
     await render(
       <template>
-        <button id="open" type="button" {{on "click" state.show}}>Open</button>
+        <button id="open" data-test-open type="button" {{on "click" state.show}}>Open</button>
         {{#if state.open}}
-          <FocusScope id="scope" role="group" aria-label="Edit">
+          <FocusScope id="scope" data-test-scope role="group" aria-label="Edit">
             <a href="#help">Help</a>
-            <input id="name" aria-label="Name" value="Ada" />
-            <button id="close" type="button" {{on "click" state.hide}}>Close</button>
+            <input id="name" data-test-name aria-label="Name" value="Ada" />
+            <button
+              id="close"
+              data-test-close
+              type="button"
+              {{on "click" state.hide}}
+            >Close</button>
           </FocusScope>
         {{/if}}
       </template>,
     )
-    await click('#open')
-    assert.dom('#scope').hasAttribute('tabindex', '-1').hasAttribute('data-slot', 'focus-scope')
-    assert.dom('#name').isFocused('links are passed over')
-    const name = find('#name') as HTMLInputElement
-    assert.strictEqual(
-      name.selectionEnd! - name.selectionStart!,
-      3,
-      "and an input's text is selected",
-    )
+    await fixture('open').locate().click()
+    await fixture('scope').attributeOf('element', 'tabindex').should.equal('-1')
+    await fixture('scope').attributeOf('element', 'data-slot').should.equal('focus-scope')
+    // links are passed over
+    await fixture('name').isFocusedAt().should.be.true()
+    const name = fixture('name').element as HTMLInputElement
+    // and an input's text is selected
+    await the(name.selectionEnd! - name.selectionStart!).should.equal(3)
 
-    await click('#close')
-    assert.dom('#scope').doesNotExist()
-    assert.dom('#open').isFocused('focus returns to where it was when the scope started')
+    await fixture('close').locate().click()
+    await fixture('scope').read('exists').should.be.false()
+    // focus returns to where it was when the scope started
+    await fixture('open').isFocusedAt().should.be.true()
     await a11yAudit()
   })
 
-  test('with nothing to focus inside, the scope itself takes focus', async function (assert) {
+  test('with nothing to focus inside, the scope itself takes focus', async function () {
     const state = new Toggle()
     await render(
       <template>
-        <button id="open" type="button" {{on "click" state.show}}>Open</button>
+        <button id="open" data-test-open type="button" {{on "click" state.show}}>Open</button>
         {{#if state.open}}
-          <FocusScope id="scope" role="note" aria-label="Note">Nothing to press.</FocusScope>
+          <FocusScope id="scope" data-test-scope role="note" aria-label="Note">Nothing to press.</FocusScope>
         {{/if}}
       </template>,
     )
-    await click('#open')
-    assert.dom('#scope').isFocused()
+    await fixture('open').locate().click()
+    await fixture('scope').isFocusedAt().should.be.true()
     await a11yAudit()
   })
 
-  test('onMountAutoFocus and onUnmountAutoFocus can move focus themselves', async function (assert) {
+  test('onMountAutoFocus and onUnmountAutoFocus can move focus themselves', async function () {
     const state = new Toggle()
     const events: string[] = []
     const keepFocus = (event: Event) => {
@@ -82,12 +92,12 @@ module('Integration | primitives | focus-scope', function (hooks) {
     const toOther = (event: Event) => {
       events.push(event.type)
       event.preventDefault()
-      ;(find('#other') as HTMLElement).focus()
+      fixture('other').element.focus()
     }
     await render(
       <template>
-        <button id="open" type="button" {{on "click" state.show}}>Open</button>
-        <button id="other" type="button">Other</button>
+        <button id="open" data-test-open type="button" {{on "click" state.show}}>Open</button>
+        <button id="other" data-test-other type="button">Other</button>
         {{#if state.open}}
           <FocusScope
             @onMountAutoFocus={{keepFocus}}
@@ -95,222 +105,261 @@ module('Integration | primitives | focus-scope', function (hooks) {
             role="group"
             aria-label="Edit"
           >
-            <button id="close" type="button" {{on "click" state.hide}}>Close</button>
+            <button
+              id="close"
+              data-test-close
+              type="button"
+              {{on "click" state.hide}}
+            >Close</button>
           </FocusScope>
         {{/if}}
       </template>,
     )
-    await click('#open')
-    assert.dom('#open').isFocused('the mount focus was prevented')
-    await click('#close')
-    assert.dom('#other').isFocused('the unmount focus went where the handler sent it')
-    assert.deepEqual(events, ['focusScope.autoFocusOnMount', 'focusScope.autoFocusOnUnmount'])
+    await fixture('open').locate().click()
+    // the mount focus was prevented
+    await fixture('open').isFocusedAt().should.be.true()
+    await fixture('close').locate().click()
+    // the unmount focus went where the handler sent it
+    await fixture('other').isFocusedAt().should.be.true()
+    await the(events).should.eql(['focusScope.autoFocusOnMount', 'focusScope.autoFocusOnUnmount'])
     await a11yAudit()
   })
 
-  test('@loop wraps Tab and Shift+Tab round the edges', async function (assert) {
+  test('@loop wraps Tab and Shift+Tab round the edges', async function () {
     await render(
       <template>
-        <button id="before" type="button">Before</button>
+        <button id="before" data-test-before type="button">Before</button>
         <FocusScope @loop={{true}} role="group" aria-label="Edit">
-          <button id="first" type="button">First</button>
-          <button id="middle" type="button" disabled>Disabled</button>
-          <button id="last" type="button">Last</button>
+          <button id="first" data-test-first type="button">First</button>
+          <button id="middle" data-test-middle type="button" disabled>Disabled</button>
+          <button id="last" data-test-last type="button">Last</button>
         </FocusScope>
-        <button id="after" type="button">After</button>
+        <button id="after" data-test-after type="button">After</button>
       </template>,
     )
-    assert.dom('#first').isFocused()
+    await fixture('first').isFocusedAt().should.be.true()
     await tab()
-    assert.dom('#last').isFocused('the disabled button is passed over')
+    // the disabled button is passed over
+    await fixture('last').isFocusedAt().should.be.true()
     await tab()
-    assert.dom('#first').isFocused('Tab from the last goes to the first')
+    // Tab from the last goes to the first
+    await fixture('first').isFocusedAt().should.be.true()
     await tab({ shift: true })
-    assert.dom('#last').isFocused('Shift+Tab from the first goes to the last')
+    // Shift+Tab from the first goes to the last
+    await fixture('last').isFocusedAt().should.be.true()
 
-    await focus('#after')
-    assert.dom('#after').isFocused('not trapped: focus can still leave')
+    await fixture('after').locate().focus()
+    // not trapped: focus can still leave
+    await fixture('after').isFocusedAt().should.be.true()
     await a11yAudit()
   })
 
-  test('@trapped keeps focus in: Tab stops at the edges, and focus that leaves comes back', async function (assert) {
+  test('@trapped keeps focus in: Tab stops at the edges, and focus that leaves comes back', async function () {
     await render(
       <template>
-        <button id="before" type="button">Before</button>
+        <button id="before" data-test-before type="button">Before</button>
         <FocusScope @trapped={{true}} role="group" aria-label="Edit">
-          <button id="first" type="button">First</button>
-          <button id="last" type="button">Last</button>
+          <button id="first" data-test-first type="button">First</button>
+          <button id="last" data-test-last type="button">Last</button>
         </FocusScope>
-        <button id="after" type="button">After</button>
+        <button id="after" data-test-after type="button">After</button>
       </template>,
     )
-    assert.dom('#first').isFocused()
+    await fixture('first').isFocusedAt().should.be.true()
     await tab()
-    assert.dom('#last').isFocused()
+    await fixture('last').isFocusedAt().should.be.true()
     await tab()
-    assert.dom('#last').isFocused('without @loop, Tab stops at the last')
-    await focus('#first')
+    // without @loop, Tab stops at the last
+    await fixture('last').isFocusedAt().should.be.true()
+    await fixture('first').locate().focus()
     await tab({ shift: true })
-    assert.dom('#first').isFocused('and Shift+Tab at the first')
+    // and Shift+Tab at the first
+    await fixture('first').isFocusedAt().should.be.true()
 
-    await focus('#last')
-    await focus('#after')
-    assert.dom('#last').isFocused('focus moved outside comes back to the last focused inside')
-    await click('#before')
-    assert.dom('#last').isFocused('a click outside too')
+    await fixture('last').locate().focus()
+    await fixture('after').locate().focus()
+    // focus moved outside comes back to the last focused inside
+    await fixture('last').isFocusedAt().should.be.true()
+    await fixture('before').locate().click()
+    // a click outside too
+    await fixture('last').isFocusedAt().should.be.true()
     await a11yAudit()
   })
 
-  test('without @trapped or @loop, Tab leaves the scope as usual', async function (assert) {
+  test('without @trapped or @loop, Tab leaves the scope as usual', async function () {
     await render(
       <template>
         <FocusScope role="group" aria-label="Edit">
-          <button id="only" type="button">Only</button>
+          <button id="only" data-test-only type="button">Only</button>
         </FocusScope>
-        <button id="after" type="button">After</button>
+        <button id="after" data-test-after type="button">After</button>
       </template>,
     )
-    assert.dom('#only').isFocused()
+    await fixture('only').isFocusedAt().should.be.true()
     await tab()
-    assert.dom('#after').isFocused()
+    await fixture('after').isFocusedAt().should.be.true()
     await a11yAudit()
   })
 
-  test('@trapped brings focus back to the scope when the focused element is removed', async function (assert) {
+  test('@trapped brings focus back to the scope when the focused element is removed', async function () {
     const state = new Toggle()
     await render(
       <template>
-        <FocusScope id="scope" @trapped={{true}} role="group" aria-label="List">
+        <FocusScope id="scope" data-test-scope @trapped={{true}} role="group" aria-label="List">
           {{#each state.items as |item|}}
             <button id={{item}} type="button">{{item}}</button>
           {{/each}}
         </FocusScope>
       </template>,
     )
-    await focus('#two')
+    await FixtureHarness.byId('two').locate().focus()
     state.items = ['one']
     await settled()
-    assert.dom('#scope').isFocused()
+    await fixture('scope').isFocusedAt().should.be.true()
     await a11yAudit()
   })
 
-  test('a trapped scope puts focus guards at the ends of <body> while it traps', async function (assert) {
+  test('a trapped scope puts focus guards at the ends of <body> while it traps', async function () {
     const state = new Toggle()
     await render(
       <template>
-        <button id="open" type="button" {{on "click" state.show}}>Open</button>
+        <button id="open" data-test-open type="button" {{on "click" state.show}}>Open</button>
         {{#if state.open}}
           <FocusScope @trapped={{true}} role="group" aria-label="Edit">
-            <button id="close" type="button" {{on "click" state.hide}}>Close</button>
+            <button
+              id="close"
+              data-test-close
+              type="button"
+              {{on "click" state.hide}}
+            >Close</button>
           </FocusScope>
         {{/if}}
       </template>,
     )
-    assert.strictEqual(guards(), 0)
-    await click('#open')
-    const all = document.querySelectorAll('[data-jn-focus-guard]')
-    assert.strictEqual(guards(), 2)
-    assert.strictEqual(document.body.firstElementChild, all[0], 'one at the start of <body>')
-    assert.strictEqual(document.body.lastElementChild, all[1], 'one at the end')
-    assert.strictEqual((all[0] as HTMLElement).tabIndex, 0)
+    await the(guards()).should.equal(0)
+    await fixture('open').locate().click()
+    const all = new FocusGuardsHarness().guards
+    await the(guards()).should.equal(2)
+    // one at the start of <body>
+    await the(document.body.firstElementChild).should.equal(all[0] ?? null)
+    // one at the end
+    await the(document.body.lastElementChild).should.equal(all[1] ?? null)
+    await the(all[0]!.tabIndex).should.equal(0)
 
     const release = addFocusGuards()
-    await click('#close')
-    assert.strictEqual(guards(), 2, 'shared: they stay while anyone holds them')
+    await fixture('close').locate().click()
+    // shared: they stay while anyone holds them
+    await the(guards()).should.equal(2)
     release()
     release()
-    assert.strictEqual(guards(), 0, 'and go with the last')
+    // and go with the last
+    await the(guards()).should.equal(0)
     await a11yAudit()
   })
 
-  test('a newer scope pauses the one before it, which resumes when it ends', async function (assert) {
+  test('a newer scope pauses the one before it, which resumes when it ends', async function () {
     const state = new Toggle()
     await render(
       <template>
         <FocusScope @trapped={{true}} role="group" aria-label="Outer">
-          <button id="outer" type="button" {{on "click" state.show}}>Open inner</button>
+          <button id="outer" data-test-outer type="button" {{on "click" state.show}}>Open inner</button>
         </FocusScope>
         {{#if state.open}}
           <FocusScope @trapped={{true}} role="group" aria-label="Inner">
-            <button id="inner" type="button" {{on "click" state.hide}}>Close inner</button>
-            <button id="inner-last" type="button">Last</button>
+            <button id="inner" data-test-inner type="button" {{on "click" state.hide}}>Close inner</button>
+            <button id="inner-last" data-test-inner-last type="button">Last</button>
           </FocusScope>
         {{/if}}
       </template>,
     )
-    assert.dom('#outer').isFocused()
-    await click('#outer')
-    assert.dom('#inner').isFocused('the outer trap lets focus go to the newer scope')
+    await fixture('outer').isFocusedAt().should.be.true()
+    await fixture('outer').locate().click()
+    // the outer trap lets focus go to the newer scope
+    await fixture('inner').isFocusedAt().should.be.true()
     await tab()
-    assert.dom('#inner-last').isFocused()
+    await fixture('inner-last').isFocusedAt().should.be.true()
     await tab()
-    assert.dom('#inner-last').isFocused('the inner scope traps')
+    // the inner scope traps
+    await fixture('inner-last').isFocusedAt().should.be.true()
 
-    await click('#inner')
-    assert.dom('#outer').isFocused('focus returns to the outer scope')
-    await focus('#outer')
+    await fixture('inner').locate().click()
+    // focus returns to the outer scope
+    await fixture('outer').isFocusedAt().should.be.true()
+    await fixture('outer').locate().focus()
     await tab()
-    assert.dom('#outer').isFocused('which traps again')
+    // which traps again
+    await fixture('outer').isFocusedAt().should.be.true()
     await a11yAudit()
   })
 
-  test('{{focusScope}} makes any element a scope, and keeps its own tabindex', async function (assert) {
+  test('{{focusScope}} makes any element a scope, and keeps its own tabindex', async function () {
     class State {
       @tracked trapped = false
     }
     const state = new State()
     await render(
       <template>
-        <section id="own" tabindex="0" aria-label="Own" {{focusScope}}>Text</section>
+        <section id="own" data-test-own tabindex="0" aria-label="Own" {{focusScope}}>Text</section>
       </template>,
     )
-    assert.dom('#own').hasAttribute('tabindex', '0', "an element's own tabindex stays")
+    // an element's own tabindex stays
+    await fixture('own').attributeOf('element', 'tabindex').should.equal('0')
 
     await render(
       <template>
-        <div id="plain" role="group" aria-label="Plain" {{focusScope trapped=state.trapped}}>
-          <button id="inside" type="button">Inside</button>
+        <div
+          id="plain"
+          data-test-plain
+          role="group"
+          aria-label="Plain"
+          {{focusScope trapped=state.trapped}}
+        >
+          <button id="inside" data-test-inside type="button">Inside</button>
         </div>
-        <button id="outside" type="button">Outside</button>
+        <button id="outside" data-test-outside type="button">Outside</button>
       </template>,
     )
-    assert.dom('#plain').hasAttribute('tabindex', '-1', 'and one without gets tabindex="-1"')
+    // and one without gets tabindex="-1"
+    await fixture('plain').attributeOf('element', 'tabindex').should.equal('-1')
 
-    await focus('#inside')
-    await focus('#outside')
-    assert.dom('#outside').isFocused('not trapped yet')
+    await fixture('inside').locate().focus()
+    await fixture('outside').locate().focus()
+    // not trapped yet
+    await fixture('outside').isFocusedAt().should.be.true()
 
     state.trapped = true
     await settled()
-    await focus('#inside')
-    await focus('#outside')
-    assert.dom('#inside').isFocused('trapped once the argument changes')
+    await fixture('inside').locate().focus()
+    await fixture('outside').locate().focus()
+    // trapped once the argument changes
+    await fixture('inside').isFocusedAt().should.be.true()
     await a11yAudit()
   })
 
-  test('createFocusScope starts a scope on an element, and destroy() returns focus', async function (assert) {
+  test('createFocusScope starts a scope on an element, and destroy() returns focus', async function () {
     await render(
       <template>
-        <button id="start" type="button">Start</button>
-        <div id="panel" tabindex="-1" role="group" aria-label="Panel">
-          <button id="panel-button" type="button">Inside</button>
+        <button id="start" data-test-start type="button">Start</button>
+        <div id="panel" data-test-panel tabindex="-1" role="group" aria-label="Panel">
+          <button id="panel-button" data-test-panel-button type="button">Inside</button>
         </div>
       </template>,
     )
-    await focus('#start')
-    const scope = createFocusScope(find('#panel') as HTMLElement, { trapped: true })
+    await fixture('start').locate().focus()
+    const scope = createFocusScope(fixture('panel').element, { trapped: true })
     await settled()
-    assert.dom('#panel-button').isFocused()
-    assert.false(scope.paused)
+    await fixture('panel-button').isFocusedAt().should.be.true()
+    await the(scope.paused).should.be.false()
 
     scope.update({ trapped: false })
-    await focus('#start')
-    assert.dom('#start').isFocused('update() stops the trap')
+    await fixture('start').locate().focus()
+    // update() stops the trap
+    await fixture('start').isFocusedAt().should.be.true()
 
-    await focus('#panel-button')
+    await fixture('panel-button').locate().focus()
     scope.destroy()
     await settled()
-    assert.dom('#start').isFocused()
+    await fixture('start').isFocusedAt().should.be.true()
     await a11yAudit()
   })
 })

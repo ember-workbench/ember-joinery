@@ -5,6 +5,7 @@ import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { Check, Copy } from 'lucide'
 import { ButtonHarness, InputGroupHarness, PopoverHarness, the } from '@ember-joinery/test-support'
 import InputGroupButtonExample from 'docs-app/examples/input-group-button'
+import { IconButton } from 'docs-app/tests/helpers/harnesses/examples/input-group-button'
 
 type IconElement = [tag: string, attributes: Record<string, string>]
 
@@ -12,19 +13,6 @@ type IconElement = [tag: string, attributes: Record<string, string>]
 function firstPath(icon: unknown): string {
   const [, , elements] = icon as [string, object, IconElement[]]
   return elements.find(([tag]) => tag === 'path')![1]['d']!
-}
-
-/** A button with an icon: the icon, and the first path that it draws. */
-class IconButton extends ButtonHarness {
-  /** The button's icon. */
-  get icon(): SVGSVGElement {
-    return this.element.querySelector('svg')!
-  }
-
-  /** The `d` of the icon's first path. */
-  get iconPath(): string | null {
-    return this.element.querySelector('path')!.getAttribute('d')
-  }
 }
 
 module('Example | input-group-button', function (hooks) {

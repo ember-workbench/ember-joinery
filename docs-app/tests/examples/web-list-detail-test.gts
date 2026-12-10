@@ -1,103 +1,12 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { click, getRootElement, render, settled, waitUntil } from '@ember/test-helpers'
+import { render, waitUntil, settled } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import {
-  AppShellHarness,
-  DocumentHarness,
-  EmptyHarness,
-  InputHarness,
-  PageHarness,
-  SidebarHarness,
-  SplitViewHarness,
-  child,
-  POSTURE_INPUTS,
-  setupDevicePosture,
-  the,
-} from '@ember-joinery/test-support'
+import { EmptyHarness, the, POSTURE_INPUTS, setupDevicePosture } from '@ember-joinery/test-support'
 import WebListDetail from 'docs-app/examples/web-list-detail'
-import { Example } from 'docs-app/components/example'
-
-/** The guide's example: its width switcher, and the frame that shows the example at 375px. */
-class ExampleFrame extends DocumentHarness {
-  get phoneWidth(): HTMLElement | null {
-    return getRootElement().querySelector('[data-test-example-width="375"]')
-  }
-
-  get phone(): HTMLIFrameElement | null {
-    return getRootElement().querySelector('iframe[width="375"]')
-  }
-
-  /** Switches to 375px, and gives the frame's body once `selector` is in it. */
-  async phoneBody(selector: string): Promise<HTMLElement> {
-    await click(this.phoneWidth!)
-    await waitUntil(() => this.phone?.contentDocument?.querySelector(selector))
-    return this.phone!.contentDocument!.body
-  }
-}
-
-/** The example in the guide's frame at 375px, as its width switcher shows it: the frame's body. */
-async function phoneFrame(name: string): Promise<HTMLElement> {
-  await render(
-    <template>
-      <Example @name={{name}} @title={{name}} @block={{true}} @blockHeight={{800}} />
-    </template>,
-  )
-  return new ExampleFrame().phoneBody('[data-jn-split-view]')
-}
-
-/** The shell, as a page object: the sidebar's provider is its root, and the frame is in it. */
-class Shell extends SidebarHarness {
-  @child(AppShellHarness) declare frame: AppShellHarness
-  @child(SplitViewHarness, 'contacts') declare split: SplitViewHarness
-  @child(PageHarness) declare page: PageHarness
-  @child(InputHarness, 'search') declare search: InputHarness
-
-  /** The title of the screen: the shell's one `<h1>`. */
-  get title(): string {
-    return this.frame.header.querySelector('h1')!.textContent!.trim()
-  }
-
-  /** The links of the list column, one for each contact. */
-  get rows(): HTMLElement[] {
-    return [...this.split.sidebar.querySelectorAll<HTMLElement>('ul a')]
-  }
-
-  /** The name of each contact in the list. */
-  get rowNames(): string[] {
-    return this.rows.map(row => row.querySelector('[data-name]')!.textContent!.trim())
-  }
-
-  row(contact: string): HTMLElement {
-    return this.rows[this.rowNames.indexOf(contact)]!
-  }
-
-  /** The height of the split view's back button now, or 0 without one. */
-  get backButtonHeight(): number {
-    return this.split.backButton?.getBoundingClientRect().height ?? 0
-  }
-
-  /** The number of `<main>` landmarks in the shell. */
-  get mainCount(): number {
-    return this.element.querySelectorAll('main').length
-  }
-
-  /** The number of `<h1>` headings in the shell. */
-  get h1Count(): number {
-    return this.element.querySelectorAll('h1').length
-  }
-}
-
-/** The accessible name of each element: its `aria-label`, else its text. */
-const railNames = (elements: Iterable<Element>) =>
-  [...elements].map(
-    element =>
-      element.getAttribute('aria-label') || (element.textContent ?? '').replace(/\s+/g, ' ').trim(),
-  )
-
-/** The names of the buttons in `region`. */
-const buttonNames = (region: Element) => railNames(region.querySelectorAll('button'))
+import { phoneFrame, Shell } from 'docs-app/tests/helpers/harnesses/examples/web-list-detail'
+import { Region } from 'docs-app/tests/helpers/harnesses/examples/region'
 
 module('Example | web-list-detail', function (hooks) {
   setupRenderingTest(hooks)
@@ -126,7 +35,7 @@ module('Example | web-list-detail', function (hooks) {
     // the first contact, to start
     await app.page.read('title').should.equal('Adele Fontaine')
 
-    await click(app.row('Dmitri Volkov'))
+    await app.locate(app.row('Dmitri Volkov')).click()
     // the detail follows the list
     await app.page.read('title').should.equal('Dmitri Volkov')
     await app.page.read('description').should.equal('IT Director, Baltic Freight')
@@ -167,7 +76,7 @@ module('Example | web-list-detail', function (hooks) {
     // a 44px target
     await the((await app.boxOf(app.row('Carmen Ortega'))).height >= 44).should.be.true()
 
-    await click(app.row('Carmen Ortega'))
+    await app.locate(app.row('Carmen Ortega')).click()
     // a row shows the detail
     await app.split.read('compactColumn').should.equal('detail')
     await app.page.read('title').should.equal('Carmen Ortega')
@@ -231,27 +140,28 @@ module('Example | web-list-detail', function (hooks) {
 module('Example | web-list-detail | on the Duo', function (hooks) {
   setupRenderingTest(hooks)
   // Open in landscape, the page is 867px wide: the shell shows its columns, and the strip has the rail.
-  const rail = setupDevicePosture(hooks, POSTURE_INPUTS.openLandscape)
+  const posture = setupDevicePosture(hooks, POSTURE_INPUTS.openLandscape)
 
-  test('the two toggles and Add contact go to the rail, and come back without it', async function (assert) {
+  test('the two toggles and Add contact go to the rail, and come back without it', async function () {
     await render(<template><WebListDetail /></template>)
     const app = new Shell()
-    assert.true(app.frame.hasShellToolbar)
-    assert.deepEqual(railNames(app.frame.shellToolbar.controls), [
-      'Toggle Sidebar',
-      'Toggle the list',
-    ])
-    assert.deepEqual(railNames(app.frame.shellToolbar.items), ['Add contact'])
-    assert.notOk(buttonNames(app.frame.header).includes('Toggle Sidebar'), 'not in the header')
-    assert.notOk(buttonNames(app.frame.header).includes('Add contact'), 'not in the header')
-    assert.notOk(buttonNames(app.split.element).includes('Toggle the list'), 'not in the detail')
+    const header = new Region(() => app.frame.header)
+    const split = new Region(() => app.split.element)
+    await app.frame.read('hasShellToolbar').should.be.true()
+    await app.frame.shellToolbar
+      .read('controlNames')
+      .should.eql(['Toggle Sidebar', 'Toggle the list'])
+    await app.frame.shellToolbar.read('itemNames').should.eql(['Add contact'])
+    await header.read('buttons').should.not.include('Toggle Sidebar')
+    await header.read('buttons').should.not.include('Add contact')
+    await split.read('buttons').should.not.include('Toggle the list')
     await a11yAudit()
 
-    rail.set(undefined)
+    posture.set(undefined)
     await settled()
-    assert.false(app.frame.hasShellToolbar)
-    assert.ok(buttonNames(app.frame.header).includes('Toggle Sidebar'), 'back in the header')
-    assert.ok(buttonNames(app.frame.header).includes('Add contact'), 'back in the header')
-    assert.ok(buttonNames(app.split.element).includes('Toggle the list'), 'back in the detail')
+    await app.frame.read('hasShellToolbar').should.be.false()
+    await header.read('buttons').should.include('Toggle Sidebar')
+    await header.read('buttons').should.include('Add contact')
+    await split.read('buttons').should.include('Toggle the list')
   })
 })

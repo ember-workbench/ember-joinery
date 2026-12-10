@@ -1,27 +1,9 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { click, render } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { Harness, StickyFooterHarness, child } from '@ember-joinery/test-support'
 import StickyFooterDemo from 'docs-app/examples/sticky-footer-demo'
-
-/**
- * The example: its StickyFooter, and the two buttons in its content. The StickyFooter is a
- * wrapper, so the buttons are the example's parts.
- */
-class DemoHarness extends Harness {
-  static override component = 'sticky-footer-demo'
-
-  @child(StickyFooterHarness) declare layout: StickyFooterHarness
-
-  async add(times = 1): Promise<void> {
-    for (let i = 0; i < times; i++) await click(this.part('add-content'))
-  }
-
-  async remove(times = 1): Promise<void> {
-    for (let i = 0; i < times; i++) await click(this.part('remove-content'))
-  }
-}
+import { DemoHarness } from 'docs-app/tests/helpers/harnesses/examples/sticky-footer-demo'
 
 module('Example | sticky-footer-demo', function (hooks) {
   setupRenderingTest(hooks)

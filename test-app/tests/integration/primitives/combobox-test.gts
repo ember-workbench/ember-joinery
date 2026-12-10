@@ -1,12 +1,14 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
-import { focus, render, rerender, settled, triggerEvent } from '@ember/test-helpers'
+import { render, rerender, settled } from '@ember/test-helpers'
 import { array, get } from '@ember/helper'
 import { tracked } from '@glimmer/tracking'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
 import { Combobox } from '@ember-joinery/primitives/combobox'
-import { ComboboxHarness, hover, pressKey } from '@ember-joinery/test-support'
+import { ComboboxHarness, hover, pressKey, the } from '@ember-joinery/test-support'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
+import { Combo } from 'test-app/tests/helpers/harnesses/primitives/combobox'
 
 const frameworks = ['Next.js', 'SvelteKit', 'Nuxt.js', 'Remix', 'Astro']
 
@@ -35,7 +37,7 @@ class State {
 module('Integration | primitives | combobox', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('the input is a combobox for a listbox, and the list renders only while open', async function (assert) {
+  test('the input is a combobox for a listbox, and the list renders only while open', async function () {
     await render(
       <template>
         <Combobox @name="framework" @items={{frameworks}} as |c|>
@@ -48,31 +50,35 @@ module('Integration | primitives | combobox', function (hooks) {
       </template>,
     )
     const combobox = new ComboboxHarness('framework')
-    assert
-      .dom(combobox.input)
-      .hasAttribute('role', 'combobox')
-      .hasAttribute('aria-expanded', 'false')
-      .hasAttribute('aria-haspopup', 'listbox')
-      .hasAttribute('aria-autocomplete', 'list')
-      .hasAttribute('autocomplete', 'off')
-      .doesNotHaveAttribute('aria-controls')
-    assert.strictEqual(combobox.label, 'Select a framework', 'named by its placeholder')
-    assert.strictEqual(combobox.content, null)
+    await combobox.attributeOf('input', 'role').should.equal('combobox')
+    await combobox.attributeOf('input', 'aria-expanded').should.equal('false')
+    await combobox.attributeOf('input', 'aria-haspopup').should.equal('listbox')
+    await combobox.attributeOf('input', 'aria-autocomplete').should.equal('list')
+    await combobox.attributeOf('input', 'autocomplete').should.equal('off')
+    await combobox.attributeOf('input', 'aria-controls').should.be.null()
+    // named by its placeholder
+    await combobox.read('label').should.equal('Select a framework')
+    await combobox.read('content').should.be.null()
 
     await combobox.open()
-    assert.true(combobox.isOpen)
-    assert.true(combobox.isShown, 'in the top layer')
-    assert.dom(combobox.input).hasAttribute('aria-controls', combobox.list!.id)
-    assert.dom(combobox.list).hasAttribute('role', 'listbox')
-    assert.dom(combobox.content).hasAttribute('data-open', '').hasAttribute('role', 'presentation')
-    assert.deepEqual(combobox.items, frameworks)
-    assert.strictEqual(combobox.highlighted, null, 'a press opens it with nothing highlighted')
-    assert.dom(combobox.input).isFocused('focus stays in the input')
-    assert.strictEqual(combobox.emptyText, '', 'Empty says nothing while there are items')
+    await combobox.read('isOpen').should.be.true()
+    // in the top layer
+    await combobox.read('isShown').should.be.true()
+    await combobox.attributeOf('input', 'aria-controls').should.equal(combobox.list!.id)
+    await combobox.attributeOf('list', 'role').should.equal('listbox')
+    await combobox.attributeOf('content', 'data-open').should.equal('')
+    await combobox.attributeOf('content', 'role').should.equal('presentation')
+    await combobox.read('items').should.eql(frameworks)
+    // a press opens it with nothing highlighted
+    await combobox.read('highlighted').should.be.null()
+    // focus stays in the input
+    await combobox.isFocusedAt('input').should.be.true()
+    // Empty says nothing while there are items
+    await combobox.read('emptyText').should.equal('')
     await a11yAudit()
   })
 
-  test('typing filters the items, ignoring case and accents, and Empty speaks when nothing matches', async function (assert) {
+  test('typing filters the items, ignoring case and accents, and Empty speaks when nothing matches', async function () {
     await render(
       <template>
         <Combobox @items={{frameworks}} as |c|>
@@ -86,22 +92,25 @@ module('Integration | primitives | combobox', function (hooks) {
     )
     const combobox = new ComboboxHarness()
     await combobox.type('nu')
-    assert.true(combobox.isOpen, 'typing opens it')
-    assert.deepEqual(combobox.items, ['Nuxt.js'])
+    // typing opens it
+    await combobox.read('isOpen').should.be.true()
+    await combobox.read('items').should.eql(['Nuxt.js'])
     await combobox.deleteBackward(2)
-    assert.deepEqual(combobox.items, frameworks, 'an empty query shows everything')
+    // an empty query shows everything
+    await combobox.read('items').should.eql(frameworks)
     await combobox.type('ÁSTRO')
-    assert.deepEqual(combobox.items, ['Astro'], 'case and accents are ignored')
+    // case and accents are ignored
+    await combobox.read('items').should.eql(['Astro'])
     await combobox.type('x')
-    assert.deepEqual(combobox.items, [])
-    assert.true(combobox.isEmpty)
-    assert.dom(combobox.content).hasAttribute('data-empty', '')
-    assert.strictEqual(combobox.emptyText, 'No items found.')
-    assert.dom(combobox.queryPart('empty')).hasAttribute('role', 'status')
+    await combobox.read('items').should.eql([])
+    await combobox.read('isEmpty').should.be.true()
+    await combobox.attributeOf('content', 'data-empty').should.equal('')
+    await combobox.read('emptyText').should.equal('No items found.')
+    await combobox.attributeOf(combobox.queryPart('empty'), 'role').should.equal('status')
     await a11yAudit()
   })
 
-  test('keyboard: the arrows open and move the highlight round, Enter chooses, Escape closes and then clears', async function (assert) {
+  test('keyboard: the arrows open and move the highlight round, Enter chooses, Escape closes and then clears', async function () {
     await render(
       <template>
         <Combobox @items={{frameworks}} as |c|>
@@ -115,41 +124,52 @@ module('Integration | primitives | combobox', function (hooks) {
     const combobox = new ComboboxHarness()
     await combobox.focus()
     await pressKey('ArrowDown')
-    assert.true(combobox.isOpen, 'ArrowDown opens it')
-    assert.strictEqual(combobox.highlighted, 'Next.js', 'on the first item')
-    assert.dom(combobox.item('Next.js')).hasAttribute('data-highlighted', '')
+    // ArrowDown opens it
+    await combobox.read('isOpen').should.be.true()
+    // on the first item
+    await combobox.read('highlighted').should.equal('Next.js')
+    await combobox.attributeOf(combobox.item('Next.js'), 'data-highlighted').should.equal('')
     await pressKey('ArrowDown')
-    assert.strictEqual(combobox.highlighted, 'SvelteKit')
+    await combobox.read('highlighted').should.equal('SvelteKit')
     await pressKey('ArrowUp')
     await pressKey('ArrowUp')
-    assert.strictEqual(combobox.highlighted, null, 'up from the first: back to the input')
+    // up from the first: back to the input
+    await combobox.read('highlighted').should.be.null()
     await pressKey('ArrowUp')
-    assert.strictEqual(combobox.highlighted, 'Astro', 'and round to the last')
+    // and round to the last
+    await combobox.read('highlighted').should.equal('Astro')
     await pressKey('ArrowDown')
-    assert.strictEqual(combobox.highlighted, null, 'down from the last: back to the input')
+    // down from the last: back to the input
+    await combobox.read('highlighted').should.be.null()
     await pressKey('ArrowDown')
-    assert.strictEqual(combobox.highlighted, 'Next.js')
+    await combobox.read('highlighted').should.equal('Next.js')
     await pressKey('ArrowDown')
     await pressKey('Enter')
-    assert.false(combobox.isOpen)
-    assert.strictEqual(combobox.inputValue, 'SvelteKit', 'the input shows the chosen label')
-    assert.dom(combobox.input).isFocused()
+    await combobox.read('isOpen').should.be.false()
+    // the input shows the chosen label
+    await combobox.read('inputValue').should.equal('SvelteKit')
+    await combobox.isFocusedAt('input').should.be.true()
 
     await pressKey('ArrowDown')
-    assert.strictEqual(combobox.highlighted, 'SvelteKit', 'reopened on the chosen item')
-    assert.deepEqual(combobox.items, frameworks, 'its label doesn’t filter the list')
-    assert.true(combobox.isItemSelected('SvelteKit'))
+    // reopened on the chosen item
+    await combobox.read('highlighted').should.equal('SvelteKit')
+    // its label doesn’t filter the list
+    await combobox.read('items').should.eql(frameworks)
+    await combobox.read('isItemSelected', 'SvelteKit').should.be.true()
     await combobox.pressEscape()
-    assert.false(combobox.isOpen, 'Escape closes it')
-    assert.strictEqual(combobox.inputValue, 'SvelteKit')
+    // Escape closes it
+    await combobox.read('isOpen').should.be.false()
+    await combobox.read('inputValue').should.equal('SvelteKit')
     await combobox.pressEscape()
-    assert.strictEqual(combobox.inputValue, '', 'Escape on the closed list clears it')
+    // Escape on the closed list clears it
+    await combobox.read('inputValue').should.equal('')
     await combobox.open()
-    assert.false(combobox.isItemSelected('SvelteKit'), 'and the value')
+    // and the value
+    await combobox.read('isItemSelected', 'SvelteKit').should.be.false()
     await a11yAudit()
   })
 
-  test('the pointer: hovering highlights, a press chooses, a press outside closes and puts the label back', async function (assert) {
+  test('the pointer: hovering highlights, a press chooses, a press outside closes and puts the label back', async function () {
     await render(
       <template>
         <Combobox @items={{frameworks}} @defaultValue="Remix" as |c|>
@@ -162,27 +182,30 @@ module('Integration | primitives | combobox', function (hooks) {
         </Combobox>
       </template>,
     )
-    const combobox = new ComboboxHarness()
-    assert.strictEqual(combobox.inputValue, 'Remix', 'the input starts with the value’s label')
+    const combobox = new Combo()
+    // the input starts with the value’s label
+    await combobox.read('inputValue').should.equal('Remix')
     await combobox.open()
-    assert.strictEqual(combobox.highlighted, 'Remix', 'opened on the chosen item')
-    assert.dom('[data-test-jn-part="item-indicator"]', combobox.item('Remix')).hasText('✓')
-    assert.dom('[data-test-jn-part="item-indicator"]', combobox.item('Astro')).doesNotExist()
+    // opened on the chosen item
+    await combobox.read('highlighted').should.equal('Remix')
+    await combobox.textOf(combobox.indicatorOf('Remix')).should.equal('✓')
+    await combobox.locate(combobox.indicatorOf('Astro')).should.be.absent()
     await hover(combobox.item('Astro'))
-    assert.strictEqual(combobox.highlighted, 'Astro')
+    await combobox.read('highlighted').should.equal('Astro')
     await combobox.pressItem('Astro')
-    assert.false(combobox.isOpen)
-    assert.strictEqual(combobox.inputValue, 'Astro')
+    await combobox.read('isOpen').should.be.false()
+    await combobox.read('inputValue').should.equal('Astro')
 
     await combobox.type('x')
-    assert.strictEqual(combobox.inputValue, 'Astrox')
+    await combobox.read('inputValue').should.equal('Astrox')
     await combobox.pressOutside()
-    assert.false(combobox.isOpen)
-    assert.strictEqual(combobox.inputValue, 'Astro', 'what was typed gives way to the value')
+    await combobox.read('isOpen').should.be.false()
+    // what was typed gives way to the value
+    await combobox.read('inputValue').should.equal('Astro')
     await a11yAudit()
   })
 
-  test('controlled: @value with @onValueChange, @inputValue with @onInputValueChange', async function (assert) {
+  test('controlled: @value with @onValueChange, @inputValue with @onInputValueChange', async function () {
     const state = new State()
     state.value = 'Nuxt.js'
     state.inputValue = 'Nuxt.js'
@@ -205,22 +228,24 @@ module('Integration | primitives | combobox', function (hooks) {
     )
     const combobox = new ComboboxHarness()
     await combobox.type('?')
-    assert.deepEqual(state.inputs, ['Nuxt.js?'])
+    await the(state.inputs).should.eql(['Nuxt.js?'])
     await combobox.deleteBackward()
     await combobox.deleteBackward(7)
-    assert.deepEqual(state.values, [null], 'emptying the input clears the value')
+    // emptying the input clears the value
+    await the(state.values).should.eql([null])
     await combobox.type('re')
     await combobox.pressItem('Remix')
-    assert.deepEqual(state.values, [null, 'Remix'])
-    assert.strictEqual(state.inputValue, 'Remix')
+    await the(state.values).should.eql([null, 'Remix'])
+    await the(state.inputValue).should.equal('Remix')
     state.value = 'Astro'
     state.inputValue = 'Astro'
     await settled()
-    assert.strictEqual(combobox.inputValue, 'Astro', 'it shows what it is given')
+    // it shows what it is given
+    await combobox.read('inputValue').should.equal('Astro')
     await a11yAudit()
   })
 
-  test('autoHighlight highlights the first match as you type', async function (assert) {
+  test('autoHighlight highlights the first match as you type', async function () {
     await render(
       <template>
         <Combobox @items={{frameworks}} @autoHighlight={{true}} as |c|>
@@ -233,16 +258,16 @@ module('Integration | primitives | combobox', function (hooks) {
     )
     const combobox = new ComboboxHarness()
     await combobox.type('s')
-    assert.deepEqual(combobox.items, ['Next.js', 'SvelteKit', 'Nuxt.js', 'Astro'])
-    assert.strictEqual(combobox.highlighted, 'Next.js')
+    await combobox.read('items').should.eql(['Next.js', 'SvelteKit', 'Nuxt.js', 'Astro'])
+    await combobox.read('highlighted').should.equal('Next.js')
     await combobox.type('v')
-    assert.strictEqual(combobox.highlighted, 'SvelteKit')
+    await combobox.read('highlighted').should.equal('SvelteKit')
     await pressKey('Enter')
-    assert.strictEqual(combobox.inputValue, 'SvelteKit')
+    await combobox.read('inputValue').should.equal('SvelteKit')
     await a11yAudit()
   })
 
-  test('multiple: chips for the chosen items, Backspace and the remove buttons take them off', async function (assert) {
+  test('multiple: chips for the chosen items, Backspace and the remove buttons take them off', async function () {
     await render(
       <template>
         <Combobox @items={{frameworks}} @multiple={{true}} @defaultValue={{array "Next.js"}} as |c|>
@@ -263,34 +288,40 @@ module('Integration | primitives | combobox', function (hooks) {
         </Combobox>
       </template>,
     )
-    const combobox = new ComboboxHarness()
-    assert.deepEqual(combobox.chips, ['Next.js'])
-    assert.dom('[data-test-jn-part="chips"]').hasAttribute('role', 'toolbar')
+    const combobox = new Combo()
+    await combobox.read('chips').should.eql(['Next.js'])
+    await combobox.attributeOf('chipsElement', 'role').should.equal('toolbar')
     await combobox.open()
-    assert.dom(combobox.list).hasAttribute('aria-multiselectable', 'true')
+    await combobox.attributeOf('list', 'aria-multiselectable').should.equal('true')
     await combobox.pressItem('Remix')
-    assert.true(combobox.isOpen, 'it stays open to choose more')
-    assert.deepEqual(combobox.chips, ['Next.js', 'Remix'])
-    assert.true(combobox.isItemSelected('Remix'))
+    // it stays open to choose more
+    await combobox.read('isOpen').should.be.true()
+    await combobox.read('chips').should.eql(['Next.js', 'Remix'])
+    await combobox.read('isItemSelected', 'Remix').should.be.true()
     await combobox.pressItem('Next.js')
-    assert.deepEqual(combobox.chips, ['Remix'], 'choosing a chosen item takes it off')
+    // choosing a chosen item takes it off
+    await combobox.read('chips').should.eql(['Remix'])
 
     await combobox.type('as')
     await combobox.pressItem('Astro')
-    assert.false(combobox.isOpen, 'choosing while filtering closes it')
-    assert.strictEqual(combobox.inputValue, '', 'and empties the input')
-    assert.deepEqual(combobox.chips, ['Remix', 'Astro'])
+    // choosing while filtering closes it
+    await combobox.read('isOpen').should.be.false()
+    // and empties the input
+    await combobox.read('inputValue').should.equal('')
+    await combobox.read('chips').should.eql(['Remix', 'Astro'])
 
     await combobox.focus()
     await pressKey('Backspace')
-    assert.deepEqual(combobox.chips, ['Remix'], 'Backspace in the empty input takes the last off')
+    // Backspace in the empty input takes the last off
+    await combobox.read('chips').should.eql(['Remix'])
     await combobox.removeChip('Remix')
-    assert.deepEqual(combobox.chips, [])
-    assert.dom(combobox.input).isFocused('focus goes back to the input')
+    await combobox.read('chips').should.eql([])
+    // focus goes back to the input
+    await combobox.isFocusedAt('input').should.be.true()
     await a11yAudit()
   })
 
-  test('chips: the start arrow moves into them, and Backspace on one removes it', async function (assert) {
+  test('chips: the start arrow moves into them, and Backspace on one removes it', async function () {
     await render(
       <template>
         <DirectionProvider @dir="rtl">
@@ -316,25 +347,26 @@ module('Integration | primitives | combobox', function (hooks) {
     const combobox = new ComboboxHarness()
     await combobox.focus()
     await pressKey('ArrowRight')
-    assert
-      .dom(combobox.chip('Remix'))
-      .isFocused('right to left, ArrowRight goes back to the last chip')
+    // right to left, ArrowRight goes back to the last chip
+    await combobox.isFocusedAt(combobox.chip('Remix')).should.be.true()
     await pressKey('ArrowRight')
     await settled()
-    assert.dom(combobox.chip('Next.js')).isFocused()
+    await combobox.isFocusedAt(combobox.chip('Next.js')).should.be.true()
     await pressKey('ArrowLeft')
     await settled()
-    assert.dom(combobox.chip('Remix')).isFocused()
+    await combobox.isFocusedAt(combobox.chip('Remix')).should.be.true()
     await pressKey('Backspace')
-    assert.deepEqual(combobox.chips, ['Next.js'])
+    await combobox.read('chips').should.eql(['Next.js'])
     await settled()
-    assert.dom(combobox.chip('Next.js')).isFocused('focus moves to the chip before')
+    // focus moves to the chip before
+    await combobox.isFocusedAt(combobox.chip('Next.js')).should.be.true()
     await pressKey('a')
-    assert.dom(combobox.input).isFocused('typing goes back to the input')
+    // typing goes back to the input
+    await combobox.isFocusedAt('input').should.be.true()
     await a11yAudit()
   })
 
-  test('groups: the filter keeps the groups that match, each named by its label', async function (assert) {
+  test('groups: the filter keeps the groups that match, each named by its label', async function () {
     await render(
       <template>
         <Combobox @items={{timezones}} as |c|>
@@ -353,18 +385,19 @@ module('Integration | primitives | combobox', function (hooks) {
         </Combobox>
       </template>,
     )
-    const combobox = new ComboboxHarness()
+    const combobox = new Combo()
     await combobox.open()
-    assert.deepEqual(combobox.groups, ['Americas', 'Europe'])
-    assert.strictEqual(combobox.items.length, 4)
+    await combobox.read('groups').should.eql(['Americas', 'Europe'])
+    await combobox.read('items').should.have.length(4)
     await combobox.type('par')
-    assert.deepEqual(combobox.groups, ['Europe'], 'a group with no match goes')
-    assert.deepEqual(combobox.items, ['(GMT+1) Paris'])
-    assert.dom('[data-test-jn-part="separator"]').hasAttribute('aria-hidden', 'true')
+    // a group with no match goes
+    await combobox.read('groups').should.eql(['Europe'])
+    await combobox.read('items').should.eql(['(GMT+1) Paris'])
+    await combobox.attributeOf('separator', 'aria-hidden').should.equal('true')
     await a11yAudit()
   })
 
-  test('the trigger and the clear button', async function (assert) {
+  test('the trigger and the clear button', async function () {
     await render(
       <template>
         <Combobox @items={{frameworks}} @defaultValue="Astro" as |c|>
@@ -378,29 +411,29 @@ module('Integration | primitives | combobox', function (hooks) {
       </template>,
     )
     const combobox = new ComboboxHarness()
-    assert
-      .dom(combobox.trigger)
-      .hasAttribute('tabindex', '-1')
-      .hasAttribute('aria-haspopup', 'listbox')
+    await combobox.attributeOf('trigger', 'tabindex').should.equal('-1')
+    await combobox.attributeOf('trigger', 'aria-haspopup').should.equal('listbox')
     await combobox.pressTrigger()
-    assert.true(combobox.isOpen)
-    assert
-      .dom(combobox.trigger)
-      .hasAttribute('data-popup-open', '')
-      .hasAttribute('aria-expanded', 'true')
-    assert.dom(combobox.input).isFocused('focus goes to the input')
+    await combobox.read('isOpen').should.be.true()
+    await combobox.attributeOf('trigger', 'data-popup-open').should.equal('')
+    await combobox.attributeOf('trigger', 'aria-expanded').should.equal('true')
+    // focus goes to the input
+    await combobox.isFocusedAt('input').should.be.true()
     await combobox.pressTrigger()
-    assert.false(combobox.isOpen, 'a second press closes it')
+    // a second press closes it
+    await combobox.read('isOpen').should.be.false()
 
-    assert.dom(combobox.clearButton).hasText('x').hasAttribute('tabindex', '-1')
+    await combobox.textOf('clearButton').should.equal('x')
+    await combobox.attributeOf('clearButton', 'tabindex').should.equal('-1')
     await combobox.clear()
-    assert.strictEqual(combobox.inputValue, '')
-    assert.strictEqual(combobox.clearButton, null, 'nothing left to clear')
-    assert.dom(combobox.input).isFocused()
+    await combobox.read('inputValue').should.equal('')
+    // nothing left to clear
+    await combobox.read('clearButton').should.be.null()
+    await combobox.isFocusedAt('input').should.be.true()
     await a11yAudit()
   })
 
-  test('disabled: the input and its buttons don’t open it', async function (assert) {
+  test('disabled: the input and its buttons don’t open it', async function () {
     await render(
       <template>
         <Combobox @items={{frameworks}} @disabled={{true}} as |c|>
@@ -413,13 +446,13 @@ module('Integration | primitives | combobox', function (hooks) {
       </template>,
     )
     const combobox = new ComboboxHarness()
-    assert.true(combobox.isDisabled)
-    assert.dom(combobox.input).isDisabled()
-    assert.dom(combobox.trigger).isDisabled()
+    await combobox.read('isDisabled').should.be.true()
+    await the(combobox.input!.disabled).should.be.true()
+    await the((combobox.trigger as HTMLButtonElement).disabled).should.be.true()
     await a11yAudit()
   })
 
-  test('controlled: a close the parent refuses leaves it open and still filtering', async function (assert) {
+  test('controlled: a close the parent refuses leaves it open and still filtering', async function () {
     const asked: boolean[] = []
     const refuse = (open: boolean) => void asked.push(open)
     await render(
@@ -434,16 +467,19 @@ module('Integration | primitives | combobox', function (hooks) {
     )
     const combobox = new ComboboxHarness()
     await combobox.type('n')
-    assert.deepEqual(combobox.items, ['Next.js', 'Nuxt.js'])
+    await combobox.read('items').should.eql(['Next.js', 'Nuxt.js'])
     await combobox.pressEscape()
-    assert.false(asked.at(-1), 'it asked to close')
-    assert.true(combobox.isOpen, 'the parent kept it open')
+    // it asked to close
+    await the(asked.at(-1)).should.be.false()
+    // the parent kept it open
+    await combobox.read('isOpen').should.be.true()
     await combobox.type('u')
-    assert.deepEqual(combobox.items, ['Nuxt.js'], 'the query is not frozen')
+    // the query is not frozen
+    await combobox.read('items').should.eql(['Nuxt.js'])
     await a11yAudit()
   })
 
-  test('reopened while it animates out, it filters by what is typed', async function (assert) {
+  test('reopened while it animates out, it filters by what is typed', async function () {
     await render(
       <template>
         <style>
@@ -473,20 +509,23 @@ module('Integration | primitives | combobox', function (hooks) {
     // Not through the harness, which waits for the exit animation to end.
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     await rerender()
-    assert.false(combobox.isOpen)
-    assert.notStrictEqual(combobox.content, null, 'still animating out')
+    await combobox.read('isOpen').should.be.false()
+    // still animating out
+    await combobox.read('content').should.not.be.null()
     input.value += 'u'
     input.dispatchEvent(
       new InputEvent('input', { inputType: 'insertText', data: 'u', bubbles: true }),
     )
     await rerender()
-    assert.true(combobox.isOpen, 'typing opens it again')
-    assert.deepEqual(combobox.items, ['Nuxt.js'], 'by the new query, not the frozen one')
+    // typing opens it again
+    await combobox.read('isOpen').should.be.true()
+    // by the new query, not the frozen one
+    await combobox.read('items').should.eql(['Nuxt.js'])
     await settled()
     await a11yAudit()
   })
 
-  test('the input inside the popup: the trigger is the combobox, and focus goes in and back', async function (assert) {
+  test('the input inside the popup: the trigger is the combobox, and focus goes in and back', async function () {
     const countries = [
       { value: '', label: 'Select country' },
       { value: 'ar', label: 'Argentina' },
@@ -506,32 +545,36 @@ module('Integration | primitives | combobox', function (hooks) {
     )
     const combobox = new ComboboxHarness()
     const trigger = combobox.trigger!
-    assert
-      .dom(trigger)
-      .hasText('Select country', 'the Value shows the chosen item’s label')
-      .hasAttribute('role', 'combobox')
-      .hasAttribute('aria-haspopup', 'dialog')
-      .hasAttribute('tabindex', '0')
-    assert.strictEqual(combobox.input, null)
+    // the Value shows the chosen item’s label
+    await combobox.textOf(trigger).should.equal('Select country')
+    await combobox.attributeOf(trigger, 'role').should.equal('combobox')
+    await combobox.attributeOf(trigger, 'aria-haspopup').should.equal('dialog')
+    await combobox.attributeOf(trigger, 'tabindex').should.equal('0')
+    await combobox.read('input').should.be.null()
     await combobox.pressTrigger()
-    assert.true(combobox.isOpen)
-    assert.dom(combobox.content).hasAttribute('role', 'dialog')
-    assert.dom(combobox.input).isFocused('focus goes to the input in the popup')
-    assert.strictEqual(combobox.inputValue, '', 'which starts empty, for a search')
+    await combobox.read('isOpen').should.be.true()
+    await combobox.attributeOf('content', 'role').should.equal('dialog')
+    // focus goes to the input in the popup
+    await combobox.isFocusedAt('input').should.be.true()
+    // which starts empty, for a search
+    await combobox.read('inputValue').should.equal('')
     await combobox.type('bra')
-    assert.deepEqual(combobox.items, ['Brazil'])
+    await combobox.read('items').should.eql(['Brazil'])
     await pressKey('ArrowDown')
-    assert.strictEqual(combobox.highlighted, 'Brazil')
+    await combobox.read('highlighted').should.equal('Brazil')
     await pressKey('Enter')
-    assert.false(combobox.isOpen)
-    assert.dom(trigger).hasText('Brazil').isFocused('focus goes back to the trigger')
+    await combobox.read('isOpen').should.be.false()
+    await combobox.textOf(trigger).should.equal('Brazil')
+    // focus goes back to the trigger
+    await combobox.isFocusedAt(trigger).should.be.true()
     await combobox.pressTrigger()
-    assert.strictEqual(combobox.inputValue, '', 'the search starts empty again')
+    // the search starts empty again
+    await combobox.read('inputValue').should.equal('')
     await combobox.pressEscape()
     await a11yAudit()
   })
 
-  test('filtering elsewhere: @filter={{null}} shows @items as given, for results from a server', async function (assert) {
+  test('filtering elsewhere: @filter={{null}} shows @items as given, for results from a server', async function () {
     class Search {
       @tracked items: string[] = []
       queries: string[] = []
@@ -563,20 +606,21 @@ module('Integration | primitives | combobox', function (hooks) {
     const combobox = new ComboboxHarness()
     await combobox.type('n')
     await settled()
-    assert.deepEqual(search.queries, ['n'])
-    assert.deepEqual(combobox.items, ['Next.js', 'Nuxt.js'], 'the server’s items, unfiltered')
+    await the(search.queries).should.eql(['n'])
+    // the server’s items, unfiltered
+    await combobox.read('items').should.eql(['Next.js', 'Nuxt.js'])
     await combobox.type('e')
     await settled()
-    assert.deepEqual(combobox.items, ['Next.js'])
+    await combobox.read('items').should.eql(['Next.js'])
     await combobox.pressItem('Next.js')
-    assert.strictEqual(combobox.inputValue, 'Next.js')
+    await combobox.read('inputValue').should.equal('Next.js')
     await a11yAudit()
   })
 
-  test('in a form, hidden inputs carry each value under @formName', async function (assert) {
+  test('in a form, hidden inputs carry each value under @formName', async function () {
     await render(
       <template>
-        <form id="stack">
+        <form id="stack" data-test-stack>
           <Combobox
             @items={{frameworks}}
             @multiple={{true}}
@@ -592,12 +636,11 @@ module('Integration | primitives | combobox', function (hooks) {
         </form>
       </template>,
     )
-    const combobox = new ComboboxHarness()
-    assert.deepEqual(combobox.formValues, ['Remix', 'Astro'])
-    const data = new FormData(document.querySelector('#stack') as HTMLFormElement)
-    assert.deepEqual(data.getAll('frameworks'), ['Remix', 'Astro'])
-    await triggerEvent(combobox.input!, 'mousedown', { button: 0 })
-    await focus(combobox.input!)
+    const combobox = new Combo()
+    await combobox.read('formValues').should.eql(['Remix', 'Astro'])
+    const data = new FormData(new FixtureHarness('stack').element as HTMLFormElement)
+    await the(data.getAll('frameworks')).should.eql(['Remix', 'Astro'])
+    await combobox.pressThenFocusInput()
     await a11yAudit()
   })
 })

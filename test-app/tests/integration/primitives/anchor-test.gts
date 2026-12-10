@@ -21,11 +21,12 @@ import {
   type VirtualElement,
 } from '@ember-joinery/primitives/anchor'
 import { topLayer } from '@ember-joinery/primitives/layer'
-import { placementOf, setupAnchorFallback, type TestHooks } from '@ember-joinery/test-support'
+import { placementOf, setupAnchorFallback, the, type TestHooks } from '@ember-joinery/test-support'
 import {
   FxLayeredPopover,
   FxLayeredPopoverHarness,
 } from 'test-app/tests/fixtures/primitives/layered-popover'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
 
 /** Fixed sizes, and none of the browser's popover border or padding, so edges line up. */
 const Styles = <template>
@@ -82,12 +83,12 @@ const capture = functionModifier((element: HTMLElement, [state]: [ArrowState]) =
   queueMicrotask(() => (state.arrow = element))
 })
 
-type Assert = Parameters<Parameters<typeof test>[1]>[0]
-
 const rect = (element: Element) => element.getBoundingClientRect()
 
-function near(assert: Assert, actual: number, expected: number, message: string) {
-  assert.true(Math.abs(actual - expected) <= 1, `${message} (${actual} ≈ ${expected})`)
+/** Checks `actual` is within 1px of `expected`; a failure names the check and both values. */
+async function near(actual: number, expected: number, message: string) {
+  const off = Math.abs(actual - expected) > 1
+  await the(off ? `${message} (${actual} ≈ ${expected})` : message).should.equal(message)
 }
 
 /** What anchoring should use in this run: CI's fallback run forces Floating UI everywhere. */
@@ -96,8 +97,7 @@ function expectedMode(): AnchorMode {
 }
 
 /** Checks the content sits on the side and at the alignment asked for, `offset` away. */
-function assertPlaced(
-  assert: Assert,
+async function assertPlaced(
   trigger: Element,
   content: Element,
   side: Side,
@@ -107,31 +107,32 @@ function assertPlaced(
   const t = rect(trigger)
   const c = rect(content)
   const what = `${side} ${align}`
-  if (side === 'bottom') near(assert, c.top, t.bottom + offset, `${what}: below`)
-  if (side === 'top') near(assert, c.bottom, t.top - offset, `${what}: above`)
-  if (side === 'right') near(assert, c.left, t.right + offset, `${what}: to the right`)
-  if (side === 'left') near(assert, c.right, t.left - offset, `${what}: to the left`)
+  if (side === 'bottom') await near(c.top, t.bottom + offset, `${what}: below`)
+  if (side === 'top') await near(c.bottom, t.top - offset, `${what}: above`)
+  if (side === 'right') await near(c.left, t.right + offset, `${what}: to the right`)
+  if (side === 'left') await near(c.right, t.left - offset, `${what}: to the left`)
   const vertical = side === 'top' || side === 'bottom'
   if (align === 'center' && vertical) {
-    near(assert, c.left + c.width / 2, t.left + t.width / 2, `${what}: centred`)
+    await near(c.left + c.width / 2, t.left + t.width / 2, `${what}: centred`)
   } else if (align === 'center') {
-    near(assert, c.top + c.height / 2, t.top + t.height / 2, `${what}: centred`)
+    await near(c.top + c.height / 2, t.top + t.height / 2, `${what}: centred`)
   } else if (vertical) {
-    if (align === 'start') near(assert, c.left, t.left, `${what}: left edges`)
-    else near(assert, c.right, t.right, `${what}: right edges`)
+    if (align === 'start') await near(c.left, t.left, `${what}: left edges`)
+    else await near(c.right, t.right, `${what}: right edges`)
   } else if (align === 'start') {
-    near(assert, c.top, t.top, `${what}: top edges`)
+    await near(c.top, t.top, `${what}: top edges`)
   } else {
-    near(assert, c.bottom, t.bottom, `${what}: bottom edges`)
+    await near(c.bottom, t.bottom, `${what}: bottom edges`)
   }
-  assert.deepEqual(placementOf(content), { side, align }, `${what}: data-side and data-align`)
+  // data-side and data-align
+  await the(placementOf(content)).should.eql({ side, align })
 }
 
 /** The behaviour both modes share: each module runs these. */
 function anchoringTests(hooks: TestHooks) {
   void hooks
 
-  test('it places the content below its trigger, centred, and says where', async function (assert) {
+  test('it places the content below its trigger, centred, and says where', async function () {
     await render(
       <template>
         <Styles />
@@ -145,12 +146,12 @@ function anchoringTests(hooks: TestHooks) {
     )
     const popover = new FxLayeredPopoverHarness()
     await popover.open()
-    assert.true(popover.isInTopLayer)
-    assertPlaced(assert, popover.trigger, popover.content!, 'bottom', 'center', 4)
+    await popover.read('isInTopLayer').should.be.true()
+    await assertPlaced(popover.trigger, popover.content!, 'bottom', 'center', 4)
     await a11yAudit()
   })
 
-  test('it places the content on each side, at each alignment', async function (assert) {
+  test('it places the content on each side, at each alignment', async function () {
     const placement = new Placement()
     await render(
       <template>
@@ -175,13 +176,13 @@ function anchoringTests(hooks: TestHooks) {
         placement.side = side
         placement.align = align
         await settled()
-        assertPlaced(assert, popover.trigger, popover.content!, side, align, 6)
+        await assertPlaced(popover.trigger, popover.content!, side, align, 6)
       }
     }
     await a11yAudit()
   })
 
-  test('it flips to the other side when there is no room', async function (assert) {
+  test('it flips to the other side when there is no room', async function () {
     await render(
       <template>
         <Styles />
@@ -194,11 +195,11 @@ function anchoringTests(hooks: TestHooks) {
       </template>,
     )
     const popover = new FxLayeredPopoverHarness()
-    assertPlaced(assert, popover.trigger, popover.content!, 'top', 'center', 4)
+    await assertPlaced(popover.trigger, popover.content!, 'top', 'center', 4)
     await a11yAudit()
   })
 
-  test('it shifts along the side to stay in view', async function (assert) {
+  test('it shifts along the side to stay in view', async function () {
     await render(
       <template>
         <Styles />
@@ -212,13 +213,14 @@ function anchoringTests(hooks: TestHooks) {
     )
     const popover = new FxLayeredPopoverHarness()
     const c = rect(popover.content!)
-    assert.true(c.left >= -0.5, `centred on a trigger at the edge, it stays on screen (${c.left})`)
-    near(assert, c.top, rect(popover.trigger).bottom, 'still below its trigger')
-    assert.deepEqual(placementOf(popover.content!), { side: 'bottom', align: 'center' })
+    // centred on a trigger at the edge, it stays on screen
+    await the(c.left).should.not.be.below(-0.5)
+    await near(c.top, rect(popover.trigger).bottom, 'still below its trigger')
+    await the(placementOf(popover.content!)).should.eql({ side: 'bottom', align: 'center' })
     await a11yAudit()
   })
 
-  test('start and end follow the text direction', async function (assert) {
+  test('start and end follow the text direction', async function () {
     await render(
       <template>
         <Styles />
@@ -233,12 +235,12 @@ function anchoringTests(hooks: TestHooks) {
     const popover = new FxLayeredPopoverHarness()
     const t = rect(popover.trigger)
     const c = rect(popover.content!)
-    near(assert, c.right, t.right, 'start is the right edge, right to left')
-    assert.deepEqual(placementOf(popover.content!), { side: 'bottom', align: 'start' })
+    await near(c.right, t.right, 'start is the right edge, right to left')
+    await the(placementOf(popover.content!)).should.eql({ side: 'bottom', align: 'start' })
     await a11yAudit()
   })
 
-  test('it sets the anchor’s size and the arrow’s place, as Radix’s Popper does', async function (assert) {
+  test('it sets the anchor’s size and the arrow’s place, as Radix’s Popper does', async function () {
     const state = new ArrowState()
     await render(
       <template>
@@ -253,34 +255,35 @@ function anchoringTests(hooks: TestHooks) {
           {{anchorTo "#trigger" side="bottom" sideOffset=2 arrow=state.arrow}}
         >
           Content
-          <span class="anchor-arrow" {{capture state}}></span>
+          <span id="arrow" class="anchor-arrow" {{capture state}}></span>
         </div>
       </template>,
     )
-    const trigger = document.getElementById('trigger')!
-    const content = document.getElementById('content')!
-    const arrow = content.querySelector<HTMLElement>('.anchor-arrow')!
+    const trigger = FixtureHarness.byId('trigger').element
+    const content = FixtureHarness.byId('content').element
+    const arrow = FixtureHarness.byId('arrow').element
 
     // The arrow's height adds to the offset, so its tip touches the trigger.
-    assertPlaced(assert, trigger, content, 'bottom', 'center', 2 + 5)
+    await assertPlaced(trigger, content, 'bottom', 'center', 2 + 5)
     const style = content.style
-    assert.strictEqual(style.getPropertyValue(ANCHOR_PROPERTIES.width), `${rect(trigger).width}px`)
-    assert.strictEqual(
-      style.getPropertyValue(ANCHOR_PROPERTIES.height),
+    await the(style.getPropertyValue(ANCHOR_PROPERTIES.width)).should.equal(
+      `${rect(trigger).width}px`,
+    )
+    await the(style.getPropertyValue(ANCHOR_PROPERTIES.height)).should.equal(
       `${rect(trigger).height}px`,
     )
-    assert.ok(style.getPropertyValue(ANCHOR_PROPERTIES.availableHeight).endsWith('px'))
-    assert.strictEqual(
-      style.getPropertyValue(ANCHOR_PROPERTIES.transformOrigin),
+    await the(style.getPropertyValue(ANCHOR_PROPERTIES.availableHeight)).should.match(/px$/)
+    // it grows from the arrow’s tip
+    await the(style.getPropertyValue(ANCHOR_PROPERTIES.transformOrigin)).should.equal(
       `${45 + 5}px -5px`,
-      'it grows from the arrow’s tip',
     )
 
-    assert.strictEqual(arrow.style.position, 'absolute')
-    assert.strictEqual(arrow.style.top, '0px', 'on the edge facing the trigger')
-    assert.strictEqual(arrow.style.transform, 'rotate(180deg)', 'pointing at it')
-    near(
-      assert,
+    await the(arrow.style.position).should.equal('absolute')
+    // on the edge facing the trigger
+    await the(arrow.style.top).should.equal('0px')
+    // pointing at it
+    await the(arrow.style.transform).should.equal('rotate(180deg)')
+    await near(
       rect(arrow).left + rect(arrow).width / 2,
       rect(trigger).left + rect(trigger).width / 2,
       'centred on the trigger',
@@ -288,7 +291,7 @@ function anchoringTests(hooks: TestHooks) {
     await a11yAudit()
   })
 
-  test('content as wide as its anchor is measured at that width, so its first place is its last', async function (assert) {
+  test('content as wide as its anchor is measured at that width, so its first place is its last', async function () {
     const measured: Array<[floating: number, reference: number]> = []
     const record = (data: AnchorData) => {
       if (data.rects.floating.width > 0) {
@@ -309,19 +312,20 @@ function anchoringTests(hooks: TestHooks) {
         >Content</div>
       </template>,
     )
-    const trigger = document.getElementById('trigger')!
-    const content = document.getElementById('content')!
-    assert.true(measured.length > 0, 'it said where it went')
-    assert.true(
-      measured.every(([floating, reference]) => Math.abs(floating - reference) <= 0.5),
-      `every placement measured the content at the anchor’s width (${JSON.stringify(measured)})`,
-    )
-    near(assert, rect(content).width, rect(trigger).width, 'as wide as its anchor')
-    assertPlaced(assert, trigger, content, 'bottom', 'end', 0)
+    const trigger = FixtureHarness.byId('trigger').element
+    const content = FixtureHarness.byId('content').element
+    // it said where it went
+    await the(measured.length).should.be.above(0)
+    // every placement measured the content at the anchor’s width: no placement is off
+    await the(
+      measured.filter(([floating, reference]) => Math.abs(floating - reference) > 0.5),
+    ).should.eql([])
+    await near(rect(content).width, rect(trigger).width, 'as wide as its anchor')
+    await assertPlaced(trigger, content, 'bottom', 'end', 0)
     await a11yAudit()
   })
 
-  test('a transition of the content’s own doesn’t slide it into place', async function (assert) {
+  test('a transition of the content’s own doesn’t slide it into place', async function () {
     await render(
       <template>
         <Styles />
@@ -336,8 +340,8 @@ function anchoringTests(hooks: TestHooks) {
         >Content</div>
       </template>,
     )
-    const trigger = document.getElementById('trigger')!
-    const content = document.getElementById('content')!
+    const trigger = FixtureHarness.byId('trigger').element
+    const content = FixtureHarness.byId('content').element
     const placing = content
       .getAnimations()
       .filter(
@@ -346,12 +350,13 @@ function anchoringTests(hooks: TestHooks) {
           /^(left|top|right|bottom|margin)/.test(animation.transitionProperty),
       )
       .map(animation => (animation as CSSTransition).transitionProperty)
-    assert.deepEqual(placing, [], 'no transition moves it')
-    assertPlaced(assert, trigger, content, 'right', 'start', 4)
+    // no transition moves it
+    await the(placing).should.eql([])
+    await assertPlaced(trigger, content, 'right', 'start', 4)
     await a11yAudit()
   })
 
-  test('it ignores the browser’s resize loop message, which a content sized by its anchor can cause', async function (assert) {
+  test('it ignores the browser’s resize loop message, which a content sized by its anchor can cause', async function () {
     const seen: unknown[] = []
     const original = window.onerror
     window.onerror = (message: unknown) => {
@@ -371,19 +376,20 @@ function anchoringTests(hooks: TestHooks) {
         </template>,
       )
       const handler = window.onerror as NonNullable<typeof window.onerror>
-      assert.true(
+      // the loop message is handled
+      await the(
         handler('ResizeObserver loop completed with undelivered notifications.'),
-        'the loop message is handled',
-      )
+      ).should.be.true()
       handler('A real error')
-      assert.deepEqual(seen, ['A real error'], 'other errors still reach the handler')
+      // other errors still reach the handler
+      await the(seen).should.eql(['A real error'])
     } finally {
       window.onerror = original
     }
     await a11yAudit()
   })
 
-  test('it puts back everything it set when it stops', async function (assert) {
+  test('it puts back everything it set when it stops', async function () {
     const state = new ArrowState()
     await render(
       <template>
@@ -398,20 +404,22 @@ function anchoringTests(hooks: TestHooks) {
         >Content</div>
       </template>,
     )
-    const trigger = document.getElementById('trigger')!
-    const content = document.getElementById('content')!
-    assert.dom(content).hasAttribute('data-side', 'right')
+    const trigger = FixtureHarness.byId('trigger').element
+    const content = FixtureHarness.byId('content')
+    await content.attributeOf('element', 'data-side').should.equal('right')
 
     state.shown = false
     await settled()
-    assert.dom(content).doesNotHaveAttribute('data-side')
-    assert.dom(content).doesNotHaveAttribute('data-align')
-    assert.strictEqual(content.getAttribute('style'), null, 'no inline styles left')
-    assert.strictEqual(trigger.style.getPropertyValue('anchor-name'), '', 'nor an anchor name')
+    await content.attributeOf('element', 'data-side').should.be.null()
+    await content.attributeOf('element', 'data-align').should.be.null()
+    // no inline styles left
+    await content.attributeOf('element', 'style').should.be.null()
+    // nor an anchor name
+    await the(trigger.style.getPropertyValue('anchor-name')).should.equal('')
     await a11yAudit()
   })
 
-  test('FloatingUI yields the modifiers and the data, as ember-primitives’ does', async function (assert) {
+  test('FloatingUI yields the modifiers and the data, as ember-primitives’ does', async function () {
     await render(
       <template>
         <Styles />
@@ -432,15 +440,19 @@ function anchoringTests(hooks: TestHooks) {
         </div>
       </template>,
     )
-    const trigger = document.getElementById('trigger')!
-    const content = document.getElementById('content')!
-    assertPlaced(assert, trigger, content, 'top', 'start', 8)
-    assert.dom(content).hasAttribute('data-test-placement', 'top-start')
-    assert.dom(content).hasAttribute('data-test-mode', expectedMode())
+    const trigger = FixtureHarness.byId('trigger').element
+    const content = FixtureHarness.byId('content').element
+    await assertPlaced(trigger, content, 'top', 'start', 8)
+    await FixtureHarness.byId('content')
+      .attributeOf('element', 'data-test-placement')
+      .should.equal('top-start')
+    await FixtureHarness.byId('content')
+      .attributeOf('element', 'data-test-mode')
+      .should.equal(expectedMode())
     await a11yAudit()
   })
 
-  test('custom middleware runs, through Floating UI', async function (assert) {
+  test('custom middleware runs, through Floating UI', async function () {
     let ran = 0
     const spy: Middleware = {
       name: 'spy',
@@ -468,12 +480,14 @@ function anchoringTests(hooks: TestHooks) {
         </div>
       </template>,
     )
-    const trigger = document.getElementById('trigger')!
-    const content = document.getElementById('content')!
-    assert.true(ran > 0, 'the middleware ran')
-    assert.dom(content).hasAttribute('data-test-mode', 'floating-ui')
-    near(
-      assert,
+    const trigger = FixtureHarness.byId('trigger').element
+    const content = FixtureHarness.byId('content').element
+    // the middleware ran
+    await the(ran).should.be.above(0)
+    await FixtureHarness.byId('content')
+      .attributeOf('element', 'data-test-mode')
+      .should.equal('floating-ui')
+    await near(
       rect(content).left + rect(content).width / 2,
       rect(trigger).left + rect(trigger).width / 2 + 10,
       'and moved the element',
@@ -481,7 +495,7 @@ function anchoringTests(hooks: TestHooks) {
     await a11yAudit()
   })
 
-  test('a virtual reference, such as a pointer position', async function (assert) {
+  test('a virtual reference, such as a pointer position', async function () {
     const virtual: VirtualElement = {
       getBoundingClientRect: () => new DOMRect(150, 120, 0, 0),
     }
@@ -493,10 +507,11 @@ function anchoringTests(hooks: TestHooks) {
         </div>
       </template>,
     )
-    const content = document.getElementById('content')!
-    near(assert, rect(content).top, 120, 'below the point')
-    near(assert, rect(content).left, 150, 'starting at it')
-    assert.strictEqual(anchorMode(virtual), 'floating-ui', 'which only Floating UI can follow')
+    const content = FixtureHarness.byId('content').element
+    await near(rect(content).top, 120, 'below the point')
+    await near(rect(content).left, 150, 'starting at it')
+    // which only Floating UI can follow
+    await the(anchorMode(virtual)).should.equal('floating-ui')
     await a11yAudit()
   })
 }
@@ -506,7 +521,7 @@ module('Integration | primitives | anchor', function (hooks) {
 
   anchoringTests(hooks)
 
-  test('it uses CSS anchor positioning where the browser has it', async function (assert) {
+  test('it uses CSS anchor positioning where the browser has it', async function () {
     await render(
       <template>
         <Styles />
@@ -516,17 +531,19 @@ module('Integration | primitives | anchor', function (hooks) {
         <div id="content" class="anchor-content" {{topLayer}} {{anchorTo "#trigger"}}>Content</div>
       </template>,
     )
-    const trigger = document.getElementById('trigger')!
-    const content = document.getElementById('content')!
-    assert.strictEqual(anchorMode(trigger), expectedMode())
+    const trigger = FixtureHarness.byId('trigger').element
+    const content = FixtureHarness.byId('content').element
+    await the(anchorMode(trigger)).should.equal(expectedMode())
     if (expectedMode() === 'css') {
       const name = content.style.getPropertyValue('position-anchor')
-      assert.true(name.startsWith('--jn-anchor-'), 'the content names its anchor')
-      assert.strictEqual(trigger.style.getPropertyValue('anchor-name'), name)
-      assert.strictEqual(content.style.getPropertyValue('position-area'), 'bottom')
-      assert.strictEqual(content.style.getPropertyValue('position-try-fallbacks'), 'flip-block')
+      // the content names its anchor
+      await the(name).should.match(/^--jn-anchor-/)
+      await the(trigger.style.getPropertyValue('anchor-name')).should.equal(name)
+      await the(content.style.getPropertyValue('position-area')).should.equal('bottom')
+      await the(content.style.getPropertyValue('position-try-fallbacks')).should.equal('flip-block')
     } else {
-      assert.ok(true, 'this run forces the Floating UI fallback, or the browser has no anchors')
+      // this run forces the Floating UI fallback, or the browser has no anchors
+      await the(expectedMode()).should.equal('floating-ui')
     }
     await a11yAudit()
   })
@@ -538,7 +555,7 @@ module('Integration | primitives | anchor (Floating UI fallback)', function (hoo
 
   anchoringTests(hooks)
 
-  test('the forced fallback positions with Floating UI', async function (assert) {
+  test('the forced fallback positions with Floating UI', async function () {
     await render(
       <template>
         <Styles />
@@ -548,14 +565,16 @@ module('Integration | primitives | anchor (Floating UI fallback)', function (hoo
         <div id="content" class="anchor-content" {{topLayer}} {{anchorTo "#trigger"}}>Content</div>
       </template>,
     )
-    const trigger = document.getElementById('trigger')!
-    const content = document.getElementById('content')!
-    assert.true(isAnchorFallbackForced())
-    assert.strictEqual(anchorMode(trigger), 'floating-ui')
-    assert.strictEqual(content.style.getPropertyValue('position-anchor'), '', 'no CSS anchor')
-    assert.strictEqual(trigger.style.getPropertyValue('anchor-name'), '')
-    assert.true(content.style.left.endsWith('px'), 'placed by coordinates')
-    assert.true(content.style.top.endsWith('px'))
+    const trigger = FixtureHarness.byId('trigger').element
+    const content = FixtureHarness.byId('content').element
+    await the(isAnchorFallbackForced()).should.be.true()
+    await the(anchorMode(trigger)).should.equal('floating-ui')
+    // no CSS anchor
+    await the(content.style.getPropertyValue('position-anchor')).should.equal('')
+    await the(trigger.style.getPropertyValue('anchor-name')).should.equal('')
+    // placed by coordinates
+    await the(content.style.left).should.match(/px$/)
+    await the(content.style.top).should.match(/px$/)
     await a11yAudit()
   })
 })

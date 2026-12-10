@@ -1,22 +1,9 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { click, render } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { Harness } from '@ember-joinery/test-support'
 import ServiceCounter from 'docs-app/examples/service-counter'
-
-/** The example's shop: a button per item, and the cart's count. */
-class ShopHarness extends Harness {
-  static component = 'shop'
-
-  get count() {
-    return Number(this.part('count').textContent)
-  }
-
-  async add(item: string) {
-    await click(this.part('add', item))
-  }
-}
+import { ShopHarness } from 'docs-app/tests/helpers/harnesses/examples/service-counter'
 
 module('Example | service-counter', function (hooks) {
   setupRenderingTest(hooks)

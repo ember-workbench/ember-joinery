@@ -3,15 +3,8 @@ import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { CardHarness } from '@ember-joinery/test-support'
-import { PolarChartHarness } from '@ember-joinery/chart/test-support'
 import ChartRadarRadius from 'docs-app/examples/chart-radar-radius'
-
-/** The radar chart, with the first label of its radius axis. */
-class RadarChartHarness extends PolarChartHarness {
-  get firstRadiusTick(): SVGTextElement | null {
-    return this.radiusAxis?.querySelector('text') ?? null
-  }
-}
+import { RadarChartHarness } from 'docs-app/tests/helpers/harnesses/examples/chart-radar-radius'
 
 module('Example | chart-radar-radius', function (hooks) {
   setupRenderingTest(hooks)

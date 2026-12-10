@@ -1,22 +1,12 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { click, focus, render } from '@ember/test-helpers'
+import { Button } from '@ember-joinery/ember'
+import { ButtonHarness } from '@ember-joinery/test-support'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { RovingFocusGroupHarness, tab } from '@ember-joinery/test-support'
+import { tab } from '@ember-joinery/test-support'
 import RovingFocusToolbar from 'docs-app/examples/roving-focus-toolbar'
-
-/** The formatting toolbar: a roving focus group whose items are toggle buttons. */
-class FormattingToolbar extends RovingFocusGroupHarness {
-  static named = 'formatting'
-
-  isPressed(id: string) {
-    return this.item(id).getAttribute('aria-pressed') === 'true'
-  }
-
-  async toggle(id: string) {
-    await click(this.item(id))
-  }
-}
+import { FormattingToolbar } from 'docs-app/tests/helpers/harnesses/examples/roving-focus-toolbar'
 
 module('Example | roving-focus-toolbar', function (hooks) {
   setupRenderingTest(hooks)
@@ -24,14 +14,14 @@ module('Example | roving-focus-toolbar', function (hooks) {
   test('one tab stop, arrows between the buttons, and round from the ends', async function () {
     await render(
       <template>
-        <button type="button" id="before">Before</button>
+        <Button @name="before">Before</Button>
         <RovingFocusToolbar />
       </template>,
     )
     const toolbar = new FormattingToolbar()
     await toolbar.read('ids').should.eql(['bold', 'italic', 'underline', 'start', 'center', 'end'])
 
-    await focus('#before')
+    await new ButtonHarness('before').focus()
     await tab()
     // Tab enters on the first button
     await toolbar.read('focused').should.equal('bold')

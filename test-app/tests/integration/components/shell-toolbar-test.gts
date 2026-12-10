@@ -20,14 +20,16 @@ import {
   SplitViewHarness,
   WindowFrameHarness,
   POSTURE_INPUTS,
+  SidebarHarness,
   setupDevicePosture,
+  the,
 } from '@ember-joinery/test-support'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
+import { SplitViewPage } from 'test-app/tests/helpers/harnesses/components/split-view'
 
 type Mode = 'auto' | 'on' | 'off'
 
 const box = (element: Element) => element.getBoundingClientRect()
-const style = (element: Element) => getComputedStyle(element)
-const texts = (elements: Element[]) => elements.map(element => element.textContent!.trim())
 
 /** Whether `a` comes before `b` in the document, and so in the tab order. */
 const before = (a: Element, b: Element) =>
@@ -40,7 +42,7 @@ class State {
 module('Integration | components | shell-toolbar', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('an app shell renders the rail at the right, with the page items in it', async function (assert) {
+  test('an app shell renders the rail at the right, with the page items in it', async function () {
     await render(
       <template>
         <AppShell @name="app" @toolbar="on" as |shell|>
@@ -63,22 +65,31 @@ module('Integration | components | shell-toolbar', function (hooks) {
       </template>,
     )
     const shell = new AppShellHarness('app')
-    assert.true(shell.hasShellToolbar)
+    await the(shell.hasShellToolbar).should.be.true()
     const rail = shell.shellToolbar
-    assert.dom(rail.element).hasTagName('aside').hasAttribute('aria-label', 'Toolbar')
-    assert.deepEqual(texts(rail.items), ['New post', 'Refresh'], 'the page items are in the rail')
-    assert.dom(shell.main).doesNotIncludeText('New post', 'and not in the page')
-    assert.dom(shell.header).doesNotIncludeText('Menu', 'the app hides its header trigger')
+    await rail.tagNameOf().should.equal('aside')
+    await rail.attributeOf('element', 'aria-label').should.equal('Toolbar')
+    // the page items are in the rail
+    await rail.read('itemNames').should.eql(['New post', 'Refresh'])
+    // and not in the page
+    await shell.textOf('main').should.not.include('New post')
+    // the app hides its header trigger
+    await shell.textOf('header').should.not.include('Menu')
 
-    assert.ok(Math.abs(box(rail.element).right - box(shell.element).right) < 1, 'at the right')
-    assert.ok(box(rail.element).top <= box(shell.header).top + 1, 'from the top')
-    assert.ok(box(shell.main).right <= box(rail.element).left + 1, 'the content stops at it')
-    assert.strictEqual(style(rail.element).width, '72px', 'the safe area, at least 4.5rem')
-    assert.ok(before(shell.main, rail.element), 'the toolbar comes after the content')
+    // at the right
+    await the(Math.abs(box(rail.element).right - box(shell.element).right) < 1).should.be.true()
+    // from the top
+    await the(box(rail.element).top <= box(shell.header).top + 1).should.be.true()
+    // the content stops at it
+    await the(box(shell.main).right <= box(rail.element).left + 1).should.be.true()
+    // the safe area, at least 4.5rem
+    await rail.styleOf('element', 'width').should.equal('72px')
+    // the toolbar comes after the content
+    await the(before(shell.main, rail.element)).should.be.true()
     await a11yAudit()
   })
 
-  test('the rail runs the full height in both layouts', async function (assert) {
+  test('the rail runs the full height in both layouts', async function () {
     for (const layout of ['default', 'alt'] as const) {
       await render(
         <template>
@@ -92,9 +103,12 @@ module('Integration | components | shell-toolbar', function (hooks) {
       )
       const shell = new AppShellHarness('app')
       const rail = shell.shellToolbar.element
-      assert.ok(box(rail).top <= box(shell.header).top + 1, `${layout}: beside the header`)
-      assert.ok(box(rail).bottom >= box(shell.footer).bottom - 1, `${layout}: beside the footer`)
-      assert.ok(box(shell.header).right <= box(rail).left + 1, `${layout}: the header stops at it`)
+      // beside the header
+      await the(box(rail).top <= box(shell.header).top + 1).should.be.true()
+      // beside the footer
+      await the(box(rail).bottom >= box(shell.footer).bottom - 1).should.be.true()
+      // the header stops at it
+      await the(box(shell.header).right <= box(rail).left + 1).should.be.true()
     }
     await a11yAudit()
   })
@@ -114,19 +128,20 @@ module('Integration | components | shell-toolbar', function (hooks) {
         </template>,
       )
       const shell = new AppShellHarness('app')
-      assert.false(shell.hasShellToolbar, `${toolbar}: no rail (the test window is not a Duo)`)
+      // no rail (the test window is not a Duo)
+      await the(shell.hasShellToolbar).should.be.false()
       assert.throws(() => shell.shellToolbar, /no toolbar/)
-      assert.dom(shell.main).includesText('New post', `${toolbar}: the item is in place`)
-      assert.dom(shell.header).includesText('Menu', `${toolbar}: the header keeps its trigger`)
-      assert.ok(
-        Math.abs(box(shell.main).right - box(shell.element).right) < 1,
-        `${toolbar}: the content takes the full width`,
-      )
+      // the item is in place
+      await shell.textOf('main').should.include('New post')
+      // the header keeps its trigger
+      await shell.textOf('header').should.include('Menu')
+      // the content takes the full width
+      await the(Math.abs(box(shell.main).right - box(shell.element).right) < 1).should.be.true()
     }
     await a11yAudit()
   })
 
-  test('without a rail, the grid has its three columns', async function (assert) {
+  test('without a rail, the grid has its three columns', async function () {
     await render(
       <template>
         <AppShell @name="app" @toolbar="off" as |shell|>
@@ -134,11 +149,12 @@ module('Integration | components | shell-toolbar', function (hooks) {
         </AppShell>
       </template>,
     )
-    const columns = style(new AppShellHarness('app').element).gridTemplateColumns.split(' ')
-    assert.strictEqual(columns.length, 3, 'no column for a rail that is not there')
+    const columns = await new AppShellHarness('app').styleOf('element', 'grid-template-columns')
+    // no column for a rail that is not there
+    await the(columns.split(' ')).should.have.length(3)
   })
 
-  test('no root reads the safe areas: they do not describe the strip', async function (assert) {
+  test('no root reads the safe areas: they do not describe the strip', async function () {
     await render(
       <template>
         <SplitView @name="notes" @cookieName={{false}} as |view|>
@@ -148,12 +164,11 @@ module('Integration | components | shell-toolbar', function (hooks) {
         <AppShell @name="app" @toolbar="on" as |shell|><shell.Main>Posts</shell.Main></AppShell>
       </template>,
     )
-    assert
-      .dom('[data-jn-system-rail-probe]', document.body)
-      .doesNotExist('the posture comes from the size of the window')
+    // the posture comes from the size of the window
+    await new FixtureHarness('[data-jn-system-rail-probe]').read('exists').should.be.false()
   })
 
-  test('a Sidebar at the right of an app shell stops at the rail', async function (assert) {
+  test('a Sidebar at the right of an app shell stops at the rail', async function () {
     await render(
       <template>
         <SidebarProvider @name="details" @cookieName={{false}} as |s|>
@@ -167,11 +182,12 @@ module('Integration | components | shell-toolbar', function (hooks) {
       </template>,
     )
     const rail = new AppShellHarness('app').shellToolbar.element
-    const sidebar = document.querySelector('.jn-sidebar-container[data-side="right"]')!
-    assert.ok(box(sidebar).right <= box(rail).left + 1, 'the fixed sidebar is beside the rail')
+    const sidebar = new SidebarHarness('details').container!
+    // the fixed sidebar is beside the rail
+    await the(box(sidebar).right <= box(rail).left + 1).should.be.true()
   })
 
-  test('right to left, the rail stays at the physical right, where the device rail is', async function (assert) {
+  test('right to left, the rail stays at the physical right, where the device rail is', async function () {
     await render(
       <template>
         <DirectionProvider @dir="rtl">
@@ -186,9 +202,12 @@ module('Integration | components | shell-toolbar', function (hooks) {
     )
     const shell = new AppShellHarness('app')
     const rail = shell.shellToolbar.element
-    assert.ok(Math.abs(box(rail).right - box(shell.element).right) < 1, 'app shell: at the right')
-    assert.ok(box(shell.main).right <= box(rail).left + 1, 'app shell: the content stops at it')
-    assert.ok(box(shell.header).right <= box(rail).left + 1, 'app shell: the header stops at it')
+    // app shell: at the right
+    await the(Math.abs(box(rail).right - box(shell.element).right) < 1).should.be.true()
+    // app shell: the content stops at it
+    await the(box(shell.main).right <= box(rail).left + 1).should.be.true()
+    // app shell: the header stops at it
+    await the(box(shell.header).right <= box(rail).left + 1).should.be.true()
     await a11yAudit()
 
     await render(
@@ -203,13 +222,13 @@ module('Integration | components | shell-toolbar', function (hooks) {
       </template>,
     )
     const view = new SplitViewHarness('notes')
-    assert.ok(
+    // split view: at the right
+    await the(
       Math.abs(box(view.shellToolbar.element).right - box(view.element).right) < 1,
-      'split view: at the right',
-    )
+    ).should.be.true()
   })
 
-  test('a split view with a rail: a displaced sidebar pushes the detail, and a backdrop stops at the rail', async function (assert) {
+  test('a split view with a rail: a displaced sidebar pushes the detail, and a backdrop stops at the rail', async function () {
     await render(
       <template>
         <div style="width: 500px; height: 300px">
@@ -229,13 +248,14 @@ module('Integration | components | shell-toolbar', function (hooks) {
     )
     let view = new SplitViewHarness('displace')
     let rail = view.shellToolbar.element
-    assert.strictEqual(view.sidebarLayout, 'displaced')
-    const detail = view.element.querySelector('[data-jn-split-view-column="detail"]')!
-    assert.ok(
+    await the(view.sidebarLayout).should.equal('displaced')
+    const detail = view.detail
+    // the detail keeps the width beside the rail
+    await the(
       Math.abs(box(detail).width - (box(view.element).width - box(rail).width)) < 2,
-      'the detail keeps the width beside the rail',
-    )
-    assert.ok(Math.abs(box(rail).right - box(view.element).right) < 1, 'the rail stays in view')
+    ).should.be.true()
+    // the rail stays in view
+    await the(Math.abs(box(rail).right - box(view.element).right) < 1).should.be.true()
 
     await render(
       <template>
@@ -258,11 +278,13 @@ module('Integration | components | shell-toolbar', function (hooks) {
     view = new SplitViewHarness('overlay')
     rail = view.shellToolbar.element
     await view.toggleSidebar()
-    assert.ok(view.backdrop, 'the sidebar is over the detail')
-    assert.ok(box(view.backdrop!).right <= box(rail).left + 1, 'the backdrop leaves the rail free')
+    // the sidebar is over the detail
+    await the(Boolean(view.backdrop)).should.be.true()
+    // the backdrop leaves the rail free
+    await the(box(view.backdrop!).right <= box(rail).left + 1).should.be.true()
   })
 
-  test('the items move when the rail comes and goes', async function (assert) {
+  test('the items move when the rail comes and goes', async function () {
     const state = new State()
     await render(
       <template>
@@ -274,21 +296,23 @@ module('Integration | components | shell-toolbar', function (hooks) {
       </template>,
     )
     const shell = new AppShellHarness('app')
-    assert.deepEqual(texts(shell.shellToolbar.items), ['New post'])
+    await shell.shellToolbar.read('itemNames').should.eql(['New post'])
 
     state.toolbar = 'off'
     await rerender()
-    assert.false(shell.hasShellToolbar)
-    assert.dom(shell.main).includesText('New post', 'back in place')
+    await the(shell.hasShellToolbar).should.be.false()
+    // back in place
+    await shell.textOf('main').should.include('New post')
 
     state.toolbar = 'on'
     await rerender()
-    assert.deepEqual(texts(shell.shellToolbar.items), ['New post'], 'in the rail again')
-    assert.dom(shell.main).doesNotIncludeText('New post')
+    // in the rail again
+    await shell.shellToolbar.read('itemNames').should.eql(['New post'])
+    await shell.textOf('main').should.not.include('New post')
     await a11yAudit()
   })
 
-  test('a window frame has a rail only when it fills the viewport', async function (assert) {
+  test('a window frame has a rail only when it fills the viewport', async function () {
     await render(
       <template>
         <div style="height: 300px">
@@ -299,8 +323,9 @@ module('Integration | components | shell-toolbar', function (hooks) {
       </template>,
     )
     const window = new WindowFrameHarness('window')
-    assert.false(window.hasShellToolbar, 'a window in a page never has a rail')
-    assert.dom(window.body).includesText('Share')
+    // a window in a page never has a rail
+    await the(window.hasShellToolbar).should.be.false()
+    await window.textOf('body').should.include('Share')
 
     await render(
       <template>
@@ -312,15 +337,18 @@ module('Integration | components | shell-toolbar', function (hooks) {
       </template>,
     )
     const app = new WindowFrameHarness('app')
-    assert.deepEqual(texts(app.shellToolbar.items), ['Share'])
+    await app.shellToolbar.read('itemNames').should.eql(['Share'])
     const rail = app.shellToolbar.element
-    assert.ok(Math.abs(box(rail).right - box(app.element).right) < 1, 'at the right')
-    assert.ok(box(rail).top <= box(app.titleBar).top + 1, 'beside the title bar')
-    assert.ok(box(app.body).right <= box(rail).left + 1, 'the body stops at it')
+    // at the right
+    await the(Math.abs(box(rail).right - box(app.element).right) < 1).should.be.true()
+    // beside the title bar
+    await the(box(rail).top <= box(app.titleBar).top + 1).should.be.true()
+    // the body stops at it
+    await the(box(app.body).right <= box(rail).left + 1).should.be.true()
     await a11yAudit()
   })
 
-  test('a split view and an inspector have a rail only when the app asks', async function (assert) {
+  test('a split view and an inspector have a rail only when the app asks', async function () {
     await render(
       <template>
         <div style="width: 466px; height: 400px">
@@ -330,7 +358,8 @@ module('Integration | components | shell-toolbar', function (hooks) {
         </div>
       </template>,
     )
-    assert.false(new SplitViewHarness('off').hasShellToolbar, 'default off')
+    // default off
+    await the(new SplitViewHarness('off').hasShellToolbar).should.be.false()
 
     await render(
       <template>
@@ -341,14 +370,14 @@ module('Integration | components | shell-toolbar', function (hooks) {
         </div>
       </template>,
     )
-    const view = new SplitViewHarness('notes')
-    assert.deepEqual(texts(view.shellToolbar.items), ['New note'])
-    assert.ok(Math.abs(box(view.shellToolbar.element).right - box(view.element).right) < 1)
-    const columns = view.element.querySelector('[data-jn-split-view-group]')!
-    assert.ok(
-      box(columns).right <= box(view.shellToolbar.element).left + 1,
-      'the columns stop at it',
-    )
+    const view = new SplitViewPage('notes')
+    await view.shellToolbar.read('itemNames').should.eql(['New note'])
+    await the(
+      Math.abs(box(view.shellToolbar.element).right - box(view.element).right) < 1,
+    ).should.be.true()
+    const columns = view.group
+    // the columns stop at it
+    await the(box(columns).right <= box(view.shellToolbar.element).left + 1).should.be.true()
 
     await render(
       <template>
@@ -363,15 +392,14 @@ module('Integration | components | shell-toolbar', function (hooks) {
       </template>,
     )
     const inspector = new InspectorHarness('photo')
-    assert.deepEqual(texts(inspector.shellToolbar.items), ['Crop'])
-    assert
-      .dom('[data-jn-shell-toolbar] [data-jn-inspector-trigger]')
-      .exists('the app put the trigger in the rail')
-    assert.false(new InspectorHarness('photo').isOpen)
+    await inspector.shellToolbar.read('itemNames').should.eql(['Crop'])
+    // the app put the trigger in the rail
+    await the(inspector.shellToolbar.element.contains(inspector.trigger)).should.be.true()
+    await the(new InspectorHarness('photo').isOpen).should.be.false()
     await a11yAudit()
   })
 
-  test('nested shells have one rail, from the outermost root', async function (assert) {
+  test('nested shells have one rail, from the outermost root', async function () {
     await render(
       <template>
         <AppShell @name="app" @toolbar="on" as |shell|>
@@ -389,20 +417,20 @@ module('Integration | components | shell-toolbar', function (hooks) {
         </AppShell>
       </template>,
     )
-    assert.strictEqual(document.querySelectorAll('[data-jn-shell-toolbar]').length, 1, 'one rail')
+    // one rail
+    await the(ShellToolbarHarness.findAll()).should.have.length(1)
     const mail = new SplitViewHarness('mail')
-    assert.false(mail.hasShellToolbar, 'the inner view renders none')
-    assert.dom(mail.detail).includesText('inner sees a toolbar', "its hasToolbar is the outer's")
-    assert.deepEqual(texts(new AppShellHarness('app').shellToolbar.items), ['Compose'])
-    assert.deepEqual(
-      texts(new AppShellHarness('app').shellToolbar.controls),
-      ['Inner'],
-      "the inner Toolbar's block goes to the same rail",
-    )
+    // the inner view renders none
+    await the(mail.hasShellToolbar).should.be.false()
+    // its hasToolbar is the outer's
+    await mail.textOf('detail').should.include('inner sees a toolbar')
+    await new AppShellHarness('app').shellToolbar.read('itemNames').should.eql(['Compose'])
+    // the inner Toolbar's block goes to the same rail
+    await new AppShellHarness('app').shellToolbar.read('controlNames').should.eql(['Inner'])
     await a11yAudit()
   })
 
-  test('an outer root that asks for no rail lets an inner root have it', async function (assert) {
+  test('an outer root that asks for no rail lets an inner root have it', async function () {
     await render(
       <template>
         <div style="height: 400px">
@@ -426,14 +454,17 @@ module('Integration | components | shell-toolbar', function (hooks) {
         </div>
       </template>,
     )
-    assert.false(new InspectorHarness('outer').hasShellToolbar, 'the inspector is off')
+    // the inspector is off
+    await the(new InspectorHarness('outer').hasShellToolbar).should.be.false()
     const window = new WindowFrameHarness('window')
-    assert.deepEqual(texts(window.shellToolbar.items), ['Share'], 'the window has the rail')
-    assert.strictEqual(window.shellToolbar.controls.length, 1, 'with the inspector trigger')
+    // the window has the rail
+    await window.shellToolbar.read('itemNames').should.eql(['Share'])
+    // with the inspector trigger
+    await the(window.shellToolbar.controls.length).should.equal(1)
     await a11yAudit()
   })
 
-  test("the rail harness finds the rail by itself, with the app's controls first", async function (assert) {
+  test("the rail harness finds the rail by itself, with the app's controls first", async function () {
     await render(
       <template>
         <AppShell @toolbar="on" as |shell|>
@@ -443,9 +474,9 @@ module('Integration | components | shell-toolbar', function (hooks) {
       </template>,
     )
     const rail = new ShellToolbarHarness()
-    assert.strictEqual(rail.label, 'Toolbar')
-    assert.deepEqual(texts(rail.items), ['Go'])
-    assert.deepEqual(texts(rail.controls), ['≡'])
+    await the(rail.label).should.equal('Toolbar')
+    await rail.read('itemNames').should.eql(['Go'])
+    await rail.read('controlNames').should.eql(['Menu'])
     await a11yAudit()
   })
 })
@@ -454,7 +485,7 @@ module('Integration | components | shell-toolbar | on the Duo', function (hooks)
   setupRenderingTest(hooks)
   const posture = setupDevicePosture(hooks, POSTURE_INPUTS.closedPortrait)
 
-  test('auto renders the rail on the Duo outer screen, and follows a change', async function (assert) {
+  test('auto renders the rail on the Duo outer screen, and follows a change', async function () {
     await render(
       <template>
         <AppShell @name="app" as |shell|>
@@ -463,20 +494,22 @@ module('Integration | components | shell-toolbar | on the Duo', function (hooks)
       </template>,
     )
     const shell = new AppShellHarness('app')
-    assert.deepEqual(texts(shell.shellToolbar.items), ['New post'])
+    await shell.shellToolbar.read('itemNames').should.eql(['New post'])
 
     posture.set(POSTURE_INPUTS.desktop)
     await settled()
-    assert.false(shell.hasShellToolbar, 'no rail')
-    assert.dom(shell.main).includesText('New post')
+    // no rail
+    await the(shell.hasShellToolbar).should.be.false()
+    await shell.textOf('main').should.include('New post')
 
     posture.set(POSTURE_INPUTS.closedPortrait)
     await settled()
-    assert.true(shell.hasShellToolbar, 'the rail again')
+    // the rail again
+    await the(shell.hasShellToolbar).should.be.true()
     await a11yAudit()
   })
 
-  test('a split view defaults to off, and a window frame needs @fill', async function (assert) {
+  test('a split view defaults to off, and a window frame needs @fill', async function () {
     await render(
       <template>
         <div style="height: 300px">
@@ -485,7 +518,7 @@ module('Integration | components | shell-toolbar | on the Duo', function (hooks)
         </div>
       </template>,
     )
-    assert.false(new SplitViewHarness('off').hasShellToolbar)
-    assert.false(new WindowFrameHarness('window').hasShellToolbar)
+    await the(new SplitViewHarness('off').hasShellToolbar).should.be.false()
+    await the(new WindowFrameHarness('window').hasShellToolbar).should.be.false()
   })
 })

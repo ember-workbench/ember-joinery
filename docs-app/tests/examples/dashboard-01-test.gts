@@ -1,17 +1,14 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { click, focus, render, waitUntil } from '@ember/test-helpers'
+import { focus, render, waitUntil } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { Toaster } from '@ember-joinery/ember'
 import {
   CardHarness,
-  DocumentHarness,
-  DrawerHarness,
   DropdownMenuHarness,
   InputHarness,
   SelectHarness,
   SidebarHarness,
-  TabsHarness,
   ToasterHarness,
   ToggleGroupHarness,
   pressKey,
@@ -20,9 +17,13 @@ import {
   the,
 } from '@ember-joinery/test-support'
 import { ChartHarness } from '@ember-joinery/chart/test-support'
-import { DataTableHarness } from '@ember-joinery/data-table/test-support'
 import Dashboard01 from 'docs-app/examples/dashboard-01'
 import { Example } from 'docs-app/components/example'
+import {
+  DashboardSidebar,
+  Sections,
+  phonePage,
+} from 'docs-app/tests/helpers/harnesses/examples/dashboard-01'
 
 /**
  * Two of upstream's colours fall short of the 4.5:1 WCAG AA asks of small text: the avatar's
@@ -33,6 +34,7 @@ import { Example } from 'docs-app/components/example'
  * but those.
  */
 const ALL_BUT_CONTRAST = { rules: { 'color-contrast': { enabled: false } } }
+
 const BUT_UPSTREAM_COLOURS = {
   include: [['#ember-testing-container']],
   exclude: [
@@ -41,99 +43,6 @@ const BUT_UPSTREAM_COLOURS = {
     ['tr[data-state="selected"] [data-slot="select-value"]'],
   ],
   runOnly: ['color-contrast'],
-}
-
-/** The block's sidebar, with the page header in its inset. */
-class DashboardSidebar extends SidebarHarness {
-  get pageHeader(): HTMLElement {
-    return this.inset!.querySelector('header')!
-  }
-
-  get pageTitle(): HTMLHeadingElement | null {
-    return this.pageHeader.querySelector('h1')
-  }
-}
-
-/** The block's table, as a page object: its sections, their handles, and its pagination. */
-class Sections extends DataTableHarness {
-  /** Each row's header, top to bottom. */
-  get headers(): string[] {
-    return this.column('header')
-  }
-
-  /** The drag handle of row `index` on this page. */
-  handle(index: number): HTMLButtonElement {
-    return this.cell(index, 'drag').querySelector('button')!
-  }
-
-  /** The table's live region, which says each step of a drag. */
-  get announcement(): string {
-    return this.element.querySelector('[aria-live]')?.textContent?.trim() ?? ''
-  }
-
-  /** "Page 1 of 7". */
-  get pageText(): string {
-    const text = [...this.element.querySelectorAll('.text-sm.font-medium')].find(element =>
-      element.textContent?.includes('Page'),
-    )
-    return text?.textContent?.replace(/\s+/g, ' ').trim() ?? ''
-  }
-
-  get selectionText(): string {
-    const text = [...this.element.querySelectorAll('.text-muted-foreground')].find(element =>
-      element.textContent?.includes('row(s) selected'),
-    )
-    return text?.textContent?.replace(/\s+/g, ' ').trim() ?? ''
-  }
-
-  get rowsPerPage(): SelectHarness {
-    return this.findAll(SelectHarness).find(select => select.trigger.id === 'rows-per-page')!
-  }
-
-  get views(): TabsHarness {
-    return new TabsHarness({ within: this })
-  }
-
-  /** The View select, which stands in for the tabs below the `@4xl/main` breakpoint. */
-  get viewSelect(): SelectHarness {
-    return this.findAll(SelectHarness).find(select => select.trigger.id === 'view-selector')!
-  }
-
-  /** The element that `handle`'s `aria-describedby` names: the drag instructions. */
-  instructionsFor(handle: HTMLElement): HTMLElement | null {
-    return handle.ownerDocument.getElementById(handle.getAttribute('aria-describedby')!)
-  }
-
-  /** The inline `transform` of row `index` on this page, which a drag sets. */
-  transformOf(index: number): string {
-    return this.row(index).style.transform
-  }
-
-  /** The text of each view tab, with its count. */
-  get viewTriggerTexts(): string[] {
-    return this.views.triggers.map(
-      trigger => trigger.textContent?.replace(/\s+/g, ' ').trim() ?? '',
-    )
-  }
-
-  /** The drawer each row's header opens. */
-  viewer(index: number): DrawerHarness {
-    return new DrawerHarness({ within: this.cell(index, 'header') })
-  }
-}
-
-/** The guide's example frame: its width switcher, and the page in its 375px frame. */
-class GuideFrame extends DocumentHarness {
-  get phone(): HTMLIFrameElement | null {
-    return this.element.querySelector<HTMLIFrameElement>('iframe[width="375"]')
-  }
-
-  /** Shows the example at 375px, and gives the frame's body once `ready` renders in it. */
-  async phoneBody(ready: string): Promise<HTMLElement> {
-    await click(this.element.querySelector<HTMLElement>('[data-test-example-width="375"]')!)
-    await waitUntil(() => this.phone?.contentDocument?.querySelector(ready))
-    return this.phone!.contentDocument!.body
-  }
 }
 
 module('Example | dashboard-01', function (hooks) {
@@ -444,7 +353,7 @@ module('Example | dashboard-01', function (hooks) {
         <Example @name="dashboard-01" @title="dashboard-01" @block={{true}} @blockHeight={{1000}} />
       </template>,
     )
-    const page = await new GuideFrame().phoneBody('[data-slot="chart"] svg')
+    const page = await phonePage()
     const sidebar = new SidebarHarness({ within: page })
     await waitUntil(() => sidebar.isMobile)
     // a sheet, closed

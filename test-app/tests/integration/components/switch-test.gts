@@ -1,18 +1,18 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
-import { click, render, settled } from '@ember/test-helpers'
+import { getRootElement, render, settled } from '@ember/test-helpers'
 import { tracked } from '@glimmer/tracking'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { Moon, Sun } from 'lucide'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
 import { Icon, Switch, type SwitchSize } from '@ember-joinery/ember'
-import { IconHarness, SwitchHarness, pressKey, tab } from '@ember-joinery/test-support'
+import { IconHarness, SwitchHarness, pressKey, tab, the } from '@ember-joinery/test-support'
 
 /** A colour as the browser resolves it, for comparing with a token. */
 function resolved(color: string): string {
   const probe = document.createElement('span')
   probe.style.color = color
-  document.querySelector('#ember-testing')!.append(probe)
+  getRootElement().append(probe)
   const value = getComputedStyle(probe).color
   probe.remove()
   return value
@@ -45,7 +45,7 @@ const SIZES: SwitchSize[] = ['default', 'sm']
 module('Integration | components | switch', function (hooks) {
   setupRenderingTest(hooks)
 
-  test("it renders upstream's classes, slots and size", async function (assert) {
+  test("it renders upstream's classes, slots and size", async function () {
     await render(
       <template>
         <Switch @name="airplane" id="airplane-mode" />
@@ -56,27 +56,23 @@ module('Integration | components | switch', function (hooks) {
       </template>,
     )
     const airplane = new SwitchHarness('airplane')
-    assert
-      .dom(airplane.element)
-      .hasTagName('button')
-      .hasClass('jn-switch')
-      .hasClass('peer')
-      .hasClass('group/switch')
-      .hasAttribute('data-slot', 'switch')
-      .hasAttribute('data-size', 'default')
-      .hasAttribute('role', 'switch')
-      .hasAttribute('data-state', 'unchecked')
-    assert
-      .dom(airplane.thumb)
-      .hasClass('jn-switch-thumb')
-      .hasAttribute('data-slot', 'switch-thumb')
-      .hasAttribute('data-state', 'unchecked')
-    assert.strictEqual(airplane.label, 'Airplane Mode')
-    for (const size of SIZES) assert.strictEqual(new SwitchHarness(size).size, size)
+    await airplane.tagNameOf().should.equal('button')
+    await airplane.classesOf().should.include('jn-switch')
+    await airplane.classesOf().should.include('peer')
+    await airplane.classesOf().should.include('group/switch')
+    await airplane.attributeOf('element', 'data-slot').should.equal('switch')
+    await airplane.attributeOf('element', 'data-size').should.equal('default')
+    await airplane.attributeOf('element', 'role').should.equal('switch')
+    await airplane.attributeOf('element', 'data-state').should.equal('unchecked')
+    await airplane.classesOf('thumb').should.include('jn-switch-thumb')
+    await airplane.attributeOf('thumb', 'data-slot').should.equal('switch-thumb')
+    await airplane.attributeOf('thumb', 'data-state').should.equal('unchecked')
+    await airplane.read('label').should.equal('Airplane Mode')
+    for (const size of SIZES) await new SwitchHarness(size).read('size').should.equal(size)
     await a11yAudit()
   })
 
-  test('its style sheet sizes it, colours it and slides the thumb, without Tailwind', async function (assert) {
+  test('its style sheet sizes it, colours it and slides the thumb, without Tailwind', async function () {
     await render(
       <template>
         <Switch @name="default" aria-label="Default" />
@@ -87,35 +83,45 @@ module('Integration | components | switch', function (hooks) {
     )
     const harness = (name: string) => new SwitchHarness(name)
     const style = (name: string) => getComputedStyle(harness(name).element)
-    assert.strictEqual(style('default').width, '32px', 'data-[size=default]:w-[32px]')
-    assert.strictEqual(
-      Math.round(Number.parseFloat(style('default').height) * 10) / 10,
-      18.4,
-      'data-[size=default]:h-[18.4px]',
-    )
-    assert.true(isFull(style('default').borderTopLeftRadius), 'rounded-full')
-    assert.strictEqual(style('default').display, 'inline-flex')
-    assert.strictEqual(style('default').backgroundColor, resolved('var(--input)'))
-    assert.strictEqual(style('sm').width, '24px')
-    assert.strictEqual(style('sm').height, '14px')
-    assert.strictEqual(style('on').backgroundColor, resolved('var(--primary)'))
-    assert.strictEqual(style('disabled').opacity, '0.5', 'data-disabled:opacity-50')
-    assert.strictEqual(style('disabled').cursor, 'not-allowed')
+    // data-[size=default]:w-[32px]
+    await harness('default').styleOf('element', 'width').should.equal('32px')
+    // data-[size=default]:h-[18.4px]
+    await the(Math.round(Number.parseFloat(style('default').height) * 10) / 10).should.equal(18.4)
+    // rounded-full
+    await the(isFull(style('default').borderTopLeftRadius)).should.be.true()
+    await harness('default').styleOf('element', 'display').should.equal('inline-flex')
+    await harness('default')
+      .styleOf('element', 'background-color')
+      .should.equal(resolved('var(--input)'))
+    await harness('sm').styleOf('element', 'width').should.equal('24px')
+    await harness('sm').styleOf('element', 'height').should.equal('14px')
+    await harness('on')
+      .styleOf('element', 'background-color')
+      .should.equal(resolved('var(--primary)'))
+    // data-disabled:opacity-50
+    await harness('disabled').styleOf('element', 'opacity').should.equal('0.5')
+    await harness('disabled').styleOf('element', 'cursor').should.equal('not-allowed')
 
-    const thumb = (name: string) => getComputedStyle(harness(name).thumb!)
-    assert.strictEqual(thumb('default').width, '16px', 'size-4 in a default switch')
-    assert.strictEqual(thumb('sm').width, '12px', 'size-3 in a small one')
-    assert.strictEqual(thumb('default').backgroundColor, resolved('var(--background)'))
-    assert.strictEqual(thumb('default').pointerEvents, 'none')
-    assert.strictEqual(offsetOf(harness('default').thumb!), 0, 'unchecked, at the start')
-    assert.strictEqual(offsetOf(harness('on').thumb!), 14, 'checked: 100% - 2px along')
+    // size-4 in a default switch
+    await harness('default').styleOf('thumb', 'width').should.equal('16px')
+    // size-3 in a small one
+    await harness('sm').styleOf('thumb', 'width').should.equal('12px')
+    await harness('default')
+      .styleOf('thumb', 'background-color')
+      .should.equal(resolved('var(--background)'))
+    await harness('default').styleOf('thumb', 'pointer-events').should.equal('none')
+    // unchecked, at the start
+    await the(offsetOf(harness('default').thumb!)).should.equal(0)
+    // checked: 100% - 2px along
+    await the(offsetOf(harness('on').thumb!)).should.equal(14)
 
     await harness('sm').toggle()
-    assert.strictEqual(offsetOf(harness('sm').thumb!), 10, 'a small one slides less')
+    // a small one slides less
+    await the(offsetOf(harness('sm').thumb!)).should.equal(10)
     await a11yAudit()
   })
 
-  test('RTL: the thumb slides the other way', async function (assert) {
+  test('RTL: the thumb slides the other way', async function () {
     await render(
       <template>
         <DirectionProvider @dir="rtl">
@@ -125,21 +131,24 @@ module('Integration | components | switch', function (hooks) {
       </template>,
     )
     const rtl = new SwitchHarness('rtl')
-    assert.strictEqual(offsetOf(rtl.thumb!), -14, 'checked, it moves left')
+    // checked, it moves left
+    await the(offsetOf(rtl.thumb!)).should.equal(-14)
     const box = rtl.element.getBoundingClientRect()
     const thumb = rtl.thumb!.getBoundingClientRect()
-    assert.ok(thumb.left - box.left < 3, 'to the left end')
+    // to the left end
+    await the(thumb.left - box.left < 3).should.be.true()
 
     const small = new SwitchHarness('rtl-sm')
     const start = small.thumb!.getBoundingClientRect()
     const end = small.element.getBoundingClientRect()
-    assert.ok(end.right - start.right < 3, 'unchecked, it sits at the right, the inline start')
+    // unchecked, it sits at the right, the inline start
+    await the(end.right - start.right < 3).should.be.true()
     await small.toggle()
-    assert.strictEqual(offsetOf(small.thumb!), -10)
+    await the(offsetOf(small.thumb!)).should.equal(-10)
     await a11yAudit()
   })
 
-  test('controlled and uncontrolled', async function (assert) {
+  test('controlled and uncontrolled', async function () {
     class State {
       @tracked on = false
     }
@@ -158,18 +167,18 @@ module('Integration | components | switch', function (hooks) {
     )
     const mine = new SwitchHarness('mine')
     await mine.toggle()
-    assert.false(mine.isChecked)
+    await mine.read('isChecked').should.be.false()
     const theirs = new SwitchHarness('theirs')
     await theirs.toggle()
-    assert.true(state.on)
-    assert.true(theirs.isChecked)
+    await the(state.on).should.be.true()
+    await theirs.read('isChecked').should.be.true()
     state.on = false
     await settled()
-    assert.false(theirs.isChecked)
+    await theirs.read('isChecked').should.be.false()
     await a11yAudit()
   })
 
-  test('its block renders inside the thumb, with the state', async function (assert) {
+  test('its block renders inside the thumb, with the state', async function () {
     await render(
       <template>
         <Switch @name="theme" aria-label="Dark mode" as |s|>
@@ -178,14 +187,15 @@ module('Integration | components | switch', function (hooks) {
       </template>,
     )
     const theme = new SwitchHarness('theme')
-    assert.true(theme.find(IconHarness, 'sun').exists)
-    assert.ok(theme.thumb!.contains(theme.find(IconHarness, 'sun').element), 'inside the thumb')
+    await theme.find(IconHarness, 'sun').read('exists').should.be.true()
+    // inside the thumb
+    await the(theme.thumb!.contains(theme.find(IconHarness, 'sun').element)).should.be.true()
     await theme.toggle()
-    assert.true(theme.find(IconHarness, 'moon').exists)
+    await theme.find(IconHarness, 'moon').read('exists').should.be.true()
     await a11yAudit()
   })
 
-  test('keyboard: Tab reaches it, and a disabled one is passed over', async function (assert) {
+  test('keyboard: Tab reaches it, and a disabled one is passed over', async function () {
     await render(
       <template>
         <Switch @name="first" aria-label="First" />
@@ -194,14 +204,15 @@ module('Integration | components | switch', function (hooks) {
       </template>,
     )
     await tab()
-    assert.true(new SwitchHarness('first').isFocused)
-    assert.false(await pressKey(' '), 'Space is left to the native button, which clicks')
+    await new SwitchHarness('first').read('isFocused').should.be.true()
+    // Space is left to the native button, which clicks
+    await the(await pressKey(' ')).should.be.false()
     await tab()
-    assert.true(new SwitchHarness('last').isFocused)
+    await new SwitchHarness('last').read('isFocused').should.be.true()
     await a11yAudit()
   })
 
-  test('in a form, @as, aria-invalid and the harness', async function (assert) {
+  test('in a form, @as, aria-invalid and the harness', async function () {
     await render(
       <template>
         <form id="settings">
@@ -218,25 +229,23 @@ module('Integration | components | switch', function (hooks) {
     )
 
     const terms = new SwitchHarness('terms')
-    assert.true(terms.isInvalid)
-    assert.true(terms.isRequired)
-    assert.strictEqual(
-      getComputedStyle(terms.element).borderTopColor,
-      resolved('var(--destructive)'),
-      'aria-invalid:border-destructive',
-    )
-    assert.dom(terms.input).hasAttribute('name', 'terms')
-    await click(terms.element)
-    assert.true(terms.input!.checked)
+    await terms.read('isInvalid').should.be.true()
+    await terms.read('isRequired').should.be.true()
+    // aria-invalid:border-destructive
+    await terms.styleOf('element', 'border-top-color').should.equal(resolved('var(--destructive)'))
+    await terms.attributeOf('input', 'name').should.equal('terms')
+    await terms.click()
+    await the(terms.input!.checked).should.be.true()
 
     const span = new SwitchHarness('span')
-    assert.dom(span.element).hasTagName('span').hasClass('jn-switch')
+    await span.tagNameOf().should.equal('span')
+    await span.classesOf().should.include('jn-switch')
     await span.check()
-    assert.true(span.isChecked)
+    await span.read('isChecked').should.be.true()
     await span.uncheck()
-    assert.false(span.isChecked)
+    await span.read('isChecked').should.be.false()
     await span.focus()
-    assert.true(span.isFocused)
+    await span.read('isFocused').should.be.true()
     await span.blur()
     await a11yAudit()
   })

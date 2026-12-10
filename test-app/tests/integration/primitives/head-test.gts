@@ -3,7 +3,10 @@ import { setupRenderingTest } from 'test-app/tests/helpers'
 import { render, settled } from '@ember/test-helpers'
 import { tracked } from '@glimmer/tracking'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
+import { the } from '@ember-joinery/test-support'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
 import { InHead } from '@ember-joinery/primitives/head'
+import { HeadHarness } from 'test-app/tests/helpers/harnesses/primitives/head'
 
 class State {
   @tracked shown = false
@@ -13,8 +16,9 @@ class State {
 module('Integration | primitives | head', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('renders its block into <head>, after what is there', async function (assert) {
-    const before = document.head.lastElementChild
+  test('renders its block into <head>, after what is there', async function () {
+    const head = new HeadHarness()
+    const before = head.lastInHead
     await render(
       <template>
         <p>The page</p>
@@ -24,15 +28,19 @@ module('Integration | primitives | head', function (hooks) {
       </template>,
     )
     // (Not named `meta`: a local of that name would be what `<meta>` renders.)
-    const tag = document.head.querySelector('meta[name="test-in-head"]')
-    assert.ok(tag, 'the meta tag is in <head>')
-    assert.strictEqual(tag?.previousElementSibling, before, 'after what was there')
-    assert.dom('meta').doesNotExist('nothing renders where InHead is')
+    const tag = head.meta
+    // the meta tag is in <head>
+    await head.locate('meta').should.not.be.absent()
+    // after what was there
+    await the(tag?.previousElementSibling).should.equal(before)
+    // nothing renders where InHead is
+    await head.read('renderedMetas').should.equal(0)
     await a11yAudit()
   })
 
-  test('takes its block out of <head> when it stops rendering', async function (assert) {
+  test('takes its block out of <head> when it stops rendering', async function () {
     const state = new State()
+    const head = new HeadHarness()
     await render(
       <template>
         {{#if state.shown}}
@@ -42,29 +50,31 @@ module('Integration | primitives | head', function (hooks) {
         {{/if}}
       </template>,
     )
-    const findMeta = () => document.head.querySelector('meta[name="test-in-head"]')
-    assert.notOk(findMeta(), 'not there before it renders')
+    // not there before it renders
+    await head.locate('meta').should.be.absent()
 
     state.shown = true
     await settled()
-    assert.strictEqual(findMeta()?.getAttribute('content'), 'the first description')
+    await head.attributeOf('meta', 'content').should.equal('the first description')
 
     state.description = 'a second description'
     await settled()
-    assert.strictEqual(findMeta()?.getAttribute('content'), 'a second description', 'it updates')
+    // it updates
+    await head.attributeOf('meta', 'content').should.equal('a second description')
 
     state.shown = false
     await settled()
-    assert.notOk(findMeta(), 'gone with the block')
+    // gone with the block
+    await head.locate('meta').should.be.absent()
     await a11yAudit()
   })
 
-  test('applies a stylesheet to the page while it renders', async function (assert) {
+  test('applies a stylesheet to the page while it renders', async function () {
     const state = new State()
     state.shown = true
     await render(
       <template>
-        <p class="test-in-head-styled">Styled from the head</p>
+        <p class="test-in-head-styled" data-test-styled>Styled from the head</p>
         {{#if state.shown}}
           <InHead>
             <style>
@@ -76,11 +86,12 @@ module('Integration | primitives | head', function (hooks) {
         {{/if}}
       </template>,
     )
-    const paragraph = document.querySelector('.test-in-head-styled')!
-    assert.strictEqual(getComputedStyle(paragraph).letterSpacing, '3px')
+    const paragraph = new FixtureHarness('styled')
+    await paragraph.styleOf('element', 'letter-spacing').should.equal('3px')
     state.shown = false
     await settled()
-    assert.notStrictEqual(getComputedStyle(paragraph).letterSpacing, '3px', 'and stops')
+    // and stops
+    await paragraph.styleOf('element', 'letter-spacing').should.not.equal('3px')
     await a11yAudit()
   })
 })

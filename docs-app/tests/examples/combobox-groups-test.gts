@@ -2,15 +2,8 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { ComboboxHarness } from '@ember-joinery/test-support'
 import ComboboxGroups from 'docs-app/examples/combobox-groups'
-
-/** A combobox, with the separators between its groups. */
-class Combobox extends ComboboxHarness {
-  get separators(): Element[] {
-    return [...(this.content?.querySelectorAll('[data-slot="combobox-separator"]') ?? [])]
-  }
-}
+import { Combobox } from 'docs-app/tests/helpers/harnesses/examples/combobox-groups'
 
 module('Example | combobox-groups', function (hooks) {
   setupRenderingTest(hooks)

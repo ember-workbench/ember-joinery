@@ -3,16 +3,8 @@ import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { CardHarness, the } from '@ember-joinery/test-support'
-import { ChartHarness } from '@ember-joinery/chart/test-support'
 import ChartBarLabelCustom from 'docs-app/examples/chart-bar-label-custom'
-
-/** The chart, with the first label that its label lists draw. */
-class LabelledChart extends ChartHarness {
-  /** The first label of the first label list: January's month. */
-  get firstLabel(): SVGTextElement {
-    return this.surface.querySelector<SVGTextElement>('.recharts-label-list text')!
-  }
-}
+import { LabelledChart } from 'docs-app/tests/helpers/harnesses/examples/chart-bar-label-custom'
 
 module('Example | chart-bar-label-custom', function (hooks) {
   setupRenderingTest(hooks)

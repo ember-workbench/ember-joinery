@@ -2,15 +2,9 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { FieldHarness, InputHarness } from '@ember-joinery/test-support'
+import { InputHarness } from '@ember-joinery/test-support'
 import InputRequired from 'docs-app/examples/input-required'
-
-/** The field, with the star in its label. */
-class RequiredField extends FieldHarness {
-  get star(): HTMLElement | null {
-    return this.labelElement?.querySelector('span') ?? null
-  }
-}
+import { RequiredField } from 'docs-app/tests/helpers/harnesses/examples/input-required'
 
 /** The input, and whether its value passes the browser's checks. */
 class RequiredInput extends InputHarness {

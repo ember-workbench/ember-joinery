@@ -8,6 +8,7 @@ import type RouterService from '@ember/routing/router-service'
 import { Toaster } from '@ember-joinery/ember'
 import { title } from '../titles.ts'
 import WorkbenchFooter from '../components/workbench-footer.gts'
+import GuidePalette from '../guide-palette.gts'
 
 const LOGO = `${import.meta.env.BASE_URL}logo.svg`
 const SITE = 'https://ember-workbench.dev/joinery/'
@@ -97,6 +98,8 @@ export default class ApplicationTemplate extends Component {
           <span class="guide-tag">Guide</span>
         </a>
         <nav aria-label="Site">
+          {{! The guide scopes Joinery's styles to a `data-style` element (joinery-css.mjs). }}
+          <span class="guide-search-scope" data-style="nova"><GuidePalette /></span>
           <a href={{SITE}}>Home</a>
           <a href="{{SITE}}demo/">Demo</a>
           <a href="https://github.com/joegaudet/ember-joinery">GitHub</a>

@@ -64,6 +64,37 @@ export class RailGroupHarness extends Harness {
   async toggleMenu(): Promise<void> {
     await pressAsBrowser(this.menuTrigger)
   }
+
+  /** The button of the command with this name. Throws when the group has none. */
+  command(name: string): HTMLElement {
+    const button = Array.from(this.element.querySelectorAll('button')).find(
+      button => accessibleName(button) === name,
+    )
+    if (!button) throw new Error(`Joinery harness: no command "${name}" in ${this}`)
+    return button
+  }
+
+  /** Runs the command with this name: presses its button, as a mouse does. */
+  async run(name: string): Promise<void> {
+    await click(this.command(name))
+  }
+
+  /** The rows of its context menu, in order. It has none while the menu is closed. */
+  get menuRows(): HTMLElement[] {
+    return Array.from(this.menu?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])
+  }
+
+  /** The name of each row of its context menu, in order. */
+  get menuItems(): string[] {
+    return this.menuRows.map(accessibleName)
+  }
+
+  /** Picks the row with this name in its context menu. */
+  async pick(name: string): Promise<void> {
+    const row = this.menuRows.find(row => accessibleName(row) === name)
+    if (!row) throw new Error(`Joinery harness: no row "${name}" in the menu of ${this}`)
+    await click(row)
+  }
 }
 
 /** The tabs of the rail: `RailTabs` of `@ember-joinery/ember`. */
@@ -118,6 +149,20 @@ export class ShellSurfaceHarness extends Harness {
   /** The box that holds its content. It has the width of the page. */
   get inner(): HTMLElement {
     return this.element.querySelector<HTMLElement>('[data-jn-shell-surface-inner]')!
+  }
+
+  /** The name of each button in it, in order. */
+  get buttons(): string[] {
+    return Array.from(this.element.querySelectorAll('button'), accessibleName)
+  }
+
+  /** Presses its button with this name, as a mouse does. */
+  async press(name: string): Promise<void> {
+    const button = Array.from(this.element.querySelectorAll('button')).find(
+      button => accessibleName(button) === name,
+    )
+    if (!button) throw new Error(`Joinery harness: no button "${name}" in ${this}`)
+    await click(button)
   }
 
   /** Whether focus is in it. */

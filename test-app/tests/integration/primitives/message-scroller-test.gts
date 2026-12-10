@@ -11,7 +11,7 @@ import {
   type MessageScrollerApi,
   type MessageScrollerDefaultScrollPosition,
 } from '@ember-joinery/primitives/message-scroller'
-import { MessageScrollerHarness } from '@ember-joinery/test-support'
+import { MessageScrollerHarness, the } from '@ember-joinery/test-support'
 
 /** A transcript row: a fixed height, so the geometry is exact. */
 class Row {
@@ -123,126 +123,132 @@ module('Integration | primitives | message-scroller', function (hooks) {
   setupRenderingTest(hooks)
 
   module('the provider', function () {
-    test('it renders no element of its own, and its parts carry ARIA and no styles', async function (assert) {
+    test('it renders no element of its own, and its parts carry ARIA and no styles', async function () {
       const transcript = new Transcript([...turn(1, 100)])
       await renderTranscript(transcript)
       const chat = new MessageScrollerHarness('chat')
       await chat.settle()
-      assert.strictEqual(chat.element.parentElement?.style.height, '300px', 'the root is its child')
-      assert.dom(chat.element).doesNotHaveAttribute('data-slot')
+      // the root is its child
+      await the(chat.element.parentElement?.style.height).should.equal('300px')
+      await chat.attributeOf('element', 'data-slot').should.be.null()
       // Before 7.1, Ember gives an element rendered through `As` `ember-view`; rendering() leaves
       // that out.
-      assert.deepEqual(rendering(chat.element).classes, [], 'no classes')
-      assert
-        .dom(chat.viewport)
-        .hasAttribute('role', 'region')
-        .hasAttribute('aria-label', 'Messages')
-        .hasAttribute('tabindex', '0')
-      assert
-        .dom(chat.content)
-        .hasAttribute('role', 'log')
-        .hasAttribute('aria-relevant', 'additions')
-      assert.dom(chat.item('u1')).hasAttribute('data-scroll-anchor', 'true')
-      assert.dom(chat.button()).hasTagName('button').hasAttribute('type', 'button')
-      assert.dom(chat.button()).hasText('Scroll to end')
+      // no classes
+      await the(rendering(chat.element).classes).should.eql([])
+      await chat.attributeOf('viewport', 'role').should.equal('region')
+      await chat.attributeOf('viewport', 'aria-label').should.equal('Messages')
+      await chat.attributeOf('viewport', 'tabindex').should.equal('0')
+      await chat.attributeOf('content', 'role').should.equal('log')
+      await chat.attributeOf('content', 'aria-relevant').should.equal('additions')
+      await chat.attributeOf(chat.item('u1'), 'data-scroll-anchor').should.equal('true')
+      await chat.tagNameOf(chat.button()).should.equal('button')
+      await chat.attributeOf(chat.button(), 'type').should.equal('button')
+      await chat.textOf(chat.button()).should.equal('Scroll to end')
       await a11yAudit()
     })
 
-    test('@autoScroll turned on at the end follows the reply, and turned off stops', async function (assert) {
+    test('@autoScroll turned on at the end follows the reply, and turned off stops', async function () {
       const transcript = new Transcript([new Row('u1', 60, true), new Row('a1', 400)])
       await renderTranscript(transcript)
       const chat = new MessageScrollerHarness('chat')
       await chat.settle()
-      assert.true(chat.isAtEnd)
+      await chat.read('isAtEnd').should.be.true()
 
       transcript.row('a1').height = 500
       await chat.settle()
       const top = chat.scrollTop
-      assert.false(chat.isAtEnd, 'without it, a growing reply is not followed')
+      // without it, a growing reply is not followed
+      await chat.read('isAtEnd').should.be.false()
 
       transcript.autoScroll = true
       await chat.settle()
-      assert.strictEqual(chat.scrollTop, top, 'turned on away from the end, it yanks no one down')
+      // turned on away from the end, it yanks no one down
+      await chat.read('scrollTop').should.equal(top)
 
       await chat.scrollTo(chat.maxScrollTop)
       transcript.row('a1').height = 700
       await chat.settle()
-      assert.true(chat.isAtEnd, 'at the end, it follows')
-      assert.false(chat.canScrollToEnd, 'and says there is nothing below')
+      // at the end, it follows
+      await chat.read('isAtEnd').should.be.true()
+      // and says there is nothing below
+      await chat.read('canScrollToEnd').should.be.false()
 
       transcript.autoScroll = false
       await chat.settle()
       transcript.row('a1').height = 900
       await chat.settle()
-      assert.false(chat.isAtEnd, 'turned off, it lets the reply grow past the edge')
+      // turned off, it lets the reply grow past the edge
+      await chat.read('isAtEnd').should.be.false()
       // As upstream's, the end reads as reached until the reader scrolls: it was following.
       await chat.scrollBy(-40)
-      assert.true(chat.canScrollToEnd)
-      assert.true(chat.isButtonActive())
+      await chat.read('canScrollToEnd').should.be.true()
+      await chat.read('isButtonActive').should.be.true()
       await a11yAudit()
     })
 
-    test('@autoScroll turned on while resting at the end follows from there', async function (assert) {
+    test('@autoScroll turned on while resting at the end follows from there', async function () {
       const transcript = new Transcript([new Row('u1', 60, true), new Row('a1', 400)])
       await renderTranscript(transcript)
       const chat = new MessageScrollerHarness('chat')
       await chat.settle()
-      assert.true(chat.isAtEnd)
+      await chat.read('isAtEnd').should.be.true()
       transcript.autoScroll = true
       await chat.settle()
       transcript.row('a1').height = 600
       await chat.settle()
-      assert.true(chat.isAtEnd)
+      await chat.read('isAtEnd').should.be.true()
       await a11yAudit()
     })
 
-    test('@defaultScrollPosition changed after the render applies the new position, without hiding', async function (assert) {
+    test('@defaultScrollPosition changed after the render applies the new position, without hiding', async function () {
       const transcript = new Transcript([...turn(1, 200), ...turn(2, 400)])
       transcript.defaultScrollPosition = 'start'
       await renderTranscript(transcript)
       const chat = new MessageScrollerHarness('chat')
       await chat.settle()
-      assert.true(chat.isAtStart)
+      await chat.read('isAtStart').should.be.true()
 
       transcript.defaultScrollPosition = 'end'
-      assert.false(chat.isPendingScroll, 'the hold is for the first render only')
+      // the hold is for the first render only
+      await chat.read('isPendingScroll').should.be.false()
       await chat.settle()
-      assert.true(chat.isAtEnd)
-      assert.false(chat.isPendingScroll)
+      await chat.read('isAtEnd').should.be.true()
+      await chat.read('isPendingScroll').should.be.false()
 
       transcript.defaultScrollPosition = 'last-anchor'
       await chat.settle()
-      assert.strictEqual(Math.round(chat.itemTop('u2')), PEEK)
+      await the(Math.round(chat.itemTop('u2'))).should.equal(PEEK)
 
       transcript.defaultScrollPosition = 'start'
       await chat.settle()
-      assert.true(chat.isAtStart)
+      await chat.read('isAtStart').should.be.true()
       await a11yAudit()
     })
 
-    test('"last-anchor" goes by the last row marked @scrollAnchor, not the last row', async function (assert) {
+    test('"last-anchor" goes by the last row marked @scrollAnchor, not the last row', async function () {
       const transcript = new Transcript([...turn(1, 200), ...turn(2, 400), new Row('n1', 100)])
       transcript.defaultScrollPosition = 'last-anchor'
       await renderTranscript(transcript)
       const chat = new MessageScrollerHarness('chat')
       await chat.settle()
-      assert.strictEqual(Math.round(chat.itemTop('u2')), PEEK)
+      await the(Math.round(chat.itemTop('u2'))).should.equal(PEEK)
       await a11yAudit()
     })
 
-    test('"last-anchor" with no anchor, and a short transcript, open at the end', async function (assert) {
+    test('"last-anchor" with no anchor, and a short transcript, open at the end', async function () {
       const transcript = new Transcript(plain('m1', 'm2', 'm3'))
       transcript.defaultScrollPosition = 'last-anchor'
       await renderTranscript(transcript)
       const chat = new MessageScrollerHarness('chat')
       await chat.settle()
-      assert.true(chat.maxScrollTop > 0)
-      assert.true(chat.isAtEnd, 'no anchor: the end')
-      assert.false(chat.isPendingScroll)
+      await the(chat.maxScrollTop > 0).should.be.true()
+      // no anchor: the end
+      await chat.read('isAtEnd').should.be.true()
+      await chat.read('isPendingScroll').should.be.false()
       await a11yAudit()
     })
 
-    test('@scrollEdgeThreshold: a gap this small at either edge does not count', async function (assert) {
+    test('@scrollEdgeThreshold: a gap this small at either edge does not count', async function () {
       // 320px of rows in a 300px viewport: 20px to scroll.
       const transcript = new Transcript([new Row('m1', 148), new Row('m2', 148)])
       transcript.defaultScrollPosition = 'start'
@@ -250,100 +256,113 @@ module('Integration | primitives | message-scroller', function (hooks) {
       await renderTranscript(transcript)
       const chat = new MessageScrollerHarness('chat')
       await chat.settle()
-      assert.strictEqual(chat.maxScrollTop, 20)
-      assert.deepEqual(chat.scrollable, { start: false, end: false }, 'at the top')
-      assert.false(chat.isButtonActive(), 'so the button stays out of the way')
+      await chat.read('maxScrollTop').should.equal(20)
+      // at the top
+      await chat.read('scrollable').should.eql({ start: false, end: false })
+      // so the button stays out of the way
+      await chat.read('isButtonActive').should.be.false()
       await chat.scrollTo(10)
-      assert.deepEqual(chat.scrollable, { start: false, end: false }, 'in the middle')
+      // in the middle
+      await chat.read('scrollable').should.eql({ start: false, end: false })
       await chat.scrollTo(20)
-      assert.deepEqual(chat.scrollable, { start: false, end: false }, 'at the bottom')
+      // at the bottom
+      await chat.read('scrollable').should.eql({ start: false, end: false })
       await a11yAudit()
     })
 
-    test('the default threshold, 8px: past it, an edge counts', async function (assert) {
+    test('the default threshold, 8px: past it, an edge counts', async function () {
       const transcript = new Transcript([new Row('m1', 148), new Row('m2', 148)])
       transcript.defaultScrollPosition = 'start'
       await renderTranscript(transcript)
       const chat = new MessageScrollerHarness('chat')
       await chat.settle()
-      assert.deepEqual(chat.scrollable, { start: false, end: true })
+      await chat.read('scrollable').should.eql({ start: false, end: true })
       await chat.scrollTo(10)
-      assert.deepEqual(chat.scrollable, { start: true, end: true }, '10px from each edge')
+      // 10px from each edge
+      await chat.read('scrollable').should.eql({ start: true, end: true })
       await chat.scrollTo(14)
-      assert.deepEqual(chat.scrollable, { start: true, end: false }, 'within 8px of the end')
+      // within 8px of the end
+      await chat.read('scrollable').should.eql({ start: true, end: false })
       await a11yAudit()
     })
 
-    test('@scrollMargin: jumps and anchored turns land that far from the top', async function (assert) {
+    test('@scrollMargin: jumps and anchored turns land that far from the top', async function () {
       const transcript = new Transcript([...turn(1, 300), ...turn(2, 300), ...turn(3, 300)])
       transcript.defaultScrollPosition = 'start'
       transcript.scrollMargin = 20
       await renderTranscript(transcript)
       const chat = new MessageScrollerHarness('chat')
       await chat.settle()
-      assert.true(transcript.scroller.scrollToMessage('u2'))
+      await the(transcript.scroller.scrollToMessage('u2')).should.be.true()
       await chat.settle()
-      assert.strictEqual(Math.round(chat.itemTop('u2')), 20, "the provider's margin")
+      // the provider's margin
+      await the(Math.round(chat.itemTop('u2'))).should.equal(20)
       transcript.scroller.scrollToMessage('u2', { scrollMargin: 4 })
       await chat.settle()
-      assert.strictEqual(Math.round(chat.itemTop('u2')), 4, 'a command can override it')
+      // a command can override it
+      await the(Math.round(chat.itemTop('u2'))).should.equal(4)
 
       await chat.scrollTo(chat.maxScrollTop)
       transcript.append(new Row('u4', 60, true))
       await chat.settle()
-      assert.strictEqual(Math.round(chat.itemTop('u4')), 20 + PEEK, 'a new turn: margin, then peek')
+      // a new turn: margin, then peek
+      await the(Math.round(chat.itemTop('u4'))).should.equal(20 + PEEK)
       await a11yAudit()
     })
 
-    test('data-autoscrolling marks a jump to the end while it runs', async function (assert) {
+    test('data-autoscrolling marks a jump to the end while it runs', async function () {
       const transcript = new Transcript([...turn(1, 300), ...turn(2, 300)])
       transcript.defaultScrollPosition = 'start'
       await renderTranscript(transcript)
       const chat = new MessageScrollerHarness('chat')
       await chat.settle()
-      assert.false(chat.isAutoscrolling)
+      await chat.read('isAutoscrolling').should.be.false()
 
-      assert.true(transcript.scroller.scrollToEnd({ behavior: 'smooth' }))
-      assert.true(chat.isAutoscrolling, 'on the root as the scroll sets off')
-      assert.dom(chat.viewport).hasAttribute('data-autoscrolling', '', 'and on the viewport')
+      await the(transcript.scroller.scrollToEnd({ behavior: 'smooth' })).should.be.true()
+      // on the root as the scroll sets off
+      await chat.read('isAutoscrolling').should.be.true()
+      // and on the viewport
+      await chat.attributeOf('viewport', 'data-autoscrolling').should.equal('')
       await chat.settle()
-      assert.true(chat.isAtEnd)
-      assert.false(chat.isAutoscrolling, 'gone once it lands')
-      assert.dom(chat.viewport).doesNotHaveAttribute('data-autoscrolling')
+      await chat.read('isAtEnd').should.be.true()
+      // gone once it lands
+      await chat.read('isAutoscrolling').should.be.false()
+      await chat.attributeOf('viewport', 'data-autoscrolling').should.be.null()
 
-      assert.true(transcript.scroller.scrollToStart({ behavior: 'auto' }))
-      assert.false(chat.isAutoscrolling, 'a jump to the start is not one')
+      await the(transcript.scroller.scrollToStart({ behavior: 'auto' })).should.be.true()
+      // a jump to the start is not one
+      await chat.read('isAutoscrolling').should.be.false()
       await chat.settle()
-      assert.true(chat.isAtStart)
+      await chat.read('isAtStart').should.be.true()
       await a11yAudit()
     })
   })
 
   module('rows', function () {
-    test('a row that becomes an anchor in place, the count unchanged, is placed as a new turn', async function (assert) {
+    test('a row that becomes an anchor in place, the count unchanged, is placed as a new turn', async function () {
       const transcript = new Transcript([new Row('m1', 400), new Row('placeholder', 80)])
       await renderTranscript(transcript)
       const chat = new MessageScrollerHarness('chat')
       await chat.settle()
-      assert.true(chat.isAtEnd)
+      await chat.read('isAtEnd').should.be.true()
       transcript.rows = [transcript.row('m1'), new Row('m2', 40, true)]
       await chat.settle()
-      assert.strictEqual(Math.round(chat.itemTop('m2')), PEEK)
+      await the(Math.round(chat.itemTop('m2'))).should.equal(PEEK)
       await a11yAudit()
     })
 
-    test('of several rows appended, the first anchor among them is the one placed', async function (assert) {
+    test('of several rows appended, the first anchor among them is the one placed', async function () {
       const transcript = new Transcript([...turn(1, 400)])
       await renderTranscript(transcript)
       const chat = new MessageScrollerHarness('chat')
       await chat.settle()
       transcript.append(new Row('a1-more', 40), ...turn(2, 40), ...turn(3, 40))
       await chat.settle()
-      assert.strictEqual(Math.round(chat.itemTop('u2')), PEEK)
+      await the(Math.round(chat.itemTop('u2'))).should.equal(PEEK)
       await a11yAudit()
     })
 
-    test('with @autoScroll following the end, a batch of turns keeps following', async function (assert) {
+    test('with @autoScroll following the end, a batch of turns keeps following', async function () {
       const transcript = new Transcript([...turn(1, 400)])
       transcript.autoScroll = true
       await renderTranscript(transcript)
@@ -351,25 +370,28 @@ module('Integration | primitives | message-scroller', function (hooks) {
       await chat.settle()
       transcript.append(...turn(2, 200), ...turn(3, 200))
       await chat.settle()
-      assert.true(chat.isAtEnd, 'not pulled back to the first of them')
+      // not pulled back to the first of them
+      await chat.read('isAtEnd').should.be.true()
       await a11yAudit()
     })
 
-    test('the room made below an anchored turn is no "more below"', async function (assert) {
+    test('the room made below an anchored turn is no "more below"', async function () {
       const transcript = new Transcript([...turn(1, 400)])
       await renderTranscript(transcript)
       const chat = new MessageScrollerHarness('chat')
       await chat.settle()
       transcript.append(new Row('u2', 60, true))
       await chat.settle()
-      assert.strictEqual(Math.round(chat.itemTop('u2')), PEEK)
-      assert.true(chat.scrollTop + 300 > chat.item('u2').offsetTop + 60, 'a spacer below the turn')
-      assert.false(chat.canScrollToEnd, 'but no row is hidden below')
-      assert.false(chat.isButtonActive())
+      await the(Math.round(chat.itemTop('u2'))).should.equal(PEEK)
+      // a spacer below the turn
+      await the(chat.scrollTop + 300 > chat.item('u2').offsetTop + 60).should.be.true()
+      // but no row is hidden below
+      await chat.read('canScrollToEnd').should.be.false()
+      await chat.read('isButtonActive').should.be.false()
       await a11yAudit()
     })
 
-    test('history prepended keeps the reader in place, with the browser not helping', async function (assert) {
+    test('history prepended keeps the reader in place, with the browser not helping', async function () {
       const transcript = new Transcript(plain('m3', 'm4', 'm5', 'm6'))
       await renderTranscript(transcript)
       const chat = new MessageScrollerHarness('chat')
@@ -378,12 +400,13 @@ module('Integration | primitives | message-scroller', function (hooks) {
       const before = chat.itemTop('m4')
       transcript.prepend(...plain('m1', 'm2'))
       await chat.settle()
-      assert.deepEqual(chat.messageIds.slice(0, 2), ['m1', 'm2'])
-      assert.true(Math.abs(chat.itemTop('m4') - before) <= 1, 'm4 stayed where it was')
+      await the(chat.messageIds.slice(0, 2)).should.eql(['m1', 'm2'])
+      // m4 stayed where it was
+      await the(Math.abs(chat.itemTop('m4') - before) <= 1).should.be.true()
       await a11yAudit()
     })
 
-    test('@preserveScrollOnPrepend={{false}} leaves the scroll position alone', async function (assert) {
+    test('@preserveScrollOnPrepend={{false}} leaves the scroll position alone', async function () {
       const transcript = new Transcript(plain('m3', 'm4', 'm5', 'm6'))
       transcript.preserveScrollOnPrepend = false
       await renderTranscript(transcript)
@@ -393,12 +416,10 @@ module('Integration | primitives | message-scroller', function (hooks) {
       const before = chat.itemTop('m4')
       transcript.prepend(...plain('m1', 'm2'))
       await chat.settle()
-      assert.strictEqual(chat.scrollTop, 150, 'the same scrollTop')
-      assert.strictEqual(
-        Math.round(chat.itemTop('m4') - before),
-        2 * (200 + GAP),
-        'so the rows moved down by what came above them',
-      )
+      // the same scrollTop
+      await chat.read('scrollTop').should.equal(150)
+      // so the rows moved down by what came above them
+      await the(Math.round(chat.itemTop('m4') - before)).should.equal(2 * (200 + GAP))
       await a11yAudit()
     })
   })
@@ -417,93 +438,97 @@ module('Integration | primitives | message-scroller', function (hooks) {
       return { transcript, chat }
     }
 
-    test('align start: the padding, then the margin, above the row', async function (assert) {
+    test('align start: the padding, then the margin, above the row', async function () {
       const { transcript, chat } = await setup()
       transcript.scroller.scrollToMessage('u2')
       await chat.settle()
-      assert.strictEqual(Math.round(chat.itemTop('u2')), PADDING)
+      await the(Math.round(chat.itemTop('u2'))).should.equal(PADDING)
       transcript.scroller.scrollToMessage('u2', { scrollMargin: 8 })
       await chat.settle()
-      assert.strictEqual(Math.round(chat.itemTop('u2')), PADDING + 8)
+      await the(Math.round(chat.itemTop('u2'))).should.equal(PADDING + 8)
       await a11yAudit()
     })
 
-    test('align center: in the middle of the viewport inside its padding', async function (assert) {
+    test('align center: in the middle of the viewport inside its padding', async function () {
       const { transcript, chat } = await setup()
       transcript.scroller.scrollToMessage('u2', { align: 'center' })
       await chat.settle()
       const inset = 300 - 2 * PADDING
-      assert.strictEqual(Math.round(chat.itemTop('u2')), PADDING + (inset - 60) / 2)
+      await the(Math.round(chat.itemTop('u2'))).should.equal(PADDING + (inset - 60) / 2)
       await a11yAudit()
     })
 
-    test('align end: its bottom the padding above the viewport bottom', async function (assert) {
+    test('align end: its bottom the padding above the viewport bottom', async function () {
       const { transcript, chat } = await setup()
       transcript.scroller.scrollToMessage('u2', { align: 'end' })
       await chat.settle()
-      assert.strictEqual(Math.round(chat.itemTop('u2')), 300 - PADDING - 60)
+      await the(Math.round(chat.itemTop('u2'))).should.equal(300 - PADDING - 60)
       await a11yAudit()
     })
 
-    test('align nearest: a row in view stays put, one out of view comes to the nearer edge', async function (assert) {
+    test('align nearest: a row in view stays put, one out of view comes to the nearer edge', async function () {
       const { transcript, chat } = await setup()
       transcript.scroller.scrollToMessage('u1', { align: 'nearest' })
       await chat.settle()
-      assert.true(chat.isAtStart, 'u1 is in view already')
+      // u1 is in view already
+      await chat.read('isAtStart').should.be.true()
 
       transcript.scroller.scrollToMessage('a1', { align: 'nearest' })
       await chat.settle()
-      assert.strictEqual(
-        Math.round(chat.itemTop('a1')),
-        300 - PADDING - 300,
-        'a1 runs past the bottom: its bottom comes up to the padding',
-      )
+      // a1 runs past the bottom: its bottom comes up to the padding
+      await the(Math.round(chat.itemTop('a1'))).should.equal(300 - PADDING - 300)
 
       transcript.scroller.scrollToMessage('u3', { align: 'nearest' })
       await chat.settle()
-      assert.strictEqual(Math.round(chat.itemTop('u3')), 300 - PADDING - 60, 'below: to the bottom')
+      // below: to the bottom
+      await the(Math.round(chat.itemTop('u3'))).should.equal(300 - PADDING - 60)
 
       transcript.scroller.scrollToMessage('u1', { align: 'nearest' })
       await chat.settle()
-      assert.strictEqual(Math.round(chat.itemTop('u1')), PADDING, 'above: to the top')
+      // above: to the top
+      await the(Math.round(chat.itemTop('u1'))).should.equal(PADDING)
       await a11yAudit()
     })
 
-    test('the end counts the bottom padding', async function (assert) {
+    test('the end counts the bottom padding', async function () {
       const { transcript, chat } = await setup()
       transcript.scroller.scrollToEnd()
       await chat.settle()
-      assert.strictEqual(Math.round(chat.itemTop('a3') + 300), 300 - PADDING, 'a3 ends 16px up')
-      assert.false(chat.canScrollToEnd)
+      // a3 ends 16px up
+      await the(Math.round(chat.itemTop('a3') + 300)).should.equal(300 - PADDING)
+      await chat.read('canScrollToEnd').should.be.false()
       await a11yAudit()
     })
   })
 
   module('visibility', function () {
-    test('Visibility tracks the reader only while one is rendered', async function (assert) {
+    test('Visibility tracks the reader only while one is rendered', async function () {
       const transcript = new Transcript([...turn(1, 300), ...turn(2, 300), ...turn(3, 300)])
       transcript.defaultScrollPosition = 'start'
       await renderTranscript(transcript)
       const chat = new MessageScrollerHarness('chat')
       await chat.settle()
-      assert.deepEqual(transcript.scroller.state.visibility, EMPTY, 'nothing watches yet')
+      // nothing watches yet
+      await the(transcript.scroller.state.visibility).should.eql(EMPTY)
 
       transcript.watching = true
       await chat.settle()
-      assert.deepEqual(transcript.scroller.state.visibility, {
+      await the(transcript.scroller.state.visibility).should.eql({
         currentAnchorId: 'u1',
         visibleMessageIds: ['u1', 'a1'],
       })
 
       transcript.watching = false
       await chat.settle()
-      assert.deepEqual(transcript.scroller.state.visibility, EMPTY, 'none rendered: cleared')
+      // none rendered: cleared
+      await the(transcript.scroller.state.visibility).should.eql(EMPTY)
       await chat.scrollTo(chat.item('u2').offsetTop - PEEK)
-      assert.deepEqual(transcript.scroller.state.visibility, EMPTY, 'and no longer tracked')
+      // and no longer tracked
+      await the(transcript.scroller.state.visibility).should.eql(EMPTY)
       await a11yAudit()
     })
 
-    test('observeVisibility() tracks until the last watcher stops', async function (assert) {
+    test('observeVisibility() tracks until the last watcher stops', async function () {
       const transcript = new Transcript([...turn(1, 300), ...turn(2, 300), ...turn(3, 300)])
       transcript.defaultScrollPosition = 'start'
       await renderTranscript(transcript)
@@ -513,24 +538,26 @@ module('Integration | primitives | message-scroller', function (hooks) {
       const stopFirst = state.observeVisibility()
       const stopSecond = state.observeVisibility()
       await chat.settle()
-      assert.strictEqual(state.visibility.currentAnchorId, 'u1')
+      await the(state.visibility.currentAnchorId).should.equal('u1')
 
       stopFirst()
       stopFirst()
       await chat.scrollTo(chat.item('u2').offsetTop - PEEK)
-      assert.strictEqual(state.visibility.currentAnchorId, 'u2', 'one still watches')
+      // one still watches
+      await the(state.visibility.currentAnchorId).should.equal('u2')
 
       stopSecond()
       await chat.settle()
-      assert.deepEqual(state.visibility, EMPTY, 'the last one stopped')
+      // the last one stopped
+      await the(state.visibility).should.eql(EMPTY)
       await chat.scrollTo(chat.item('u3').offsetTop - PEEK)
-      assert.deepEqual(state.visibility, EMPTY)
+      await the(state.visibility).should.eql(EMPTY)
       await a11yAudit()
     })
   })
 
   module('the parts', function () {
-    test('@as renders each part as another tag, and the scroller still works', async function (assert) {
+    test('@as renders each part as another tag, and the scroller still works', async function () {
       const transcript = new Transcript([...turn(1, 300), ...turn(2, 300)])
       let api: MessageScrollerApi | undefined
       const keep = (s: MessageScrollerApi) => void (api = s)
@@ -560,21 +587,25 @@ module('Integration | primitives | message-scroller', function (hooks) {
       )
       const chat = new MessageScrollerHarness('chat')
       await chat.settle()
-      assert.dom(chat.element).hasTagName('section')
-      assert.dom(chat.viewport).hasTagName('section').hasAttribute('role', 'region')
-      assert.dom(chat.content).hasTagName('section').hasAttribute('role', 'log')
-      assert.dom(chat.item('u1')).hasTagName('article')
-      assert.dom(chat.button()).hasTagName('div').hasAttribute('tabindex', '0')
-      assert.true(api!.scrollToMessage('u2'))
+      await chat.tagNameOf().should.equal('section')
+      await chat.tagNameOf('viewport').should.equal('section')
+      await chat.attributeOf('viewport', 'role').should.equal('region')
+      await chat.tagNameOf('content').should.equal('section')
+      await chat.attributeOf('content', 'role').should.equal('log')
+      await chat.tagNameOf(chat.item('u1')).should.equal('article')
+      await chat.tagNameOf(chat.button()).should.equal('div')
+      await chat.attributeOf(chat.button(), 'tabindex').should.equal('0')
+      await the(api!.scrollToMessage('u2')).should.be.true()
       await chat.settle()
-      assert.strictEqual(Math.round(chat.itemTop('u2')), 0)
+      await the(Math.round(chat.itemTop('u2'))).should.equal(0)
       await chat.clickButton()
-      assert.true(chat.isAtEnd)
-      assert.dom(chat.button()).hasAttribute('tabindex', '-1').hasAttribute('inert')
+      await chat.read('isAtEnd').should.be.true()
+      await chat.attributeOf(chat.button(), 'tabindex').should.equal('-1')
+      await chat.attributeOf(chat.button(), 'inert').should.not.be.null()
       await a11yAudit()
     })
 
-    test('the button runs a click listener of yours first, and preventDefault() stops its scroll', async function (assert) {
+    test('the button runs a click listener of yours first, and preventDefault() stops its scroll', async function () {
       const transcript = new Transcript([...turn(1, 300), ...turn(2, 300)])
       const clicks: string[] = []
       const take = (event: MouseEvent) => {
@@ -602,12 +633,14 @@ module('Integration | primitives | message-scroller', function (hooks) {
       const chat = new MessageScrollerHarness('chat')
       await chat.settle()
       await chat.clickButton()
-      assert.deepEqual(clicks, ['yours'])
-      assert.true(chat.isAtStart, 'prevented: it did not scroll')
-      assert.true(chat.isButtonActive())
+      await the(clicks).should.eql(['yours'])
+      // prevented: it did not scroll
+      await chat.read('isAtStart').should.be.true()
+      await chat.read('isButtonActive').should.be.true()
       await chat.clickButton()
-      assert.deepEqual(clicks, ['yours', 'yours'])
-      assert.true(chat.isAtEnd, 'not prevented: it scrolled')
+      await the(clicks).should.eql(['yours', 'yours'])
+      // not prevented: it scrolled
+      await chat.read('isAtEnd').should.be.true()
       await a11yAudit()
     })
   })

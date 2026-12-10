@@ -1,6 +1,8 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { focus, render } from '@ember/test-helpers'
+import { Button } from '@ember-joinery/ember'
+import { ButtonHarness } from '@ember-joinery/test-support'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { RovingFocusGroupHarness, pressKey, tab, typeKeys } from '@ember-joinery/test-support'
 import TypeaheadListbox from 'docs-app/examples/typeahead-listbox'
@@ -27,14 +29,14 @@ module('Example | typeahead-listbox', function (hooks) {
   test('typing moves to the fruit that starts with it', async function () {
     await render(
       <template>
-        <button type="button" id="before">Before</button>
+        <Button @name="before">Before</Button>
         <TypeaheadListbox />
       </template>,
     )
     const listbox = new FruitListbox()
     await listbox.read('selected').should.equal('Banana')
 
-    await focus('#before')
+    await new ButtonHarness('before').focus()
     await tab()
     // Tab enters on the chosen fruit
     await listbox.read('focused').should.equal('Banana')

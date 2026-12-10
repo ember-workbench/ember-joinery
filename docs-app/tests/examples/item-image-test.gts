@@ -2,19 +2,9 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { ItemGroupHarness, ItemHarness, the } from '@ember-joinery/test-support'
+import { ItemGroupHarness, the } from '@ember-joinery/test-support'
 import ItemImage from 'docs-app/examples/item-image'
-
-/** A song, with the list item around it and the cover in its media. */
-class SongItem extends ItemHarness {
-  get listItem(): HTMLElement {
-    return this.element.parentElement!
-  }
-
-  get cover(): HTMLImageElement {
-    return this.media.querySelector('img')!
-  }
-}
+import { SongItem } from 'docs-app/tests/helpers/harnesses/examples/item-image'
 
 module('Example | item-image', function (hooks) {
   setupRenderingTest(hooks)

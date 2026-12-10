@@ -213,7 +213,7 @@ give `@as` a tag, or put the `text` modifier on your own component:
 ```gts
 <ButtonGroup as |g|>
   <g.Text @as="label" for="name">Text</g.Text>
-  <input placeholder="Type something here..." id="name" />
+  <Input placeholder="Type something here..." id="name" />
 </ButtonGroup>
 ```
 

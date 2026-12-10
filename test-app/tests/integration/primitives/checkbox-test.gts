@@ -1,16 +1,20 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
-import { click, render, settled } from '@ember/test-helpers'
+import { render, settled } from '@ember/test-helpers'
 import { on } from '@ember/modifier'
 import { tracked } from '@glimmer/tracking'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { Checkbox, type CheckedState } from '@ember-joinery/primitives/checkbox'
-import { CheckboxHarness, pressKey, tab } from '@ember-joinery/test-support'
+import { CheckboxHarness, pressKey, tab, the } from '@ember-joinery/test-support'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
+
+/** The test's own element with `data-test-<id>`. */
+const fixture = (id: string) => new FixtureHarness(id)
 
 module('Integration | primitives | checkbox', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it is a button with the checkbox role, aria-checked and data-state', async function (assert) {
+  test('it is a button with the checkbox role, aria-checked and data-state', async function () {
     await render(
       <template>
         <Checkbox @name="terms" aria-label="Accept terms" as |c|>
@@ -20,25 +24,26 @@ module('Integration | primitives | checkbox', function (hooks) {
       </template>,
     )
     const terms = new CheckboxHarness('terms')
-    assert
-      .dom(terms.element)
-      .hasTagName('button')
-      .hasAttribute('type', 'button')
-      .hasAttribute('role', 'checkbox')
-      .hasAttribute('aria-checked', 'false')
-      .hasAttribute('data-state', 'unchecked')
-      .hasAttribute('value', 'on')
-      .doesNotHaveAttribute('aria-required')
-      .doesNotHaveAttribute('data-disabled')
-    assert.strictEqual(terms.state, 'unchecked')
-    assert.strictEqual(terms.indicator, null, 'the mark renders only while checked')
-    assert.strictEqual(terms.label, 'Accept terms')
-    assert.dom('[data-test-state]').hasText('off', 'it yields its state')
-    assert.strictEqual(terms.input, null, 'outside a form, no hidden input')
+    await terms.tagNameOf('element').should.equal('button')
+    await terms.attributeOf('element', 'type').should.equal('button')
+    await terms.attributeOf('element', 'role').should.equal('checkbox')
+    await terms.attributeOf('element', 'aria-checked').should.equal('false')
+    await terms.attributeOf('element', 'data-state').should.equal('unchecked')
+    await terms.attributeOf('element', 'value').should.equal('on')
+    await terms.attributeOf('element', 'aria-required').should.be.null()
+    await terms.attributeOf('element', 'data-disabled').should.be.null()
+    await terms.read('state').should.equal('unchecked')
+    // the mark renders only while checked
+    await terms.read('indicator').should.be.null()
+    await terms.read('label').should.equal('Accept terms')
+    // it yields its state
+    await fixture('state').textOf().should.equal('off')
+    // outside a form, no hidden input
+    await terms.read('input').should.be.null()
     await a11yAudit()
   })
 
-  test('uncontrolled: a click toggles it from @defaultChecked, and @onCheckedChange hears it', async function (assert) {
+  test('uncontrolled: a click toggles it from @defaultChecked, and @onCheckedChange hears it', async function () {
     const changes: CheckedState[] = []
     const changed = (checked: CheckedState) => changes.push(checked)
     await render(
@@ -55,19 +60,20 @@ module('Integration | primitives | checkbox', function (hooks) {
       </template>,
     )
     const terms = new CheckboxHarness('terms')
-    assert.true(terms.isChecked)
-    assert.dom(terms.indicator).hasAttribute('data-state', 'checked').hasText('✓')
+    await terms.read('isChecked').should.be.true()
+    await terms.attributeOf('indicator', 'data-state').should.equal('checked')
+    await terms.textOf('indicator').should.equal('✓')
 
     await terms.click()
-    assert.false(terms.isChecked)
-    assert.strictEqual(terms.indicator, null)
+    await terms.read('isChecked').should.be.false()
+    await terms.read('indicator').should.be.null()
     await terms.click()
-    assert.true(terms.isChecked)
-    assert.deepEqual(changes, [false, true])
+    await terms.read('isChecked').should.be.true()
+    await the(changes).should.eql([false, true])
     await a11yAudit()
   })
 
-  test('controlled: @checked decides, and a click only asks for the change', async function (assert) {
+  test('controlled: @checked decides, and a click only asks for the change', async function () {
     class State {
       @tracked checked: CheckedState = false
       @tracked accept = true
@@ -90,20 +96,23 @@ module('Integration | primitives | checkbox', function (hooks) {
     )
     const terms = new CheckboxHarness('terms')
     await terms.click()
-    assert.true(terms.isChecked, 'the owner took the change')
+    // the owner took the change
+    await terms.read('isChecked').should.be.true()
 
     state.accept = false
     await terms.click()
-    assert.true(terms.isChecked, 'the owner refused it, so it stays checked')
-    assert.deepEqual(asked, [true, false])
+    // the owner refused it, so it stays checked
+    await terms.read('isChecked').should.be.true()
+    await the(asked).should.eql([true, false])
 
     state.checked = false
     await settled()
-    assert.false(terms.isChecked, 'and it follows @checked')
+    // and it follows @checked
+    await terms.read('isChecked').should.be.false()
     await a11yAudit()
   })
 
-  test('indeterminate: aria-checked is mixed, the mark shows, and a click checks it', async function (assert) {
+  test('indeterminate: aria-checked is mixed, the mark shows, and a click checks it', async function () {
     class State {
       @tracked checked: CheckedState = 'indeterminate'
     }
@@ -123,50 +132,54 @@ module('Integration | primitives | checkbox', function (hooks) {
       </template>,
     )
     const all = new CheckboxHarness('all')
-    assert.dom(all.element).hasAttribute('aria-checked', 'mixed')
-    assert.dom(all.element).hasAttribute('data-state', 'indeterminate')
-    assert.true(all.isIndeterminate)
-    assert.false(all.isChecked)
-    assert.dom(all.indicator).hasAttribute('data-state', 'indeterminate').hasText('–')
+    await all.attributeOf('element', 'aria-checked').should.equal('mixed')
+    await all.attributeOf('element', 'data-state').should.equal('indeterminate')
+    await all.read('isIndeterminate').should.be.true()
+    await all.read('isChecked').should.be.false()
+    await all.attributeOf('indicator', 'data-state').should.equal('indeterminate')
+    await all.textOf('indicator').should.equal('–')
 
     await all.click()
-    assert.strictEqual(state.checked, true, 'indeterminate becomes checked, as in Radix')
-    assert.dom(all.indicator).hasText('✓')
+    // indeterminate becomes checked, as in Radix
+    await the(state.checked).should.equal(true)
+    await all.textOf('indicator').should.equal('✓')
 
     await all.uncheck()
-    assert.strictEqual(all.state, 'unchecked')
+    await all.read('state').should.equal('unchecked')
     state.checked = 'indeterminate'
     await settled()
     await all.uncheck()
-    assert.strictEqual(all.state, 'unchecked', 'uncheck() clicks twice from indeterminate')
+    // uncheck() clicks twice from indeterminate
+    await all.read('state').should.equal('unchecked')
     await a11yAudit()
   })
 
-  test('keyboard: it is in the tab order, Space toggles it (a native button) and Enter does not', async function (assert) {
+  test('keyboard: it is in the tab order, Space toggles it (a native button) and Enter does not', async function () {
     await render(
       <template>
-        <button type="button" id="before">Before</button>
+        <button type="button" id="before" data-test-before>Before</button>
         <Checkbox @name="terms" aria-label="Accept terms" />
         <Checkbox @name="off" @disabled={{true}} aria-label="Unavailable" />
       </template>,
     )
     const terms = new CheckboxHarness('terms')
-    await click('#before')
+    await fixture('before').locate().click()
     await tab()
-    assert.true(terms.isFocused, 'Tab reaches it')
-    assert.ok(
-      terms.element instanceof HTMLButtonElement,
-      'a native <button>: the browser clicks it on Space, which toggles it (APG checkbox)',
-    )
-    assert.true(await pressKey('Enter'), 'Enter is cancelled, so the button never clicks')
-    assert.false(terms.isChecked)
+    // Tab reaches it
+    await terms.read('isFocused').should.be.true()
+    // a native <button>: the browser clicks it on Space, which toggles it (APG checkbox)
+    await the(terms.element instanceof HTMLButtonElement).should.be.true()
+    // Enter is cancelled, so the button never clicks
+    await the(await pressKey('Enter')).should.be.true()
+    await terms.read('isChecked').should.be.false()
 
     await tab()
-    assert.false(new CheckboxHarness('off').isFocused, 'a disabled checkbox is passed over')
+    // a disabled checkbox is passed over
+    await new CheckboxHarness('off').read('isFocused').should.be.false()
     await a11yAudit()
   })
 
-  test('disabled: it ignores clicks and says so', async function (assert) {
+  test('disabled: it ignores clicks and says so', async function () {
     await render(
       <template>
         <Checkbox @name="off" @disabled={{true}} @defaultChecked={{true}} aria-label="Off" as |c|>
@@ -175,15 +188,16 @@ module('Integration | primitives | checkbox', function (hooks) {
       </template>,
     )
     const off = new CheckboxHarness('off')
-    assert.true(off.isDisabled)
-    assert.dom(off.element).hasAttribute('data-disabled', '')
-    assert.dom(off.indicator).hasAttribute('data-disabled', '')
-    await click(off.element).catch(() => undefined)
-    assert.true(off.isChecked, 'unchanged')
+    await off.read('isDisabled').should.be.true()
+    await off.attributeOf('element', 'data-disabled').should.equal('')
+    await off.attributeOf('indicator', 'data-disabled').should.equal('')
+    await off.click().catch(() => undefined)
+    // unchanged
+    await off.read('isChecked').should.be.true()
     await a11yAudit()
   })
 
-  test("a listener of the caller's can cancel the toggle", async function (assert) {
+  test("a listener of the caller's can cancel the toggle", async function () {
     const cancel = (event: Event) => event.preventDefault()
     await render(
       <template>
@@ -192,15 +206,15 @@ module('Integration | primitives | checkbox', function (hooks) {
     )
     const terms = new CheckboxHarness('terms')
     await terms.click()
-    assert.false(terms.isChecked)
+    await terms.read('isChecked').should.be.false()
     await a11yAudit()
   })
 
-  test('a label tied to it by for, or around it, names it and toggles it', async function (assert) {
+  test('a label tied to it by for, or around it, names it and toggles it', async function () {
     await render(
       <template>
         <Checkbox @name="terms" id="terms" />
-        <label for="terms">Accept terms and conditions</label>
+        <label for="terms" data-test-terms-label>Accept terms and conditions</label>
         <label>
           <Checkbox @name="news" />
           Send me the newsletter
@@ -208,18 +222,19 @@ module('Integration | primitives | checkbox', function (hooks) {
       </template>,
     )
     const terms = new CheckboxHarness('terms')
-    assert.strictEqual(terms.label, 'Accept terms and conditions')
-    await click('label[for="terms"]')
-    assert.true(terms.isChecked, 'a click on the label clicks the checkbox')
+    await terms.read('label').should.equal('Accept terms and conditions')
+    await fixture('terms-label').locate().click()
+    // a click on the label clicks the checkbox
+    await terms.read('isChecked').should.be.true()
 
     const news = new CheckboxHarness('news')
-    assert.strictEqual(news.label, 'Send me the newsletter')
-    await click(news.element.parentElement!)
-    assert.true(news.isChecked)
+    await news.read('label').should.equal('Send me the newsletter')
+    await news.locate(news.element.parentElement).click()
+    await news.read('isChecked').should.be.true()
     await a11yAudit()
   })
 
-  test('in a form: a hidden checkbox submits it, repeats name, value and form, and a reset restores it', async function (assert) {
+  test('in a form: a hidden checkbox submits it, repeats name, value and form, and a reset restores it', async function () {
     class State {
       @tracked name = 'terms'
     }
@@ -228,7 +243,7 @@ module('Integration | primitives | checkbox', function (hooks) {
     const counted = () => changes++
     await render(
       <template>
-        <form id="signup" {{on "change" counted}}>
+        <form id="signup" data-test-signup {{on "change" counted}}>
           <Checkbox @name="terms" name={{state.name}} @required={{true}} aria-label="Terms" />
           <Checkbox
             @name="news"
@@ -242,56 +257,62 @@ module('Integration | primitives | checkbox', function (hooks) {
       </template>,
     )
 
-    const formElement = document.querySelector<HTMLFormElement>('#signup')!
+    const formElement = fixture('signup').element as HTMLFormElement
     const terms = new CheckboxHarness('terms')
     const news = new CheckboxHarness('news')
     const outside = new CheckboxHarness('outside')
 
-    assert.true(terms.isRequired)
-    assert.dom(terms.input).hasAttribute('type', 'checkbox').hasAttribute('name', 'terms')
-    assert.dom(terms.input).hasAttribute('aria-hidden', 'true').hasAttribute('tabindex', '-1')
-    assert.true(terms.input!.required)
-    assert.false(formElement.checkValidity(), 'a required checkbox blocks the form until checked')
-    assert.strictEqual(getComputedStyle(terms.input!).opacity, '0', 'unseen')
-    assert.strictEqual(getComputedStyle(terms.input!).pointerEvents, 'none')
-    assert.dom(news.input).hasAttribute('value', 'yes')
-    assert.dom(outside.input).hasAttribute('form', 'signup', 'form="…" reaches outside it')
+    await terms.read('isRequired').should.be.true()
+    await terms.attributeOf('input', 'type').should.equal('checkbox')
+    await terms.attributeOf('input', 'name').should.equal('terms')
+    await terms.attributeOf('input', 'aria-hidden').should.equal('true')
+    await terms.attributeOf('input', 'tabindex').should.equal('-1')
+    await the(terms.input!.required).should.be.true()
+    // a required checkbox blocks the form until checked
+    await the(formElement.checkValidity()).should.be.false()
+    // unseen
+    await terms.styleOf('input', 'opacity').should.equal('0')
+    await terms.styleOf('input', 'pointer-events').should.equal('none')
+    await news.attributeOf('input', 'value').should.equal('yes')
+    // form="…" reaches outside it
+    await outside.attributeOf('input', 'form').should.equal('signup')
 
     await terms.click()
     await outside.click()
-    assert.true(formElement.checkValidity())
-    assert.deepEqual(
-      [...new FormData(formElement).entries()],
-      [
-        ['terms', 'on'],
-        ['news', 'yes'],
-        ['outside', 'on'],
-      ],
-    )
-    assert.strictEqual(changes, 1, 'the form heard a change from the checkbox inside it')
+    await the(formElement.checkValidity()).should.be.true()
+    await the([...new FormData(formElement).entries()]).should.eql([
+      ['terms', 'on'],
+      ['news', 'yes'],
+      ['outside', 'on'],
+    ])
+    // the form heard a change from the checkbox inside it
+    await the(changes).should.equal(1)
 
     state.name = 'accept'
     await settled()
-    assert.dom(terms.input).hasAttribute('name', 'accept', 'it follows the name')
+    // it follows the name
+    await terms.attributeOf('input', 'name').should.equal('accept')
 
     formElement.reset()
     await settled()
-    assert.false(terms.isChecked, 'a reset puts it back to its first state')
-    assert.true(news.isChecked)
-    assert.deepEqual([...new FormData(formElement).entries()], [['news', 'yes']])
+    // a reset puts it back to its first state
+    await terms.read('isChecked').should.be.false()
+    await news.read('isChecked').should.be.true()
+    await the([...new FormData(formElement).entries()]).should.eql([['news', 'yes']])
     await a11yAudit()
   })
 
-  test('@as renders another tag', async function (assert) {
+  test('@as renders another tag', async function () {
     await render(
       <template>
         <Checkbox @as="span" @name="terms" tabindex="0" aria-label="Accept terms" />
       </template>,
     )
     const terms = new CheckboxHarness('terms')
-    assert.dom(terms.element).hasTagName('span').hasAttribute('role', 'checkbox')
+    await terms.tagNameOf('element').should.equal('span')
+    await terms.attributeOf('element', 'role').should.equal('checkbox')
     await terms.click()
-    assert.true(terms.isChecked)
+    await terms.read('isChecked').should.be.true()
     await a11yAudit()
   })
 })

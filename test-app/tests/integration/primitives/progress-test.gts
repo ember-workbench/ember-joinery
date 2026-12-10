@@ -9,7 +9,8 @@ import {
   progressState,
   resolveProgress,
 } from '@ember-joinery/primitives/progress'
-import { ProgressHarness } from '@ember-joinery/test-support'
+import { ProgressHarness, the } from '@ember-joinery/test-support'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
 
 function withLabel(value: number, max: number): string {
   return `${value} of ${max} files`
@@ -18,7 +19,7 @@ function withLabel(value: number, max: number): string {
 module('Integration | primitives | progress', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it is a progressbar with its value in ARIA and data attributes, and no styles', async function (assert) {
+  test('it is a progressbar with its value in ARIA and data attributes, and no styles', async function () {
     await render(
       <template>
         <Progress @value={{30}} aria-label="Upload" class="mine" as |p|>
@@ -27,61 +28,56 @@ module('Integration | primitives | progress', function (hooks) {
       </template>,
     )
     const progress = new ProgressHarness()
-    assert
-      .dom(progress.element)
-      .hasTagName('div')
-      .hasClass('mine')
-      .hasAttribute('role', 'progressbar')
-      .hasAttribute('aria-valuemin', '0')
-      .hasAttribute('aria-valuemax', '100')
-      .hasAttribute('aria-valuenow', '30')
-      .hasAttribute('aria-valuetext', '30%')
-      .hasAttribute('data-state', 'loading')
-      .hasAttribute('data-value', '30')
-      .hasAttribute('data-max', '100')
-      .hasAttribute('data-min', '0')
-      .hasAttribute('data-percent', '30')
-      .doesNotHaveAttribute('data-slot', 'no styles, so no slot')
-    assert
-      .dom(progress.indicator)
-      .hasClass('bar')
-      .hasAttribute('data-state', 'loading')
-      .hasAttribute('data-value', '30')
-      .hasAttribute('data-max', '100')
-      .hasAttribute('data-percent', '30')
-    assert.strictEqual(progress.value, 30)
-    assert.strictEqual(progress.max, 100)
-    assert.strictEqual(progress.min, 0)
-    assert.strictEqual(progress.valueText, '30%')
-    assert.strictEqual(progress.state, 'loading')
-    assert.strictEqual(progress.percent, 30)
-    assert.strictEqual(progress.label, 'Upload')
+    await progress.tagNameOf('element').should.equal('div')
+    await progress.classesOf('element').should.include('mine')
+    await progress.attributeOf('element', 'role').should.equal('progressbar')
+    await progress.attributeOf('element', 'aria-valuemin').should.equal('0')
+    await progress.attributeOf('element', 'aria-valuemax').should.equal('100')
+    await progress.attributeOf('element', 'aria-valuenow').should.equal('30')
+    await progress.attributeOf('element', 'aria-valuetext').should.equal('30%')
+    await progress.attributeOf('element', 'data-state').should.equal('loading')
+    await progress.attributeOf('element', 'data-value').should.equal('30')
+    await progress.attributeOf('element', 'data-max').should.equal('100')
+    await progress.attributeOf('element', 'data-min').should.equal('0')
+    await progress.attributeOf('element', 'data-percent').should.equal('30')
+    // no styles, so no slot
+    await progress.attributeOf('element', 'data-slot').should.be.null()
+    await progress.classesOf('indicator').should.include('bar')
+    await progress.attributeOf('indicator', 'data-state').should.equal('loading')
+    await progress.attributeOf('indicator', 'data-value').should.equal('30')
+    await progress.attributeOf('indicator', 'data-max').should.equal('100')
+    await progress.attributeOf('indicator', 'data-percent').should.equal('30')
+    await progress.read('value').should.equal(30)
+    await progress.read('max').should.equal(100)
+    await progress.read('min').should.equal(0)
+    await progress.read('valueText').should.equal('30%')
+    await progress.read('state').should.equal('loading')
+    await progress.read('percent').should.equal(30)
+    await progress.read('label').should.equal('Upload')
     await a11yAudit()
   })
 
-  test('without a value it is indeterminate, as Radix: no aria-valuenow or valuetext', async function (assert) {
+  test('without a value it is indeterminate, as Radix: no aria-valuenow or valuetext', async function () {
     await render(
       <template>
         <Progress aria-label="Loading" as |p|><p.Indicator /></Progress>
       </template>,
     )
     const progress = new ProgressHarness()
-    assert
-      .dom(progress.element)
-      .doesNotHaveAttribute('aria-valuenow')
-      .doesNotHaveAttribute('aria-valuetext')
-      .doesNotHaveAttribute('data-value')
-      .doesNotHaveAttribute('data-percent')
-      .hasAttribute('data-state', 'indeterminate')
-    assert.dom(progress.indicator).hasAttribute('data-state', 'indeterminate')
-    assert.true(progress.isIndeterminate)
-    assert.false(progress.isComplete)
-    assert.strictEqual(progress.value, null)
-    assert.strictEqual(progress.percent, null)
+    await progress.attributeOf('element', 'aria-valuenow').should.be.null()
+    await progress.attributeOf('element', 'aria-valuetext').should.be.null()
+    await progress.attributeOf('element', 'data-value').should.be.null()
+    await progress.attributeOf('element', 'data-percent').should.be.null()
+    await progress.attributeOf('element', 'data-state').should.equal('indeterminate')
+    await progress.attributeOf('indicator', 'data-state').should.equal('indeterminate')
+    await progress.read('isIndeterminate').should.be.true()
+    await progress.read('isComplete').should.be.false()
+    await progress.read('value').should.equal(null)
+    await progress.read('percent').should.equal(null)
     await a11yAudit()
   })
 
-  test('at its max it is complete; @max scales the percent', async function (assert) {
+  test('at its max it is complete; @max scales the percent', async function () {
     await render(
       <template>
         <Progress @name="done" @value={{100}} aria-label="Done" />
@@ -91,19 +87,19 @@ module('Integration | primitives | progress', function (hooks) {
       </template>,
     )
     const done = new ProgressHarness('done')
-    assert.strictEqual(done.state, 'complete')
-    assert.true(done.isComplete)
+    await done.read('state').should.equal('complete')
+    await done.read('isComplete').should.be.true()
 
     const files = new ProgressHarness('files')
-    assert.strictEqual(files.max, 12)
-    assert.strictEqual(files.value, 3)
-    assert.strictEqual(files.valueText, '25%')
-    assert.strictEqual(files.percent, 25)
-    assert.dom(files.indicator).hasAttribute('data-max', '12')
+    await files.read('max').should.equal(12)
+    await files.read('value').should.equal(3)
+    await files.read('valueText').should.equal('25%')
+    await files.read('percent').should.equal(25)
+    await files.attributeOf('indicator', 'data-max').should.equal('12')
     await a11yAudit()
   })
 
-  test('out-of-range values clamp, as ember-primitives; an invalid @max is 100', async function (assert) {
+  test('out-of-range values clamp, as ember-primitives; an invalid @max is 100', async function () {
     await render(
       <template>
         <Progress @name="over" @value={{150}} aria-label="Over" />
@@ -112,36 +108,42 @@ module('Integration | primitives | progress', function (hooks) {
         <Progress @name="max" @value={{50}} @max={{0}} aria-label="No max" />
       </template>,
     )
-    assert.strictEqual(new ProgressHarness('over').value, 100)
-    assert.strictEqual(new ProgressHarness('over').state, 'complete')
-    assert.strictEqual(new ProgressHarness('under').value, 0)
-    assert.strictEqual(new ProgressHarness('nan').value, 0)
-    assert.strictEqual(new ProgressHarness('max').max, 100)
-    assert.strictEqual(new ProgressHarness('max').value, 50)
+    await new ProgressHarness('over').read('value').should.equal(100)
+    await new ProgressHarness('over').read('state').should.equal('complete')
+    await new ProgressHarness('under').read('value').should.equal(0)
+    await new ProgressHarness('nan').read('value').should.equal(0)
+    await new ProgressHarness('max').read('max').should.equal(100)
+    await new ProgressHarness('max').read('value').should.equal(50)
     await a11yAudit()
   })
 
-  test('it yields its value, percent and decimal, and @getValueLabel names the value', async function (assert) {
+  test('it yields its value, percent and decimal, and @getValueLabel names the value', async function () {
     await render(
       <template>
         <Progress @value={{1}} @max={{3}} @getValueLabel={{withLabel}} aria-label="Files" as |p|>
           <p.Indicator />
-          <output data-percent={{p.percent}} data-decimal={{p.decimal}}>{{p.value}}/{{p.max}}
+          <output
+            data-test-yielded
+            data-percent={{p.percent}}
+            data-decimal={{p.decimal}}
+          >{{p.value}}/{{p.max}}
             {{p.state}}</output>
         </Progress>
       </template>,
     )
     const progress = new ProgressHarness()
-    assert.strictEqual(progress.valueText, '1 of 3 files')
+    await progress.read('valueText').should.equal('1 of 3 files')
     // Not named `output`: a binding by that name would make the template's <output> a call to it.
-    const yielded = progress.element.querySelector('output')!
-    assert.dom(yielded).hasText('1/3 loading')
-    assert.strictEqual(yielded.getAttribute('data-percent'), '33.33', 'rounded to two places')
-    assert.strictEqual(Number(yielded.getAttribute('data-decimal')).toFixed(4), '0.3333')
+    const yielded = new FixtureHarness('yielded')
+    await yielded.textOf().should.equal('1/3 loading')
+    // rounded to two places
+    await yielded.attributeOf('element', 'data-percent').should.equal('33.33')
+    const decimal = await yielded.attributeOf('element', 'data-decimal')
+    await the(Number(decimal).toFixed(4)).should.equal('0.3333')
     await a11yAudit()
   })
 
-  test('it follows its value', async function (assert) {
+  test('it follows its value', async function () {
     class State {
       @tracked value: number | undefined = 10
     }
@@ -152,17 +154,17 @@ module('Integration | primitives | progress', function (hooks) {
       </template>,
     )
     const progress = new ProgressHarness()
-    assert.strictEqual(progress.value, 10)
+    await progress.read('value').should.equal(10)
 
     state.value = 90
     await settled()
-    assert.strictEqual(progress.value, 90)
-    assert.strictEqual(progress.valueText, '90%')
-    assert.dom(progress.indicator).hasAttribute('data-value', '90')
+    await progress.read('value').should.equal(90)
+    await progress.read('valueText').should.equal('90%')
+    await progress.attributeOf('indicator', 'data-value').should.equal('90')
 
     state.value = undefined
     await settled()
-    assert.true(progress.isIndeterminate)
+    await progress.read('isIndeterminate').should.be.true()
     await a11yAudit()
   })
 
@@ -174,28 +176,28 @@ module('Integration | primitives | progress', function (hooks) {
         <Progress @name="labelled" @value={{5}} aria-labelledby="caption detail" />
       </template>,
     )
-    assert.strictEqual(new ProgressHarness('labelled').label, 'Upload progress')
+    await new ProgressHarness('labelled').read('label').should.equal('Upload progress')
     assert.throws(() => new ProgressHarness('missing').element, /no progress "missing" found/)
     await a11yAudit()
   })
 
-  test('its functions, for an element of your own', function (assert) {
-    assert.deepEqual(resolveProgress(40, undefined), {
+  test('its functions, for an element of your own', async function () {
+    await the(resolveProgress(40, undefined)).should.eql({
       value: 40,
       max: 100,
       percent: 40,
       decimal: 0.4,
       state: 'loading',
     })
-    assert.deepEqual(resolveProgress(undefined, 10), {
+    await the(resolveProgress(undefined, 10)).should.eql({
       value: null,
       max: 10,
       percent: 0,
       decimal: 0,
       state: 'indeterminate',
     })
-    assert.strictEqual(progressState(10, 10), 'complete')
-    assert.strictEqual(progressState(null, 10), 'indeterminate')
-    assert.strictEqual(defaultProgressLabel(1, 3), '33%')
+    await the(progressState(10, 10)).should.equal('complete')
+    await the(progressState(null, 10)).should.equal('indeterminate')
+    await the(defaultProgressLabel(1, 3)).should.equal('33%')
   })
 })

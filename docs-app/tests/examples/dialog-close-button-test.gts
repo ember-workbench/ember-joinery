@@ -2,25 +2,8 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { ButtonHarness, DialogHarness, InputHarness, child } from '@ember-joinery/test-support'
 import DialogCloseButton from 'docs-app/examples/dialog-close-button'
-
-/** The share dialog: a page object, with its link and its own Close button declared. */
-class ShareDialog extends DialogHarness {
-  @child(InputHarness) declare link: InputHarness
-
-  /** The footer's Close, a Button of the example's own (not the corner's, also "Close"). */
-  get footerClose(): ButtonHarness {
-    return this.findAll(ButtonHarness).find(
-      button => button.text === 'Close' && button.element !== this.closeButton,
-    )!
-  }
-
-  /** The layout width of the link's label. */
-  get labelWidth(): number {
-    return this.content!.querySelector('label')!.offsetWidth
-  }
-}
+import { ShareDialog } from 'docs-app/tests/helpers/harnesses/examples/dialog-close-button'
 
 module('Example | dialog-close-button', function (hooks) {
   setupRenderingTest(hooks)

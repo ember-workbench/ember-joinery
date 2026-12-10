@@ -1,23 +1,13 @@
 import { module, test } from 'qunit'
-import { Harness } from '@ember-joinery/test-support'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { getRootElement, render } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import TypographyH1 from 'docs-app/examples/typography-h1'
-
-/** The rendered example, with its title. */
-class Example extends Harness {
-  override get element(): HTMLElement {
-    return getRootElement() as HTMLElement
-  }
-
-  get heading(): HTMLHeadingElement | null {
-    return this.element.querySelector('h1')
-  }
-}
+import { Example } from 'docs-app/tests/helpers/harnesses/examples/typography-h1'
 
 // Typography is upstream's own markup, styled with utility classes; there is no component, so
 // the test reads the elements and the styles the classes give them.
+
 module('Example | typography-h1', function (hooks) {
   setupRenderingTest(hooks)
 

@@ -2,8 +2,9 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { BubbleHarness, the } from '@ember-joinery/test-support'
+import { the } from '@ember-joinery/test-support'
 import BubbleVariants from 'docs-app/examples/bubble-variants'
+import { ThreadBubble } from 'docs-app/tests/helpers/harnesses/examples/bubble-variants'
 
 /**
  * The audits, but for the destructive bubble's text: upstream draws it `--destructive` on its
@@ -17,37 +18,10 @@ const ALL_BUT_CONTRAST = {
   include: [['#ember-testing']],
   rules: { 'color-contrast': { enabled: false } },
 }
+
 const BUT_THE_DESTRUCTIVE_TEXT = {
   include: [['#ember-testing']],
   exclude: [['[data-slot="bubble"][data-variant="destructive"] > [data-slot="bubble-content"]']],
-}
-
-/** A bubble, with its width in the thread and its Markdown. */
-class ThreadBubble extends BubbleHarness {
-  /** The bubble's width. */
-  get width(): number {
-    return this.element.offsetWidth
-  }
-
-  /** The width of the thread around the bubble. */
-  get threadWidth(): number {
-    return this.element.parentElement!.clientWidth
-  }
-
-  /** Each paragraph in the bubble's content. */
-  get paragraphs(): HTMLElement[] {
-    return [...this.content.querySelectorAll('p')]
-  }
-
-  /** The first inline code in the content. */
-  get code(): HTMLElement | null {
-    return this.content.querySelector('code')
-  }
-
-  /** The first span in the content: the bold text. */
-  get bold(): HTMLElement | null {
-    return this.content.querySelector('span')
-  }
 }
 
 module('Example | bubble-variants', function (hooks) {

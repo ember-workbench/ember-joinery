@@ -1,16 +1,10 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { getRootElement, render } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { DocumentHarness, TabBarHarness, tab } from '@ember-joinery/test-support'
+import { TabBarHarness, tab } from '@ember-joinery/test-support'
 import TabBarDemo from 'docs-app/examples/tab-bar-demo'
-
-/** The example's page: the heading of the section on show. It is beside the bar, not in it. */
-class ExamplePage extends DocumentHarness {
-  get sectionHeading(): HTMLHeadingElement | null {
-    return getRootElement().querySelector('h3')
-  }
-}
+import { ExamplePage } from 'docs-app/tests/helpers/harnesses/examples/tab-bar-demo'
 
 module('Example | tab-bar-demo', function (hooks) {
   setupRenderingTest(hooks)

@@ -1,16 +1,10 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { getRootElement, render } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { DocumentHarness, InputOTPHarness } from '@ember-joinery/test-support'
+import { InputOTPHarness } from '@ember-joinery/test-support'
 import InputOTPControlled from 'docs-app/examples/input-otp-controlled'
-
-/** The test's page, with the text below the code. */
-class ExamplePage extends DocumentHarness {
-  get message(): HTMLElement | null {
-    return getRootElement().querySelector('.text-center')
-  }
-}
+import { ExamplePage } from 'docs-app/tests/helpers/harnesses/examples/input-otp-controlled'
 
 module('Example | input-otp-controlled', function (hooks) {
   setupRenderingTest(hooks)

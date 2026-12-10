@@ -2,16 +2,9 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { DropdownMenuHarness, SidebarHarness, the } from '@ember-joinery/test-support'
+import { DropdownMenuHarness, the } from '@ember-joinery/test-support'
 import SidebarHeader from 'docs-app/examples/sidebar-header'
-
-/** The sidebar, with a check on where an element is in it. */
-class WorkspaceSidebar extends SidebarHarness {
-  /** Whether `element` is inside the sidebar's header. */
-  isInHeader(element: Element): boolean {
-    return Boolean(element.closest('[data-slot="sidebar-header"]'))
-  }
-}
+import { WorkspaceSidebar } from 'docs-app/tests/helpers/harnesses/examples/sidebar-header'
 
 module('Example | sidebar-header', function (hooks) {
   setupRenderingTest(hooks)

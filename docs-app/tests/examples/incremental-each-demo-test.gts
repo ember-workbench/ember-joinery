@@ -1,45 +1,10 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { click, render, settled } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { Harness, the } from '@ember-joinery/test-support'
+import { the } from '@ember-joinery/test-support'
 import IncrementalEachDemo from 'docs-app/examples/incremental-each-demo'
-
-/** The text of an element, whitespace collapsed. */
-const textOf = (element: Element) => element.textContent!.replace(/\s+/g, ' ').trim()
-
-/** The demo: its two buttons, what it says about the rows, and the list they render in. */
-class DemoHarness extends Harness {
-  static override component = 'incremental-each-demo'
-
-  /** How many rows are in the document: an `IncrementalEach` renders no element of its own. */
-  get rowCount(): number {
-    return this.queryPart('rows')?.children.length ?? 0
-  }
-
-  /** What the demo says about the rows: how many, in how many batches, and whether it's done. */
-  get status(): string {
-    const status = this.queryPart('status')
-    return status ? textOf(status) : ''
-  }
-
-  /** The mode the list renders its first batch in, from the button that switches it. */
-  get mode(): string {
-    return textOf(this.part('mode')).replace('Mode: ', '')
-  }
-
-  /** Hides the rows, or shows them again. */
-  async toggle(): Promise<void> {
-    await click(this.part('toggle'))
-  }
-
-  /** Switches the mode; the demo takes a frame to empty the list and start again. */
-  async switchMode(): Promise<void> {
-    await click(this.part('mode'))
-    await new Promise(requestAnimationFrame)
-    await settled()
-  }
-}
+import { DemoHarness } from 'docs-app/tests/helpers/harnesses/examples/incremental-each-demo'
 
 module('Example | incremental-each-demo', function (hooks) {
   setupRenderingTest(hooks)

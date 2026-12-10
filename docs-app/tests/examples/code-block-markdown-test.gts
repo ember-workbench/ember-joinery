@@ -6,19 +6,7 @@ import { ButtonHarness, MessageHarness, the } from '@ember-joinery/test-support'
 import { CodeBlockHarness } from '@ember-joinery/code-block/test-support'
 import CodeBlockMarkdown from 'docs-app/examples/code-block-markdown'
 import { chatTiming } from 'docs-app/examples/chat/scripted-chat'
-
-/** A message, with the paragraphs of its Markdown. */
-class ChatMessage extends MessageHarness {
-  /** Each paragraph in the message's content. */
-  get paragraphs(): HTMLElement[] {
-    return [...this.content.querySelectorAll('p')]
-  }
-
-  /** The text of each inline code in `paragraph`. */
-  codeIn(paragraph: Element): (string | null)[] {
-    return [...paragraph.querySelectorAll('code')].map(code => code.textContent)
-  }
-}
+import { ChatMessage } from 'docs-app/tests/helpers/harnesses/examples/code-block-markdown'
 
 module('Example | code-block-markdown', function (hooks) {
   setupRenderingTest(hooks)

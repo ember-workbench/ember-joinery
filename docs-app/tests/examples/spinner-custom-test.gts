@@ -2,15 +2,9 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { SpinnerHarness, the } from '@ember-joinery/test-support'
+import { the } from '@ember-joinery/test-support'
 import SpinnerCustom from 'docs-app/examples/spinner-custom'
-
-/** The spinner, with the strokes of its icon. */
-class StrokedSpinner extends SpinnerHarness {
-  get paths(): SVGPathElement[] {
-    return [...this.element.querySelectorAll('path')]
-  }
-}
+import { StrokedSpinner } from 'docs-app/tests/helpers/harnesses/examples/spinner-custom'
 
 module('Example | spinner-custom', function (hooks) {
   setupRenderingTest(hooks)

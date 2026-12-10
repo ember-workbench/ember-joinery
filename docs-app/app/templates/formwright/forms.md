@@ -387,6 +387,37 @@ const formSchema = z.object({
 })
 ```
 
+### A List with f.List
+
+Formwright's `f.List` edits an array of objects. It renders each item as a nested form, with
+buttons to add, remove and move the items. Joinery's CSS sets out the list as a `FieldSet`.
+Each item is a row: its Fields share the width, and its buttons come after them, in line with
+the controls.
+
+<Example @name="formwright-list" @title="List" />
+
+Put `{{asButton}}` on the buttons to make them Joinery Buttons. Use the ghost icon Button for
+the buttons of an item, and the outline Button for the add button:
+
+```gts
+<f.List @for="items" @add={{newItem}} @legend="Line items" as |l|>
+  <l.Item as |item|>
+    <item.Field @for="description" @label="Description" />
+    <item.Field @for="quantity" @control="number" @label="Quantity" />
+    <item.MoveUp {{asButton variant="ghost" size="icon"}}><Icon @icon={{ArrowUp}} /></item.MoveUp>
+    <item.MoveDown {{asButton variant="ghost" size="icon"}}><Icon @icon={{ArrowDown}} /></item.MoveDown>
+    <item.Remove {{asButton variant="ghost" size="icon"}}><Icon @icon={{Trash2}} /></item.Remove>
+  </l.Item>
+  <l.Add {{asButton variant="outline" size="sm"}}>Add line item</l.Add>
+</f.List>
+```
+
+- Without `{{asButton}}`, the buttons look like the outline Button of the style.
+- An item takes up to six Fields. A checkbox Field keeps its label beside it.
+- The list's own errors are the form's errors for its path, in `f.state.errors.items`.
+- Formwright's `ListHarness` (`@list(ItemForm)`) drives the list in a test: `add()`,
+  `remove(index)`, `move(from, to)` and `item(index)`.
+
 ## Submitting
 
 Upstream's Next.js forms (`form-next-demo`, `form-next-complex`) submit to a server action.

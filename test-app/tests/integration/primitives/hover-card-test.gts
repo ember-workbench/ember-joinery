@@ -1,6 +1,6 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
-import { render, settled, triggerEvent } from '@ember/test-helpers'
+import { render, settled } from '@ember/test-helpers'
 import { tracked } from '@glimmer/tracking'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { HoverCard } from '@ember-joinery/primitives/hover-card'
@@ -8,8 +8,10 @@ import {
   HoverCardHarness,
   placementOf,
   setupAnchorFallback,
+  the,
   type TestHooks,
 } from '@ember-joinery/test-support'
+import { Card } from 'test-app/tests/helpers/harnesses/primitives/hover-card'
 
 /** Fixed sizes, and none of the browser's popover border or padding, so edges line up. */
 const Styles = <template>
@@ -43,18 +45,15 @@ class State {
   }
 }
 
-type Assert = Parameters<Parameters<typeof test>[1]>[0]
-
-const rect = (element: Element) => element.getBoundingClientRect()
-
-function near(assert: Assert, actual: number, expected: number, message: string) {
-  assert.true(Math.abs(actual - expected) <= 1, `${message} (${actual} ≈ ${expected})`)
+/** Asserts that two edges are 1px apart or less. */
+async function near(actual: number, expected: number) {
+  await the(Math.abs(actual - expected) <= 1).should.be.true()
 }
 
 function placementTests(hooks: TestHooks) {
   void hooks
 
-  test('it goes below its trigger by default, and on the side asked for', async function (assert) {
+  test('it goes below its trigger by default, and on the side asked for', async function () {
     await render(
       <template>
         <Styles />
@@ -67,8 +66,9 @@ function placementTests(hooks: TestHooks) {
       </template>,
     )
     const card = new HoverCardHarness()
-    near(assert, rect(card.content!).top, rect(card.trigger).bottom, 'below, touching it')
-    assert.deepEqual(placementOf(card.content!), { side: 'bottom', align: 'center' })
+    // below, touching it
+    await near((await card.boxOf('content')).top, (await card.boxOf('trigger')).bottom)
+    await the(placementOf(card.content!)).should.eql({ side: 'bottom', align: 'center' })
 
     await render(
       <template>
@@ -83,8 +83,10 @@ function placementTests(hooks: TestHooks) {
         </div>
       </template>,
     )
-    near(assert, rect(card.content!).bottom, rect(card.trigger).top - 4, 'above, 4px off')
-    near(assert, rect(card.content!).left, rect(card.trigger).left, 'at the start')
+    // above, 4px off
+    await near((await card.boxOf('content')).bottom, (await card.boxOf('trigger')).top - 4)
+    // at the start
+    await near((await card.boxOf('content')).left, (await card.boxOf('trigger')).left)
     await a11yAudit()
   })
 }
@@ -92,7 +94,7 @@ function placementTests(hooks: TestHooks) {
 module('Integration | primitives | hover-card', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('resting the pointer on the trigger opens it after the open delay; leaving closes it after the close delay', async function (assert) {
+  test('resting the pointer on the trigger opens it after the open delay; leaving closes it after the close delay', async function () {
     await render(
       <template>
         <HoverCard @openDelay={{40}} @closeDelay={{40}} as |h|>
@@ -104,37 +106,39 @@ module('Integration | primitives | hover-card', function (hooks) {
         </HoverCard>
       </template>,
     )
-    const card = new HoverCardHarness()
-    assert
-      .dom(card.trigger)
-      .hasTagName('a', 'an <a>, as Radix’s')
-      .hasAttribute('data-state', 'closed')
-    assert.false(card.isOpen)
+    const card = new Card()
+    // an <a>, as Radix’s
+    await card.tagNameOf('trigger').should.equal('a')
+    await card.attributeOf('trigger', 'data-state').should.equal('closed')
+    await card.read('isOpen').should.be.false()
 
     let started = performance.now()
     await card.hover()
-    assert.true(performance.now() - started >= 35, 'it waited for the open delay')
-    assert.true(card.isOpen)
-    assert.true(card.isShown, 'in the top layer')
-    assert.dom(card.content).hasAttribute('data-state', 'open').doesNotHaveAttribute('role')
-    assert
-      .dom('a', card.content!)
-      .hasAttribute('tabindex', '-1', 'its links are out of the tab order')
-    assert.ok(
-      card.content!.style.getPropertyValue('--radix-hover-card-content-transform-origin'),
-      'Radix’s custom properties, for upstream’s classes',
-    )
+    // it waited for the open delay
+    await the(performance.now() - started >= 35).should.be.true()
+    await card.read('isOpen').should.be.true()
+    // in the top layer
+    await card.read('isShown').should.be.true()
+    await card.attributeOf('content', 'data-state').should.equal('open')
+    await card.attributeOf('content', 'role').should.be.null()
+    // its links are out of the tab order
+    await card.attributeOf('link', 'tabindex').should.equal('-1')
+    // Radix’s custom properties, for upstream’s classes
+    await the(
+      Boolean(card.content!.style.getPropertyValue('--radix-hover-card-content-transform-origin')),
+    ).should.be.true()
     await a11yAudit()
 
     started = performance.now()
     await card.unhover()
-    assert.true(performance.now() - started >= 35, 'it waited for the close delay')
-    assert.false(card.isOpen)
-    assert.strictEqual(card.content, null)
+    // it waited for the close delay
+    await the(performance.now() - started >= 35).should.be.true()
+    await card.read('isOpen').should.be.false()
+    await card.read('content').should.be.null()
     await a11yAudit()
   })
 
-  test('the pointer can move onto the card, and leaving it closes it', async function (assert) {
+  test('the pointer can move onto the card, and leaving it closes it', async function () {
     await render(
       <template>
         <HoverCard @openDelay={{0}} @closeDelay={{50}} as |h|>
@@ -146,13 +150,15 @@ module('Integration | primitives | hover-card', function (hooks) {
     const card = new HoverCardHarness()
     await card.hover()
     await card.hoverContent()
-    assert.true(card.isOpen, 'on the card, it stays open')
+    // on the card, it stays open
+    await card.read('isOpen').should.be.true()
     await card.unhoverContent()
-    assert.false(card.isOpen, 'off it, it closes')
+    // off it, it closes
+    await card.read('isOpen').should.be.false()
     await a11yAudit()
   })
 
-  test('a press held inside the card keeps it open when the pointer leaves', async function (assert) {
+  test('a press held inside the card keeps it open when the pointer leaves', async function () {
     await render(
       <template>
         <HoverCard @openDelay={{0}} @closeDelay={{0}} as |h|>
@@ -161,19 +167,21 @@ module('Integration | primitives | hover-card', function (hooks) {
         </HoverCard>
       </template>,
     )
-    const card = new HoverCardHarness()
+    const card = new Card()
     await card.hover()
     await card.hoverContent()
-    await triggerEvent(card.content!, 'pointerdown')
+    await card.pressContent()
     await card.unhoverContent()
-    assert.true(card.isOpen, 'held, it stays open')
-    await triggerEvent(document, 'pointerup')
+    // held, it stays open
+    await card.read('isOpen').should.be.true()
+    await card.release()
     await card.hoverContent()
     await card.unhoverContent()
-    assert.false(card.isOpen, 'released, leaving closes it')
+    // released, leaving closes it
+    await card.read('isOpen').should.be.false()
   })
 
-  test('focus opens it and blur closes it; Escape and a press outside close it at once', async function (assert) {
+  test('focus opens it and blur closes it; Escape and a press outside close it at once', async function () {
     await render(
       <template>
         <HoverCard @openDelay={{0}} @closeDelay={{0}} as |h|>
@@ -184,22 +192,26 @@ module('Integration | primitives | hover-card', function (hooks) {
     )
     const card = new HoverCardHarness()
     await card.focus()
-    assert.true(card.isOpen, 'focus opens it')
+    // focus opens it
+    await card.read('isOpen').should.be.true()
     await card.blur()
-    assert.false(card.isOpen, 'blur closes it')
+    // blur closes it
+    await card.read('isOpen').should.be.false()
 
     await card.focus()
     await card.pressEscape()
-    assert.false(card.isOpen, 'Escape')
+    // Escape
+    await card.read('isOpen').should.be.false()
 
     await card.hover()
-    assert.true(card.isOpen)
+    await card.read('isOpen').should.be.true()
     await card.pressOutside()
-    assert.false(card.isOpen, 'a press outside')
+    // a press outside
+    await card.read('isOpen').should.be.false()
     await a11yAudit()
   })
 
-  test('a touch doesn’t open it', async function (assert) {
+  test('a touch doesn’t open it', async function () {
     await render(
       <template>
         <HoverCard @openDelay={{0}} as |h|>
@@ -210,11 +222,11 @@ module('Integration | primitives | hover-card', function (hooks) {
     )
     const card = new HoverCardHarness()
     await card.hover({ pointerType: 'touch' })
-    assert.false(card.isOpen)
+    await card.read('isOpen').should.be.false()
     await a11yAudit()
   })
 
-  test('its state can be controlled', async function (assert) {
+  test('its state can be controlled', async function () {
     const state = new State()
     await render(
       <template>
@@ -226,15 +238,15 @@ module('Integration | primitives | hover-card', function (hooks) {
     )
     const card = new HoverCardHarness()
     await card.hover()
-    assert.deepEqual(state.changes, [true])
-    assert.true(card.isOpen)
+    await the(state.changes).should.eql([true])
+    await card.read('isOpen').should.be.true()
     state.open = false
     await settled()
-    assert.false(card.isOpen)
+    await card.read('isOpen').should.be.false()
     await a11yAudit()
   })
 
-  test('the trigger can be your own element', async function (assert) {
+  test('the trigger can be your own element', async function () {
     await render(
       <template>
         <HoverCard @openDelay={{0}} as |h|>
@@ -244,10 +256,10 @@ module('Integration | primitives | hover-card', function (hooks) {
       </template>,
     )
     const card = new HoverCardHarness()
-    assert.dom(card.trigger).hasTagName('button')
+    await card.tagNameOf('trigger').should.equal('button')
     await card.hover()
-    assert.true(card.isOpen)
-    assert.strictEqual(card.text, 'The React Framework')
+    await card.read('isOpen').should.be.true()
+    await card.read('text').should.equal('The React Framework')
     await a11yAudit()
   })
 })

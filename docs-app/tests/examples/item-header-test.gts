@@ -2,20 +2,9 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { ItemGroupHarness, ItemHarness, the } from '@ember-joinery/test-support'
+import { ItemGroupHarness, the } from '@ember-joinery/test-support'
 import ItemHeader from 'docs-app/examples/item-header'
-
-/** A model, with the image in its header. */
-class ModelItem extends ItemHarness {
-  get image(): HTMLImageElement {
-    return this.header.querySelector('img')!
-  }
-
-  /** The image's offset sizes, which the test container's scale() leaves alone. */
-  get imageSize(): [number, number] {
-    return [this.image.offsetWidth, this.image.offsetHeight]
-  }
-}
+import { ModelItem } from 'docs-app/tests/helpers/harnesses/examples/item-header'
 
 module('Example | item-header', function (hooks) {
   setupRenderingTest(hooks)

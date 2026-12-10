@@ -1,29 +1,9 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { click, render } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { Harness } from '@ember-joinery/test-support'
 import DomContextCounter from 'docs-app/examples/dom-context-counter'
-
-class CounterHarness extends Harness {
-  static component = 'counter'
-
-  get count() {
-    return Number(this.part('count').textContent)
-  }
-
-  get echo() {
-    return this.part('echo').textContent!.trim()
-  }
-
-  async increment() {
-    await click(this.part('increment'))
-  }
-
-  async decrement() {
-    await click(this.part('decrement'))
-  }
-}
+import { CounterHarness } from 'docs-app/tests/helpers/harnesses/examples/dom-context-counter'
 
 module('Example | dom-context-counter', function (hooks) {
   setupRenderingTest(hooks)

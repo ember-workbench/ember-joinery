@@ -4,15 +4,9 @@ import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { CheckboxHarness, the } from '@ember-joinery/test-support'
 import CheckboxIndeterminate from 'docs-app/examples/checkbox-indeterminate'
+import { SelectAll } from 'docs-app/tests/helpers/harnesses/examples/checkbox-indeterminate'
 
 const ITEMS = ['hard-disks', 'external-disks', 'cds-dvds', 'connected-servers']
-
-/** The "select all" checkbox, with the path of its indicator icon. */
-class SelectAll extends CheckboxHarness {
-  get indicatorPath(): SVGPathElement | null {
-    return this.indicator?.querySelector('path') ?? null
-  }
-}
 
 module('Example | checkbox-indeterminate', function (hooks) {
   setupRenderingTest(hooks)

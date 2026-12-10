@@ -1,20 +1,10 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { getRootElement, render } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { ButtonHarness, Harness, InputHarness } from '@ember-joinery/test-support'
+import { ButtonHarness, InputHarness } from '@ember-joinery/test-support'
 import NativeValueForm from 'docs-app/examples/native-value-form'
-
-/** The rendered example, with the line that tells what the parent heard. */
-class Example extends Harness {
-  override get element(): HTMLElement {
-    return getRootElement() as HTMLElement
-  }
-
-  get heard(): HTMLElement | null {
-    return this.element.querySelector('[data-test-heard]')
-  }
-}
+import { Example } from 'docs-app/tests/helpers/harnesses/examples/native-value-form'
 
 module('Example | native-value-form', function (hooks) {
   setupRenderingTest(hooks)

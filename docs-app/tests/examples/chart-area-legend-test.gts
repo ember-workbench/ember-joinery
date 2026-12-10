@@ -3,20 +3,8 @@ import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { CardHarness, the } from '@ember-joinery/test-support'
-import { ChartHarness } from '@ember-joinery/chart/test-support'
 import ChartAreaLegend from 'docs-app/examples/chart-area-legend'
-
-/** The chart, with the box that recharts puts its legend in. */
-class LegendChart extends ChartHarness {
-  /** The inline colour of the first legend item's swatch. */
-  get desktopSwatchColor(): string {
-    return this.legend!.items[0]!.swatch!.style.backgroundColor
-  }
-
-  get legendWrapper(): HTMLElement {
-    return this.wrapper.querySelector<HTMLElement>('.recharts-legend-wrapper')!
-  }
-}
+import { LegendChart } from 'docs-app/tests/helpers/harnesses/examples/chart-area-legend'
 
 module('Example | chart-area-legend', function (hooks) {
   setupRenderingTest(hooks)

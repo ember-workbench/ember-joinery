@@ -1,7 +1,7 @@
 import { module, test } from 'qunit'
 import type { TOC } from '@ember/component/template-only'
 import { setupRenderingTest } from 'test-app/tests/helpers'
-import { focus, render, settled } from '@ember/test-helpers'
+import { render, settled } from '@ember/test-helpers'
 import { tracked } from '@glimmer/tracking'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
@@ -12,8 +12,10 @@ import {
   press,
   pressKey,
   tab,
+  the,
   unhover,
 } from '@ember-joinery/test-support'
+import { Nav } from 'test-app/tests/helpers/harnesses/primitives/navigation-menu'
 
 /** Fixed sizes, so the viewport's size and the indicator's place can be checked. */
 const Styles = <template>
@@ -101,69 +103,70 @@ const Menu: TOC<{ Args: { state: State } }> = <template>
 module('Integration | primitives | navigation-menu', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it renders a nav, its list and items, and triggers that control their contents', async function (assert) {
+  test('it renders a nav, its list and items, and triggers that control their contents', async function () {
     const state = new State()
     await render(<template><Menu @state={{state}} /></template>)
-    const nav = new NavigationMenuHarness('site')
-    assert.dom(nav.element).hasTagName('nav').hasAttribute('aria-label', 'Main')
-    assert.dom(nav.element).hasAttribute('data-orientation', 'horizontal')
-    assert.dom(nav.list).hasTagName('ul').hasAttribute('data-orientation', 'horizontal')
-    assert.strictEqual(
-      nav.list.parentElement!.style.position,
-      'relative',
-      'in the indicator’s track',
-    )
-    assert.dom('li', nav.list).exists({ count: 3 })
-    assert.deepEqual(nav.triggerLabels, ['Getting started', 'Components'])
-    assert.deepEqual(nav.listLinks, ['Docs'])
+    const nav = new Nav('site')
+    await nav.tagNameOf().should.equal('nav')
+    await nav.attributeOf('element', 'aria-label').should.equal('Main')
+    await nav.attributeOf('element', 'data-orientation').should.equal('horizontal')
+    await nav.tagNameOf('list').should.equal('ul')
+    await nav.attributeOf('list', 'data-orientation').should.equal('horizontal')
+    // in the indicator’s track
+    await the(nav.list.parentElement!.style.position).should.equal('relative')
+    await nav.read('listItemCount').should.equal(3)
+    await nav.read('triggerLabels').should.eql(['Getting started', 'Components'])
+    await nav.read('listLinks').should.eql(['Docs'])
     const start = nav.item('Getting started')
-    assert
-      .dom(start.trigger)
-      .hasTagName('button')
-      .hasAttribute('aria-expanded', 'false')
-      .hasAttribute('data-state', 'closed')
-      .hasAttribute('aria-controls', `${nav.element.id}-content-start`)
-      .hasAttribute('id', `${nav.element.id}-trigger-start`)
-    assert.strictEqual(start.content, null, 'its content isn’t rendered while closed')
-    assert.strictEqual(nav.viewport, null, 'nor is the viewport')
-    assert
-      .dom(nav.listLink('Docs'))
-      .hasAttribute('aria-current', 'page')
-      .hasAttribute('data-active', '')
+    await nav.tagNameOf(start.trigger).should.equal('button')
+    await nav.attributeOf(start.trigger, 'aria-expanded').should.equal('false')
+    await nav.attributeOf(start.trigger, 'data-state').should.equal('closed')
+    await nav
+      .attributeOf(start.trigger, 'aria-controls')
+      .should.equal(`${nav.element.id}-content-start`)
+    await nav.attributeOf(start.trigger, 'id').should.equal(`${nav.element.id}-trigger-start`)
+    // its content isn’t rendered while closed
+    await the(start.content).should.be.null()
+    // nor is the viewport
+    await nav.read('viewport').should.be.null()
+    await nav.attributeOf(nav.listLink('Docs'), 'aria-current').should.equal('page')
+    await nav.attributeOf(nav.listLink('Docs'), 'data-active').should.equal('')
     await a11yAudit()
   })
 
-  test('a click opens a content in the viewport, sized to it; another click closes it', async function (assert) {
+  test('a click opens a content in the viewport, sized to it; another click closes it', async function () {
     const state = new State()
     await render(<template><Menu @state={{state}} /></template>)
-    const nav = new NavigationMenuHarness()
+    const nav = new Nav()
     const start = nav.item('Getting started')
     await start.toggle()
-    assert.true(start.isOpen)
-    assert.strictEqual(state.value, 'start')
-    assert.dom(start.trigger).hasAttribute('data-state', 'open')
+    await the(start.isOpen).should.be.true()
+    await the(state.value).should.equal('start')
+    await nav.attributeOf(start.trigger, 'data-state').should.equal('open')
     const viewport = nav.viewport!
-    assert.dom(viewport).hasAttribute('data-state', 'open')
-    assert.ok(viewport.contains(start.content), 'the content shows in the viewport')
-    assert.dom(start.content).hasAttribute('aria-labelledby', start.trigger.id)
-    assert.dom(start.content).doesNotHaveAttribute('data-state', 'as Radix’s, in a viewport')
-    assert.dom(start.content).doesNotHaveAttribute('data-motion', 'opening from closed: no motion')
-    assert.deepEqual(start.links, ['Introduction', 'Installation'])
-    assert.deepEqual(nav.viewportSize, { width: 200, height: 40 })
-    assert.strictEqual(start.label, 'Getting started')
-    assert
-      .dom(`[aria-owns="${start.content!.id}"]`, nav.element)
-      .exists('the content is owned after its trigger, for assistive technology')
+    await nav.attributeOf(viewport, 'data-state').should.equal('open')
+    // the content shows in the viewport
+    await the(Boolean(viewport.contains(start.content))).should.be.true()
+    await nav.attributeOf(start.content, 'aria-labelledby').should.equal(start.trigger.id)
+    // as Radix’s, in a viewport
+    await nav.attributeOf(start.content, 'data-state').should.be.null()
+    // opening from closed: no motion
+    await nav.attributeOf(start.content, 'data-motion').should.be.null()
+    await the(start.links).should.eql(['Introduction', 'Installation'])
+    await nav.read('viewportSize').should.eql({ width: 200, height: 40 })
+    await the(start.label).should.equal('Getting started')
+    // the content is owned after its trigger, for assistive technology
+    await nav.locate(nav.ownerOf(start.content!.id)).should.not.be.absent()
     await a11yAudit()
 
     await start.toggle()
-    assert.false(start.isOpen)
-    assert.strictEqual(nav.viewport, null)
-    assert.deepEqual(state.changes, ['start', ''])
+    await the(start.isOpen).should.be.false()
+    await nav.read('viewport').should.be.null()
+    await the(state.changes).should.eql(['start', ''])
     await a11yAudit()
   })
 
-  test('switching contents: each slides from the side of the trigger it replaces', async function (assert) {
+  test('switching contents: each slides from the side of the trigger it replaces', async function () {
     const state = new State()
     await render(<template><Menu @state={{state}} /></template>)
     const nav = new NavigationMenuHarness()
@@ -171,14 +174,16 @@ module('Integration | primitives | navigation-menu', function (hooks) {
     const components = nav.item('Components')
     await start.open()
     await components.open()
-    assert.strictEqual(components.motion, 'from-end', 'from the end: its trigger is after')
-    assert.deepEqual(nav.viewportSize, { width: 300, height: 40 }, 'resized to the new content')
+    // from the end: its trigger is after
+    await the(components.motion).should.equal('from-end')
+    // resized to the new content
+    await nav.read('viewportSize').should.eql({ width: 300, height: 40 })
     await start.open()
-    assert.strictEqual(start.motion, 'from-start')
+    await the(start.motion).should.equal('from-start')
     await a11yAudit()
   })
 
-  test('the pointer opens a content after a delay, at once while another was just open, and closes it on leaving', async function (assert) {
+  test('the pointer opens a content after a delay, at once while another was just open, and closes it on leaving', async function () {
     const state = new State()
     await render(<template><Menu @state={{state}} /></template>)
     const nav = new NavigationMenuHarness()
@@ -186,19 +191,23 @@ module('Integration | primitives | navigation-menu', function (hooks) {
     const components = nav.item('Components')
     const begun = performance.now()
     await start.hover()
-    assert.true(start.isOpen)
-    assert.true(performance.now() - begun >= 190, 'after the 200ms delay')
+    await the(start.isOpen).should.be.true()
+    // after the 200ms delay
+    await the(performance.now() - begun >= 190).should.be.true()
     await unhover(start.trigger, { side: 'right' })
     const moved = performance.now()
     await hover(components.trigger)
-    assert.true(components.isOpen, 'moving to another trigger opens it')
-    assert.true(performance.now() - moved < 150, 'at once, as one had just been open')
+    // moving to another trigger opens it
+    await the(components.isOpen).should.be.true()
+    // at once, as one had just been open
+    await the(performance.now() - moved < 150).should.be.true()
     await unhover(components.trigger, { side: 'top' })
-    assert.false(nav.isOpen, 'leaving both closes it')
+    // leaving both closes it
+    await nav.read('isOpen').should.be.false()
     await a11yAudit()
   })
 
-  test('a value its parent refuses doesn’t skip the next open’s delay', async function (assert) {
+  test('a value its parent refuses doesn’t skip the next open’s delay', async function () {
     const state = new State()
     // A parent that never lets "components" open.
     state.setValue = (value: string) => {
@@ -210,16 +219,18 @@ module('Integration | primitives | navigation-menu', function (hooks) {
     const start = nav.item('Getting started')
     const components = nav.item('Components')
     await press(components.trigger)
-    assert.deepEqual(state.changes, ['components'])
-    assert.false(nav.isOpen, 'its parent kept it closed')
+    await the(state.changes).should.eql(['components'])
+    // its parent kept it closed
+    await nav.read('isOpen').should.be.false()
     const begun = performance.now()
     await start.hover()
-    assert.true(start.isOpen)
-    assert.true(performance.now() - begun >= 190, 'nothing opened, so it waits for the delay')
+    await the(start.isOpen).should.be.true()
+    // nothing opened, so it waits for the delay
+    await the(performance.now() - begun >= 190).should.be.true()
     await a11yAudit()
   })
 
-  test('the pointer on the viewport keeps the content open', async function (assert) {
+  test('the pointer on the viewport keeps the content open', async function () {
     const state = new State()
     await render(<template><Menu @state={{state}} /></template>)
     const nav = new NavigationMenuHarness()
@@ -230,53 +241,56 @@ module('Integration | primitives | navigation-menu', function (hooks) {
     start.trigger.dispatchEvent(new PointerEvent('pointerleave', mouse))
     nav.viewport!.dispatchEvent(new PointerEvent('pointerenter', mouse))
     await settled()
-    assert.true(start.isOpen, 'the pointer is on its way into it')
+    // the pointer is on its way into it
+    await the(start.isOpen).should.be.true()
     await unhover(nav.viewport!, { side: 'bottom' })
-    assert.false(start.isOpen)
+    await the(start.isOpen).should.be.false()
     await a11yAudit()
   })
 
-  test('a link closes the content it is in, unless its @onSelect prevents it', async function (assert) {
+  test('a link closes the content it is in, unless its @onSelect prevents it', async function () {
     const state = new State()
     await render(<template><Menu @state={{state}} /></template>)
     const nav = new NavigationMenuHarness()
     const start = nav.item('Getting started')
     await start.open()
     await start.select('Introduction')
-    assert.deepEqual(state.selected, ['intro'])
-    assert.false(start.isOpen)
+    await the(state.selected).should.eql(['intro'])
+    await the(start.isOpen).should.be.false()
     const components = nav.item('Components')
     await components.open()
     await components.select('Alert Dialog')
-    assert.true(components.isOpen, 'prevented')
+    // prevented
+    await the(components.isOpen).should.be.true()
     await a11yAudit()
   })
 
-  test('Tab goes from an open trigger into its content, and out to the next trigger', async function (assert) {
+  test('Tab goes from an open trigger into its content, and out to the next trigger', async function () {
     const state = new State()
     await render(<template><Menu @state={{state}} /></template>)
     const nav = new NavigationMenuHarness()
     const start = nav.item('Getting started')
     await start.openWithKeyboard()
-    assert.true(start.isOpen, 'Enter opens it')
-    assert.dom(start.trigger).isFocused('focus stays on the trigger')
+    // Enter opens it
+    await the(start.isOpen).should.be.true()
+    // focus stays on the trigger
+    await nav.isFocusedAt(start.trigger).should.be.true()
     await tab()
-    assert.strictEqual(nav.focused, 'Introduction', 'Tab goes into the content')
+    // Tab goes into the content
+    await nav.read('focused').should.equal('Introduction')
     await tab()
-    assert.strictEqual(nav.focused, 'Installation')
+    await nav.read('focused').should.equal('Installation')
     await tab()
-    assert.strictEqual(nav.focused, 'Components', 'and out to the next trigger')
-    assert.true(start.isOpen)
+    // and out to the next trigger
+    await nav.read('focused').should.equal('Components')
+    await the(start.isOpen).should.be.true()
     await tab({ shift: true })
-    assert.strictEqual(
-      nav.focused,
-      'Installation',
-      'Shift+Tab goes back into the content, at its end',
-    )
+    // Shift+Tab goes back into the content, at its end
+    await nav.read('focused').should.equal('Installation')
     await a11yAudit()
   })
 
-  test('a trigger of your own, with the modifier, has the focus proxy and aria-owns too', async function (assert) {
+  test('a trigger of your own, with the modifier, has the focus proxy and aria-owns too', async function () {
     await render(
       <template>
         <Styles />
@@ -298,40 +312,38 @@ module('Integration | primitives | navigation-menu', function (hooks) {
         </NavigationMenu>
       </template>,
     )
-    const nav = new NavigationMenuHarness()
+    const nav = new Nav()
     const start = nav.item('Getting started')
     await start.openWithKeyboard()
     await settled()
-    assert.true(start.isOpen)
-    const item = start.trigger.closest('li')!
-    assert
-      .dom('[data-test-jn-part="focus-proxy"]', item)
-      .exists({ count: 1 }, 'the item renders the proxy, after the trigger')
-    assert
-      .dom(`[aria-owns="${start.content!.id}"]`, item)
-      .exists('and owns the content after it, for assistive technology')
+    await the(start.isOpen).should.be.true()
+    // the item renders the proxy, after the trigger
+    await nav.read('focusProxyCount', 'Getting started').should.equal(1)
+    // and owns the content after it, for assistive technology
+    await nav.locate(nav.ownerOf(start.content!.id, 'Getting started')).should.not.be.absent()
     await tab()
-    assert.strictEqual(nav.focused, 'Introduction', 'Tab goes into the content')
+    // Tab goes into the content
+    await nav.read('focused').should.equal('Introduction')
     await tab()
     await tab()
-    assert.strictEqual(nav.focused, 'Components', 'and out to the next trigger')
+    // and out to the next trigger
+    await nav.read('focused').should.equal('Components')
     await tab({ shift: true })
-    assert.strictEqual(nav.focused, 'Installation', 'Shift+Tab goes back in, at its end')
+    // Shift+Tab goes back in, at its end
+    await nav.read('focused').should.equal('Installation')
     await a11yAudit()
 
     await nav.item('Components').open()
-    assert
-      .dom('[data-test-jn-part="focus-proxy"]', nav.element)
-      .exists({ count: 1 }, 'only the open trigger’s, which its Trigger renders')
-    assert.strictEqual(
+    // only the open trigger’s, which its Trigger renders
+    await nav.read('focusProxyCount').should.equal(1)
+    // right after it
+    await the(
       nav.trigger('Components').nextElementSibling?.getAttribute('data-test-jn-part'),
-      'focus-proxy',
-      'right after it',
-    )
+    ).should.equal('focus-proxy')
     await a11yAudit()
   })
 
-  test('without a viewport, Tab goes through a modifier trigger’s content and on', async function (assert) {
+  test('without a viewport, Tab goes through a modifier trigger’s content and on', async function () {
     await render(
       <template>
         <Styles />
@@ -349,107 +361,121 @@ module('Integration | primitives | navigation-menu', function (hooks) {
         </NavigationMenu>
       </template>,
     )
-    const nav = new NavigationMenuHarness()
+    const nav = new Nav()
     const learn = nav.item('Learn')
-    for (const round of ['first', 'second']) {
+    for (let round = 0; round < 2; round++) {
       await learn.openWithKeyboard()
       await settled()
-      assert.dom(`[aria-owns]`, nav.element).doesNotExist('nothing to re-parent')
+      // nothing to re-parent
+      await nav.locate('anyOwner').should.be.absent()
       await tab()
-      assert.strictEqual(nav.focused, 'A', `${round} time: Tab goes into the content`)
+      // each time: Tab goes into the content
+      await nav.read('focused').should.equal('A')
       await tab()
       await tab()
-      assert.strictEqual(nav.focused, 'Docs', 'and on past it')
+      // and on past it
+      await nav.read('focused').should.equal('Docs')
       await tab({ shift: true })
-      assert.strictEqual(nav.focused, 'B', 'Shift+Tab goes back in, at its end')
+      // Shift+Tab goes back in, at its end
+      await nav.read('focused').should.equal('B')
       await nav.pressEscape()
-      assert.false(learn.isOpen)
+      await the(learn.isOpen).should.be.false()
     }
     await a11yAudit()
   })
 
-  test('ArrowDown on an open trigger enters its content; the arrows move between triggers and links', async function (assert) {
+  test('ArrowDown on an open trigger enters its content; the arrows move between triggers and links', async function () {
     const state = new State()
     await render(<template><Menu @state={{state}} /></template>)
     const nav = new NavigationMenuHarness()
     const start = nav.item('Getting started')
-    await focus(start.trigger)
+    await nav.locate(start.trigger).focus()
     await pressKey('ArrowRight')
-    assert.strictEqual(nav.focused, 'Components')
+    await nav.read('focused').should.equal('Components')
     await pressKey('ArrowRight')
-    assert.strictEqual(nav.focused, 'Docs')
+    await nav.read('focused').should.equal('Docs')
     await pressKey('ArrowRight')
-    assert.strictEqual(nav.focused, 'Docs', 'not round')
+    // not round
+    await nav.read('focused').should.equal('Docs')
     await pressKey('Home')
-    assert.strictEqual(nav.focused, 'Getting started')
+    await nav.read('focused').should.equal('Getting started')
     await pressKey('End')
-    assert.strictEqual(nav.focused, 'Docs')
+    await nav.read('focused').should.equal('Docs')
     await pressKey('ArrowLeft')
-    assert.strictEqual(nav.focused, 'Components')
+    await nav.read('focused').should.equal('Components')
     await nav.item('Components').openWithKeyboard()
     await pressKey('ArrowDown')
-    assert.strictEqual(nav.focused, 'Alert Dialog', 'ArrowDown enters the open content')
+    // ArrowDown enters the open content
+    await nav.read('focused').should.equal('Alert Dialog')
     await pressKey('ArrowDown')
-    assert.strictEqual(nav.focused, 'Tabs', 'and moves between its links')
+    // and moves between its links
+    await nav.read('focused').should.equal('Tabs')
     await pressKey('ArrowUp')
-    assert.strictEqual(nav.focused, 'Alert Dialog')
+    await nav.read('focused').should.equal('Alert Dialog')
     await a11yAudit()
   })
 
-  test('Escape closes the content, focus back on its trigger; the pointer then waits to leave', async function (assert) {
+  test('Escape closes the content, focus back on its trigger; the pointer then waits to leave', async function () {
     const state = new State()
     await render(<template><Menu @state={{state}} /></template>)
     const nav = new NavigationMenuHarness()
     const start = nav.item('Getting started')
     await start.openWithKeyboard()
     await pressKey('ArrowDown')
-    assert.strictEqual(nav.focused, 'Introduction')
+    await nav.read('focused').should.equal('Introduction')
     await nav.pressEscape()
-    assert.false(start.isOpen)
-    assert.dom(start.trigger).isFocused()
+    await the(start.isOpen).should.be.false()
+    await nav.isFocusedAt(start.trigger).should.be.true()
     // The pointer, resting on the trigger all along, moves a little.
     start.trigger.dispatchEvent(
       new PointerEvent('pointermove', { pointerType: 'mouse', bubbles: true }),
     )
     await settled()
-    assert.false(start.isOpen, 'it doesn’t open it again until the pointer has left')
+    // it doesn’t open it again until the pointer has left
+    await the(start.isOpen).should.be.false()
     await hover(start.trigger)
-    assert.true(start.isOpen, 'coming back onto the trigger does')
+    // coming back onto the trigger does
+    await the(start.isOpen).should.be.true()
     await a11yAudit()
   })
 
-  test('a press outside closes it; a press on a trigger or in the viewport doesn’t', async function (assert) {
+  test('a press outside closes it; a press on a trigger or in the viewport doesn’t', async function () {
     const state = new State()
     await render(<template><Menu @state={{state}} /></template>)
     const nav = new NavigationMenuHarness()
     const start = nav.item('Getting started')
     await start.open()
     await press(nav.viewport!)
-    assert.true(start.isOpen, 'not in the viewport')
+    // not in the viewport
+    await the(start.isOpen).should.be.true()
     await press(nav.trigger('Components'))
-    assert.strictEqual(nav.openItem, 'Components', 'a trigger opens its own')
+    // a trigger opens its own
+    await nav.read('openItem').should.equal('Components')
     await nav.pressOutside()
-    assert.false(nav.isOpen)
+    await nav.read('isOpen').should.be.false()
     await a11yAudit()
   })
 
-  test('the indicator goes under the open trigger, as wide as it', async function (assert) {
+  test('the indicator goes under the open trigger, as wide as it', async function () {
     const state = new State()
     await render(<template><Menu @state={{state}} /></template>)
     const nav = new NavigationMenuHarness()
-    assert.strictEqual(nav.indicator, null, 'not while nothing is open')
+    // not while nothing is open
+    await nav.read('indicator').should.be.null()
     await nav.item('Components').open()
     const indicator = nav.indicator!
-    assert.dom(indicator).hasAttribute('data-state', 'visible').hasAttribute('aria-hidden', 'true')
-    assert.strictEqual(indicator.parentElement, nav.list.parentElement, 'in the list’s track')
-    assert.strictEqual(indicator.style.width, '100px')
-    assert.strictEqual(indicator.style.transform, 'translateX(100px)')
+    await nav.attributeOf(indicator, 'data-state').should.equal('visible')
+    await nav.attributeOf(indicator, 'aria-hidden').should.equal('true')
+    // in the list’s track
+    await the(indicator.parentElement).should.equal(nav.list.parentElement)
+    await the(indicator.style.width).should.equal('100px')
+    await the(indicator.style.transform).should.equal('translateX(100px)')
     await nav.item('Getting started').open()
-    assert.strictEqual(indicator.style.transform, 'translateX(0px)')
+    await the(indicator.style.transform).should.equal('translateX(0px)')
     await a11yAudit()
   })
 
-  test('without a viewport, a content shows in its item, with data-state', async function (assert) {
+  test('without a viewport, a content shows in its item, with data-state', async function () {
     await render(
       <template>
         <Styles />
@@ -463,16 +489,18 @@ module('Integration | primitives | navigation-menu', function (hooks) {
         </NavigationMenu>
       </template>,
     )
-    const nav = new NavigationMenuHarness()
+    const nav = new Nav()
     const learn = nav.item('Learn')
     await learn.open()
-    assert.ok(learn.trigger.closest('li')!.contains(learn.content), 'in its item')
-    assert.dom(learn.content).hasAttribute('data-state', 'open')
-    assert.dom(`[aria-owns]`, nav.element).doesNotExist('nothing to re-parent')
+    // in its item
+    await the(learn.trigger.closest('li')!.contains(learn.content)).should.be.true()
+    await nav.attributeOf(learn.content, 'data-state').should.equal('open')
+    // nothing to re-parent
+    await nav.locate('anyOwner').should.be.absent()
     await a11yAudit()
   })
 
-  test('uncontrolled, with @defaultValue; a link of your own with the link modifier', async function (assert) {
+  test('uncontrolled, with @defaultValue; a link of your own with the link modifier', async function () {
     await render(
       <template>
         <Styles />
@@ -491,14 +519,14 @@ module('Integration | primitives | navigation-menu', function (hooks) {
     )
     const nav = new NavigationMenuHarness()
     const learn = nav.item('Learn')
-    assert.true(learn.isOpen)
-    assert.deepEqual(learn.links, ['Mine'])
+    await the(learn.isOpen).should.be.true()
+    await the(learn.links).should.eql(['Mine'])
     await learn.select('Mine')
-    assert.false(learn.isOpen)
+    await the(learn.isOpen).should.be.false()
     await a11yAudit()
   })
 
-  test('vertical: ArrowRight on an open trigger enters its content, and the indicator moves down', async function (assert) {
+  test('vertical: ArrowRight on an open trigger enters its content, and the indicator moves down', async function () {
     await render(
       <template>
         <Styles />
@@ -519,22 +547,24 @@ module('Integration | primitives | navigation-menu', function (hooks) {
       </template>,
     )
     const nav = new NavigationMenuHarness()
-    assert.dom(nav.element).hasAttribute('data-orientation', 'vertical')
-    assert.dom(nav.list).hasAttribute('data-orientation', 'vertical')
+    await nav.attributeOf('element', 'data-orientation').should.equal('vertical')
+    await nav.attributeOf('list', 'data-orientation').should.equal('vertical')
     const b = nav.item('B')
-    assert.true(b.isOpen)
-    assert.dom(nav.indicator).hasAttribute('data-orientation', 'vertical')
-    assert.strictEqual(nav.indicator!.style.height, '30px')
-    assert.strictEqual(nav.indicator!.style.transform, 'translateY(30px)')
-    await focus(nav.trigger('A'))
+    await the(b.isOpen).should.be.true()
+    await nav.attributeOf('indicator', 'data-orientation').should.equal('vertical')
+    await the(nav.indicator!.style.height).should.equal('30px')
+    await the(nav.indicator!.style.transform).should.equal('translateY(30px)')
+    await nav.locate(nav.trigger('A')).focus()
     await pressKey('ArrowDown')
-    assert.strictEqual(nav.focused, 'B', 'ArrowDown moves on to the next trigger')
+    // ArrowDown moves on to the next trigger
+    await nav.read('focused').should.equal('B')
     await pressKey('ArrowRight')
-    assert.strictEqual(nav.focused, 'Link B', 'ArrowRight enters the open content')
+    // ArrowRight enters the open content
+    await nav.read('focused').should.equal('Link B')
     await a11yAudit()
   })
 
-  test('right to left, the arrows flip and the motion follows the triggers', async function (assert) {
+  test('right to left, the arrows flip and the motion follows the triggers', async function () {
     const state = new State()
     await render(
       <template>
@@ -542,16 +572,14 @@ module('Integration | primitives | navigation-menu', function (hooks) {
       </template>,
     )
     const nav = new NavigationMenuHarness()
-    await focus(nav.trigger('Getting started'))
+    await nav.locate(nav.trigger('Getting started')).focus()
     await pressKey('ArrowLeft')
-    assert.strictEqual(nav.focused, 'Components', 'ArrowLeft is next')
+    // ArrowLeft is next
+    await nav.read('focused').should.equal('Components')
     await nav.item('Getting started').open()
     await nav.item('Components').open()
-    assert.strictEqual(
-      nav.item('Components').motion,
-      'from-start',
-      'its trigger is left of the other: from the left',
-    )
+    // its trigger is left of the other: from the left
+    await the(nav.item('Components').motion).should.equal('from-start')
     await a11yAudit()
   })
 })

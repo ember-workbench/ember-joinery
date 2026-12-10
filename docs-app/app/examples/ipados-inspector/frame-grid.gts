@@ -1,9 +1,9 @@
 import type { TOC } from '@ember/component/template-only'
 import { fn } from '@ember/helper'
-import { on } from '@ember/modifier'
+import { Toggle } from '@ember-joinery/ember'
 import type { Frame } from './data.ts'
 
-const pressed = (item: Frame, selected: Frame) => (item === selected ? 'true' : 'false')
+const pressed = (item: Frame, selected: Frame) => item === selected
 
 export interface FrameGridSignature {
   Args: {
@@ -21,12 +21,11 @@ const FrameGrid: TOC<FrameGridSignature> = <template>
   >
     {{#each @frames as |item|}}
       <li>
-        <button
-          type="button"
-          aria-pressed={{pressed item @selected}}
+        <Toggle
+          @pressed={{pressed item @selected}}
+          @onPressedChange={{fn @onSelect item}}
           data-frame={{item.number}}
-          class="flex w-full cursor-pointer flex-col gap-1.5 rounded-xl border bg-card p-2 text-start text-card-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-primary aria-pressed:ring-2 aria-pressed:ring-primary box-border"
-          {{on "click" (fn @onSelect item)}}
+          class="flex h-auto w-full cursor-pointer flex-col items-stretch gap-1.5 rounded-xl border bg-card p-2 text-start text-card-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-primary aria-pressed:bg-card aria-pressed:ring-2 aria-pressed:ring-primary box-border"
         >
           <span
             aria-hidden="true"
@@ -39,7 +38,7 @@ const FrameGrid: TOC<FrameGridSignature> = <template>
             {{item.seconds}}
             s
           </span>
-        </button>
+        </Toggle>
       </li>
     {{/each}}
   </ul>

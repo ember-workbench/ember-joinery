@@ -1,6 +1,6 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
-import { render } from '@ember/test-helpers'
+import { getRootElement, render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { Upload } from 'lucide'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
@@ -11,13 +11,14 @@ import {
   IconHarness,
   dropFiles,
   tab,
+  the,
 } from '@ember-joinery/test-support'
 
 /** A colour as the browser resolves it, for comparing with a token. */
 function resolved(color: string): string {
   const probe = document.createElement('span')
   probe.style.color = color
-  document.querySelector('#ember-testing')!.append(probe)
+  getRootElement().append(probe)
   const value = getComputedStyle(probe).color
   probe.remove()
   return value
@@ -44,33 +45,33 @@ module('Integration | components | file-drop', function (hooks) {
       </template>,
     )
     const zone = new FileDropHarness('photos')
-    assert
-      .dom(zone.element)
-      .hasTagName('label')
-      .hasClass('jn-file-drop')
-      .hasAttribute('data-slot', 'file-drop')
+    await zone.tagNameOf().should.equal('label')
+    await zone.classesOf().should.include('jn-file-drop')
+    await zone.attributeOf('element', 'data-slot').should.equal('file-drop')
     const idle = getComputedStyle(zone.element)
-    assert.strictEqual(idle.borderTopStyle, 'dashed')
-    assert.strictEqual(idle.borderTopWidth, '1px')
-    assert.strictEqual(idle.borderTopColor, resolved('var(--input)'))
-    assert.strictEqual(idle.borderTopLeftRadius, '10px', 'rounded-lg')
-    assert.strictEqual(idle.paddingTop, '24px', 'p-6')
-    assert.strictEqual(idle.color, resolved('var(--muted-foreground)'))
-    assert.strictEqual(idle.cursor, 'pointer')
-    assert.strictEqual(zone.text, 'Drag a photo here, or click to choose')
+    await the(idle.borderTopStyle).should.equal('dashed')
+    await the(idle.borderTopWidth).should.equal('1px')
+    await the(idle.borderTopColor).should.equal(resolved('var(--input)'))
+    // rounded-lg
+    await the(idle.borderTopLeftRadius).should.equal('10px')
+    // p-6
+    await the(idle.paddingTop).should.equal('24px')
+    await the(idle.color).should.equal(resolved('var(--muted-foreground)'))
+    await the(idle.cursor).should.equal('pointer')
+    await zone.read('text').should.equal('Drag a photo here, or click to choose')
 
     await zone.drag([photo])
-    assert.true(zone.isDragging)
-    assert.strictEqual(zone.text, 'Drop to upload')
+    await zone.read('isDragging').should.be.true()
+    await zone.read('text').should.equal('Drop to upload')
     await transitioned(zone.element)
-    assert.strictEqual(getComputedStyle(zone.element).borderTopColor, resolved('var(--primary)'))
+    await zone.styleOf('element', 'border-top-color').should.equal(resolved('var(--primary)'))
     await zone.drop([photo])
-    assert.false(zone.isDragging)
+    await zone.read('isDragging').should.be.false()
     assert.verifySteps(['photo.png'])
     await a11yAudit()
   })
 
-  test('Tab reaches its input, which shows the ring on the zone; a disabled zone dims', async function (assert) {
+  test('Tab reaches its input, which shows the ring on the zone; a disabled zone dims', async function () {
     const noop = () => {}
     await render(
       <template>
@@ -80,18 +81,19 @@ module('Integration | components | file-drop', function (hooks) {
     )
     const on = new FileDropHarness('on')
     await tab()
-    assert.true(on.isFocused)
+    await on.read('isFocused').should.be.true()
     await transitioned(on.element)
     const focused = getComputedStyle(on.element)
-    assert.notStrictEqual(focused.boxShadow, 'none', 'has-[:focus-visible]:ring-3')
-    assert.strictEqual(focused.borderTopColor, resolved('var(--ring)'))
+    // has-[:focus-visible]:ring-3
+    await the(focused.boxShadow).should.not.equal('none')
+    await the(focused.borderTopColor).should.equal(resolved('var(--ring)'))
     const off = new FileDropHarness('off')
-    assert.true(off.isDisabled)
-    assert.strictEqual(getComputedStyle(off.element).opacity, '0.5')
+    await off.read('isDisabled').should.be.true()
+    await off.styleOf('element', 'opacity').should.equal('0.5')
     await a11yAudit()
   })
 
-  test('RTL: the zone and the overlay keep their content centred, right to left', async function (assert) {
+  test('RTL: the zone and the overlay keep their content centred, right to left', async function () {
     const noop = () => {}
     await render(
       <template>
@@ -110,29 +112,34 @@ module('Integration | components | file-drop', function (hooks) {
       </template>,
     )
     const zone = new FileDropHarness()
-    assert.strictEqual(getComputedStyle(zone.element).direction, 'rtl')
+    await zone.styleOf('element', 'direction').should.equal('rtl')
     const box = zone.element.getBoundingClientRect()
     const icon = zone.find(IconHarness).element.getBoundingClientRect()
-    assert.true(
+    // the icon is centred
+    await the(
       Math.abs(icon.left + icon.width / 2 - (box.left + box.width / 2)) < 1,
-      'the icon is centred',
-    )
-    assert.true(zone.element.scrollWidth <= zone.element.clientWidth, 'nothing overflows it')
+    ).should.be.true()
+    // nothing overflows it
+    await the(zone.element.scrollWidth <= zone.element.clientWidth).should.be.true()
     const input = zone.input.getBoundingClientRect()
-    assert.true(input.left >= box.left && input.right <= box.right, 'its input stays inside it')
+    // its input stays inside it
+    await the(input.left >= box.left && input.right <= box.right).should.be.true()
 
     const overlay = new DocumentFileDropHarness()
     await overlay.drag([photo])
-    assert.true(overlay.isShown)
-    assert.strictEqual(overlay.text, 'أفلت الملفات في أي مكان')
+    await overlay.read('isShown').should.be.true()
+    await overlay.read('text').should.equal('أفلت الملفات في أي مكان')
     const cover = getComputedStyle(overlay.element)
-    assert.strictEqual(cover.position, 'fixed')
-    assert.deepEqual(
-      [cover.left, cover.right, cover.top, cover.bottom],
-      ['0px', '0px', '0px', '0px'],
-      'inset-0 covers the page from either side',
-    )
-    assert.strictEqual(cover.justifyContent, 'center', 'its content centred')
+    await the(cover.position).should.equal('fixed')
+    // inset-0 covers the page from either side
+    await the([cover.left, cover.right, cover.top, cover.bottom]).should.eql([
+      '0px',
+      '0px',
+      '0px',
+      '0px',
+    ])
+    // its content centred
+    await the(cover.justifyContent).should.equal('center')
     await a11yAudit()
     await overlay.leave()
   })
@@ -150,20 +157,21 @@ module('Integration | components | file-drop', function (hooks) {
       </template>,
     )
     const overlay = new DocumentFileDropHarness()
-    assert.false(overlay.isShown)
+    await overlay.read('isShown').should.be.false()
     await overlay.drag([photo])
-    assert.true(overlay.isShown)
-    assert.strictEqual(overlay.text, 'Drop files anywhere')
-    assert.strictEqual(new DocumentFileDropHarness('custom').text, 'Drop your photos')
+    await overlay.read('isShown').should.be.true()
+    await overlay.read('text').should.equal('Drop files anywhere')
+    await the(new DocumentFileDropHarness('custom').text).should.equal('Drop your photos')
     const style = getComputedStyle(overlay.element)
-    assert.strictEqual(style.position, 'fixed')
-    assert.strictEqual(style.pointerEvents, 'none', 'the pointer goes through to the page')
+    await the(style.position).should.equal('fixed')
+    // the pointer goes through to the page
+    await the(style.pointerEvents).should.equal('none')
     await a11yAudit()
 
     await overlay.leave()
-    assert.false(overlay.isShown)
+    await overlay.read('isShown').should.be.false()
     await new FileDropHarness().drop([photo])
-    assert.true(await dropFiles(document.body, [photo]))
+    await the(await dropFiles(document.body, [photo])).should.be.true()
     assert.verifySteps(
       ['zone photo.png', 'page photo.png'],
       'the first DocumentFileDrop takes a page drop, and the next leaves it',

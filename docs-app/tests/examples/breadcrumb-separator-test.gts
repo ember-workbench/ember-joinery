@@ -2,15 +2,9 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { BreadcrumbHarness, IconHarness } from '@ember-joinery/test-support'
+import { BreadcrumbHarness } from '@ember-joinery/test-support'
 import BreadcrumbSeparator from 'docs-app/examples/breadcrumb-separator'
-
-/** A separator's icon, with the circle that lucide's dot draws. */
-class DotIcon extends IconHarness {
-  get circle(): SVGCircleElement | null {
-    return this.element.querySelector('circle')
-  }
-}
+import { DotIcon } from 'docs-app/tests/helpers/harnesses/examples/breadcrumb-separator'
 
 module('Example | breadcrumb-separator', function (hooks) {
   setupRenderingTest(hooks)

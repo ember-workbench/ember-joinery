@@ -6,13 +6,14 @@ import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
 import { Button, TitleBar, Toolbar } from '@ember-joinery/ember'
 import {
-  ButtonHarness,
   TitleBarHarness,
   ToolbarHarness,
   pseudoTranslator,
   setupTranslator,
   tab,
+  the,
 } from '@ember-joinery/test-support'
+import { TitleBarPage } from 'test-app/tests/helpers/harnesses/components/title-bar'
 
 const box = (element: Element) => element.getBoundingClientRect()
 const style = (element: Element) => getComputedStyle(element)
@@ -24,23 +25,10 @@ function scale(): number {
   return container.getBoundingClientRect().width / container.offsetWidth
 }
 
-/** A title bar: a page object, with the button in its leading part and its mock controls. */
-class Bar extends TitleBarHarness {
-  /** The button in the leading part. */
-  get leadingButton(): ButtonHarness {
-    return new ButtonHarness({ within: this.leading! })
-  }
-
-  /** The circles of the mock window controls: close, minimize and zoom. */
-  get lights(): Element[] {
-    return [...this.trafficLights!.children]
-  }
-}
-
 module('Integration | components | title-bar', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it renders a header with its parts in a row', async function (assert) {
+  test('it renders a header with its parts in a row', async function () {
     await render(
       <template>
         <TitleBar @name="main" @inactive={{false}} as |bar|>
@@ -52,45 +40,52 @@ module('Integration | components | title-bar', function (hooks) {
       </template>,
     )
     const bar = new TitleBarHarness('main')
-    assert
-      .dom(bar.element)
-      .hasTagName('header')
-      .hasClass('jn-material')
-      .hasAttribute('data-jn-title-bar')
-      .hasAttribute('data-test-jn-wrapper')
-      .doesNotHaveAttribute('data-slot')
-      .hasAttribute('data-material', 'bar')
-      .hasAttribute('data-scroll-edge', 'hard')
-      .hasAttribute('data-variant', 'unified')
-      .hasAttribute('data-controls', 'none')
-      .hasAttribute('data-draggable')
-      .doesNotHaveAttribute('data-inactive')
-    assert.strictEqual(bar.title, 'Inbox')
-    assert.strictEqual(bar.subtitle, '3 messages')
-    assert.strictEqual(bar.variant, 'unified')
-    assert.strictEqual(bar.controls, 'none')
-    assert.true(bar.isDraggable)
-    assert.false(bar.isInactive)
-    assert.dom(bar.titleElement).hasTagName('h1').hasAttribute('data-jn-title-bar-title')
-    assert.dom(bar.leading).hasAttribute('data-jn-title-bar-leading').hasText('Back')
-    assert.dom(bar.center).hasAttribute('data-jn-title-bar-center').hasText('Centre')
-    assert.dom(bar.trailing).hasAttribute('data-jn-title-bar-trailing').hasText('Share')
-    assert.strictEqual(bar.toolbar, null, 'no toolbar row')
-    assert.strictEqual(bar.trafficLights, null, 'no mock controls')
+    await bar.tagNameOf('element').should.equal('header')
+    await bar.classesOf('element').should.include('jn-material')
+    await bar.attributeOf('element', 'data-jn-title-bar').should.not.be.null()
+    await bar.attributeOf('element', 'data-test-jn-wrapper').should.not.be.null()
+    await bar.attributeOf('element', 'data-slot').should.be.null()
+    await bar.attributeOf('element', 'data-material').should.equal('bar')
+    await bar.attributeOf('element', 'data-scroll-edge').should.equal('hard')
+    await bar.attributeOf('element', 'data-variant').should.equal('unified')
+    await bar.attributeOf('element', 'data-controls').should.equal('none')
+    await bar.attributeOf('element', 'data-draggable').should.not.be.null()
+    await bar.attributeOf('element', 'data-inactive').should.be.null()
+    await bar.read('title').should.equal('Inbox')
+    await bar.read('subtitle').should.equal('3 messages')
+    await bar.read('variant').should.equal('unified')
+    await bar.read('controls').should.equal('none')
+    await bar.read('isDraggable').should.be.true()
+    await bar.read('isInactive').should.be.false()
+    await bar.tagNameOf('titleElement').should.equal('h1')
+    await bar.attributeOf('titleElement', 'data-jn-title-bar-title').should.not.be.null()
+    await bar.attributeOf('leading', 'data-jn-title-bar-leading').should.not.be.null()
+    await bar.textOf('leading').should.equal('Back')
+    await bar.attributeOf('center', 'data-jn-title-bar-center').should.not.be.null()
+    await bar.textOf('center').should.equal('Centre')
+    await bar.attributeOf('trailing', 'data-jn-title-bar-trailing').should.not.be.null()
+    await bar.textOf('trailing').should.equal('Share')
+    // no toolbar row
+    await bar.read('toolbar').should.be.null()
+    // no mock controls
+    await bar.read('trafficLights').should.be.null()
 
-    assert.strictEqual(style(bar.element).display, 'flex', 'the style sheet lays it out')
-    assert.strictEqual(style(bar.leading!).height, '52px', 'a unified row is 3.25rem')
-    assert.strictEqual(style(bar.element).borderBottomWidth, '1px', 'a hard scroll edge')
-    assert.ok(box(bar.leading!).right <= box(bar.titleElement).left + 1, 'leading, then the title')
-    assert.ok(box(bar.titleElement).right <= box(bar.center!).left + 1, 'then the centre')
-    assert.ok(
-      box(bar.element).right - box(bar.trailing!).right < 20 * scale(),
-      'trailing is at the end',
-    )
+    // the style sheet lays it out
+    await bar.styleOf('element', 'display').should.equal('flex')
+    // a unified row is 3.25rem
+    await bar.styleOf('leading', 'height').should.equal('52px')
+    // a hard scroll edge
+    await bar.styleOf('element', 'border-bottom-width').should.equal('1px')
+    // leading, then the title
+    await the(box(bar.leading!).right <= box(bar.titleElement).left + 1).should.be.true()
+    // then the centre
+    await the(box(bar.titleElement).right <= box(bar.center!).left + 1).should.be.true()
+    // trailing is at the end
+    await the(box(bar.element).right - box(bar.trailing!).right < 20 * scale()).should.be.true()
     await a11yAudit()
   })
 
-  test('@variant sets the height, and expanded puts the toolbar row under the title', async function (assert) {
+  test('@variant sets the height, and expanded puts the toolbar row under the title', async function () {
     await render(
       <template>
         <section aria-label="Compact">
@@ -112,38 +107,33 @@ module('Integration | components | title-bar', function (hooks) {
       </template>,
     )
     const compact = new TitleBarHarness('compact')
-    assert.strictEqual(compact.variant, 'unified-compact')
-    assert.dom(compact.titleElement).hasTagName('h2')
-    assert.strictEqual(
-      style(compact.element).height,
-      '39px',
-      'a compact row is 2.375rem, and its line',
-    )
-    assert.strictEqual(
-      style(compact.element).getPropertyValue('--title-bar-height').trim(),
+    await compact.read('variant').should.equal('unified-compact')
+    await compact.tagNameOf('titleElement').should.equal('h2')
+    // a compact row is 2.375rem, and its line
+    await compact.styleOf('element', 'height').should.equal('39px')
+    await the(style(compact.element).getPropertyValue('--title-bar-height').trim()).should.equal(
       '2.375rem',
     )
 
     const expanded = new TitleBarHarness('expanded')
-    assert.strictEqual(expanded.variant, 'expanded')
-    assert.dom(expanded.toolbar).hasAttribute('data-jn-title-bar-toolbar')
-    assert.ok(
-      box(expanded.toolbar!).top >= box(expanded.titleElement).bottom - 1,
-      'the toolbar row is under the title row',
-    )
-    assert.ok(
+    await expanded.read('variant').should.equal('expanded')
+    await expanded.attributeOf('toolbar', 'data-jn-title-bar-toolbar').should.not.be.null()
+    // the toolbar row is under the title row
+    await the(box(expanded.toolbar!).top >= box(expanded.titleElement).bottom - 1).should.be.true()
+    // and runs the width of the bar
+    await the(
       Math.abs(box(expanded.toolbar!).width - box(expanded.element).width) < 40 * scale(),
-      'and runs the width of the bar',
-    )
+    ).should.be.true()
 
     const tools = new ToolbarHarness('tools')
     await tools.focus()
     await tools.press('ArrowRight')
-    assert.strictEqual(tools.focusedLabel, 'Two', 'the Toolbar keeps its arrow keys inside a part')
+    // the Toolbar keeps its arrow keys inside a part
+    await tools.read('focusedLabel').should.equal('Two')
     await a11yAudit()
   })
 
-  test('it is a drag region, but for its controls and the parts marked data-no-drag', async function (assert) {
+  test('it is a drag region, but for its controls and the parts marked data-no-drag', async function () {
     await render(
       <template>
         <section aria-label="Drag">
@@ -160,27 +150,24 @@ module('Integration | components | title-bar', function (hooks) {
         </section>
       </template>,
     )
-    const drag = new Bar('drag')
-    assert.true(drag.isDraggable)
-    assert.strictEqual(region(drag.element), 'drag')
-    assert.strictEqual(region(drag.leadingButton.element), 'no-drag')
-    assert.strictEqual(region(drag.trailing!), 'no-drag')
+    const drag = new TitleBarPage('drag')
+    await drag.read('isDraggable').should.be.true()
+    await the(region(drag.element)).should.equal('drag')
+    await the(region(drag.leadingButton.element)).should.equal('no-drag')
+    await the(region(drag.trailing!)).should.equal('no-drag')
 
     const fixed = new TitleBarHarness('fixed')
-    assert.false(fixed.isDraggable)
-    assert.dom(fixed.element).doesNotHaveAttribute('data-draggable')
-    assert.notStrictEqual(region(fixed.element), 'drag')
+    await fixed.read('isDraggable').should.be.false()
+    await fixed.attributeOf('element', 'data-draggable').should.be.null()
+    await the(region(fixed.element)).should.not.equal('drag')
 
     await tab()
-    assert.strictEqual(
-      document.activeElement,
-      drag.leadingButton.element,
-      'Tab goes to its first control: the bar itself takes no focus',
-    )
+    // Tab goes to its first control: the bar itself takes no focus
+    await the(document.activeElement).should.equal(drag.leadingButton.element)
     await a11yAudit()
   })
 
-  test('@controls="start" keeps room for the window controls, 78px or what the app set', async function (assert) {
+  test('@controls="start" keeps room for the window controls, 78px or what the app set', async function () {
     await render(
       <template>
         <section aria-label="Default">
@@ -200,14 +187,14 @@ module('Integration | components | title-bar', function (hooks) {
         </section>
       </template>,
     )
-    assert.strictEqual(new TitleBarHarness('default').controls, 'start')
-    assert.strictEqual(style(new TitleBarHarness('default').element).paddingLeft, '78px')
-    assert.strictEqual(style(new TitleBarHarness('app').element).paddingLeft, '60px')
-    assert.strictEqual(style(new TitleBarHarness('none').element).paddingLeft, '12px')
+    await new TitleBarHarness('default').read('controls').should.equal('start')
+    await new TitleBarHarness('default').styleOf('element', 'padding-left').should.equal('78px')
+    await new TitleBarHarness('app').styleOf('element', 'padding-left').should.equal('60px')
+    await new TitleBarHarness('none').styleOf('element', 'padding-left').should.equal('12px')
     await a11yAudit()
   })
 
-  test('@controls="overlay" takes its place and size from the title bar area', async function (assert) {
+  test('@controls="overlay" takes its place and size from the title bar area', async function () {
     await render(
       <template>
         <div
@@ -227,22 +214,21 @@ module('Integration | components | title-bar', function (hooks) {
       </template>,
     )
     const overlay = new TitleBarHarness('overlay')
-    assert.strictEqual(overlay.controls, 'overlay')
-    assert.strictEqual(style(overlay.element).marginLeft, '80px')
-    assert.strictEqual(style(overlay.element).width, '400px')
-    assert.strictEqual(
-      style(overlay.element).height,
-      '34px',
-      'the height of the area, and its line',
-    )
+    await overlay.read('controls').should.equal('overlay')
+    await overlay.styleOf('element', 'margin-left').should.equal('80px')
+    await overlay.styleOf('element', 'width').should.equal('400px')
+    // the height of the area, and its line
+    await overlay.styleOf('element', 'height').should.equal('34px')
 
     const inTab = new TitleBarHarness('tab')
-    assert.strictEqual(style(inTab.element).width, '600px', 'the full width in a browser tab')
-    assert.strictEqual(style(inTab.element).height, '53px', 'and its own height')
+    // the full width in a browser tab
+    await inTab.styleOf('element', 'width').should.equal('600px')
+    // and its own height
+    await inTab.styleOf('element', 'height').should.equal('53px')
     await a11yAudit()
   })
 
-  test('it is inactive while the window has no focus, and @inactive forces it', async function (assert) {
+  test('it is inactive while the window has no focus, and @inactive forces it', async function () {
     await render(
       <template>
         <section aria-label="Window">
@@ -265,37 +251,37 @@ module('Integration | components | title-bar', function (hooks) {
       </template>,
     )
     const bar = new TitleBarHarness('window')
-    const forced = new Bar('forced')
-    const active = new Bar('active')
+    const forced = new TitleBarPage('forced')
+    const active = new TitleBarPage('active')
 
     window.dispatchEvent(new Event('blur'))
     await settled()
-    assert.true(bar.isInactive, 'the window lost focus')
-    assert.dom(bar.element).hasAttribute('data-inactive')
-    assert.true(forced.isInactive)
-    assert.false(active.isInactive, '@inactive={{false}} keeps it active')
+    // the window lost focus
+    await bar.read('isInactive').should.be.true()
+    await bar.attributeOf('element', 'data-inactive').should.not.be.null()
+    await forced.read('isInactive').should.be.true()
+    // @inactive={{false}} keeps it active
+    await active.read('isInactive').should.be.false()
 
     window.dispatchEvent(new Event('focus'))
     await settled()
-    assert.false(bar.isInactive, 'the window has focus again')
-    assert.true(forced.isInactive, '@inactive={{true}} keeps it inactive')
+    // the window has focus again
+    await bar.read('isInactive').should.be.false()
+    // @inactive={{true}} keeps it inactive
+    await forced.read('isInactive').should.be.true()
 
-    assert.notStrictEqual(
-      style(forced.titleElement).color,
-      style(active.titleElement).color,
-      'an inactive title is dimmed',
-    )
+    // an inactive title is dimmed
+    await forced.styleOf('titleElement', 'color').should.not.equal(style(active.titleElement).color)
     const [close] = forced.lights
     const [activeClose] = active.lights
-    assert.notStrictEqual(
-      style(close!).backgroundColor,
-      style(activeClose!).backgroundColor,
-      'and the mock controls lose their colours',
-    )
+    // and the mock controls lose their colours
+    await active
+      .styleOf(close!, 'background-color')
+      .should.not.equal(style(activeClose!).backgroundColor)
     await a11yAudit()
   })
 
-  test('TrafficLights draws three decorative circles', async function (assert) {
+  test('TrafficLights draws three decorative circles', async function () {
     await render(
       <template>
         <TitleBar @inactive={{false}} as |bar|>
@@ -304,22 +290,20 @@ module('Integration | components | title-bar', function (hooks) {
         </TitleBar>
       </template>,
     )
-    const bar = new Bar()
+    const bar = new TitleBarPage()
     const lights = bar.trafficLights!
-    assert.dom(lights).hasAttribute('aria-hidden', 'true')
-    assert.strictEqual(bar.lights.length, 3)
-    assert.strictEqual(style(bar.lights[0]!).width, '12px')
-    assert.strictEqual(style(bar.lights[0]!).borderTopLeftRadius, '9999px')
-    assert.strictEqual(
-      new Set(bar.lights.map(light => style(light).backgroundColor)).size,
-      3,
-      'close, minimize and zoom each have a colour',
-    )
-    assert.ok(box(lights).right <= box(bar.titleElement).left + 1, 'before the title')
+    await bar.attributeOf('trafficLights', 'aria-hidden').should.equal('true')
+    await bar.read('lights').should.have.length(3)
+    await bar.styleOf(bar.lights[0]!, 'width').should.equal('12px')
+    await bar.styleOf(bar.lights[0]!, 'border-top-left-radius').should.equal('9999px')
+    // close, minimize and zoom each have a colour
+    await the(new Set(bar.lights.map(light => style(light).backgroundColor)).size).should.equal(3)
+    // before the title
+    await the(box(lights).right <= box(bar.titleElement).left + 1).should.be.true()
     await a11yAudit()
   })
 
-  test('@scrollEdge picks what it draws where content scrolls under it', async function (assert) {
+  test('@scrollEdge picks what it draws where content scrolls under it', async function () {
     await render(
       <template>
         <section aria-label="Soft">
@@ -334,14 +318,16 @@ module('Integration | components | title-bar', function (hooks) {
         </section>
       </template>,
     )
-    assert.dom(new TitleBarHarness('soft').element).hasAttribute('data-scroll-edge', 'soft')
-    const none = new TitleBarHarness('none').element
-    assert.dom(none).doesNotHaveAttribute('data-scroll-edge')
-    assert.strictEqual(style(none).borderBottomWidth, '0px')
+    await new TitleBarHarness('soft')
+      .attributeOf('element', 'data-scroll-edge')
+      .should.equal('soft')
+    const none = new TitleBarHarness('none')
+    await none.attributeOf('element', 'data-scroll-edge').should.be.null()
+    await none.styleOf('element', 'border-bottom-width').should.equal('0px')
     await a11yAudit()
   })
 
-  test('it keeps clear of the top safe area', async function (assert) {
+  test('it keeps clear of the top safe area', async function () {
     await render(
       <template>
         <div style="--jn-safe-top: 20px">
@@ -351,11 +337,11 @@ module('Integration | components | title-bar', function (hooks) {
         </div>
       </template>,
     )
-    assert.strictEqual(style(new TitleBarHarness().element).paddingTop, '20px')
+    await new TitleBarHarness().styleOf('element', 'padding-top').should.equal('20px')
     await a11yAudit()
   })
 
-  test('right to left, leading and the controls inset are on the right', async function (assert) {
+  test('right to left, leading and the controls inset are on the right', async function () {
     await render(
       <template>
         <DirectionProvider @dir="rtl">
@@ -368,14 +354,17 @@ module('Integration | components | title-bar', function (hooks) {
       </template>,
     )
     const bar = new TitleBarHarness()
-    assert.strictEqual(style(bar.element).paddingRight, '78px', 'the inset follows')
-    assert.strictEqual(style(bar.element).paddingLeft, '12px')
-    assert.ok(box(bar.leading!).left >= box(bar.titleElement).right - 1, 'leading is on the right')
-    assert.ok(box(bar.trailing!).right <= box(bar.titleElement).left + 1, 'trailing on the left')
+    // the inset follows
+    await bar.styleOf('element', 'padding-right').should.equal('78px')
+    await bar.styleOf('element', 'padding-left').should.equal('12px')
+    // leading is on the right
+    await the(box(bar.leading!).left >= box(bar.titleElement).right - 1).should.be.true()
+    // trailing on the left
+    await the(box(bar.trailing!).right <= box(bar.titleElement).left + 1).should.be.true()
     await a11yAudit()
   })
 
-  test('right to left, the left safe area stays on the left', async function (assert) {
+  test('right to left, the left safe area stays on the left', async function () {
     await render(
       <template>
         <DirectionProvider @dir="rtl">
@@ -388,15 +377,17 @@ module('Integration | components | title-bar', function (hooks) {
       </template>,
     )
     const bar = new TitleBarHarness()
-    assert.strictEqual(style(bar.element).paddingLeft, '52px', 'the inset and the safe area')
-    assert.strictEqual(style(bar.element).paddingRight, '78px', 'the controls inset only')
+    // the inset and the safe area
+    await bar.styleOf('element', 'padding-left').should.equal('52px')
+    // the controls inset only
+    await bar.styleOf('element', 'padding-right').should.equal('78px')
     await a11yAudit()
   })
 
   module('with the pseudo-locale', function (hooks) {
     setupTranslator(hooks, pseudoTranslator)
 
-    test('it shows no string of its own', async function (assert) {
+    test('it shows no string of its own', async function () {
       await render(
         <template>
           <TitleBar as |bar|>
@@ -405,7 +396,7 @@ module('Integration | components | title-bar', function (hooks) {
           </TitleBar>
         </template>,
       )
-      assert.deepEqual(unlocalized(), [])
+      await the(unlocalized()).should.eql([])
     })
   })
 })

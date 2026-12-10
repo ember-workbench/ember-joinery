@@ -2,18 +2,8 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render, waitUntil } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { ButtonHarness, PullToRefreshHarness, child } from '@ember-joinery/test-support'
 import PullToRefreshDemo from 'docs-app/examples/pull-to-refresh-demo'
-
-/** The feed: a page object, with its Refresh button and its messages. */
-class Feed extends PullToRefreshHarness {
-  @child(ButtonHarness) declare refreshButton: ButtonHarness
-
-  /** The messages: the list items in the feed. */
-  get messages(): HTMLElement[] {
-    return [...this.element.querySelectorAll<HTMLElement>('li')]
-  }
-}
+import { Feed } from 'docs-app/tests/helpers/harnesses/examples/pull-to-refresh-demo'
 
 module('Example | pull-to-refresh-demo', function (hooks) {
   setupRenderingTest(hooks)

@@ -9,14 +9,13 @@ import { DirectionProvider } from '@ember-joinery/primitives/direction'
 import { Button, PullToRefresh } from '@ember-joinery/ember'
 import {
   ButtonHarness,
-  PullToRefreshHarness,
   SpinnerHarness,
   pseudoTranslator,
   sendPointer,
   setupTranslator,
+  the,
 } from '@ember-joinery/test-support'
-
-const style = (element: Element) => getComputedStyle(element)
+import { Feed } from 'test-app/tests/helpers/harnesses/components/pull-to-refresh'
 
 /** A refresh that the test ends. */
 class Refresh {
@@ -39,38 +38,10 @@ class Refresh {
   }
 }
 
-/** A pull to refresh: a page object, with what the tests put in it and around it. */
-class Feed extends PullToRefreshHarness {
-  /** The list in the content. */
-  get list(): HTMLElement | null {
-    return this.element.querySelector('ul')
-  }
-
-  /** The test's content block, `#content`. */
-  get content(): HTMLElement {
-    return this.element.querySelector<HTMLElement>('#content')!
-  }
-
-  /** The test's own indicator block, `#mine`. */
-  get ownIndicator(): HTMLElement | null {
-    return this.element.querySelector('#mine')
-  }
-
-  /** The test's `<output>`, which shows the yielded state. */
-  get output(): HTMLOutputElement | null {
-    return this.element.querySelector('output')
-  }
-
-  /** The test's scroll container around it, `#outer`. */
-  get outer(): HTMLElement {
-    return this.element.closest<HTMLElement>('#outer')!
-  }
-}
-
 module('Integration | components | pull-to-refresh', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it wraps scrolling content, with an indicator and a live region', async function (assert) {
+  test('it wraps scrolling content, with an indicator and a live region', async function () {
     await render(
       <template>
         <PullToRefresh @name="feed" style="height: 200px">
@@ -79,31 +50,34 @@ module('Integration | components | pull-to-refresh', function (hooks) {
       </template>,
     )
     const feed = new Feed('feed')
-    assert
-      .dom(feed.element)
-      .hasTagName('div')
-      .hasAttribute('data-jn-pull-to-refresh')
-      .hasAttribute('data-test-jn-wrapper')
-      .hasAttribute('data-state', 'idle')
-      .hasAttribute('data-scroll', 'root')
-      .doesNotHaveAttribute('data-slot')
-    assert.strictEqual(feed.state, 'idle')
-    assert.false(feed.isRefreshing)
-    assert.strictEqual(feed.announcement, '')
-    assert.strictEqual(style(feed.element).overflowY, 'auto', 'the root scrolls')
-    assert.strictEqual(style(feed.element).overscrollBehaviorY, 'contain')
-    assert.strictEqual(style(feed.element).getPropertyValue('--jn-pull-distance'), '0px')
+    await feed.tagNameOf('element').should.equal('div')
+    await feed.attributeOf('element', 'data-jn-pull-to-refresh').should.not.be.null()
+    await feed.attributeOf('element', 'data-test-jn-wrapper').should.not.be.null()
+    await feed.attributeOf('element', 'data-state').should.equal('idle')
+    await feed.attributeOf('element', 'data-scroll').should.equal('root')
+    await feed.attributeOf('element', 'data-slot').should.be.null()
+    await feed.read('state').should.equal('idle')
+    await feed.read('isRefreshing').should.be.false()
+    await feed.read('announcement').should.equal('')
+    // the root scrolls
+    await feed.styleOf('element', 'overflow-y').should.equal('auto')
+    await feed.styleOf('element', 'overscroll-behavior-y').should.equal('contain')
+    await feed.styleOf('element', '--jn-pull-distance').should.equal('0px')
 
-    assert.dom(feed.indicator).hasAttribute('aria-hidden', 'true')
-    assert.strictEqual(style(feed.indicator).position, 'sticky')
-    assert.strictEqual(style(feed.indicator).visibility, 'hidden', 'hidden while idle')
-    assert.dom(feed.status).hasAttribute('role', 'status').hasAttribute('aria-live', 'polite')
-    assert.strictEqual(style(feed.status).position, 'absolute', 'visually hidden')
-    assert.dom(feed.list).exists('the content is inside')
+    await feed.attributeOf('indicator', 'aria-hidden').should.equal('true')
+    await feed.styleOf('indicator', 'position').should.equal('sticky')
+    // hidden while idle
+    await feed.styleOf('indicator', 'visibility').should.equal('hidden')
+    await feed.attributeOf('status', 'role').should.equal('status')
+    await feed.attributeOf('status', 'aria-live').should.equal('polite')
+    // visually hidden
+    await feed.styleOf('status', 'position').should.equal('absolute')
+    // the content is inside
+    await feed.locate('list').should.not.be.absent()
     await a11yAudit()
   })
 
-  test('a touch that pulls past the threshold refreshes, until the promise settles', async function (assert) {
+  test('a touch that pulls past the threshold refreshes, until the promise settles', async function () {
     const refresh = new Refresh()
     await render(
       <template>
@@ -117,34 +91,33 @@ module('Integration | components | pull-to-refresh', function (hooks) {
     const feed = new Feed()
 
     await feed.pull(60)
-    assert.strictEqual(refresh.calls, 0, '60px of finger is 30px of pull: under the threshold')
-    assert.strictEqual(feed.state, 'idle')
+    // 60px of finger is 30px of pull: under the threshold
+    await the(refresh.calls).should.equal(0)
+    await feed.read('state').should.equal('idle')
 
     await feed.pull(200)
-    assert.strictEqual(refresh.calls, 1)
-    assert.strictEqual(feed.state, 'refreshing')
-    assert.true(feed.isRefreshing)
-    assert.strictEqual(feed.announcement, 'Refreshing')
-    assert.strictEqual(
-      style(feed.element).getPropertyValue('--jn-pull-distance'),
-      '64px',
-      'it rests at the threshold',
-    )
-    assert.strictEqual(style(feed.indicator).visibility, 'visible')
-    assert.strictEqual(new SpinnerHarness({ within: feed.indicator }).element.tagName, 'svg')
+    await the(refresh.calls).should.equal(1)
+    await feed.read('state').should.equal('refreshing')
+    await feed.read('isRefreshing').should.be.true()
+    await feed.read('announcement').should.equal('Refreshing')
+    // it rests at the threshold
+    await feed.styleOf('element', '--jn-pull-distance').should.equal('64px')
+    await feed.styleOf('indicator', 'visibility').should.equal('visible')
+    await new SpinnerHarness({ within: feed.indicator }).tagNameOf().should.equal('svg')
 
     await feed.pull(200)
-    assert.strictEqual(refresh.calls, 1, 'not again while it refreshes')
+    // not again while it refreshes
+    await the(refresh.calls).should.equal(1)
 
     await refresh.finish()
-    assert.strictEqual(feed.state, 'idle')
-    assert.false(feed.isRefreshing)
-    assert.strictEqual(feed.announcement, 'Updated')
-    assert.strictEqual(style(feed.element).getPropertyValue('--jn-pull-distance'), '0px')
+    await feed.read('state').should.equal('idle')
+    await feed.read('isRefreshing').should.be.false()
+    await feed.read('announcement').should.equal('Updated')
+    await feed.styleOf('element', '--jn-pull-distance').should.equal('0px')
     await a11yAudit()
   })
 
-  test('the states of a pull: pulling, armed, and back', async function (assert) {
+  test('the states of a pull: pulling, armed, and back', async function () {
     let calls = 0
     const refresh = () => void calls++
     await render(
@@ -163,36 +136,37 @@ module('Integration | components | pull-to-refresh', function (hooks) {
 
     await sendPointer(content, 'pointerdown', at(100))
     await sendPointer(content, 'pointermove', at(140))
-    assert.strictEqual(feed.state, 'pulling')
-    assert.strictEqual(
-      style(feed.element).getPropertyValue('--jn-pull-distance'),
-      '20px',
-      'half the finger',
-    )
-    assert
-      .dom(feed.ownIndicator)
-      .hasText('pulling 0.5', 'the indicator block gets the state and progress')
+    await feed.read('state').should.equal('pulling')
+    // half the finger
+    await feed.styleOf('element', '--jn-pull-distance').should.equal('20px')
+    // the indicator block gets the state and progress
+    await feed.textOf('ownIndicator').should.equal('pulling 0.5')
     await sendPointer(content, 'pointermove', at(200))
-    assert.strictEqual(feed.state, 'armed')
-    assert.dom(feed.ownIndicator).hasText('armed 1')
+    await feed.read('state').should.equal('armed')
+    await feed.textOf('ownIndicator').should.equal('armed 1')
     await sendPointer(content, 'pointermove', at(120))
-    assert.strictEqual(feed.state, 'pulling', 'back under the threshold')
+    // back under the threshold
+    await feed.read('state').should.equal('pulling')
     await sendPointer(content, 'pointermove', at(90))
-    assert.strictEqual(feed.state, 'idle', 'above where it started')
+    // above where it started
+    await feed.read('state').should.equal('idle')
     await sendPointer(content, 'pointermove', at(200))
     await sendPointer(content, 'pointercancel', at(200))
-    assert.strictEqual(feed.state, 'idle', 'a cancelled touch does not refresh')
-    assert.strictEqual(calls, 0)
+    // a cancelled touch does not refresh
+    await feed.read('state').should.equal('idle')
+    await the(calls).should.equal(0)
 
     await sendPointer(content, 'pointerdown', at(100))
     await sendPointer(content, 'pointermove', at(200))
     await sendPointer(content, 'pointerup', { ...at(200), buttons: 0 })
-    assert.strictEqual(calls, 1, 'a refresh that returns nothing')
-    assert.strictEqual(feed.state, 'idle', 'ends at once')
-    assert.strictEqual(feed.announcement, 'Updated')
+    // a refresh that returns nothing
+    await the(calls).should.equal(1)
+    // ends at once
+    await feed.read('state').should.equal('idle')
+    await feed.read('announcement').should.equal('Updated')
   })
 
-  test('it does nothing for a mouse, away from the top, or when disabled', async function (assert) {
+  test('it does nothing for a mouse, away from the top, or when disabled', async function () {
     class State {
       @tracked disabled = false
     }
@@ -208,23 +182,27 @@ module('Integration | components | pull-to-refresh', function (hooks) {
     )
     const feed = new Feed()
     await feed.pull(300, { pointerType: 'mouse' })
-    assert.strictEqual(calls, 0, 'a mouse does not pull')
+    // a mouse does not pull
+    await the(calls).should.equal(0)
     await feed.pull(300, { pointerType: 'pen' })
-    assert.strictEqual(calls, 1, 'a pen does')
+    // a pen does
+    await the(calls).should.equal(1)
 
     feed.element.scrollTop = 50
     await feed.pull(300)
-    assert.strictEqual(calls, 1, 'not while it is scrolled')
+    // not while it is scrolled
+    await the(calls).should.equal(1)
     feed.element.scrollTop = 0
 
     state.disabled = true
     await settled()
-    assert.dom(feed.element).hasAttribute('data-disabled')
+    await feed.attributeOf('element', 'data-disabled').should.not.be.null()
     await feed.refresh()
-    assert.strictEqual(calls, 1, 'disabled')
+    // disabled
+    await the(calls).should.equal(1)
   })
 
-  test('it yields refresh and isRefreshing, for a button', async function (assert) {
+  test('it yields refresh and isRefreshing, for a button', async function () {
     const refresh = new Refresh()
     await render(
       <template>
@@ -239,18 +217,18 @@ module('Integration | components | pull-to-refresh', function (hooks) {
     const feed = new Feed()
     const button = new ButtonHarness('refresh')
     await button.click()
-    assert.strictEqual(refresh.calls, 1)
-    assert.true(feed.isRefreshing)
-    assert.dom(button.element).isDisabled()
-    assert.dom(feed.output).hasText('refreshing')
-    assert.strictEqual(feed.announcement, 'Refreshing')
+    await the(refresh.calls).should.equal(1)
+    await feed.read('isRefreshing').should.be.true()
+    await button.read('isDisabled').should.be.true()
+    await feed.textOf('output').should.equal('refreshing')
+    await feed.read('announcement').should.equal('Refreshing')
     await refresh.finish()
-    assert.dom(button.element).isNotDisabled()
-    assert.strictEqual(feed.announcement, 'Updated')
+    await button.read('isDisabled').should.be.false()
+    await feed.read('announcement').should.equal('Updated')
     await a11yAudit()
   })
 
-  test('a refresh that fails ends the state, and does not say Updated', async function (assert) {
+  test('a refresh that fails ends the state, and does not say Updated', async function () {
     const refresh = new Refresh()
     let start!: () => Promise<void>
     const grab = (action: () => Promise<void>) => void (start = action)
@@ -265,14 +243,16 @@ module('Integration | components | pull-to-refresh', function (hooks) {
     const feed = new Feed()
     const failure = start().catch((error: Error) => error.message)
     await settled()
-    assert.true(feed.isRefreshing)
+    await feed.read('isRefreshing').should.be.true()
     await refresh.fail()
-    assert.strictEqual(await failure, 'offline', 'the failure is the caller’s to handle')
-    assert.strictEqual(feed.state, 'idle')
-    assert.strictEqual(feed.announcement, '', 'it did not update')
+    // the failure is the caller’s to handle
+    await the(await failure).should.equal('offline')
+    await feed.read('state').should.equal('idle')
+    // it did not update
+    await feed.read('announcement').should.equal('')
   })
 
-  test('a refresh that fails after a pull is not an unhandled rejection', async function (assert) {
+  test('a refresh that fails after a pull is not an unhandled rejection', async function () {
     const refresh = new Refresh()
     const unhandled: unknown[] = []
     const record = (event: PromiseRejectionEvent) => {
@@ -287,17 +267,19 @@ module('Integration | components | pull-to-refresh', function (hooks) {
     )
     const feed = new Feed()
     await feed.pull(300)
-    assert.true(feed.isRefreshing)
+    await feed.read('isRefreshing').should.be.true()
     await refresh.fail()
     // The browser reports an unhandled rejection in a task of its own.
     await new Promise(resolve => setTimeout(resolve, 50))
     window.removeEventListener('unhandledrejection', record)
-    assert.deepEqual(unhandled, [], 'the gesture has no caller, so the component takes it')
-    assert.strictEqual(feed.state, 'idle')
-    assert.strictEqual(feed.announcement, '', 'it did not update')
+    // the gesture has no caller, so the component takes it
+    await the(unhandled).should.eql([])
+    await feed.read('state').should.equal('idle')
+    // it did not update
+    await feed.read('announcement').should.equal('')
   })
 
-  test('@scroll="window" and @scrollElement pull at the top of another scroll container', async function (assert) {
+  test('@scroll="window" and @scrollElement pull at the top of another scroll container', async function () {
     class State {
       @tracked scroller: HTMLElement | undefined
     }
@@ -318,25 +300,28 @@ module('Integration | components | pull-to-refresh', function (hooks) {
     const outer = feed.outer
     state.scroller = outer
     await settled()
-    assert.dom(feed.element).hasAttribute('data-scroll', 'element')
-    assert.strictEqual(style(feed.element).overflowY, 'visible', 'the root does not scroll')
+    await feed.attributeOf('element', 'data-scroll').should.equal('element')
+    // the root does not scroll
+    await feed.styleOf('element', 'overflow-y').should.equal('visible')
     outer.scrollTop = 80
     await feed.pull(300)
-    assert.strictEqual(calls, 0, 'the other container is scrolled')
+    // the other container is scrolled
+    await the(calls).should.equal(0)
     outer.scrollTop = 0
     await feed.pull(300)
-    assert.strictEqual(calls, 1)
-    assert.strictEqual(outer.style.overscrollBehaviorY, 'contain', 'it contains its overscroll')
+    await the(calls).should.equal(1)
+    // it contains its overscroll
+    await the(outer.style.overscrollBehaviorY).should.equal('contain')
 
     const page = new Feed('window')
-    assert.dom(page.element).hasAttribute('data-scroll', 'window')
-    assert.strictEqual(style(page.element).overflowY, 'visible')
-    assert.strictEqual(document.documentElement.style.overscrollBehaviorY, 'contain')
+    await page.attributeOf('element', 'data-scroll').should.equal('window')
+    await page.styleOf('element', 'overflow-y').should.equal('visible')
+    await the(document.documentElement.style.overscrollBehaviorY).should.equal('contain')
     await page.refresh()
-    assert.strictEqual(calls, 2)
+    await the(calls).should.equal(2)
   })
 
-  test('the window gets its overscroll back when the component goes', async function (assert) {
+  test('the window gets its overscroll back when the component goes', async function () {
     class State {
       @tracked shown = true
     }
@@ -346,13 +331,13 @@ module('Integration | components | pull-to-refresh', function (hooks) {
         {{#if state.shown}}<PullToRefresh @scroll="window">Short</PullToRefresh>{{/if}}
       </template>,
     )
-    assert.strictEqual(document.documentElement.style.overscrollBehaviorY, 'contain')
+    await the(document.documentElement.style.overscrollBehaviorY).should.equal('contain')
     state.shown = false
     await settled()
-    assert.strictEqual(document.documentElement.style.overscrollBehaviorY, '')
+    await the(document.documentElement.style.overscrollBehaviorY).should.equal('')
   })
 
-  test('it can go while a refresh is in progress', async function (assert) {
+  test('it can go while a refresh is in progress', async function () {
     class State {
       @tracked shown = true
     }
@@ -369,10 +354,11 @@ module('Integration | components | pull-to-refresh', function (hooks) {
     state.shown = false
     await settled()
     await refresh.finish()
-    assert.false(new Feed().exists, 'and nothing fails')
+    // and nothing fails
+    await new Feed().read('exists').should.be.false()
   })
 
-  test('right to left, the indicator stays in the middle', async function (assert) {
+  test('right to left, the indicator stays in the middle', async function () {
     const refresh = new Refresh()
     await render(
       <template>
@@ -386,12 +372,12 @@ module('Integration | components | pull-to-refresh', function (hooks) {
     )
     const feed = new Feed()
     await feed.refresh()
-    const root = feed.element.getBoundingClientRect()
-    const indicator = feed.indicator.getBoundingClientRect()
-    assert.ok(
-      Math.abs(indicator.left - root.left - (root.right - indicator.right)) <= 16,
-      'centred (but for the scroll bar)',
-    )
+    const root = await feed.boxOf('element')
+    const indicator = await feed.boxOf('indicator')
+    // centred (but for the scroll bar)
+    await the(
+      Math.abs(indicator.left - root.left - (root.right - indicator.right)),
+    ).should.not.be.above(16)
     await refresh.finish()
     await a11yAudit()
   })
@@ -399,7 +385,7 @@ module('Integration | components | pull-to-refresh', function (hooks) {
   module('with the pseudo-locale', function (hooks) {
     setupTranslator(hooks, pseudoTranslator)
 
-    test('every built-in string goes through the translator', async function (assert) {
+    test('every built-in string goes through the translator', async function () {
       const refresh = new Refresh()
       await render(
         <template>
@@ -408,14 +394,14 @@ module('Integration | components | pull-to-refresh', function (hooks) {
       )
       const feed = new Feed()
       await feed.refresh()
-      assert.notStrictEqual(feed.announcement, '')
-      assert.deepEqual(unlocalized(), [])
+      await feed.read('announcement').should.not.equal('')
+      await the(unlocalized()).should.eql([])
       await refresh.finish()
-      assert.notStrictEqual(feed.announcement, '')
-      assert.deepEqual(unlocalized(), [])
+      await feed.read('announcement').should.not.equal('')
+      await the(unlocalized()).should.eql([])
     })
 
-    test('@refreshingLabel and @updatedLabel word the announcements', async function (assert) {
+    test('@refreshingLabel and @updatedLabel word the announcements', async function () {
       const refresh = new Refresh()
       await render(
         <template>
@@ -429,9 +415,9 @@ module('Integration | components | pull-to-refresh', function (hooks) {
       )
       const feed = new Feed()
       await feed.refresh()
-      assert.strictEqual(feed.announcement, 'Loading mail')
+      await feed.read('announcement').should.equal('Loading mail')
       await refresh.finish()
-      assert.strictEqual(feed.announcement, 'Mail is current')
+      await feed.read('announcement').should.equal('Mail is current')
     })
   })
 })

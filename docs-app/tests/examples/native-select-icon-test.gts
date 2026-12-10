@@ -2,15 +2,9 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { IconHarness, NativeSelectHarness } from '@ember-joinery/test-support'
+import { IconHarness } from '@ember-joinery/test-support'
 import NativeSelectIcon from 'docs-app/examples/native-select-icon'
-
-/** The select, with the paths of its icon. */
-class SortSelect extends NativeSelectHarness {
-  get iconPaths(): SVGPathElement[] {
-    return Array.from(this.icon.querySelectorAll('path'))
-  }
-}
+import { SortSelect } from 'docs-app/tests/helpers/harnesses/examples/native-select-icon'
 
 module('Example | native-select-icon', function (hooks) {
   setupRenderingTest(hooks)

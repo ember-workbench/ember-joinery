@@ -6,13 +6,7 @@ import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { FormHarness, field } from '@ember-formwright/test-support'
 import { RatingFieldHarness } from '@ember-joinery/formwright/test-support'
 import FormwrightRating from 'docs-app/examples/formwright-rating'
-
-/** A rating field, with the id of its hint. */
-class HintedRatingField extends RatingFieldHarness {
-  get hintId(): string {
-    return this.element.querySelector('[data-test-fw-hint]')!.id
-  }
-}
+import { HintedRatingField } from 'docs-app/tests/helpers/harnesses/examples/formwright-rating'
 
 class ReviewForm extends FormHarness {
   static override formName = 'review'

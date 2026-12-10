@@ -1,25 +1,11 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { click, render } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { CardHarness, the } from '@ember-joinery/test-support'
+import { the } from '@ember-joinery/test-support'
 import { ChartHarness } from '@ember-joinery/chart/test-support'
 import ChartBarInteractive from 'docs-app/examples/chart-bar-interactive'
-
-/** The card, with the two buttons in its header that choose the chart. */
-class InteractiveCard extends CardHarness {
-  get desktop(): HTMLButtonElement {
-    return this.header.querySelectorAll('button')[0]!
-  }
-
-  get mobile(): HTMLButtonElement {
-    return this.header.querySelectorAll('button')[1]!
-  }
-
-  async showMobile(): Promise<void> {
-    await click(this.mobile)
-  }
-}
+import { InteractiveCard } from 'docs-app/tests/helpers/harnesses/examples/chart-bar-interactive'
 
 module('Example | chart-bar-interactive', function (hooks) {
   setupRenderingTest(hooks)

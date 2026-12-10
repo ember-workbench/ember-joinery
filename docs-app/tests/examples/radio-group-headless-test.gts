@@ -2,16 +2,8 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { RadioGroupHarness } from '@ember-joinery/test-support'
 import RadioGroupHeadless from 'docs-app/examples/radio-group-headless'
-
-/** The radio group, with the indicator of each item. */
-class DrinkGroup extends RadioGroupHarness {
-  /** The indicator inside the item for `value`, when it shows. */
-  indicator(value: string): HTMLElement | null {
-    return this.item(value).querySelector('[data-test-jn-part="indicator"]')
-  }
-}
+import { DrinkGroup } from 'docs-app/tests/helpers/harnesses/examples/radio-group-headless'
 
 module('Example | radio-group-headless', function (hooks) {
   setupRenderingTest(hooks)

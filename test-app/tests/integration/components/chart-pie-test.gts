@@ -16,6 +16,8 @@ import {
   type PieShapeSignature,
 } from '@ember-joinery/chart'
 import { ChartHarness } from '@ember-joinery/chart/test-support'
+import { the } from '@ember-joinery/test-support'
+import { PieChartHarness } from 'test-app/tests/helpers/harnesses/components/chart-pie'
 
 // The data and config of shadcn's pie charts (registry/new-york-v4/charts/chart-pie-*).
 const chartData = [
@@ -96,7 +98,7 @@ const browserLabel = (value: string) => chartConfig[value as keyof typeof chartC
 module('Integration | components | chart | pie', function (hooks) {
   setupRenderingTest(hooks)
 
-  test("a pie chart draws recharts' sectors, each in its row's fill", async function (assert) {
+  test("a pie chart draws recharts' sectors, each in its row's fill", async function () {
     await render(
       <template>
         <ChartContainer @config={{chartConfig}} @name="pie" style={{size}} as |chart|>
@@ -107,57 +109,44 @@ module('Integration | components | chart | pie', function (hooks) {
       </template>,
     )
     const chart = new ChartHarness('pie')
-    assert.true(chart.isPie)
-    assert.strictEqual(chart.width, 250)
-    assert.deepEqual(chart.plot, { x: 5, y: 5, width: 240, height: 240 }, 'a 5px margin')
+    await chart.read('isPie').should.be.true()
+    await chart.read('width').should.equal(250)
+    // a 5px margin
+    await chart.read('plot').should.eql({ x: 5, y: 5, width: 240, height: 240 })
     const pie = chart.seriesFor('visitors')
-    assert.strictEqual(pie.type, 'pie')
-    assert.dom(pie.element).hasClass('recharts-pie').hasClass('recharts-layer')
+    await the(pie.type).should.equal('pie')
+    await chart.classesOf(pie.element).should.include('recharts-pie')
+    await chart.classesOf(pie.element).should.include('recharts-layer')
     const sectors = chart.sectors('visitors')
-    assert.deepEqual(
-      sectors.map(sector => flat(sector.getAttribute('d'))),
-      RECHARTS.pie,
-    )
-    assert.deepEqual(chart.sectorNames('visitors'), [
-      'chrome',
-      'safari',
-      'firefox',
-      'edge',
-      'other',
-    ])
-    assert.deepEqual(
-      sectors.map(sector => sector.getAttribute('fill')),
+    await the(sectors.map(sector => flat(sector.getAttribute('d')))).should.eql(RECHARTS.pie)
+    await chart
+      .read('sectorNames', 'visitors')
+      .should.eql(['chrome', 'safari', 'firefox', 'edge', 'other'])
+    // each row's fill
+    await the(sectors.map(sector => sector.getAttribute('fill'))).should.eql(
       chartData.map(row => row.fill),
-      "each row's fill",
     )
-    assert.dom(sectors[0]).hasClass('recharts-sector').hasAttribute('stroke', '#fff')
-    assert.dom(sectors[0]!.parentElement).hasClass('recharts-shape')
-    assert.dom(sectors[0]!.parentElement!.parentElement).hasClass('recharts-pie-sector')
-    assert.strictEqual(
-      getComputedStyle(sectors[0]!).stroke,
-      'rgba(0, 0, 0, 0)',
-      "the chart's CSS makes the white stroke transparent",
-    )
-    assert.notStrictEqual(
-      getComputedStyle(sectors[0]!).fill,
-      'rgb(0, 0, 0)',
-      "the config's colour reaches the sector through --color-chrome",
-    )
-    assert.deepEqual(
-      pie.points.map(point => [Math.round(point.x), Math.round(point.y)]),
-      [
-        [154, 86],
-        [85, 98],
-        [89, 157],
-        [142, 170],
-        [171, 139],
-      ],
-      "each sector's middle, where the tooltip points",
-    )
+    const sector = sectors[0]!
+    await chart.classesOf(sector).should.include('recharts-sector')
+    await chart.attributeOf(sector, 'stroke').should.equal('#fff')
+    await chart.classesOf(sector.parentElement).should.include('recharts-shape')
+    await chart.classesOf(sector.parentElement!.parentElement).should.include('recharts-pie-sector')
+    // the chart's CSS makes the white stroke transparent
+    await chart.styleOf(sector, 'stroke').should.equal('rgba(0, 0, 0, 0)')
+    // the config's colour reaches the sector through --color-chrome
+    await chart.styleOf(sector, 'fill').should.not.equal('rgb(0, 0, 0)')
+    // each sector's middle, where the tooltip points
+    await the(pie.points.map(point => [Math.round(point.x), Math.round(point.y)])).should.eql([
+      [154, 86],
+      [85, 98],
+      [89, 157],
+      [142, 170],
+      [171, 139],
+    ])
     await a11yAudit()
   })
 
-  test('a donut, a label in its hole, and a shape that grows the first sector', async function (assert) {
+  test('a donut, a label in its hole, and a shape that grows the first sector', async function () {
     await render(
       <template>
         <ChartContainer @config={{chartConfig}} style={{size}} as |chart|>
@@ -188,35 +177,28 @@ module('Integration | components | chart | pie', function (hooks) {
         </ChartContainer>
       </template>,
     )
-    const [donut, active] = ChartHarness.findAll()
-    const [first] = donut!.sectors('visitors')
-    assert.strictEqual(flat(first!.getAttribute('d')), RECHARTS.donutFirst, 'a ring')
-    assert.dom(first).hasAttribute('stroke-width', '5')
-    const total = donut!.element.querySelector('[data-test-total]')!
-    assert.dom(total).hasText('925')
-    assert.dom(total).hasAttribute('x', '125').hasAttribute('y', '125')
-    assert.true(
-      donut!.seriesFor('visitors').element.contains(total),
-      'the label draws inside the pie, after its sectors',
-    )
+    const [donut, active] = PieChartHarness.findAll()
+    const first = donut!.sectors('visitors')[0]!
+    // a ring
+    await the(flat(first.getAttribute('d'))).should.equal(RECHARTS.donutFirst)
+    await donut!.attributeOf(first, 'stroke-width').should.equal('5')
+    await donut!.textOf('total').should.equal('925')
+    await donut!.attributeOf('total', 'x').should.equal('125')
+    await donut!.attributeOf('total', 'y').should.equal('125')
+    // the label draws inside the pie, after its sectors
+    await the(donut!.seriesFor('visitors').element.contains(donut!.total)).should.be.true()
     const shapes = active!.sectors('visitors')
-    assert.strictEqual(
-      flat(shapes[0]!.getAttribute('d')),
-      RECHARTS.donutActiveFirst,
-      'the shape grows the first sector by 10px',
-    )
-    assert.strictEqual(
-      flat(shapes[1]!.getAttribute('d')),
+    // the shape grows the first sector by 10px
+    await the(flat(shapes[0]!.getAttribute('d'))).should.equal(RECHARTS.donutActiveFirst)
+    await the(flat(shapes[1]!.getAttribute('d'))).should.equal(
       flat(donut!.sectors('visitors')[1]!.getAttribute('d')),
     )
-    assert
-      .dom(shapes[0])
-      .hasAttribute('fill', 'var(--color-chrome)')
-      .hasAttribute('stroke-width', '5')
+    await active!.attributeOf(shapes[0]!, 'fill').should.equal('var(--color-chrome)')
+    await active!.attributeOf(shapes[0]!, 'stroke-width').should.equal('5')
     await a11yAudit()
   })
 
-  test('labels past the sectors, with lines, a custom label, and a label list', async function (assert) {
+  test('labels past the sectors, with lines, a custom label, and a label list', async function () {
     await render(
       <template>
         <ChartContainer @config={{chartConfig}} @name="labels" style={{size}} as |chart|>
@@ -250,46 +232,54 @@ module('Integration | components | chart | pie', function (hooks) {
         </ChartContainer>
       </template>,
     )
-    const labels = new ChartHarness('labels')
-    assert.deepEqual(labels.labels('visitors'), ['275', '200', '187', '173', '90'])
-    const [chrome] = labels.labelLines('visitors')
-    assert.strictEqual(chrome!.getAttribute('d'), RECHARTS.labelLine, "recharts' label line")
-    assert
-      .dom(chrome)
-      .hasClass('recharts-pie-label-line')
-      .hasAttribute('stroke', 'var(--color-chrome)')
-    const texts = labels.surface.querySelectorAll('.recharts-pie-label-text')
-    assert.strictEqual(Number(texts[0]!.getAttribute('x')).toFixed(3), '193.977')
-    assert.strictEqual(Number(texts[0]!.getAttribute('y')).toFixed(3), '31.736')
-    assert
-      .dom(texts[0])
-      .hasAttribute('text-anchor', 'start')
-      .hasAttribute('fill', 'var(--color-chrome)')
-    assert.dom(texts[1]).hasAttribute('text-anchor', 'end', 'anchored away from the centre')
+    const labels = new PieChartHarness('labels')
+    await labels.read('labels', 'visitors').should.eql(['275', '200', '187', '173', '90'])
+    const chrome = labels.labelLines('visitors')[0]!
+    // recharts' label line
+    await labels.attributeOf(chrome, 'd').should.equal(RECHARTS.labelLine)
+    await labels.classesOf(chrome).should.include('recharts-pie-label-line')
+    await labels.attributeOf(chrome, 'stroke').should.equal('var(--color-chrome)')
+    const texts = labels.labelTexts
+    await the(Number(texts[0]!.getAttribute('x')).toFixed(3)).should.equal('193.977')
+    await the(Number(texts[0]!.getAttribute('y')).toFixed(3)).should.equal('31.736')
+    await labels.attributeOf(texts[0]!, 'text-anchor').should.equal('start')
+    await labels.attributeOf(texts[0]!, 'fill').should.equal('var(--color-chrome)')
+    // anchored away from the centre
+    await labels.attributeOf(texts[1]!, 'text-anchor').should.equal('end')
 
-    const custom = new ChartHarness('custom')
-    assert.strictEqual(custom.labelLines('visitors').length, 0, '@labelLine={{false}}')
-    const customLabels = custom.element.querySelectorAll('[data-test-custom-label]')
-    assert.deepEqual(
-      Array.from(customLabels, label => label.textContent),
-      ['275', '200', '187', '173', '90'],
-      'the component draws each label from its row',
-    )
-    assert.dom(customLabels[0]).hasAttribute('x', texts[0]!.getAttribute('x')!)
+    const custom = new PieChartHarness('custom')
+    // @labelLine={{false}}
+    await custom.read('labelLines', 'visitors').should.have.length(0)
+    const customLabels = custom.customLabels
+    // the component draws each label from its row
+    await the(customLabels.map(label => label.textContent)).should.eql([
+      '275',
+      '200',
+      '187',
+      '173',
+      '90',
+    ])
+    await custom.attributeOf(customLabels[0]!, 'x').should.equal(texts[0]!.getAttribute('x')!)
 
-    const list = new ChartHarness('list')
-    assert.deepEqual(list.labels('visitors'), ['Chrome', 'Safari', 'Firefox', 'Edge', 'Other'])
-    const [first] = list.surface.querySelectorAll('.recharts-label-list text')
-    assert.dom(first).hasClass('recharts-text').hasClass('fill-background')
-    assert.dom(first).hasAttribute('stroke', 'none').hasAttribute('font-size', '12')
-    assert.strictEqual(Number(first!.getAttribute('x')).toFixed(3), '153.542', 'the ring’s middle')
-    assert.strictEqual(Number(first!.getAttribute('y')).toFixed(3), '86.408')
-    assert.dom(first!.querySelector('tspan')).hasAttribute('dy', '0.355em')
-    assert.deepEqual(list.sectorNames('visitors'), ['0', '1', '2', '3', '4'], 'no nameKey')
+    const list = new PieChartHarness('list')
+    await list
+      .read('labels', 'visitors')
+      .should.eql(['Chrome', 'Safari', 'Firefox', 'Edge', 'Other'])
+    const first = list.labelListTexts[0]!
+    await list.classesOf(first).should.include('recharts-text')
+    await list.classesOf(first).should.include('fill-background')
+    await list.attributeOf(first, 'stroke').should.equal('none')
+    await list.attributeOf(first, 'font-size').should.equal('12')
+    // the ring’s middle
+    await the(Number(first.getAttribute('x')).toFixed(3)).should.equal('153.542')
+    await the(Number(first.getAttribute('y')).toFixed(3)).should.equal('86.408')
+    await list.attributeOf(list.tspanOf(first), 'dy').should.equal('0.355em')
+    // no nameKey
+    await list.read('sectorNames', 'visitors').should.eql(['0', '1', '2', '3', '4'])
     await a11yAudit()
   })
 
-  test('the tooltip shows the sector under the pointer, beside its middle', async function (assert) {
+  test('the tooltip shows the sector under the pointer, beside its middle', async function () {
     await render(
       <template>
         <ChartContainer @config={{chartConfig}} style={{size}} as |chart|>
@@ -303,35 +293,35 @@ module('Integration | components | chart | pie', function (hooks) {
         </ChartContainer>
       </template>,
     )
-    const chart = new ChartHarness()
-    assert.false(chart.isTooltipVisible)
+    const chart = new PieChartHarness()
+    await chart.read('isTooltipVisible').should.be.false()
     await chart.hover(0)
-    assert.true(chart.isTooltipVisible)
-    assert.deepEqual(chart.tooltip!.names, ['Chrome'])
-    assert.deepEqual(chart.tooltip!.entryValues, ['275'])
-    assert.strictEqual(chart.tooltip!.label, null, 'hideLabel')
-    const [chrome] = chart.sectors('visitors')
-    assert.dom(chrome!.parentElement).hasClass('recharts-active-shape', 'the sector is active')
-    const box = chart.wrapper.querySelector<HTMLElement>('.recharts-tooltip-wrapper')!
+    await chart.read('isTooltipVisible').should.be.true()
+    await the(chart.tooltip!.names).should.eql(['Chrome'])
+    await the(chart.tooltip!.entryValues).should.eql(['275'])
+    // hideLabel
+    await the(chart.tooltip!.label).should.be.null()
+    const chrome = chart.sectors('visitors')[0]!
+    // the sector is active
+    await chart.classesOf(chrome.parentElement).should.include('recharts-active-shape')
+    const box = chart.tooltipBox
     // recharts puts it 10px beside the sector's middle (153.54, 86.41): to its left, here, as it
     // wouldn't fit to its right.
     const position = chart.tooltipPosition!
-    assert.strictEqual(Math.round((position.x + box.offsetWidth + 10) * 100) / 100, 153.54)
-    assert.strictEqual(Math.round(position.y * 100) / 100, 96.41)
+    await the(Math.round((position.x + box.offsetWidth + 10) * 100) / 100).should.equal(153.54)
+    await the(Math.round(position.y * 100) / 100).should.equal(96.41)
     await chart.hover(3)
-    assert.deepEqual(chart.tooltip!.names, ['Edge'])
+    await the(chart.tooltip!.names).should.eql(['Edge'])
     const indicator = chart.tooltip!.items[0]!.indicator!
-    assert.true(
-      indicator.getAttribute('style')!.includes('var(--color-edge)'),
-      "the indicator takes the sector's fill",
-    )
+    // the indicator takes the sector's fill
+    await chart.attributeOf(indicator, 'style').should.include('var(--color-edge)')
     await chart.unhover()
-    assert.false(chart.isTooltipVisible)
-    assert.dom(chrome!.parentElement).hasClass('recharts-shape')
+    await chart.read('isTooltipVisible').should.be.false()
+    await chart.classesOf(chrome.parentElement).should.include('recharts-shape')
     await a11yAudit()
   })
 
-  test('the keyboard steps through the sectors (the accessibility layer)', async function (assert) {
+  test('the keyboard steps through the sectors (the accessibility layer)', async function () {
     const desktop = [
       { month: 'january', desktop: 186, fill: 'var(--color-january)' },
       { month: 'february', desktop: 305, fill: 'var(--color-february)' },
@@ -358,35 +348,39 @@ module('Integration | components | chart | pie', function (hooks) {
       </template>,
     )
     const chart = new ChartHarness()
-    assert.dom(chart.surface).hasAttribute('role', 'application').hasAttribute('tabindex', '0')
+    await chart.attributeOf('surface', 'role').should.equal('application')
+    await chart.attributeOf('surface', 'tabindex').should.equal('0')
     await chart.focus()
-    assert.deepEqual(chart.tooltip!.names, ['January'], 'focus shows the first sector')
-    assert.deepEqual(chart.tooltip!.entryValues, ['186'])
+    // focus shows the first sector
+    await the(chart.tooltip!.names).should.eql(['January'])
+    await the(chart.tooltip!.entryValues).should.eql(['186'])
     await chart.press('ArrowRight')
-    assert.deepEqual(chart.tooltip!.entryValues, ['305'])
+    await the(chart.tooltip!.entryValues).should.eql(['305'])
     await chart.press('ArrowRight')
-    assert.deepEqual(chart.tooltip!.entryValues, ['80'], "on to the next pie's first sector")
+    // on to the next pie's first sector
+    await the(chart.tooltip!.entryValues).should.eql(['80'])
     await chart.press('ArrowRight')
     await chart.press('ArrowRight')
-    assert.deepEqual(chart.tooltip!.entryValues, ['200'], 'stops at the last sector')
+    // stops at the last sector
+    await the(chart.tooltip!.entryValues).should.eql(['200'])
     await chart.press('ArrowLeft')
-    assert.deepEqual(chart.tooltip!.entryValues, ['80'])
+    await the(chart.tooltip!.entryValues).should.eql(['80'])
     await chart.press('Enter')
-    assert.false(chart.isTooltipVisible, 'Enter hides it')
+    // Enter hides it
+    await chart.read('isTooltipVisible').should.be.false()
     await chart.press('Enter')
-    assert.true(chart.isTooltipVisible, 'and shows it again')
+    // and shows it again
+    await chart.read('isTooltipVisible').should.be.true()
     await chart.blur()
-    assert.false(chart.isTooltipVisible, 'leaving the chart hides it')
+    // leaving the chart hides it
+    await chart.read('isTooltipVisible').should.be.false()
     await chart.hover(1, 'mobile')
-    assert.deepEqual(
-      chart.tooltip!.entryValues,
-      ['200'],
-      "the pointer finds the outer pie's sector",
-    )
+    // the pointer finds the outer pie's sector
+    await the(chart.tooltip!.entryValues).should.eql(['200'])
     await a11yAudit()
   })
 
-  test('stacked pies, as recharts lays them out', async function (assert) {
+  test('stacked pies, as recharts lays them out', async function () {
     const desktop = [
       { month: 'january', desktop: 186 },
       { month: 'february', desktop: 305 },
@@ -412,23 +406,19 @@ module('Integration | components | chart | pie', function (hooks) {
       </template>,
     )
     const chart = new ChartHarness()
-    assert.deepEqual(
-      chart.series.map(series => series.key),
-      ['desktop', 'mobile'],
-    )
-    assert.strictEqual(
-      flat(chart.sectors('desktop')[0]!.getAttribute('d')),
+    await the(chart.series.map(series => series.key)).should.eql(['desktop', 'mobile'])
+    await the(flat(chart.sectors('desktop')[0]!.getAttribute('d'))).should.equal(
       RECHARTS.stackedInnerFirst,
     )
-    assert.strictEqual(
-      flat(chart.sectors('mobile')[0]!.getAttribute('d')),
+    await the(flat(chart.sectors('mobile')[0]!.getAttribute('d'))).should.equal(
       RECHARTS.stackedOuterFirst,
     )
-    assert.dom(chart.sectors('mobile')[0]).hasAttribute('fill', '#808080', "the pie's default fill")
+    // the pie's default fill
+    await chart.attributeOf(chart.sectors('mobile')[0]!, 'fill').should.equal('#808080')
     await a11yAudit()
   })
 
-  test('a legend names each sector, and takes its height from the pie', async function (assert) {
+  test('a legend names each sector, and takes its height from the pie', async function () {
     await render(
       <template>
         <ChartContainer @config={{chartConfig}} style="width: 300px; height: 300px" as |chart|>
@@ -442,27 +432,22 @@ module('Integration | components | chart | pie', function (hooks) {
         </ChartContainer>
       </template>,
     )
-    const chart = new ChartHarness()
+    const chart = new PieChartHarness()
     const legend = chart.legend!
-    assert.deepEqual(
-      legend.labels,
-      ['Chrome', 'Safari', 'Firefox', 'Edge', 'Other'],
-      "each row, by its browser's config label, in the rows' order (their names are all the data key)",
-    )
-    assert.true(
-      legend.items[0]!.swatch!.getAttribute('style')!.includes('var(--color-chrome)'),
-      "each swatch in its row's fill",
-    )
-    assert.dom(legend.element).hasClass('flex-wrap', "the legend's @class reaches its content")
-    const legendHeight = chart.wrapper.querySelector<HTMLElement>(
-      '.recharts-legend-wrapper',
-    )!.offsetHeight
-    assert.true(legendHeight > 0)
-    assert.strictEqual(chart.plot.height, 290 - legendHeight, 'the legend takes its height')
+    // each row, by its browser's config label, in the rows' order (their names are all the data key)
+    await legend.read('labels').should.eql(['Chrome', 'Safari', 'Firefox', 'Edge', 'Other'])
+    // each swatch in its row's fill
+    await legend.attributeOf(legend.items[0]!.swatch, 'style').should.include('var(--color-chrome)')
+    // the legend's @class reaches its content
+    await legend.classesOf().should.include('flex-wrap')
+    const legendHeight = chart.legendBox.offsetHeight
+    await the(legendHeight).should.be.above(0)
+    // the legend takes its height
+    await the(chart.plot.height).should.equal(290 - legendHeight)
     await a11yAudit()
   })
 
-  test('a Cell gives a sector its fill', async function (assert) {
+  test('a Cell gives a sector its fill', async function () {
     const rows = [
       { name: 'a', value: 1 },
       { name: 'b', value: 3 },
@@ -487,32 +472,28 @@ module('Integration | components | chart | pie', function (hooks) {
         </ChartContainer>
       </template>,
     )
-    const chart = new ChartHarness()
-    assert.deepEqual(
-      chart.sectors('value').map(sector => sector.getAttribute('fill')),
-      ['red', 'blue'],
-      "recharts' defaults: the value key `value`, the name key `name`",
-    )
-    assert.deepEqual(chart.sectorNames('value'), ['a', 'b'], "the chart's @data")
-    assert.true(chart.legend!.items[0]!.swatch!.getAttribute('style')!.includes('red'))
-    assert.deepEqual(chart.tooltip!.entryValues, ['1'], '@defaultIndex shows the first sector')
-    const total = chart.surface.querySelector('text.fill-foreground')!
-    assert
-      .dom(total)
-      .hasText('Total')
-      .hasClass('fill-foreground')
-      .hasAttribute('text-anchor', 'middle')
-    assert.strictEqual(
-      Number(total.getAttribute('x')),
-      chart.width / 2,
-      "a Label's @value, centred",
-    )
+    const chart = new PieChartHarness()
+    // recharts' defaults: the value key `value`, the name key `name`
+    await the(chart.sectors('value').map(sector => sector.getAttribute('fill'))).should.eql([
+      'red',
+      'blue',
+    ])
+    // the chart's @data
+    await chart.read('sectorNames', 'value').should.eql(['a', 'b'])
+    await chart.attributeOf(chart.legend!.items[0]!.swatch, 'style').should.include('red')
+    // @defaultIndex shows the first sector
+    await the(chart.tooltip!.entryValues).should.eql(['1'])
+    await chart.textOf('centreText').should.equal('Total')
+    await chart.classesOf('centreText').should.include('fill-foreground')
+    await chart.attributeOf('centreText', 'text-anchor').should.equal('middle')
+    // a Label's @value, centred
+    await the(Number(chart.centreText!.getAttribute('x'))).should.equal(chart.width / 2)
     await chart.hover(1)
-    assert.true(chart.tooltip!.items[0]!.indicator!.getAttribute('style')!.includes('blue'))
+    await chart.attributeOf(chart.tooltip!.items[0]!.indicator, 'style').should.include('blue')
     await a11yAudit()
   })
 
-  test('a Label follows its @value, drawn by @content or as text', async function (assert) {
+  test('a Label follows its @value, drawn by @content or as text', async function () {
     const state = new LabelState()
     await render(
       <template>
@@ -532,20 +513,20 @@ module('Integration | components | chart | pie', function (hooks) {
         </ChartContainer>
       </template>,
     )
-    const chart = new ChartHarness()
-    const drawn = () => chart.surface.querySelector('[data-test-visitors]')
-    const text = () => chart.surface.querySelector('text.fill-foreground')
-    assert.dom(drawn()).hasText('186')
-    assert.dom(text()).hasText('186')
+    const chart = new PieChartHarness()
+    await chart.textOf('drawnValue').should.equal('186')
+    await chart.textOf('centreText').should.equal('186')
 
     state.visitors = 237
     await rerender()
-    assert.dom(drawn()).hasText('237', "the content is handed the label's new @value")
-    assert.dom(text()).hasText('237', 'the text shows it')
+    // the content is handed the label's new @value
+    await chart.textOf('drawnValue').should.equal('237')
+    // the text shows it
+    await chart.textOf('centreText').should.equal('237')
     await a11yAudit()
   })
 
-  test('a pie draws the same right to left; its tooltip and legend take the direction (RTL)', async function (assert) {
+  test('a pie draws the same right to left; its tooltip and legend take the direction (RTL)', async function () {
     await render(
       <template>
         <DirectionProvider @dir="rtl">
@@ -563,22 +544,18 @@ module('Integration | components | chart | pie', function (hooks) {
     )
     const chart = new ChartHarness()
     const [chrome] = chart.sectors('visitors')
-    assert.true(
-      flat(chrome!.getAttribute('d')).startsWith('M '),
-      'sectors still run counter-clockwise from 3 o’clock, as in recharts',
-    )
+    // sectors still run counter-clockwise from 3 o’clock, as in recharts
+    await the(flat(chrome!.getAttribute('d'))).should.match(/^M /)
     const items = chart.legend!.items
-    assert.true(
-      items[0]!.swatch!.getBoundingClientRect().left >
-        items[1]!.swatch!.getBoundingClientRect().left,
-      'the legend reads right to left',
-    )
+    const second = await chart.boxOf(items[1]!.swatch)
+    // the legend reads right to left
+    await the((await chart.boxOf(items[0]!.swatch)).left).should.be.above(second.left)
     await chart.hover(0)
-    assert.deepEqual(chart.tooltip!.names, ['Chrome'])
+    await the(chart.tooltip!.names).should.eql(['Chrome'])
     await a11yAudit()
   })
 
-  test('without the accessibility layer the chart takes no focus', async function (assert) {
+  test('without the accessibility layer the chart takes no focus', async function () {
     await render(
       <template>
         <ChartContainer @config={{chartConfig}} style={{size}} as |chart|>
@@ -589,7 +566,8 @@ module('Integration | components | chart | pie', function (hooks) {
       </template>,
     )
     const chart = new ChartHarness()
-    assert.dom(chart.surface).doesNotHaveAttribute('role').doesNotHaveAttribute('tabindex')
+    await chart.attributeOf('surface', 'role').should.be.null()
+    await chart.attributeOf('surface', 'tabindex').should.be.null()
     await a11yAudit()
   })
 })

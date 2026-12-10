@@ -1,6 +1,6 @@
 {
   "name": "@ember-joinery/chart",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "shadcn/ui's charts for Ember: declarative Glimmer SVG on d3-scale and d3-shape, with an API shaped like recharts.",
   "keywords": [
     "ember-addon",

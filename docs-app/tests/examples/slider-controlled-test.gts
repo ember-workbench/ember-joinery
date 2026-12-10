@@ -1,21 +1,10 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { getRootElement, render } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { Harness, LabelHarness, SliderHarness } from '@ember-joinery/test-support'
+import { LabelHarness, SliderHarness } from '@ember-joinery/test-support'
 import SliderControlled from 'docs-app/examples/slider-controlled'
-
-/** The rendered example as a whole, with the range it shows beside the label. */
-class Example extends Harness {
-  override get element(): HTMLElement {
-    return getRootElement() as HTMLElement
-  }
-
-  /** The text that shows the range. */
-  get shown(): HTMLElement {
-    return this.element.querySelector('.text-muted-foreground')!
-  }
-}
+import { Example } from 'docs-app/tests/helpers/harnesses/examples/slider-controlled'
 
 module('Example | slider-controlled', function (hooks) {
   setupRenderingTest(hooks)

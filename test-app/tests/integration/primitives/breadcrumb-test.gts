@@ -8,12 +8,13 @@ import {
   BreadcrumbSeparator,
   breadcrumbSeparatorAria,
 } from '@ember-joinery/primitives/breadcrumb'
-import { BreadcrumbHarness } from '@ember-joinery/test-support'
+import { BreadcrumbHarness, the } from '@ember-joinery/test-support'
+import { Breadcrumbs } from 'test-app/tests/helpers/harnesses/primitives/breadcrumb'
 
 module('Integration | primitives | breadcrumb', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it is a named nav around an ordered list, as ember-primitives', async function (assert) {
+  test('it is a named nav around an ordered list, as ember-primitives', async function () {
     await render(
       <template>
         <Breadcrumb class="mine" as |b|>
@@ -25,27 +26,24 @@ module('Integration | primitives | breadcrumb', function (hooks) {
         </Breadcrumb>
       </template>,
     )
-    const breadcrumb = new BreadcrumbHarness()
-    assert
-      .dom(breadcrumb.element)
-      .hasTagName('nav')
-      .hasClass('mine')
-      .hasAttribute('aria-label', 'Breadcrumb', "ember-primitives' default")
-      .doesNotHaveAttribute('data-slot', 'no styles, so no slot')
-    assert.dom('nav > ol').exists({ count: 1 })
-    assert.dom('nav > ol > li').exists({ count: 5 })
-    assert.strictEqual(breadcrumb.label, 'Breadcrumb')
-    assert.deepEqual(
-      breadcrumb.items,
-      ['Home', 'Docs', 'Breadcrumb'],
-      'the separators are left out',
-    )
-    assert.deepEqual(breadcrumb.links, ['Home', 'Docs'])
-    assert.strictEqual(breadcrumb.current, 'Breadcrumb')
+    const breadcrumb = new Breadcrumbs()
+    await breadcrumb.tagNameOf('element').should.equal('nav')
+    await breadcrumb.classesOf('element').should.include('mine')
+    // ember-primitives' default
+    await breadcrumb.attributeOf('element', 'aria-label').should.equal('Breadcrumb')
+    // no styles, so no slot
+    await breadcrumb.attributeOf('element', 'data-slot').should.be.null()
+    await breadcrumb.read('lists').should.have.length(1)
+    await breadcrumb.read('listItems').should.have.length(5)
+    await breadcrumb.read('label').should.equal('Breadcrumb')
+    // the separators are left out
+    await breadcrumb.read('items').should.eql(['Home', 'Docs', 'Breadcrumb'])
+    await breadcrumb.read('links').should.eql(['Home', 'Docs'])
+    await breadcrumb.read('current').should.equal('Breadcrumb')
     await a11yAudit()
   })
 
-  test('a separator is a list item assistive technology skips, showing its block', async function (assert) {
+  test('a separator is a list item assistive technology skips, showing its block', async function () {
     await render(
       <template>
         <Breadcrumb @label="You are here" as |b|>
@@ -56,20 +54,19 @@ module('Integration | primitives | breadcrumb', function (hooks) {
       </template>,
     )
     const breadcrumb = new BreadcrumbHarness()
-    assert.strictEqual(breadcrumb.label, 'You are here', '@label names it')
+    // @label names it
+    await breadcrumb.read('label').should.equal('You are here')
     const [separator] = breadcrumb.separators
-    assert
-      .dom(separator)
-      .hasTagName('li')
-      .hasClass('slash')
-      .hasText('/')
-      .hasAttribute('role', 'presentation')
-      .hasAttribute('aria-hidden', 'true')
-    assert.strictEqual(breadcrumb.separators.length, 1)
+    await breadcrumb.tagNameOf(separator!).should.equal('li')
+    await breadcrumb.classesOf(separator!).should.include('slash')
+    await breadcrumb.textOf(separator!).should.equal('/')
+    await breadcrumb.attributeOf(separator!, 'role').should.equal('presentation')
+    await breadcrumb.attributeOf(separator!, 'aria-hidden').should.equal('true')
+    await breadcrumb.read('separators').should.have.length(1)
     await a11yAudit()
   })
 
-  test('the separator stands alone, and its ARIA is a function, for an element of your own', async function (assert) {
+  test('the separator stands alone, and its ARIA is a function, for an element of your own', async function () {
     await render(
       <template>
         <nav aria-label="Path" data-test-jn="breadcrumb">
@@ -82,9 +79,9 @@ module('Integration | primitives | breadcrumb', function (hooks) {
       </template>,
     )
     const breadcrumb = new BreadcrumbHarness()
-    assert.dom(breadcrumb.separators[0]).hasAttribute('aria-hidden', 'true')
-    assert.deepEqual(breadcrumb.items, ['Home', 'Docs'])
-    assert.deepEqual(breadcrumbSeparatorAria(), { role: 'presentation', 'aria-hidden': 'true' })
+    await breadcrumb.attributeOf(breadcrumb.separators[0]!, 'aria-hidden').should.equal('true')
+    await breadcrumb.read('items').should.eql(['Home', 'Docs'])
+    await the(breadcrumbSeparatorAria()).should.eql({ role: 'presentation', 'aria-hidden': 'true' })
     await a11yAudit()
   })
 
@@ -107,10 +104,10 @@ module('Integration | primitives | breadcrumb', function (hooks) {
     )
     const breadcrumb = new BreadcrumbHarness('path')
     await breadcrumb.clickLink('Docs')
-    assert.strictEqual(followed, 'Docs')
-    assert.dom(breadcrumb.link('Home')).hasAttribute('href', '#home')
-    assert.strictEqual(breadcrumb.current, 'Breadcrumb')
-    assert.false(breadcrumb.isCollapsed)
+    await the(followed).should.equal('Docs')
+    await breadcrumb.attributeOf(breadcrumb.link('Home'), 'href').should.equal('#home')
+    await breadcrumb.read('current').should.equal('Breadcrumb')
+    await breadcrumb.read('isCollapsed').should.be.false()
     assert.throws(() => breadcrumb.link('Nowhere'), /no link "Nowhere" in breadcrumb "path"/)
     await a11yAudit()
   })

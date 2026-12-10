@@ -1,13 +1,17 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
-import { click, focus, render, rerender, settled } from '@ember/test-helpers'
+import { render, rerender, settled } from '@ember/test-helpers'
 import { tracked } from '@glimmer/tracking'
 import { fn } from '@ember/helper'
 import { on } from '@ember/modifier'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
 import { Tabs } from '@ember-joinery/primitives/tabs'
-import { TabsHarness, tab } from '@ember-joinery/test-support'
+import { TabsHarness, tab, the } from '@ember-joinery/test-support'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
+
+/** The test's own element with `data-test-<id>`. */
+const fixture = (id: string) => new FixtureHarness(id)
 
 class Values {
   @tracked value = 'b'
@@ -18,7 +22,7 @@ class Values {
 module('Integration | primitives | tabs', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it ties each tab to its panel through ARIA, as Radix does', async function (assert) {
+  test('it ties each tab to its panel through ARIA, as Radix does', async function () {
     await render(
       <template>
         <Tabs @name="fruit" @defaultValue="apple" as |t|>
@@ -32,56 +36,51 @@ module('Integration | primitives | tabs', function (hooks) {
       </template>,
     )
     const fruit = new TabsHarness('fruit')
-    assert.dom(fruit.element).hasAttribute('data-orientation', 'horizontal')
-    assert
-      .dom(fruit.list)
-      .hasAttribute('role', 'tablist')
-      .hasAttribute('aria-orientation', 'horizontal')
-      .hasAttribute('data-orientation', 'horizontal')
-      .hasAttribute('tabindex', '0', 'the list takes the tab stop until a tab has had focus')
-    assert.strictEqual(fruit.listLabel, 'Fruit')
-    assert.strictEqual(fruit.orientation, 'horizontal')
-    assert.deepEqual(fruit.tabValues, ['apple', 'banana'])
-    assert.strictEqual(fruit.variant, null, 'the primitive has no variant')
+    await fruit.attributeOf('element', 'data-orientation').should.equal('horizontal')
+    await fruit.attributeOf('list', 'role').should.equal('tablist')
+    await fruit.attributeOf('list', 'aria-orientation').should.equal('horizontal')
+    await fruit.attributeOf('list', 'data-orientation').should.equal('horizontal')
+    // the list takes the tab stop until a tab has had focus
+    await fruit.attributeOf('list', 'tabindex').should.equal('0')
+    await fruit.read('listLabel').should.equal('Fruit')
+    await fruit.read('orientation').should.equal('horizontal')
+    await fruit.read('tabValues').should.eql(['apple', 'banana'])
+    // the primitive has no variant
+    await fruit.read('variant').should.equal(null)
 
     const apple = fruit.trigger('apple')
     const red = fruit.content('apple')
-    assert
-      .dom(apple)
-      .hasTagName('button')
-      .hasAttribute('type', 'button')
-      .hasAttribute('role', 'tab')
-      .hasAttribute('aria-selected', 'true')
-      .hasAttribute('aria-controls', red.id)
-      .hasAttribute('data-state', 'active')
-      .hasAttribute('data-orientation', 'horizontal')
-      .hasAttribute('tabindex', '-1')
-      .doesNotHaveAttribute('data-disabled')
-    assert
-      .dom(red)
-      .hasAttribute('role', 'tabpanel')
-      .hasAttribute('aria-labelledby', apple.id)
-      .hasAttribute('tabindex', '0', 'a panel with nothing to focus can still be reached')
-      .hasAttribute('data-state', 'active')
-      .hasAttribute('data-orientation', 'horizontal')
-      .doesNotHaveAttribute('hidden')
-      .hasText('Red')
-    assert
-      .dom(fruit.trigger('banana'))
-      .hasAttribute('aria-selected', 'false')
-      .hasAttribute('data-state', 'inactive')
-    assert
-      .dom(fruit.content('banana'))
-      .hasAttribute('hidden', '', 'the panel stays, so aria-controls names an element')
-      .hasAttribute('data-state', 'inactive')
-      .hasText('', 'its block renders only while it is selected')
-    assert.strictEqual(fruit.selected, 'apple')
-    assert.strictEqual(fruit.panelText, 'Red')
-    assert.strictEqual(fruit.label('banana'), 'Banana')
+    await fruit.tagNameOf(apple).should.equal('button')
+    await fruit.attributeOf(apple, 'type').should.equal('button')
+    await fruit.attributeOf(apple, 'role').should.equal('tab')
+    await fruit.attributeOf(apple, 'aria-selected').should.equal('true')
+    await fruit.attributeOf(apple, 'aria-controls').should.equal(red.id)
+    await fruit.attributeOf(apple, 'data-state').should.equal('active')
+    await fruit.attributeOf(apple, 'data-orientation').should.equal('horizontal')
+    await fruit.attributeOf(apple, 'tabindex').should.equal('-1')
+    await fruit.attributeOf(apple, 'data-disabled').should.be.null()
+    await fruit.attributeOf(red, 'role').should.equal('tabpanel')
+    await fruit.attributeOf(red, 'aria-labelledby').should.equal(apple.id)
+    // a panel with nothing to focus can still be reached
+    await fruit.attributeOf(red, 'tabindex').should.equal('0')
+    await fruit.attributeOf(red, 'data-state').should.equal('active')
+    await fruit.attributeOf(red, 'data-orientation').should.equal('horizontal')
+    await fruit.attributeOf(red, 'hidden').should.be.null()
+    await fruit.textOf(red).should.equal('Red')
+    await fruit.attributeOf(fruit.trigger('banana'), 'aria-selected').should.equal('false')
+    await fruit.attributeOf(fruit.trigger('banana'), 'data-state').should.equal('inactive')
+    // the panel stays, so aria-controls names an element
+    await fruit.attributeOf(fruit.content('banana'), 'hidden').should.equal('')
+    await fruit.attributeOf(fruit.content('banana'), 'data-state').should.equal('inactive')
+    // its block renders only while it is selected
+    await fruit.textOf(fruit.content('banana')).should.equal('')
+    await fruit.read('selected').should.equal('apple')
+    await fruit.read('panelText').should.equal('Red')
+    await fruit.read('label', 'banana').should.equal('Banana')
     await a11yAudit()
   })
 
-  test('uncontrolled: a click selects a tab and shows its panel', async function (assert) {
+  test('uncontrolled: a click selects a tab and shows its panel', async function () {
     const changes: string[] = []
     const record = (value: string, previous: string) => changes.push(`${previous} → ${value}`)
     await render(
@@ -97,18 +96,19 @@ module('Integration | primitives | tabs', function (hooks) {
       </template>,
     )
     const settings = new TabsHarness()
-    assert.strictEqual(settings.panelText, 'Make changes to your account here.')
+    await settings.read('panelText').should.equal('Make changes to your account here.')
     await settings.select('password')
-    assert.strictEqual(settings.selected, 'password')
-    assert.true(settings.isShown('password'))
-    assert.false(settings.isShown('account'))
-    assert.strictEqual(settings.panelText, 'Change your password here.')
+    await settings.read('selected').should.equal('password')
+    await settings.read('isShown', 'password').should.be.true()
+    await settings.read('isShown', 'account').should.be.false()
+    await settings.read('panelText').should.equal('Change your password here.')
     await settings.select('password')
-    assert.deepEqual(changes, ['account → password'], 'with the value before, and once')
+    // with the value before, and once
+    await the(changes).should.eql(['account → password'])
     await a11yAudit()
   })
 
-  test('controlled: @value decides, and @onValueChange hears what was asked', async function (assert) {
+  test('controlled: @value decides, and @onValueChange hears what was asked', async function () {
     const state = new Values()
     const asked: string[] = []
     const ask = (value: string) => asked.push(value)
@@ -133,23 +133,25 @@ module('Integration | primitives | tabs', function (hooks) {
     )
     const ignored = new TabsHarness('ignored')
     const followed = new TabsHarness('followed')
-    assert.strictEqual(ignored.selected, 'b')
+    await ignored.read('selected').should.equal('b')
     await ignored.select('a')
-    assert.deepEqual(asked, ['a'])
-    assert.strictEqual(ignored.selected, 'b', 'it stays where @value puts it')
+    await the(asked).should.eql(['a'])
+    // it stays where @value puts it
+    await ignored.read('selected').should.equal('b')
 
     await followed.select('a')
-    assert.strictEqual(followed.selected, 'a')
-    assert.strictEqual(ignored.selected, 'a', 'both follow @value')
-    assert.strictEqual(ignored.panelText, 'Panel A')
+    await followed.read('selected').should.equal('a')
+    // both follow @value
+    await ignored.read('selected').should.equal('a')
+    await ignored.read('panelText').should.equal('Panel A')
 
     state.value = 'b'
     await rerender()
-    assert.strictEqual(followed.selected, 'b')
+    await followed.read('selected').should.equal('b')
     await a11yAudit()
   })
 
-  test('with no value, the first tab that is not disabled is selected, as in ember-primitives', async function (assert) {
+  test('with no value, the first tab that is not disabled is selected, as in ember-primitives', async function () {
     const state = new Values()
     await render(
       <template>
@@ -183,33 +185,37 @@ module('Integration | primitives | tabs', function (hooks) {
       </template>,
     )
     const first = new TabsHarness('first')
-    assert.strictEqual(first.selected, 'banana')
-    assert.strictEqual(first.panelText, 'Yellow')
+    await first.read('selected').should.equal('banana')
+    await first.read('panelText').should.equal('Yellow')
     await first.select('apple')
-    assert.strictEqual(first.selected, 'apple', 'until one is chosen')
+    // until one is chosen
+    await first.read('selected').should.equal('apple')
 
-    assert.strictEqual(new TabsHarness('none').selected, null, "an explicit '' selects none")
-    assert.strictEqual(new TabsHarness('missing').selected, null, 'nor does a value no tab has')
+    // an explicit '' selects none
+    await the(new TabsHarness('none').selected).should.equal(null)
+    // nor does a value no tab has
+    await the(new TabsHarness('missing').selected).should.equal(null)
 
     const later = new TabsHarness('later')
-    assert.strictEqual(later.selected, 'third')
+    await later.read('selected').should.equal('third')
     state.disabled = true
     await settled()
-    assert.strictEqual(later.selected, 'fourth', 'the first tab follows the tabs as they change')
+    // the first tab follows the tabs as they change
+    await later.read('selected').should.equal('fourth')
     state.disabled = false
     state.showThird = false
     await settled()
-    assert.strictEqual(later.selected, 'fourth')
+    await later.read('selected').should.equal('fourth')
     state.showThird = true
     await settled()
-    assert.strictEqual(later.selected, 'third')
+    await later.read('selected').should.equal('third')
     await a11yAudit()
   })
 
-  test('automatic activation: Tab enters on the selected tab, and the arrows select as they move', async function (assert) {
+  test('automatic activation: Tab enters on the selected tab, and the arrows select as they move', async function () {
     await render(
       <template>
-        <button id="before" type="button">Before</button>
+        <button id="before" type="button" data-test-before>Before</button>
         <Tabs @defaultValue="b" as |t|>
           <t.List aria-label="Letters">
             <t.Trigger @value="a">A</t.Trigger>
@@ -220,41 +226,48 @@ module('Integration | primitives | tabs', function (hooks) {
           <t.Content @value="b">Panel B</t.Content>
           <t.Content @value="c">Panel C</t.Content>
         </Tabs>
-        <button id="after" type="button">After</button>
+        <button id="after" type="button" data-test-after>After</button>
       </template>,
     )
     const tabs = new TabsHarness()
-    await focus('#before')
+    await fixture('before').locate().focus()
     await tab()
-    assert.strictEqual(tabs.focused, 'b', 'Tab enters on the selected tab')
-    assert.strictEqual(tabs.tabStop, 'b')
+    // Tab enters on the selected tab
+    await tabs.read('focused').should.equal('b')
+    await tabs.read('tabStop').should.equal('b')
 
     await tabs.press('ArrowRight')
-    assert.strictEqual(tabs.focused, 'c')
-    assert.strictEqual(tabs.selected, 'c', 'focus selects it')
-    assert.strictEqual(tabs.panelText, 'Panel C')
+    await tabs.read('focused').should.equal('c')
+    // focus selects it
+    await tabs.read('selected').should.equal('c')
+    await tabs.read('panelText').should.equal('Panel C')
     await tabs.press('ArrowRight')
-    assert.strictEqual(tabs.focused, 'a', 'and wraps round')
+    // and wraps round
+    await tabs.read('focused').should.equal('a')
     await tabs.press('ArrowLeft')
-    assert.strictEqual(tabs.focused, 'c', 'backwards too')
+    // backwards too
+    await tabs.read('focused').should.equal('c')
     await tabs.press('Home')
-    assert.strictEqual(tabs.selected, 'a')
+    await tabs.read('selected').should.equal('a')
     await tabs.press('End')
-    assert.strictEqual(tabs.selected, 'c')
+    await tabs.read('selected').should.equal('c')
     await tabs.press('ArrowDown')
-    assert.strictEqual(tabs.focused, 'c', 'a horizontal list ignores up and down')
+    // a horizontal list ignores up and down
+    await tabs.read('focused').should.equal('c')
 
     await tab()
-    assert.dom(tabs.content('c')).isFocused('Tab moves on into the panel')
+    // Tab moves on into the panel
+    await tabs.isFocusedAt(tabs.content('c')).should.be.true()
     await tab()
-    assert.dom('#after').isFocused()
+    await fixture('after').isFocusedAt().should.be.true()
     await tab({ shift: true })
     await tab({ shift: true })
-    assert.strictEqual(tabs.focused, 'c', 'Shift+Tab comes back to the selected tab')
+    // Shift+Tab comes back to the selected tab
+    await tabs.read('focused').should.equal('c')
     await a11yAudit()
   })
 
-  test('manual activation: the arrows only move focus; Enter, Space and a click select', async function (assert) {
+  test('manual activation: the arrows only move focus; Enter, Space and a click select', async function () {
     await render(
       <template>
         <Tabs @defaultValue="a" @activationMode="manual" as |t|>
@@ -272,20 +285,22 @@ module('Integration | primitives | tabs', function (hooks) {
     const tabs = new TabsHarness()
     await tabs.focus('a')
     await tabs.press('ArrowRight')
-    assert.strictEqual(tabs.focused, 'b')
-    assert.strictEqual(tabs.selected, 'a', 'focus alone selects nothing')
-    assert.strictEqual(tabs.panelText, 'Panel A')
+    await tabs.read('focused').should.equal('b')
+    // focus alone selects nothing
+    await tabs.read('selected').should.equal('a')
+    await tabs.read('panelText').should.equal('Panel A')
     await tabs.press('Enter')
-    assert.strictEqual(tabs.selected, 'b')
+    await tabs.read('selected').should.equal('b')
     await tabs.press('ArrowRight')
     await tabs.press(' ')
-    assert.strictEqual(tabs.selected, 'c', 'Space selects too')
+    // Space selects too
+    await tabs.read('selected').should.equal('c')
     await tabs.select('a')
-    assert.strictEqual(tabs.selected, 'a')
+    await tabs.read('selected').should.equal('a')
     await a11yAudit()
   })
 
-  test('vertical: up and down move, left and right do nothing', async function (assert) {
+  test('vertical: up and down move, left and right do nothing', async function () {
     await render(
       <template>
         <Tabs @defaultValue="account" @orientation="vertical" as |t|>
@@ -299,22 +314,22 @@ module('Integration | primitives | tabs', function (hooks) {
       </template>,
     )
     const tabs = new TabsHarness()
-    assert.strictEqual(tabs.orientation, 'vertical')
-    assert.dom(tabs.element).hasAttribute('data-orientation', 'vertical')
-    assert.dom(tabs.trigger('account')).hasAttribute('data-orientation', 'vertical')
-    assert.dom(tabs.content('account')).hasAttribute('data-orientation', 'vertical')
+    await tabs.read('orientation').should.equal('vertical')
+    await tabs.attributeOf('element', 'data-orientation').should.equal('vertical')
+    await tabs.attributeOf(tabs.trigger('account'), 'data-orientation').should.equal('vertical')
+    await tabs.attributeOf(tabs.content('account'), 'data-orientation').should.equal('vertical')
     await tabs.focus('account')
     await tabs.press('ArrowRight')
-    assert.strictEqual(tabs.focused, 'account')
+    await tabs.read('focused').should.equal('account')
     await tabs.press('ArrowDown')
-    assert.strictEqual(tabs.focused, 'password')
-    assert.strictEqual(tabs.selected, 'password')
+    await tabs.read('focused').should.equal('password')
+    await tabs.read('selected').should.equal('password')
     await tabs.press('ArrowUp')
-    assert.strictEqual(tabs.selected, 'account')
+    await tabs.read('selected').should.equal('account')
     await a11yAudit()
   })
 
-  test('@loop={{false}} on the list stops the arrows at the ends', async function (assert) {
+  test('@loop={{false}} on the list stops the arrows at the ends', async function () {
     await render(
       <template>
         <Tabs @defaultValue="a" as |t|>
@@ -328,14 +343,16 @@ module('Integration | primitives | tabs', function (hooks) {
     const tabs = new TabsHarness()
     await tabs.focus('a')
     await tabs.press('ArrowLeft')
-    assert.strictEqual(tabs.focused, 'a', 'no wrapping back')
+    // no wrapping back
+    await tabs.read('focused').should.equal('a')
     await tabs.press('ArrowRight')
     await tabs.press('ArrowRight')
-    assert.strictEqual(tabs.focused, 'b', 'no wrapping forward')
+    // no wrapping forward
+    await tabs.read('focused').should.equal('b')
     await a11yAudit()
   })
 
-  test('right to left, the left arrow moves forward', async function (assert) {
+  test('right to left, the left arrow moves forward', async function () {
     await render(
       <template>
         <DirectionProvider @dir="rtl">
@@ -357,19 +374,21 @@ module('Integration | primitives | tabs', function (hooks) {
     const provider = new TabsHarness('provider')
     await provider.focus('a')
     await provider.press('ArrowLeft')
-    assert.strictEqual(provider.selected, 'b', 'from the nearest dir')
+    // from the nearest dir
+    await provider.read('selected').should.equal('b')
 
     const own = new TabsHarness('own')
-    assert.dom(own.element).hasAttribute('dir', 'rtl')
+    await own.attributeOf('element', 'dir').should.equal('rtl')
     await own.focus('a')
     await own.press('ArrowLeft')
-    assert.strictEqual(own.selected, 'b', 'from @dir')
+    // from @dir
+    await own.read('selected').should.equal('b')
     await own.press('ArrowRight')
-    assert.strictEqual(own.selected, 'a')
+    await own.read('selected').should.equal('a')
     await a11yAudit()
   })
 
-  test('a disabled tab can not be selected, and the arrows pass it by', async function (assert) {
+  test('a disabled tab can not be selected, and the arrows pass it by', async function () {
     await render(
       <template>
         <Tabs @defaultValue="home" as |t|>
@@ -382,22 +401,21 @@ module('Integration | primitives | tabs', function (hooks) {
       </template>,
     )
     const tabs = new TabsHarness()
-    assert.true(tabs.isDisabled('settings'))
-    assert.false(tabs.isDisabled('home'))
-    assert
-      .dom(tabs.trigger('settings'))
-      .hasAttribute('disabled')
-      .hasAttribute('data-disabled', '')
-      .doesNotHaveAttribute('aria-disabled', 'a button has disabled')
+    await tabs.read('isDisabled', 'settings').should.be.true()
+    await tabs.read('isDisabled', 'home').should.be.false()
+    await tabs.attributeOf(tabs.trigger('settings'), 'disabled').should.not.be.null()
+    await tabs.attributeOf(tabs.trigger('settings'), 'data-disabled').should.equal('')
+    // a button has disabled
+    await tabs.attributeOf(tabs.trigger('settings'), 'aria-disabled').should.be.null()
     await tabs.select('settings')
-    assert.strictEqual(tabs.selected, 'home')
+    await tabs.read('selected').should.equal('home')
     await tabs.focus('home')
     await tabs.press('ArrowRight')
-    assert.strictEqual(tabs.focused, 'about')
+    await tabs.read('focused').should.equal('about')
     await a11yAudit()
   })
 
-  test('@forceMount keeps a panel rendered and shown; only data-state says it is inactive', async function (assert) {
+  test('@forceMount keeps a panel rendered and shown; only data-state says it is inactive', async function () {
     await render(
       <template>
         <Tabs @defaultValue="a" as |t|>
@@ -411,16 +429,14 @@ module('Integration | primitives | tabs', function (hooks) {
       </template>,
     )
     const tabs = new TabsHarness()
-    assert
-      .dom(tabs.content('b'))
-      .hasText('Panel B')
-      .doesNotHaveAttribute('hidden')
-      .hasAttribute('data-state', 'inactive')
-    assert.true(tabs.isShown('b'))
+    await tabs.textOf(tabs.content('b')).should.equal('Panel B')
+    await tabs.attributeOf(tabs.content('b'), 'hidden').should.be.null()
+    await tabs.attributeOf(tabs.content('b'), 'data-state').should.equal('inactive')
+    await tabs.read('isShown', 'b').should.be.true()
     await a11yAudit()
   })
 
-  test('the modifiers make parts of your own elements', async function (assert) {
+  test('the modifiers make parts of your own elements', async function () {
     await render(
       <template>
         <Tabs @defaultValue="one" as |t|>
@@ -441,19 +457,24 @@ module('Integration | primitives | tabs', function (hooks) {
       </template>,
     )
     const tabs = new TabsHarness()
-    assert.dom(tabs.list).hasTagName('ul').hasAttribute('role', 'tablist')
-    assert.deepEqual(tabs.tabValues, ['one', 'two', 'three'])
-    assert.dom(tabs.trigger('two')).hasAttribute('type', 'button', 'a button of your own')
-    assert.dom(tabs.trigger('three')).hasAttribute('type', 'submit', 'unless it has its own type')
-    assert.dom(tabs.content('one')).hasTagName('section').hasAttribute('tabindex', '-1')
-    assert.dom(tabs.content('two')).hasAttribute('tabindex', '0').hasAttribute('hidden')
+    await tabs.tagNameOf('list').should.equal('ul')
+    await tabs.attributeOf('list', 'role').should.equal('tablist')
+    await tabs.read('tabValues').should.eql(['one', 'two', 'three'])
+    // a button of your own
+    await tabs.attributeOf(tabs.trigger('two'), 'type').should.equal('button')
+    // unless it has its own type
+    await tabs.attributeOf(tabs.trigger('three'), 'type').should.equal('submit')
+    await tabs.tagNameOf(tabs.content('one')).should.equal('section')
+    await tabs.attributeOf(tabs.content('one'), 'tabindex').should.equal('-1')
+    await tabs.attributeOf(tabs.content('two'), 'tabindex').should.equal('0')
+    await tabs.attributeOf(tabs.content('two'), 'hidden').should.not.be.null()
     await tabs.select('two')
-    assert.strictEqual(tabs.panelText, 'Step two')
-    assert.dom(tabs.content('one')).hasAttribute('hidden')
+    await tabs.read('panelText').should.equal('Step two')
+    await tabs.attributeOf(tabs.content('one'), 'hidden').should.not.be.null()
     await a11yAudit()
   })
 
-  test('link tabs: focus never selects a link, a click does, and a disabled link stays put', async function (assert) {
+  test('link tabs: focus never selects a link, a click does, and a disabled link stays put', async function () {
     // The links point at this page, and nothing should follow them: stop each navigation
     // once the tabs have seen the click.
     const stay = (event: Event) => event.preventDefault()
@@ -472,41 +493,42 @@ module('Integration | primitives | tabs', function (hooks) {
         </template>,
       )
       const pages = new TabsHarness('pages')
-      assert.true(pages.isLink('a'))
-      assert
-        .dom(pages.trigger('a'))
-        .hasTagName('a')
-        .hasAttribute('role', 'tab')
-        .doesNotHaveAttribute('type')
-      assert
-        .dom(pages.trigger('c'))
-        .hasAttribute('aria-disabled', 'true', 'a link has no disabled')
-        .doesNotHaveAttribute('disabled')
-      assert.true(pages.isDisabled('c'))
-      assert.strictEqual(pages.panelText, 'Page a', 'one panel for the routed content')
+      await pages.read('isLink', 'a').should.be.true()
+      await pages.tagNameOf(pages.trigger('a')).should.equal('a')
+      await pages.attributeOf(pages.trigger('a'), 'role').should.equal('tab')
+      await pages.attributeOf(pages.trigger('a'), 'type').should.be.null()
+      // a link has no disabled
+      await pages.attributeOf(pages.trigger('c'), 'aria-disabled').should.equal('true')
+      await pages.attributeOf(pages.trigger('c'), 'disabled').should.be.null()
+      await pages.read('isDisabled', 'c').should.be.true()
+      // one panel for the routed content
+      await pages.read('panelText').should.equal('Page a')
 
       await pages.focus('a')
       await pages.press('ArrowRight')
-      assert.strictEqual(pages.focused, 'b')
-      assert.strictEqual(pages.selected, 'a', 'focus alone does not navigate, so selects nothing')
+      await pages.read('focused').should.equal('b')
+      // focus alone does not navigate, so selects nothing
+      await pages.read('selected').should.equal('a')
 
       await pages.select('b')
-      assert.strictEqual(pages.selected, 'b', 'the click that follows the link selects it')
-      assert.strictEqual(pages.panelText, 'Page b')
+      // the click that follows the link selects it
+      await pages.read('selected').should.equal('b')
+      await pages.read('panelText').should.equal('Page b')
 
       let followed = false
       const follow = (event: Event) => (followed = !event.defaultPrevented)
       pages.trigger('c').addEventListener('click', follow)
-      await click(pages.trigger('c'))
-      assert.false(followed, 'a disabled link is not followed')
-      assert.strictEqual(pages.selected, 'b')
+      await pages.locate(pages.trigger('c')).click()
+      // a disabled link is not followed
+      await the(followed).should.be.false()
+      await pages.read('selected').should.equal('b')
       await a11yAudit()
     } finally {
       document.removeEventListener('click', stay)
     }
   })
 
-  test('tabs nest: each set keeps its own tabs and panels', async function (assert) {
+  test('tabs nest: each set keeps its own tabs and panels', async function () {
     await render(
       <template>
         <Tabs @name="outer" @defaultValue="fruit" as |outer|>
@@ -530,20 +552,23 @@ module('Integration | primitives | tabs', function (hooks) {
     )
     const outer = new TabsHarness('outer')
     const inner = outer.find(TabsHarness, 'inner')
-    assert.deepEqual(outer.tabValues, ['fruit', 'veg'], "the inner tabs aren't the outer's")
-    assert.deepEqual(inner.tabValues, ['apple', 'pear'])
+    // the inner tabs aren't the outer's
+    await outer.read('tabValues').should.eql(['fruit', 'veg'])
+    await inner.read('tabValues').should.eql(['apple', 'pear'])
     await inner.select('pear')
-    assert.strictEqual(inner.panelText, 'Soft')
-    assert.strictEqual(outer.selected, 'fruit')
+    await inner.read('panelText').should.equal('Soft')
+    await outer.read('selected').should.equal('fruit')
     await inner.press('ArrowRight')
-    assert.strictEqual(outer.selected, 'fruit', 'the inner arrows stay inside')
+    // the inner arrows stay inside
+    await outer.read('selected').should.equal('fruit')
     await outer.select('veg')
-    assert.false(inner.exists, 'the inner tabs went with their panel')
-    assert.strictEqual(outer.panelText, 'Carrots')
+    // the inner tabs went with their panel
+    await inner.read('exists').should.be.false()
+    await outer.read('panelText').should.equal('Carrots')
     await a11yAudit()
   })
 
-  test('the yield: the value, isSelected and select', async function (assert) {
+  test('the yield: the value, isSelected and select', async function () {
     await render(
       <template>
         <Tabs @defaultValue="a" as |t|>
@@ -551,15 +576,15 @@ module('Integration | primitives | tabs', function (hooks) {
             <t.Trigger @value="a">A</t.Trigger>
             <t.Trigger @value="b">B</t.Trigger>
           </t.List>
-          <output data-value>{{t.value}} {{if (t.isSelected "b") "is b"}}</output>
-          <button id="pick" type="button" {{on "click" (fn t.select "b")}}>Pick B</button>
+          <output data-value data-test-value>{{t.value}} {{if (t.isSelected "b") "is b"}}</output>
+          <button id="pick" type="button" data-test-pick {{on "click" (fn t.select "b")}}>Pick B</button>
         </Tabs>
       </template>,
     )
-    assert.dom('[data-value]').hasText('a')
-    await click('#pick')
-    assert.dom('[data-value]').hasText('b is b')
-    assert.strictEqual(new TabsHarness().selected, 'b')
+    await fixture('value').textOf().should.equal('a')
+    await fixture('pick').locate().click()
+    await fixture('value').textOf().should.equal('b is b')
+    await the(new TabsHarness().selected).should.equal('b')
     await a11yAudit()
   })
 })

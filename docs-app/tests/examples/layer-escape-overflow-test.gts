@@ -1,31 +1,10 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { click, render } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { Harness, isInTopLayer, placementOf, pressOutside, the } from '@ember-joinery/test-support'
+import { isInTopLayer, placementOf, pressOutside, the } from '@ember-joinery/test-support'
 import LayerEscapeOverflow from 'docs-app/examples/layer-escape-overflow'
-
-/** The example's card, the button in it, and the popover the button opens. */
-class ClippingCardHarness extends Harness {
-  static component = 'clipping-card'
-
-  get trigger() {
-    return this.part('trigger')
-  }
-
-  /** The popover, or `null` while it is closed. */
-  get popover() {
-    return this.queryPart('popover')
-  }
-
-  get isOpen() {
-    return this.trigger.getAttribute('aria-expanded') === 'true'
-  }
-
-  async toggle() {
-    await click(this.trigger)
-  }
-}
+import { ClippingCardHarness } from 'docs-app/tests/helpers/harnesses/examples/layer-escape-overflow'
 
 module('Example | layer-escape-overflow', function (hooks) {
   setupRenderingTest(hooks)

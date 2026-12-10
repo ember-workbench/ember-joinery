@@ -3,19 +3,9 @@ import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { CardHarness, the } from '@ember-joinery/test-support'
-import { ChartHarness, ChartTooltipHarness } from '@ember-joinery/chart/test-support'
+import { ChartHarness } from '@ember-joinery/chart/test-support'
 import ChartAreaStep from 'docs-app/examples/chart-area-step'
-
-/** The chart's tooltip, with the icons it shows in place of the indicators. */
-class IconTooltip extends ChartTooltipHarness {
-  get icon(): SVGSVGElement | null {
-    return this.element.querySelector('svg')
-  }
-
-  get icons(): SVGSVGElement[] {
-    return Array.from(this.element.querySelectorAll('svg'))
-  }
-}
+import { IconTooltip } from 'docs-app/tests/helpers/harnesses/examples/chart-area-step'
 
 module('Example | chart-area-step', function (hooks) {
   setupRenderingTest(hooks)

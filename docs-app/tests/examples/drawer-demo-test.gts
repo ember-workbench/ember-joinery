@@ -2,19 +2,10 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { ButtonHarness, DrawerHarness, the } from '@ember-joinery/test-support'
+import { the } from '@ember-joinery/test-support'
 import { ChartHarness } from '@ember-joinery/chart/test-support'
 import DrawerDemo from 'docs-app/examples/drawer-demo'
-
-class GoalDrawer extends DrawerHarness {
-  button(text: string): ButtonHarness {
-    return this.findAll(ButtonHarness).find(button => button.label === text)!
-  }
-
-  get goal(): string {
-    return this.content!.querySelector('.text-7xl')!.textContent!.trim()
-  }
-}
+import { GoalDrawer } from 'docs-app/tests/helpers/harnesses/examples/drawer-demo'
 
 module('Example | drawer-demo', function (hooks) {
   setupRenderingTest(hooks)

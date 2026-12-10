@@ -2,16 +2,9 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { FieldHarness, ProgressHarness, the } from '@ember-joinery/test-support'
+import { ProgressHarness, the } from '@ember-joinery/test-support'
 import ProgressLabel from 'docs-app/examples/progress-label'
-
-/** The field, with the two parts of its label. */
-class ProgressField extends FieldHarness {
-  /** The spans of the label: the title, then the percentage. */
-  get labelSpans(): HTMLSpanElement[] {
-    return [...this.labelElement!.querySelectorAll('span')]
-  }
-}
+import { ProgressField } from 'docs-app/tests/helpers/harnesses/examples/progress-label'
 
 module('Example | progress-label', function (hooks) {
   setupRenderingTest(hooks)

@@ -3,24 +3,8 @@ import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { CardHarness, SelectHarness, the } from '@ember-joinery/test-support'
-import { ChartHarness } from '@ember-joinery/chart/test-support'
 import ChartPieInteractive from 'docs-app/examples/chart-pie-interactive'
-
-/** The donut, with the text in its hole and the radius of each sector. */
-class DonutChart extends ChartHarness {
-  /** Looked up each time: the pie is drawn anew when its Label's value changes. */
-  get visitors(): (string | null)[] {
-    return Array.from(
-      this.seriesFor('desktop').element.querySelectorAll('tspan'),
-      t => t.textContent,
-    )
-  }
-
-  /** The outer radius of a sector, from its path. */
-  radius(sector: SVGPathElement): number {
-    return Number(/A (\d+(?:\.\d+)?),/.exec(sector.getAttribute('d')!.replace(/\s+/g, ' '))![1])
-  }
-}
+import { DonutChart } from 'docs-app/tests/helpers/harnesses/examples/chart-pie-interactive'
 
 module('Example | chart-pie-interactive', function (hooks) {
   setupRenderingTest(hooks)

@@ -2,21 +2,8 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { AppShellHarness } from '@ember-joinery/test-support'
 import AppShellFullscreen from 'docs-app/examples/app-shell-fullscreen'
-
-/** The photos app's shell: a page object, with the current tab of its footer. */
-class Photos extends AppShellHarness {
-  /** The tab in the footer that has `aria-current="page"`. */
-  get currentTab(): HTMLElement | null {
-    return this.footer.querySelector('[aria-current="page"]')
-  }
-
-  /** Whether the content holds more than it shows. */
-  get contentOverflows(): boolean {
-    return this.main.scrollHeight > this.main.clientHeight
-  }
-}
+import { Photos } from 'docs-app/tests/helpers/harnesses/examples/app-shell-fullscreen'
 
 module('Example | app-shell-fullscreen', function (hooks) {
   setupRenderingTest(hooks)

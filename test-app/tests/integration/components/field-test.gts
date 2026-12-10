@@ -1,7 +1,7 @@
 import { module, test } from 'qunit'
 import { flexAlignment, setupRenderingTest } from 'test-app/tests/helpers'
 import { rendering } from 'test-app/tests/helpers/rendering'
-import { click, find, render, rerender } from '@ember/test-helpers'
+import { render, rerender } from '@ember/test-helpers'
 import { tracked } from '@glimmer/tracking'
 import { array, hash } from '@ember/helper'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
@@ -44,13 +44,19 @@ import {
   RadioGroupHarness,
   SwitchHarness,
   tab,
+  the,
 } from '@ember-joinery/test-support'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
+import {
+  ErrorListFieldHarness,
+  SeparatorGroupHarness,
+} from 'test-app/tests/helpers/harnesses/components/field'
 
 /** A colour as the browser resolves it, for comparing with a token. */
 function resolved(color: string): string {
   const probe = document.createElement('span')
   probe.style.color = color
-  document.querySelector('#ember-testing')!.append(probe)
+  document.getElementById('ember-testing')!.append(probe)
   const value = getComputedStyle(probe).color
   probe.remove()
   return value
@@ -61,7 +67,7 @@ const style = (element: Element) => getComputedStyle(element)
 module('Integration | components | field', function (hooks) {
   setupRenderingTest(hooks)
 
-  test("each part renders upstream's element, classes and slots", async function (assert) {
+  test("each part renders upstream's element, classes and slots", async function () {
     await render(
       <template>
         <FieldSet @name="profile">
@@ -92,96 +98,82 @@ module('Integration | components | field', function (hooks) {
       </template>,
     )
     const profile = new FieldSetHarness('profile')
-    assert
-      .dom(profile.element)
-      .hasTagName('fieldset')
-      .hasClass('jn-field-set')
-      .hasAttribute('data-slot', 'field-set')
-      .hasAttribute('data-test-jn', 'field-set')
-    assert
-      .dom(profile.part('legend'))
-      .hasTagName('legend')
-      .hasClass('jn-field-legend')
-      .hasAttribute('data-slot', 'field-legend')
-      .hasAttribute('data-variant', 'legend')
-    assert
-      .dom(profile.part('description'))
-      .hasTagName('p')
-      .hasClass('jn-field-description')
-      .hasAttribute('data-slot', 'field-description')
+    await profile.tagNameOf('element').should.equal('fieldset')
+    await profile.classesOf('element').should.include('jn-field-set')
+    await profile.attributeOf('element', 'data-slot').should.equal('field-set')
+    await profile.attributeOf('element', 'data-test-jn').should.equal('field-set')
+    await profile.tagNameOf(profile.part('legend')).should.equal('legend')
+    await profile.classesOf(profile.part('legend')).should.include('jn-field-legend')
+    await profile.attributeOf(profile.part('legend'), 'data-slot').should.equal('field-legend')
+    await profile.attributeOf(profile.part('legend'), 'data-variant').should.equal('legend')
+    await profile.tagNameOf(profile.part('description')).should.equal('p')
+    await profile.classesOf(profile.part('description')).should.include('jn-field-description')
+    await profile
+      .attributeOf(profile.part('description'), 'data-slot')
+      .should.equal('field-description')
 
-    const group = new FieldGroupHarness('fields')
-    assert
-      .dom(group.element)
-      .hasTagName('div')
-      .hasClass('jn-field-group')
-      .hasClass('group/field-group', "the marker upstream's fields' container queries look for")
-      .hasAttribute('data-slot', 'field-group')
+    const group = new SeparatorGroupHarness('fields')
+    await group.tagNameOf('element').should.equal('div')
+    await group.classesOf('element').should.include('jn-field-group')
+    // the marker upstream's fields' container queries look for
+    await group.classesOf('element').should.include('group/field-group')
+    await group.attributeOf('element', 'data-slot').should.equal('field-group')
 
     const name = new FieldHarness('name')
-    assert
-      .dom(name.element)
-      .hasTagName('div')
-      .hasAttribute('role', 'group')
-      .hasClass('jn-field')
-      .hasClass('group/field')
-      .hasClass('jn-field-orientation-vertical')
-      .hasAttribute('data-slot', 'field')
-      .hasAttribute('data-orientation', 'vertical')
-      .doesNotHaveAttribute('data-invalid')
-      .doesNotHaveAttribute('data-disabled')
-    assert
-      .dom(new LabelHarness('name-label').element)
-      .hasTagName('label')
-      .hasClass('jn-label', 'a field label is a Label')
-      .hasClass('jn-field-label')
-      .hasClass('group/field-label')
-      .hasClass('peer/field-label')
-      .hasAttribute('data-slot', 'field-label')
-      .hasAttribute('data-test-jn', 'label')
+    await name.tagNameOf('element').should.equal('div')
+    await name.attributeOf('element', 'role').should.equal('group')
+    await name.classesOf('element').should.include('jn-field')
+    await name.classesOf('element').should.include('group/field')
+    await name.classesOf('element').should.include('jn-field-orientation-vertical')
+    await name.attributeOf('element', 'data-slot').should.equal('field')
+    await name.attributeOf('element', 'data-orientation').should.equal('vertical')
+    await name.attributeOf('element', 'data-invalid').should.be.null()
+    await name.attributeOf('element', 'data-disabled').should.be.null()
+    await new LabelHarness('name-label').tagNameOf('element').should.equal('label')
+    // a field label is a Label
+    await new LabelHarness('name-label').classesOf('element').should.include('jn-label')
+    await new LabelHarness('name-label').classesOf('element').should.include('jn-field-label')
+    await new LabelHarness('name-label').classesOf('element').should.include('group/field-label')
+    await new LabelHarness('name-label').classesOf('element').should.include('peer/field-label')
+    await new LabelHarness('name-label')
+      .attributeOf('element', 'data-slot')
+      .should.equal('field-label')
+    await new LabelHarness('name-label')
+      .attributeOf('element', 'data-test-jn')
+      .should.equal('label')
 
     const username = new FieldHarness('username')
-    assert.dom(username.element).hasAttribute('data-invalid', 'true')
-    assert
-      .dom(username.errorElement)
-      .hasTagName('div')
-      .hasClass('jn-field-error')
-      .hasAttribute('role', 'alert')
-      .hasAttribute('data-slot', 'field-error')
+    await username.attributeOf('element', 'data-invalid').should.equal('true')
+    await username.tagNameOf('errorElement').should.equal('div')
+    await username.classesOf('errorElement').should.include('jn-field-error')
+    await username.attributeOf('errorElement', 'role').should.equal('alert')
+    await username.attributeOf('errorElement', 'data-slot').should.equal('field-error')
 
-    const [plain, labelled] = group.parts('separator')
-    assert
-      .dom(plain)
-      .hasClass('jn-field-separator')
-      .hasAttribute('data-slot', 'field-separator')
-      .hasAttribute('data-content', 'false')
-    assert.dom('.jn-separator', plain).hasClass('jn-field-separator-line')
-    assert.dom('[data-slot="field-separator-content"]', plain).doesNotExist()
-    assert.dom(labelled).hasAttribute('data-content', 'true')
-    assert
-      .dom('[data-slot="field-separator-content"]', labelled)
-      .hasTagName('span')
-      .hasClass('jn-field-separator-content')
-      .hasText('Or')
+    const plain = group.parts('separator')[0]!
+    const labelled = group.parts('separator')[1]!
+    await group.classesOf(plain).should.include('jn-field-separator')
+    await group.attributeOf(plain, 'data-slot').should.equal('field-separator')
+    await group.attributeOf(plain, 'data-content').should.equal('false')
+    await group.classesOf(group.lineOf(plain)).should.include('jn-field-separator-line')
+    await group.locate(group.contentOf(plain)).should.be.absent()
+    await group.attributeOf(labelled, 'data-content').should.equal('true')
+    await group.tagNameOf(group.contentOf(labelled)).should.equal('span')
+    await group.classesOf(group.contentOf(labelled)).should.include('jn-field-separator-content')
+    await group.textOf(group.contentOf(labelled)).should.equal('Or')
 
     const newsletter = new FieldHarness('newsletter')
-    assert
-      .dom(newsletter.element)
-      .hasClass('jn-field-orientation-horizontal')
-      .hasAttribute('data-orientation', 'horizontal')
-    assert
-      .dom(newsletter.content)
-      .hasClass('jn-field-content')
-      .hasClass('group/field-content')
-      .hasAttribute('data-slot', 'field-content')
-    assert
-      .dom(newsletter.part('title'))
-      .hasClass('jn-field-title')
-      .hasAttribute('data-slot', 'field-label', "upstream's title shares the label's slot")
+    await newsletter.classesOf('element').should.include('jn-field-orientation-horizontal')
+    await newsletter.attributeOf('element', 'data-orientation').should.equal('horizontal')
+    await newsletter.classesOf('content').should.include('jn-field-content')
+    await newsletter.classesOf('content').should.include('group/field-content')
+    await newsletter.attributeOf('content', 'data-slot').should.equal('field-content')
+    await newsletter.classesOf(newsletter.part('title')).should.include('jn-field-title')
+    // upstream's title shares the label's slot
+    await newsletter.attributeOf(newsletter.part('title'), 'data-slot').should.equal('field-label')
     await a11yAudit()
   })
 
-  test('its style sheet lays fields out, without Tailwind', async function (assert) {
+  test('its style sheet lays fields out, without Tailwind', async function () {
     await render(
       <template>
         <div style="width: 320px">
@@ -217,82 +209,80 @@ module('Integration | components | field', function (hooks) {
       </template>,
     )
     const group = style(new FieldGroupHarness('group').element)
-    assert.strictEqual(group.display, 'flex')
-    assert.strictEqual(group.flexDirection, 'column')
-    assert.strictEqual(group.rowGap, '20px', 'gap-5')
-    assert.strictEqual(group.width, '320px', 'w-full')
-    assert.strictEqual(group.containerType, 'inline-size', '@container/field-group')
-    assert.strictEqual(group.containerName, 'field-group')
+    await the(group.display).should.equal('flex')
+    await the(group.flexDirection).should.equal('column')
+    // gap-5
+    await the(group.rowGap).should.equal('20px')
+    // w-full
+    await the(group.width).should.equal('320px')
+    // @container/field-group
+    await the(group.containerType).should.equal('inline-size')
+    await the(group.containerName).should.equal('field-group')
 
     const set = new FieldSetHarness('set')
-    assert.strictEqual(style(set.element).flexDirection, 'column')
-    assert.strictEqual(
-      style(set.element).rowGap,
-      '12px',
-      'has-[>[data-slot=checkbox-group]]:gap-3, not gap-4',
-    )
-    assert.strictEqual(style(new FieldSetHarness('choices').element).rowGap, '16px', 'gap-4')
+    await set.styleOf('element', 'flex-direction').should.equal('column')
+    // has-[>[data-slot=checkbox-group]]:gap-3, not gap-4
+    await set.styleOf('element', 'row-gap').should.equal('12px')
+    // gap-4
+    await the(style(new FieldSetHarness('choices').element).rowGap).should.equal('16px')
     const legend = style(set.part('legend'))
-    assert.strictEqual(legend.fontSize, '16px', 'data-[variant=legend]:text-base')
-    assert.strictEqual(legend.fontWeight, '500', 'font-medium')
-    assert.strictEqual(legend.marginBottom, '6px', 'mb-1.5')
+    // data-[variant=legend]:text-base
+    await the(legend.fontSize).should.equal('16px')
+    // font-medium
+    await the(legend.fontWeight).should.equal('500')
+    // mb-1.5
+    await the(legend.marginBottom).should.equal('6px')
     const description = style(set.part('description'))
-    assert.strictEqual(description.fontSize, '14px', 'text-sm')
-    assert.strictEqual(description.color, resolved('var(--muted-foreground)'))
-    assert.strictEqual(
-      description.marginTop,
-      '-6px',
-      '[[data-variant=legend]+&]:-mt-1.5 after a legend, over nth-last-2:-mt-1',
-    )
+    // text-sm
+    await the(description.fontSize).should.equal('14px')
+    await the(description.color).should.equal(resolved('var(--muted-foreground)'))
+    // [[data-variant=legend]+&]:-mt-1.5 after a legend, over nth-last-2:-mt-1
+    await the(description.marginTop).should.equal('-6px')
     const checkboxes = set.find(FieldGroupHarness).element
-    assert.strictEqual(style(checkboxes).rowGap, '12px', 'data-[slot=checkbox-group]:gap-3')
-    assert.strictEqual(
-      style(new FieldSetHarness('choices').part('legend')).fontSize,
-      '14px',
-      'data-[variant=label]:text-sm',
-    )
+    // data-[slot=checkbox-group]:gap-3
+    await the(style(checkboxes).rowGap).should.equal('12px')
+    // data-[variant=label]:text-sm
+    await the(style(new FieldSetHarness('choices').part('legend')).fontSize).should.equal('14px')
 
     const vertical = new FieldHarness('vertical')
-    assert.strictEqual(style(vertical.element).flexDirection, 'column')
-    assert.strictEqual(style(vertical.element).rowGap, '8px', 'gap-2')
-    assert.strictEqual(vertical.find(InputHarness).element.offsetWidth, 320, '*:w-full')
-    assert.strictEqual(
-      vertical.labelElement!.offsetWidth,
-      320,
-      "*:w-full wins over the field label's own w-fit, as upstream's does",
-    )
+    await vertical.styleOf('element', 'flex-direction').should.equal('column')
+    // gap-2
+    await vertical.styleOf('element', 'row-gap').should.equal('8px')
+    // *:w-full
+    await the(vertical.find(InputHarness).element.offsetWidth).should.equal(320)
+    // *:w-full wins over the field label's own w-fit, as upstream's does
+    await the(vertical.labelElement!.offsetWidth).should.equal(320)
     const label = style(vertical.labelElement!)
-    assert.strictEqual(label.fontSize, '14px', "the label's text-sm")
-    assert.strictEqual(label.fontWeight, '500', "the label's font-medium")
-    assert.strictEqual(label.lineHeight, '19.25px', "the field label's leading-snug wins")
+    // the label's text-sm
+    await the(label.fontSize).should.equal('14px')
+    // the label's font-medium
+    await the(label.fontWeight).should.equal('500')
+    // the field label's leading-snug wins
+    await the(label.lineHeight).should.equal('19.25px')
 
     const horizontal = new FieldHarness('horizontal')
-    assert.strictEqual(style(horizontal.element).flexDirection, 'row')
-    assert.strictEqual(style(horizontal.element).alignItems, 'center')
-    assert.strictEqual(
-      style(horizontal.labelElement!).flexGrow,
-      '1',
-      '*:data-[slot=field-label]:flex-auto',
-    )
+    await horizontal.styleOf('element', 'flex-direction').should.equal('row')
+    await horizontal.styleOf('element', 'align-items').should.equal('center')
+    // *:data-[slot=field-label]:flex-auto
+    await horizontal.styleOf('labelElement', 'flex-grow').should.equal('1')
 
     const invalid = new FieldHarness('invalid')
-    assert.strictEqual(style(invalid.element).color, resolved('var(--destructive)'))
+    await invalid.styleOf('element', 'color').should.equal(resolved('var(--destructive)'))
     const error = style(invalid.errorElement!)
-    assert.strictEqual(error.color, resolved('var(--destructive)'))
-    assert.strictEqual(error.fontSize, '14px', 'text-sm')
-    assert.strictEqual(error.fontWeight, '400', 'font-normal')
+    await the(error.color).should.equal(resolved('var(--destructive)'))
+    // text-sm
+    await the(error.fontSize).should.equal('14px')
+    // font-normal
+    await the(error.fontWeight).should.equal('400')
 
     const disabled = new FieldHarness('disabled')
-    assert.strictEqual(
-      style(disabled.labelElement!).opacity,
-      '0.5',
-      'group-data-[disabled=true]/field:opacity-50',
-    )
-    assert.strictEqual(style(vertical.labelElement!).opacity, '1')
+    // group-data-[disabled=true]/field:opacity-50
+    await disabled.styleOf('labelElement', 'opacity').should.equal('0.5')
+    await vertical.styleOf('labelElement', 'opacity').should.equal('1')
     await a11yAudit()
   })
 
-  test("a vertical field stretches its children, but not past a width of a child's own variant", async function (assert) {
+  test("a vertical field stretches its children, but not past a width of a child's own variant", async function () {
     await render(
       <template>
         <div style="width: 320px">
@@ -310,23 +300,21 @@ module('Integration | components | field', function (hooks) {
     )
     const vertical = new FieldHarness('vertical')
     const [notify, compact] = vertical.findAll(SwitchHarness)
-    assert.strictEqual(vertical.labelElement!.offsetWidth, 320, '*:w-full over w-fit')
-    assert.strictEqual(vertical.find(InputHarness).element.offsetWidth, 320)
-    assert.strictEqual(
-      notify!.element.offsetWidth,
+    // *:w-full over w-fit
+    await the(vertical.labelElement!.offsetWidth).should.equal(320)
+    await the(vertical.find(InputHarness).element.offsetWidth).should.equal(320)
+    // data-[size=default]:w-[32px] wins over *:w-full, as upstream’s does
+    await the(notify!.element.offsetWidth).should.equal(32)
+    // data-[size=sm]:w-[24px]
+    await the(compact!.element.offsetWidth).should.equal(24)
+    // in a responsive field too
+    await the(new FieldHarness('responsive').find(SwitchHarness).element.offsetWidth).should.equal(
       32,
-      'data-[size=default]:w-[32px] wins over *:w-full, as upstream’s does',
-    )
-    assert.strictEqual(compact!.element.offsetWidth, 24, 'data-[size=sm]:w-[24px]')
-    assert.strictEqual(
-      new FieldHarness('responsive').find(SwitchHarness).element.offsetWidth,
-      32,
-      'in a responsive field too',
     )
     await a11yAudit()
   })
 
-  test('a responsive field lays out by the width of its field group', async function (assert) {
+  test('a responsive field lays out by the width of its field group', async function () {
     class State {
       @tracked width = 600
     }
@@ -347,25 +335,22 @@ module('Integration | components | field', function (hooks) {
       </template>,
     )
     const field = new FieldHarness('name')
-    assert.strictEqual(field.orientation, 'responsive')
-    assert.strictEqual(style(field.element).flexDirection, 'row', '@md/field-group:flex-row')
+    await field.read('orientation').should.equal('responsive')
+    // @md/field-group:flex-row
+    await field.styleOf('element', 'flex-direction').should.equal('row')
     const input = field.find(InputHarness).element
-    assert.true(
-      input.offsetWidth < 300,
-      "@md/field-group:*:w-auto: the input's own w-full gives way to its content's width",
-    )
-    assert.strictEqual(
-      flexAlignment(style(field.element).alignItems),
-      'flex-start',
-      'beside its content',
-    )
+    // @md/field-group:*:w-auto: the input's own w-full gives way to its content's width
+    await the(input.offsetWidth).should.be.below(300)
+    // beside its content
+    await the(flexAlignment(style(field.element).alignItems)).should.equal('flex-start')
     state.width = 400
     await rerender()
-    assert.strictEqual(style(field.element).flexDirection, 'column', 'under 28rem it stacks')
+    // under 28rem it stacks
+    await field.styleOf('element', 'flex-direction').should.equal('column')
     await a11yAudit()
   })
 
-  test('FieldError shows its block, one message, or a list of distinct ones', async function (assert) {
+  test('FieldError shows its block, one message, or a list of distinct ones', async function () {
     class State {
       @tracked errors: Array<{ message?: string } | undefined> = []
     }
@@ -384,42 +369,49 @@ module('Integration | components | field', function (hooks) {
         </Field>
       </template>,
     )
-    assert.strictEqual(new FieldHarness('block').error, 'Choose another.', 'the block wins')
+    // the block wins
+    await the(new FieldHarness('block').error).should.equal('Choose another.')
 
-    const list = new FieldHarness('list')
-    assert.strictEqual(list.errorElement, null, 'nothing renders without errors')
-    assert.deepEqual(list.errors, [])
+    const list = new ErrorListFieldHarness('list')
+    // nothing renders without errors
+    await list.read('errorElement').should.be.null()
+    await list.read('errors').should.eql([])
 
     state.errors = [{ message: 'Too short.' }, { message: 'Too short.' }]
     await rerender()
-    assert.strictEqual(list.error, 'Too short.', 'a repeated message shows once')
-    assert.dom('ul', list.errorElement!).doesNotExist('one message is plain text')
+    // a repeated message shows once
+    await list.read('error').should.equal('Too short.')
+    // one message is plain text
+    await list.locate('errorList').should.be.absent()
 
     state.errors = [{ message: 'Too short.' }, undefined, { message: 'Needs a digit.' }]
     await rerender()
-    assert.dom('ul', list.errorElement!).hasClass('jn-field-error-list')
-    assert.deepEqual(list.errors, ['Too short.', 'Needs a digit.'])
-    const items = style(find('.jn-field-error-list')!)
-    assert.strictEqual(items.listStyleType, 'disc', 'list-disc')
-    assert.strictEqual(items.marginInlineStart, '16px', 'ms-4')
-    assert.strictEqual(items.rowGap, '4px', 'gap-1')
+    await list.classesOf('errorList').should.include('jn-field-error-list')
+    await list.read('errors').should.eql(['Too short.', 'Needs a digit.'])
+    const items = style(list.errorList!)
+    // list-disc
+    await the(items.listStyleType).should.equal('disc')
+    // ms-4
+    await the(items.marginInlineStart).should.equal('16px')
+    // gap-1
+    await the(items.rowGap).should.equal('4px')
 
     state.errors = [undefined]
     await rerender()
-    assert.strictEqual(list.errorElement, null, 'an error with no message shows nothing')
+    // an error with no message shows nothing
+    await list.read('errorElement').should.be.null()
     await a11yAudit()
   })
 
-  test('fieldErrorMessages() keeps one of each message, in order', function (assert) {
-    assert.deepEqual(fieldErrorMessages(undefined), [])
-    assert.deepEqual(fieldErrorMessages([{ message: 'a' }, { message: 'b' }, { message: 'a' }]), [
-      'a',
-      'b',
-    ])
-    assert.deepEqual(fieldErrorMessages([undefined, {}]), [undefined])
+  test('fieldErrorMessages() keeps one of each message, in order', async function () {
+    await the(fieldErrorMessages(undefined)).should.eql([])
+    await the(
+      fieldErrorMessages([{ message: 'a' }, { message: 'b' }, { message: 'a' }]),
+    ).should.eql(['a', 'b'])
+    await the(fieldErrorMessages([undefined, {}])).should.eql([undefined])
   })
 
-  test('a choice card: a field inside its label, highlighted while checked and focused', async function (assert) {
+  test('a choice card: a field inside its label, highlighted while checked and focused', async function () {
     await render(
       <template>
         <RadioGroup @name="env" @defaultValue="kubernetes" as |group|>
@@ -446,42 +438,44 @@ module('Integration | components | field', function (hooks) {
       </template>,
     )
     const env = new RadioGroupHarness('env')
-    assert.deepEqual(
-      env.options,
-      ['kubernetes', 'vm'],
-      "items inside a field are still the group's",
-    )
-    assert.strictEqual(env.value, 'kubernetes')
+    // items inside a field are still the group's
+    await env.read('options').should.eql(['kubernetes', 'vm'])
+    await env.read('value').should.equal('kubernetes')
 
     const chosen = style(new LabelHarness('kubernetes').element)
     const other = style(new LabelHarness('vm').element)
-    assert.strictEqual(chosen.borderTopWidth, '1px', 'has-[>[data-slot=field]]:border')
-    assert.strictEqual(chosen.borderTopLeftRadius, '10px', 'has-[>[data-slot=field]]:rounded-lg')
-    assert.strictEqual(chosen.flexDirection, 'column', 'has-[>[data-slot=field]]:flex-col')
-    assert.notStrictEqual(chosen.backgroundColor, other.backgroundColor, 'has-data-checked:bg-*')
-    assert.strictEqual(
-      style(new FieldHarness('kubernetes').element).paddingTop,
-      '10px',
-      '*:data-[slot=field]:p-2.5',
-    )
+    // has-[>[data-slot=field]]:border
+    await the(chosen.borderTopWidth).should.equal('1px')
+    // has-[>[data-slot=field]]:rounded-lg
+    await the(chosen.borderTopLeftRadius).should.equal('10px')
+    // has-[>[data-slot=field]]:flex-col
+    await the(chosen.flexDirection).should.equal('column')
+    // has-data-checked:bg-*
+    await the(chosen.backgroundColor).should.not.equal(other.backgroundColor)
+    // *:data-[slot=field]:p-2.5
+    await the(style(new FieldHarness('kubernetes').element).paddingTop).should.equal('10px')
 
     const vm = new FieldHarness('vm')
-    assert.strictEqual(vm.label, 'Virtual Machine', 'its title is its label')
-    assert.strictEqual(vm.title, 'Virtual Machine')
-    assert.strictEqual(vm.description, 'Access a cluster to run GPU workloads.')
+    // its title is its label
+    await vm.read('label').should.equal('Virtual Machine')
+    await vm.read('title').should.equal('Virtual Machine')
+    await vm.read('description').should.equal('Access a cluster to run GPU workloads.')
 
     await tab()
-    assert.dom(env.item('kubernetes')).isFocused('Tab reaches the chosen card')
+    // Tab reaches the chosen card
+    await env.isFocusedAt(env.item('kubernetes')).should.be.true()
     const focused = style(new LabelHarness('kubernetes').element)
-    assert.notStrictEqual(focused.boxShadow, 'none', 'has-[:focus-visible]:ring-3')
-    assert.strictEqual(focused.borderTopColor, resolved('var(--ring)'))
+    // has-[:focus-visible]:ring-3
+    await the(focused.boxShadow).should.not.equal('none')
+    await the(focused.borderTopColor).should.equal(resolved('var(--ring)'))
 
-    await click(new LabelHarness('vm').element)
-    assert.strictEqual(env.value, 'vm', 'a press anywhere on the card chooses it')
+    await new LabelHarness('vm').locate().click()
+    // a press anywhere on the card chooses it
+    await env.read('value').should.equal('vm')
     await a11yAudit()
   })
 
-  test("a field's label passes a press to its control, and the harness reads the field", async function (assert) {
+  test("a field's label passes a press to its control, and the harness reads the field", async function () {
     await render(
       <template>
         <FieldGroup @name="prefs">
@@ -512,68 +506,64 @@ module('Integration | components | field', function (hooks) {
       </template>,
     )
     const prefs = new FieldGroupHarness('prefs')
-    assert.deepEqual(
-      prefs.fields.map(field => field.label),
-      ['Hard disks', 'Sync Desktop & Documents folders', 'Email'],
-    )
-    assert.strictEqual(prefs.fieldSets.length, 1)
-    assert.deepEqual(prefs.separators, ['', 'Or continue with'])
+    await the(prefs.fields.map(field => field.label)).should.eql([
+      'Hard disks',
+      'Sync Desktop & Documents folders',
+      'Email',
+    ])
+    await the(prefs.fieldSets).should.have.length(1)
+    await prefs.read('separators').should.eql(['', 'Or continue with'])
 
     const desktop = new FieldSetHarness('desktop')
-    assert.strictEqual(desktop.legend, 'Show these items on the desktop')
-    assert.strictEqual(desktop.legendVariant, 'label')
-    assert.strictEqual(desktop.description, 'Select the items you want to show on the desktop.')
-    assert.deepEqual(
-      desktop.fields.map(field => field.label),
-      ['Hard disks'],
-    )
-    assert.true(desktop.isDisabled)
-    assert.true(
-      desktop.find(CheckboxHarness).isDisabled,
-      'a disabled field set disables its controls',
-    )
+    await desktop.read('legend').should.equal('Show these items on the desktop')
+    await desktop.read('legendVariant').should.equal('label')
+    await desktop
+      .read('description')
+      .should.equal('Select the items you want to show on the desktop.')
+    await the(desktop.fields.map(field => field.label)).should.eql(['Hard disks'])
+    await desktop.read('isDisabled').should.be.true()
+    // a disabled field set disables its controls
+    await the(desktop.find(CheckboxHarness).isDisabled).should.be.true()
 
     const sync = new FieldHarness('sync')
-    assert.strictEqual(sync.orientation, 'horizontal')
-    assert.true(sync.isDisabled)
-    assert.false(sync.isInvalid)
-    assert.deepEqual(sync.descriptions, [
-      'Your folders are being synced with iCloud Drive.',
-      'You can access them from other devices.',
-    ])
-    assert.strictEqual(
-      sync.description,
-      'Your folders are being synced with iCloud Drive. You can access them from other devices.',
-    )
-    assert.strictEqual(sync.control, find('#sync'))
-    assert.strictEqual(sync.error, '')
+    await sync.read('orientation').should.equal('horizontal')
+    await sync.read('isDisabled').should.be.true()
+    await sync.read('isInvalid').should.be.false()
+    await sync
+      .read('descriptions')
+      .should.eql([
+        'Your folders are being synced with iCloud Drive.',
+        'You can access them from other devices.',
+      ])
+    await sync
+      .read('description')
+      .should.equal(
+        'Your folders are being synced with iCloud Drive. You can access them from other devices.',
+      )
+    await sync.read('control').should.equal(FixtureHarness.byId('sync').element)
+    await sync.read('error').should.equal('')
     const checkbox = sync.find(CheckboxHarness)
-    await click(sync.labelElement!)
-    assert.false(checkbox.isChecked, 'a press on its label toggles its checkbox')
-    assert.strictEqual(
-      flexAlignment(style(sync.element).alignItems),
-      'flex-start',
-      'has-[>[data-slot=field-content]]:items-start',
-    )
-    assert.strictEqual(
-      style(checkbox.element).marginTop,
-      '1px',
-      'has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px',
-    )
+    await sync.locate('labelElement').click()
+    // a press on its label toggles its checkbox
+    await checkbox.read('isChecked').should.be.false()
+    // has-[>[data-slot=field-content]]:items-start
+    await the(flexAlignment(style(sync.element).alignItems)).should.equal('flex-start')
+    // has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px
+    await checkbox.styleOf('element', 'margin-top').should.equal('1px')
 
     const email = new FieldHarness('email')
-    assert.true(email.isInvalid)
-    assert.strictEqual(email.error, 'Enter a valid email address.')
-    assert.deepEqual(email.errors, ['Enter a valid email address.'])
-    assert.strictEqual(email.content, null)
-    assert.strictEqual(email.title, '')
+    await email.read('isInvalid').should.be.true()
+    await email.read('error').should.equal('Enter a valid email address.')
+    await email.read('errors').should.eql(['Enter a valid email address.'])
+    await email.read('content').should.be.null()
+    await email.read('title').should.equal('')
     await email.find(InputHarness).fillIn('ada@example.com')
-    assert.strictEqual(email.find(InputHarness).value, 'ada@example.com')
-    assert.strictEqual(email.text, 'Email Enter a valid email address.')
+    await the(email.find(InputHarness).value).should.equal('ada@example.com')
+    await email.read('text').should.equal('Email Enter a valid email address.')
     await a11yAudit()
   })
 
-  test('RTL: a horizontal field starts at the right, and an error list indents from it', async function (assert) {
+  test('RTL: a horizontal field starts at the right, and an error list indents from it', async function () {
     await render(
       <template>
         <DirectionProvider @dir="rtl">
@@ -592,20 +582,19 @@ module('Integration | components | field', function (hooks) {
     const field = new FieldHarness('rtl')
     const row = field.element.getBoundingClientRect()
     const control = new SwitchHarness('rtl').element.getBoundingClientRect()
-    assert.strictEqual(
-      Math.round(control.right),
-      Math.round(row.right),
-      'the switch is on the right',
-    )
+    // the switch is on the right
+    await the(Math.round(control.right)).should.equal(Math.round(row.right))
     const label = field.labelElement!.getBoundingClientRect()
-    assert.true(label.right <= control.left, 'its label is to the left of it')
-    const list = style(find('.jn-field-error-list')!)
-    assert.strictEqual(list.marginRight, '16px', 'ms-4 is on the right')
-    assert.strictEqual(list.marginLeft, '0px')
+    // its label is to the left of it
+    await the(label.right).should.not.be.above(control.left)
+    const list = style(new ErrorListFieldHarness('errors').errorList!)
+    // ms-4 is on the right
+    await the(list.marginRight).should.equal('16px')
+    await the(list.marginLeft).should.equal('0px')
     await a11yAudit()
   })
 
-  test('@as and each part modifier render the same classes and attributes', async function (assert) {
+  test('@as and each part modifier render the same classes and attributes', async function () {
     await render(
       <template>
         <div>
@@ -648,35 +637,32 @@ module('Integration | components | field', function (hooks) {
       'description',
       'label',
     ]) {
-      assert.deepEqual(
-        rendering(find(`[data-case="${name}"]`)!),
-        rendering(find(`[data-case="${name}-m"]`)!),
-        name,
+      // the part and its modifier render the same
+      await the(rendering(FixtureHarness.byCase(name).element)).should.eql(
+        rendering(FixtureHarness.byCase(`${name}-m`).element),
       )
     }
-    assert.deepEqual(
-      rendering(find('[data-case="field"]')!).classes,
+    await the(rendering(FixtureHarness.byCase('field').element).classes).should.eql(
       fieldClasses({ orientation: 'horizontal' }).split(' ').sort(),
     )
     for (const [attribute, value] of Object.entries(
       fieldAttributes({ orientation: 'horizontal', invalid: true, name: 'f' }),
     )) {
-      assert.strictEqual(
-        find('[data-case="field"]')!.getAttribute(attribute),
-        value ?? null,
-        attribute,
-      )
+      await FixtureHarness.byCase('field')
+        .attributeOf('element', attribute)
+        .should.equal(value ?? null)
     }
-    assert.deepEqual(
-      rendering(find('[data-case="label"]')!).classes,
+    await the(rendering(FixtureHarness.byCase('label').element).classes).should.eql(
       fieldLabelClasses().split(' ').sort(),
     )
-    assert.dom(new FieldHarness('section').element).hasTagName('section').hasClass('jn-field')
-    assert.dom('[data-case="as-description"]').hasTagName('div').hasClass('jn-field-description')
+    await new FieldHarness('section').tagNameOf('element').should.equal('section')
+    await new FieldHarness('section').classesOf('element').should.include('jn-field')
+    await FixtureHarness.byCase('as-description').tagNameOf().should.equal('div')
+    await FixtureHarness.byCase('as-description').classesOf().should.include('jn-field-description')
     await a11yAudit()
   })
 
-  test('a caller’s data-invalid and data-disabled work as upstream’s examples write them', async function (assert) {
+  test('a caller’s data-invalid and data-disabled work as upstream’s examples write them', async function () {
     await render(
       <template>
         <Field @name="email" data-invalid="true" data-disabled="true">
@@ -686,9 +672,9 @@ module('Integration | components | field', function (hooks) {
       </template>,
     )
     const field = new FieldHarness('email')
-    assert.true(field.isInvalid)
-    assert.true(field.isDisabled)
-    assert.strictEqual(style(field.element).color, resolved('var(--destructive)'))
+    await field.read('isInvalid').should.be.true()
+    await field.read('isDisabled').should.be.true()
+    await field.styleOf('element', 'color').should.equal(resolved('var(--destructive)'))
     await a11yAudit()
   })
 })

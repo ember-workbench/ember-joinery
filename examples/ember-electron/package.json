@@ -16,8 +16,8 @@
     "test": "node --test electron/main.test.cjs && vite build --mode development && testem ci --port 0"
   },
   "dependencies": {
-    "@ember-joinery/ember": "^2.1.0",
-    "@ember-joinery/test-support": "^2.1.0",
+    "@ember-joinery/ember": "^2.2.0",
+    "@ember-joinery/test-support": "^2.2.0",
     "lucide": "^0.474.0"
   },
   "devDependencies": {

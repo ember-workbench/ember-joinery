@@ -3,15 +3,9 @@ import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import { PaginationHarness, the } from '@ember-joinery/test-support'
+import { the } from '@ember-joinery/test-support'
 import PaginationRtl from 'docs-app/examples/pagination-rtl'
-
-/** The pagination, with the arrow of its previous link. */
-class Pagination extends PaginationHarness {
-  get previousArrow(): SVGElement | null {
-    return this.previous.querySelector('svg')
-  }
-}
+import { Pagination } from 'docs-app/tests/helpers/harnesses/examples/pagination-rtl'
 
 module('Example | pagination-rtl', function (hooks) {
   setupRenderingTest(hooks)

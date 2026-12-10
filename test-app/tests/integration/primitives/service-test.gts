@@ -1,6 +1,6 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
-import { click, render, settled } from '@ember/test-helpers'
+import { render, settled } from '@ember/test-helpers'
 import { on } from '@ember/modifier'
 import { destroy, registerDestructor } from '@ember/destroyable'
 import Component from '@glimmer/component'
@@ -10,8 +10,9 @@ import type RouterService from '@ember/routing/router-service'
 import Service from '@ember/service'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { asyncService, service } from '@ember-joinery/primitives/service'
-import { Harness } from '@ember-joinery/test-support'
+import { the } from '@ember-joinery/test-support'
 import { ReadoutHarness } from 'test-app/tests/fixtures/primitives/readout'
+import { IncrementHarness } from 'test-app/tests/helpers/harnesses/primitives/service'
 
 /** State a whole app shares, like a toaster's queue. */
 class Counter {
@@ -42,19 +43,6 @@ class Increment extends Component {
   </template>
 }
 
-/** A button that adds one, and says what the count is when it shows it. */
-class IncrementHarness extends Harness {
-  static override component = 'increment'
-
-  get label(): string {
-    return this.element.textContent!.replace(/\s+/g, ' ').trim()
-  }
-
-  async add(): Promise<void> {
-    await click(this.element)
-  }
-}
-
 /** A service registered by name, typed through the registry as an app's own would be. */
 class Greeter extends Service {
   greeting = 'hello from a registered service'
@@ -74,7 +62,7 @@ module('Integration | primitives | service', function (hooks) {
     Counter.destroyed = 0
   })
 
-  test('components and templates share one instance per owner', async function (assert) {
+  test('components and templates share one instance per owner', async function () {
     await render(
       <template>
         <Increment />
@@ -86,47 +74,53 @@ module('Integration | primitives | service', function (hooks) {
     )
     const count = new ReadoutHarness()
     const [first, second] = IncrementHarness.findAll()
-    assert.strictEqual(count.text, '0')
+    await count.read('text').should.equal('0')
 
     await first!.add()
     await second!.add()
-    assert.strictEqual(count.text, '2', 'both buttons and the template use the same counter')
-    assert.strictEqual(Counter.made, 1, 'made once')
+    // both buttons and the template use the same counter
+    await count.read('text').should.equal('2')
+    // made once
+    await the(Counter.made).should.equal(1)
 
     const shared = service(this.owner, Counter)
-    assert.strictEqual(shared.count, 2, 'the owner itself works as the context')
-    assert.strictEqual(shared.owner, this.owner, 'the class is constructed with the owner')
+    // the owner itself works as the context
+    await the(shared.count).should.equal(2)
+    // the class is constructed with the owner
+    await the(shared.owner).should.equal(this.owner)
     await a11yAudit()
   })
 
-  test('each test gets its own instance', async function (assert) {
-    assert.strictEqual(service(this.owner, Counter).count, 0, 'nothing carried over')
-    assert.strictEqual(Counter.made, 1)
+  test('each test gets its own instance', async function () {
+    // nothing carried over
+    await the(service(this.owner, Counter).count).should.equal(0)
+    await the(Counter.made).should.equal(1)
     await a11yAudit()
   })
 
-  test('the instance is destroyed with its owner', async function (assert) {
+  test('the instance is destroyed with its owner', async function () {
     // Any object with lookup() counts as an owner; destroying the test's own owner early would
     // upset ember-qunit's teardown.
     const owner = { lookup: () => undefined } as unknown as Owner
     const counter = service(owner, Counter)
-    assert.strictEqual(counter.owner, owner)
+    await the(counter.owner).should.equal(owner)
     destroy(owner)
     await settled()
-    assert.strictEqual(Counter.destroyed, 1, 'its destructor ran')
+    // its destructor ran
+    await the(Counter.destroyed).should.equal(1)
     await a11yAudit()
   })
 
-  test('a function makes the instance itself, once per owner', async function (assert) {
+  test('a function makes the instance itself, once per owner', async function () {
     let calls = 0
     const make = () => {
       calls += 1
       return { label: 'made by hand' }
     }
     const first = service(this.owner, make)
-    assert.strictEqual(service(this.owner, make), first)
-    assert.strictEqual(first.label, 'made by hand')
-    assert.strictEqual(calls, 1)
+    await the(service(this.owner, make)).should.equal(first)
+    await the(first.label).should.equal('made by hand')
+    await the(calls).should.equal(1)
     await a11yAudit()
   })
 
@@ -152,17 +146,20 @@ module('Integration | primitives | service', function (hooks) {
         {{/let}}
       </template>,
     )
-    assert.strictEqual(new ReadoutHarness('greeting').text, 'hello from a registered service')
-    assert.strictEqual(new ReadoutHarness('router').text, 'the router service')
+    await new ReadoutHarness('greeting')
+      .read('text')
+      .should.equal('hello from a registered service')
+    await new ReadoutHarness('router').read('text').should.equal('the router service')
 
     const router: RouterService = service(this.owner, 'router')
-    assert.strictEqual(router, this.owner.lookup('service:router'), 'the one @service injects')
+    // the one @service injects
+    await the(router).should.equal(this.owner.lookup('service:router'))
     assert.throws(() => service(this.owner, 'nothing-here'), /no service registered/)
     await a11yAudit()
   })
 
   module('asyncService', function () {
-    test('loads the class once, then shares one instance per owner', async function (assert) {
+    test('loads the class once, then shares one instance per owner', async function () {
       let loads = 0
       const loader = async () => {
         loads += 1
@@ -197,53 +194,53 @@ module('Integration | primitives | service', function (hooks) {
         </template>,
       )
       const buttons = IncrementHarness.findAll()
-      assert.strictEqual(buttons.length, 2, 'both loaded')
-      assert.strictEqual(loads, 1, 'the loader ran once')
+      // both loaded
+      await the(buttons).should.have.length(2)
+      // the loader ran once
+      await the(loads).should.equal(1)
 
       await buttons[0]!.add()
-      assert.deepEqual(
-        buttons.map(button => button.label),
-        ['Add one (1)', 'Add one (1)'],
-        'both read the one instance',
-      )
+      // both read the one instance
+      await the(buttons.map(button => button.label)).should.eql(['Add one (1)', 'Add one (1)'])
       const state = asyncService(this.owner, loader)
-      assert.strictEqual(state.resolved, service(this.owner, Counter), 'the same as service()')
+      // the same as service()
+      await the(state.resolved).should.equal(service(this.owner, Counter))
       await a11yAudit()
     })
 
-    test('shows the loading state while the class loads', async function (assert) {
+    test('shows the loading state while the class loads', async function () {
       let finish: (value: typeof Counter) => void = () => {}
       const loader = () => new Promise<typeof Counter>(resolve => (finish = resolve))
       const state = asyncService(this.owner, loader)
-      assert.true(state.isLoading)
-      assert.strictEqual(state.resolved, undefined)
+      await the(state.isLoading).should.be.true()
+      await the(state.resolved).should.be.undefined()
       finish(Counter)
       await settled()
-      assert.false(state.isLoading)
-      assert.true(state.resolved instanceof Counter)
+      await the(state.isLoading).should.be.false()
+      await the(state.resolved instanceof Counter).should.be.true()
       await a11yAudit()
     })
 
-    test('a failed load is an error, with the reason', async function (assert) {
+    test('a failed load is an error, with the reason', async function () {
       const failure = new Error('offline')
       const loader = () => Promise.reject(failure)
       const state = asyncService(this.owner, loader)
       await settled()
-      assert.false(state.isLoading)
-      assert.strictEqual(state.error?.original, failure)
-      assert.strictEqual(state.error?.reason, 'Promise rejected while waiting to resolve')
-      assert.strictEqual(state.resolved, undefined)
+      await the(state.isLoading).should.be.false()
+      await the(state.error?.original).should.equal(failure)
+      await the(state.error?.reason).should.equal('Promise rejected while waiting to resolve')
+      await the(state.resolved).should.be.undefined()
       await a11yAudit()
     })
 
-    test('each owner gets its own instance', async function (assert) {
+    test('each owner gets its own instance', async function () {
       const loader = () => Promise.resolve(Counter)
       const other = { lookup: () => undefined } as unknown as Owner
       const mine = asyncService(this.owner, loader)
       const theirs = asyncService(other, loader)
       await settled()
-      assert.notStrictEqual(mine.resolved, theirs.resolved)
-      assert.strictEqual(theirs.resolved?.owner, other)
+      await the(mine.resolved).should.not.equal(theirs.resolved)
+      await the(theirs.resolved?.owner).should.equal(other)
       destroy(other)
       await a11yAudit()
     })

@@ -2,15 +2,8 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { CarouselHarness } from '@ember-joinery/carousel/test-support'
 import CarouselApiDemo from 'docs-app/examples/carousel-api'
-
-/** The carousel, with the count line that the example shows under it. */
-class CountedCarousel extends CarouselHarness {
-  get count(): HTMLElement {
-    return this.element.parentElement!.querySelector(':scope > .text-muted-foreground')!
-  }
-}
+import { CountedCarousel } from 'docs-app/tests/helpers/harnesses/examples/carousel-api'
 
 module('Example | carousel-api', function (hooks) {
   setupRenderingTest(hooks)

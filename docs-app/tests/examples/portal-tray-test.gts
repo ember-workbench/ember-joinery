@@ -2,22 +2,9 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { Harness, the } from '@ember-joinery/test-support'
+import { the } from '@ember-joinery/test-support'
 import PortalTray from 'docs-app/examples/portal-tray'
-
-/** The example's card. Its note renders in the tray, and the harness follows it there. */
-class CardHarness extends Harness {
-  static component = 'card'
-
-  get note() {
-    return this.part('note')
-  }
-
-  /** The tray that holds the note, or `null` when the note is not in a tray. */
-  get tray(): Element | null {
-    return this.note.closest('[aria-label="Tray"]')
-  }
-}
+import { CardHarness } from 'docs-app/tests/helpers/harnesses/examples/portal-tray'
 
 module('Example | portal-tray', function (hooks) {
   setupRenderingTest(hooks)

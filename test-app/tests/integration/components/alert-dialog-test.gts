@@ -6,7 +6,8 @@ import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { Bluetooth } from 'lucide'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
 import { AlertDialog, Button, Icon, type AlertDialogSize } from '@ember-joinery/ember'
-import { AlertDialogHarness, ButtonHarness, pressOutside, tab } from '@ember-joinery/test-support'
+import { ButtonHarness, pressOutside, tab, the } from '@ember-joinery/test-support'
+import { Alert } from 'test-app/tests/helpers/harnesses/components/alert-dialog'
 
 /** Ends the entrance animation, so it is measured where it rests. */
 function settle(element: Element | null): void {
@@ -18,7 +19,7 @@ const SIZES: AlertDialogSize[] = ['default', 'sm']
 module('Integration | components | alert-dialog', function (hooks) {
   setupRenderingTest(hooks)
 
-  test("it renders upstream's parts, with Cancel and Action as Buttons", async function (assert) {
+  test("it renders upstream's parts, with Cancel and Action as Buttons", async function () {
     await render(
       <template>
         <AlertDialog @name="delete" as |a|>
@@ -37,45 +38,39 @@ module('Integration | components | alert-dialog', function (hooks) {
         </AlertDialog>
       </template>,
     )
-    const alert = new AlertDialogHarness('delete')
-    assert.dom(alert.element).hasAttribute('data-test-jn', 'alert-dialog')
-    assert.dom(alert.trigger).hasAttribute('data-slot', 'alert-dialog-trigger')
+    const alert = new Alert('delete')
+    await alert.attributeOf('element', 'data-test-jn').should.equal('alert-dialog')
+    await alert.attributeOf('trigger', 'data-slot').should.equal('alert-dialog-trigger')
     await alert.open()
 
-    assert.strictEqual(alert.role, 'alertdialog')
-    assert
-      .dom(alert.content)
-      .hasClass('jn-alert-dialog-content')
-      .hasClass('group/alert-dialog-content')
-      .hasAttribute('data-size', 'default')
-    assert.dom(alert.overlay).hasClass('jn-alert-dialog-overlay')
-    assert
-      .dom('[data-slot="alert-dialog-header"]', alert.content!)
-      .hasClass('jn-alert-dialog-header')
-    assert
-      .dom('[data-slot="alert-dialog-footer"]', alert.content!)
-      .hasClass('jn-alert-dialog-footer')
-    assert.dom('[data-slot="alert-dialog-media"]', alert.content!).hasClass('jn-alert-dialog-media')
-    assert.dom(alert.title).hasClass('jn-alert-dialog-title').hasClass('jn-font-heading')
-    assert.dom(alert.description).hasClass('jn-alert-dialog-description')
+    await alert.read('role').should.equal('alertdialog')
+    await alert.classesOf('content').should.include('jn-alert-dialog-content')
+    await alert.classesOf('content').should.include('group/alert-dialog-content')
+    await alert.attributeOf('content', 'data-size').should.equal('default')
+    await alert.classesOf('overlay').should.include('jn-alert-dialog-overlay')
+    await alert.classesOf('header').should.include('jn-alert-dialog-header')
+    await alert.classesOf('footer').should.include('jn-alert-dialog-footer')
+    await alert.classesOf('media').should.include('jn-alert-dialog-media')
+    await alert.classesOf('title').should.include('jn-alert-dialog-title')
+    await alert.classesOf('title').should.include('jn-font-heading')
+    await alert.classesOf('description').should.include('jn-alert-dialog-description')
 
     const cancel = alert.find(ButtonHarness, 'cancel')
     const action = alert.find(ButtonHarness, 'continue')
-    assert.strictEqual(cancel.variant, 'outline', 'Cancel is an outline button')
-    assert.strictEqual(action.variant, 'default', 'Action is a default one')
-    assert
-      .dom(action.element)
-      .hasClass('jn-alert-dialog-action')
-      .hasAttribute('data-slot', 'alert-dialog-action')
-    assert
-      .dom(cancel.element)
-      .hasClass('jn-alert-dialog-cancel')
-      .hasAttribute('data-slot', 'alert-dialog-cancel')
-    assert.strictEqual(alert.closeButton, null, 'no close button in the corner')
+    // Cancel is an outline button
+    await cancel.read('variant').should.equal('outline')
+    // Action is a default one
+    await action.read('variant').should.equal('default')
+    await action.classesOf('element').should.include('jn-alert-dialog-action')
+    await action.attributeOf('element', 'data-slot').should.equal('alert-dialog-action')
+    await cancel.classesOf('element').should.include('jn-alert-dialog-cancel')
+    await cancel.attributeOf('element', 'data-slot').should.equal('alert-dialog-cancel')
+    // no close button in the corner
+    await alert.read('closeButton').should.be.null()
     await a11yAudit()
   })
 
-  test('focus starts on Cancel, Tab stays inside, and Escape closes it', async function (assert) {
+  test('focus starts on Cancel, Tab stays inside, and Escape closes it', async function () {
     await render(
       <template>
         <AlertDialog as |a|>
@@ -93,20 +88,21 @@ module('Integration | components | alert-dialog', function (hooks) {
         </AlertDialog>
       </template>,
     )
-    const alert = new AlertDialogHarness()
+    const alert = new Alert()
     await alert.open()
-    assert.dom(alert.cancelButton).isFocused()
+    await alert.isFocusedAt('cancelButton').should.be.true()
     await tab()
-    assert.dom(alert.actionButton).isFocused()
+    await alert.isFocusedAt('actionButton').should.be.true()
     await tab()
-    assert.dom(alert.cancelButton).isFocused('Tab goes round')
+    // Tab goes round
+    await alert.isFocusedAt('cancelButton').should.be.true()
     await alert.pressEscape()
-    assert.false(alert.isOpen)
-    assert.dom(alert.trigger).isFocused()
+    await alert.read('isOpen').should.be.false()
+    await alert.isFocusedAt('trigger').should.be.true()
     await a11yAudit()
   })
 
-  test('a press outside keeps it; its buttons close it, and the action runs', async function (assert) {
+  test('a press outside keeps it; its buttons close it, and the action runs', async function () {
     let deleted = 0
     const remove = () => deleted++
     await render(
@@ -126,25 +122,26 @@ module('Integration | components | alert-dialog', function (hooks) {
         </AlertDialog>
       </template>,
     )
-    const alert = new AlertDialogHarness()
+    const alert = new Alert()
     await alert.open()
     await alert.pressOutside()
-    assert.true(alert.isOpen, 'a press on the overlay keeps it')
+    // a press on the overlay keeps it
+    await alert.read('isOpen').should.be.true()
     await pressOutside()
-    assert.true(alert.isOpen)
-    assert.dom(alert.actionButton).hasClass('jn-button-variant-destructive')
+    await alert.read('isOpen').should.be.true()
+    await alert.classesOf('actionButton').should.include('jn-button-variant-destructive')
 
     await alert.cancel()
-    assert.false(alert.isOpen)
-    assert.strictEqual(deleted, 0)
+    await alert.read('isOpen').should.be.false()
+    await the(deleted).should.equal(0)
     await alert.open()
     await alert.confirm()
-    assert.false(alert.isOpen)
-    assert.strictEqual(deleted, 1)
+    await alert.read('isOpen').should.be.false()
+    await the(deleted).should.equal(1)
     await a11yAudit()
   })
 
-  test('its style sheet sizes it, and @size="sm" narrows it and puts its buttons side by side', async function (assert) {
+  test('its style sheet sizes it, and @size="sm" narrows it and puts its buttons side by side', async function () {
     await render(
       <template>
         {{#each SIZES as |size|}}
@@ -165,52 +162,45 @@ module('Integration | components | alert-dialog', function (hooks) {
         {{/each}}
       </template>,
     )
-    const normal = new AlertDialogHarness('default')
+    const normal = new Alert('default')
     await normal.open()
     settle(normal.content)
-    let style = getComputedStyle(normal.content!)
-    assert.strictEqual(style.position, 'fixed')
-    assert.strictEqual(style.display, 'grid')
-    assert.strictEqual(style.maxWidth, '384px', 'data-[size=default]:sm:max-w-sm')
-    assert.strictEqual(style.paddingTop, '16px')
-    const header = normal.content!.querySelector('[data-slot="alert-dialog-header"]')!
-    assert.strictEqual(getComputedStyle(header).textAlign, 'start', 'at the start, from sm up')
-    const media = normal.content!.querySelector('[data-slot="alert-dialog-media"]')!
-    assert.strictEqual(getComputedStyle(media).width, '40px', 'size-10')
-    assert.strictEqual(
-      getComputedStyle(media.querySelector('svg')!).width,
-      '24px',
-      'its icon: size-6',
+    await normal.styleOf('content', 'position').should.equal('fixed')
+    await normal.styleOf('content', 'display').should.equal('grid')
+    // data-[size=default]:sm:max-w-sm
+    await normal.styleOf('content', 'max-width').should.equal('384px')
+    await normal.styleOf('content', 'padding-top').should.equal('16px')
+    // at the start, from sm up
+    await normal.styleOf('header', 'text-align').should.equal('start')
+    // size-10
+    await normal.styleOf('media', 'width').should.equal('40px')
+    // its icon: size-6
+    await normal.styleOf('mediaIcon', 'width').should.equal('24px')
+    await normal.styleOf('footer', 'display').should.equal('flex')
+    await normal.styleOf('footer', 'flex-direction').should.equal('row')
+    await the(flexAlignment(await normal.styleOf('footer', 'justify-content'))).should.equal(
+      'flex-end',
     )
-    const footer = getComputedStyle(
-      normal.content!.querySelector('[data-slot="alert-dialog-footer"]')!,
-    )
-    assert.strictEqual(footer.display, 'flex')
-    assert.strictEqual(footer.flexDirection, 'row')
-    assert.strictEqual(flexAlignment(footer.justifyContent), 'flex-end')
     await normal.close()
 
-    const small = new AlertDialogHarness('sm')
+    const small = new Alert('sm')
     await small.open()
     settle(small.content)
-    style = getComputedStyle(small.content!)
-    assert.dom(small.content).hasAttribute('data-size', 'sm')
-    assert.strictEqual(style.maxWidth, '320px', 'data-[size=sm]:max-w-xs')
-    const smallHeader = small.content!.querySelector('[data-slot="alert-dialog-header"]')!
-    assert.strictEqual(getComputedStyle(smallHeader).textAlign, 'center', 'centred')
-    const smallFooter = getComputedStyle(
-      small.content!.querySelector('[data-slot="alert-dialog-footer"]')!,
-    )
-    assert.strictEqual(smallFooter.display, 'grid', 'group-data-[size=sm]:grid')
-    assert.strictEqual(
-      smallFooter.gridTemplateColumns.split(' ').length,
-      2,
-      'grid-cols-2: the buttons side by side',
-    )
+    await small.attributeOf('content', 'data-size').should.equal('sm')
+    // data-[size=sm]:max-w-xs
+    await small.styleOf('content', 'max-width').should.equal('320px')
+    // centred
+    await small.styleOf('header', 'text-align').should.equal('center')
+    // group-data-[size=sm]:grid
+    await small.styleOf('footer', 'display').should.equal('grid')
+    // grid-cols-2: the buttons side by side
+    await the(
+      (await small.styleOf('footer', 'grid-template-columns')).split(' '),
+    ).should.have.length(2)
     await a11yAudit()
   })
 
-  test('RTL: the header starts on the right', async function (assert) {
+  test('RTL: the header starts on the right', async function () {
     await render(
       <template>
         <DirectionProvider @dir="rtl">
@@ -229,18 +219,16 @@ module('Integration | components | alert-dialog', function (hooks) {
         </DirectionProvider>
       </template>,
     )
-    const alert = new AlertDialogHarness()
+    const alert = new Alert()
     settle(alert.content)
-    const title = alert.title!.getBoundingClientRect()
-    const content = alert.content!.getBoundingClientRect()
-    assert.ok(
-      Math.abs(content.right - 16 - title.right) <= 1,
-      'text-start: the title sits against the right padding',
-    )
-    const [cancel, action] = [alert.cancelButton, alert.actionButton].map(b =>
-      b.getBoundingClientRect(),
-    )
-    assert.ok(cancel!.left > action!.left, 'the footer row runs right to left: Cancel first')
+    const title = await alert.boxOf('title')
+    const content = await alert.boxOf('content')
+    // text-start: the title sits against the right padding
+    await the(Math.abs(content.right - 16 - title.right) <= 1).should.be.true()
+    const cancel = await alert.boxOf('cancelButton')
+    const action = await alert.boxOf('actionButton')
+    // the footer row runs right to left: Cancel first
+    await the(cancel.left).should.be.above(action.left)
     await a11yAudit()
   })
 })

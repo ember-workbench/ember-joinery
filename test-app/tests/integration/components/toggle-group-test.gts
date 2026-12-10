@@ -12,7 +12,7 @@ import {
   toggleGroupItemAttributes,
   toggleGroupItemClasses,
 } from '@ember-joinery/ember'
-import { ToggleGroupHarness, tab } from '@ember-joinery/test-support'
+import { ToggleGroupHarness, tab, the } from '@ember-joinery/test-support'
 
 const px = (value: string) => Number.parseFloat(value)
 
@@ -29,7 +29,7 @@ function colour(value: string): string {
 module('Integration | components | toggle-group', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it renders upstream classes and data attributes on the group and its items', async function (assert) {
+  test('it renders upstream classes and data attributes on the group and its items', async function () {
     await render(
       <template>
         <ToggleGroup @type="multiple" @variant="outline" @name="format" aria-label="Format" as |g|>
@@ -42,44 +42,41 @@ module('Integration | components | toggle-group', function (hooks) {
       </template>,
     )
     const format = new ToggleGroupHarness('format')
-    assert
-      .dom(format.element)
-      .hasClass('jn-toggle-group')
-      .hasClass('group/toggle-group')
-      .hasAttribute('role', 'group')
-      .hasAttribute('data-slot', 'toggle-group')
-      .hasAttribute('data-variant', 'outline')
-      .doesNotHaveAttribute('data-size', 'only the arguments given, as upstream')
-      .hasAttribute('data-spacing', '2')
-      .hasAttribute('data-orientation', 'horizontal')
-    assert.strictEqual(format.variant, 'outline')
-    assert.strictEqual(format.spacing, 2)
+    await format.classesOf('element').should.include('jn-toggle-group')
+    await format.classesOf('element').should.include('group/toggle-group')
+    await format.attributeOf('element', 'role').should.equal('group')
+    await format.attributeOf('element', 'data-slot').should.equal('toggle-group')
+    await format.attributeOf('element', 'data-variant').should.equal('outline')
+    // only the arguments given, as upstream
+    await format.attributeOf('element', 'data-size').should.be.null()
+    await format.attributeOf('element', 'data-spacing').should.equal('2')
+    await format.attributeOf('element', 'data-orientation').should.equal('horizontal')
+    await format.read('variant').should.equal('outline')
+    await format.read('spacing').should.equal(2)
     for (const item of format.items) {
-      assert
-        .dom(item)
-        .hasClass('jn-toggle-group-item')
-        .hasClass('jn-toggle')
-        .hasClass('group/toggle')
-        .hasClass('jn-toggle-variant-outline', "the group's variant")
-        .hasClass('jn-toggle-size-default')
-        .hasAttribute('data-slot', 'toggle-group-item')
-        .hasAttribute('data-variant', 'outline')
-        .hasAttribute('data-size', 'default')
-        .hasAttribute('data-spacing', '2')
-        .hasAttribute('type', 'button')
+      await format.classesOf(item).should.include('jn-toggle-group-item')
+      await format.classesOf(item).should.include('jn-toggle')
+      await format.classesOf(item).should.include('group/toggle')
+      // the group's variant
+      await format.classesOf(item).should.include('jn-toggle-variant-outline')
+      await format.classesOf(item).should.include('jn-toggle-size-default')
+      await format.attributeOf(item, 'data-slot').should.equal('toggle-group-item')
+      await format.attributeOf(item, 'data-variant').should.equal('outline')
+      await format.attributeOf(item, 'data-size').should.equal('default')
+      await format.attributeOf(item, 'data-spacing').should.equal('2')
+      await format.attributeOf(item, 'type').should.equal('button')
     }
-    assert.strictEqual(format.label('bold'), 'Toggle bold')
+    await format.read('label', 'bold').should.equal('Toggle bold')
 
     const plain = new ToggleGroupHarness('plain')
-    assert.dom(plain.element).doesNotHaveAttribute('data-variant')
-    assert
-      .dom(plain.item('a'))
-      .hasAttribute('data-variant', 'outline', "without the group's, the item's own")
-      .hasAttribute('data-size', 'sm')
+    await plain.attributeOf('element', 'data-variant').should.be.null()
+    // without the group's, the item's own
+    await plain.attributeOf(plain.item('a'), 'data-variant').should.equal('outline')
+    await plain.attributeOf(plain.item('a'), 'data-size').should.equal('sm')
     await a11yAudit()
   })
 
-  test('its style sheet lays it out and sizes its items, without Tailwind', async function (assert) {
+  test('its style sheet lays it out and sizes its items, without Tailwind', async function () {
     await render(
       <template>
         <ToggleGroup @type="single" @variant="outline" @name="spaced" aria-label="Spaced" as |g|>
@@ -99,29 +96,32 @@ module('Integration | components | toggle-group', function (hooks) {
       </template>,
     )
     const spaced = new ToggleGroupHarness('spaced')
-    const root = getComputedStyle(spaced.element)
-    assert.strictEqual(root.display, 'flex')
-    assert.strictEqual(root.flexDirection, 'row')
-    assert.strictEqual(root.columnGap, '8px', 'gap-[--spacing(var(--gap))], with @spacing 2')
-    assert.strictEqual(root.borderTopLeftRadius, '10px', 'rounded-lg')
-    const item = getComputedStyle(spaced.item('top'))
-    assert.strictEqual(item.height, '32px', 'a toggle: h-8')
-    assert.strictEqual(item.borderTopWidth, '1px', 'outline')
-    assert.strictEqual(item.borderTopLeftRadius, '10px', 'each item its own corners')
-    assert.strictEqual(item.flexShrink, '0')
+    await spaced.styleOf('element', 'display').should.equal('flex')
+    await spaced.styleOf('element', 'flex-direction').should.equal('row')
+    // gap-[--spacing(var(--gap))], with @spacing 2
+    await spaced.styleOf('element', 'column-gap').should.equal('8px')
+    // rounded-lg
+    await spaced.styleOf('element', 'border-top-left-radius').should.equal('10px')
+    const item = spaced.item('top')
+    // a toggle: h-8
+    await spaced.styleOf(item, 'height').should.equal('32px')
+    // outline
+    await spaced.styleOf(item, 'border-top-width').should.equal('1px')
+    // each item its own corners
+    await spaced.styleOf(item, 'border-top-left-radius').should.equal('10px')
+    await spaced.styleOf(item, 'flex-shrink').should.equal('0')
 
     const small = new ToggleGroupHarness('small')
-    assert.strictEqual(getComputedStyle(small.element).columnGap, '4px', '@spacing 1')
-    assert.strictEqual(
-      getComputedStyle(small.element).borderTopLeftRadius,
-      '8px',
-      'data-[size=sm]:rounded-[min(var(--radius-md),10px)]',
-    )
-    assert.strictEqual(getComputedStyle(small.item('top')).height, '28px', 'the group size: h-7')
+    // @spacing 1
+    await small.styleOf('element', 'column-gap').should.equal('4px')
+    // data-[size=sm]:rounded-[min(var(--radius-md),10px)]
+    await small.styleOf('element', 'border-top-left-radius').should.equal('8px')
+    // the group size: h-7
+    await small.styleOf(small.item('top'), 'height').should.equal('28px')
     await a11yAudit()
   })
 
-  test('@spacing={{0}} joins the items: inner corners square, one border between', async function (assert) {
+  test('@spacing={{0}} joins the items: inner corners square, one border between', async function () {
     await render(
       <template>
         <ToggleGroup @type="multiple" @variant="outline" @spacing={{0}} aria-label="Joined" as |g|>
@@ -132,19 +132,25 @@ module('Integration | components | toggle-group', function (hooks) {
       </template>,
     )
     const group = new ToggleGroupHarness()
-    assert.strictEqual(getComputedStyle(group.element).columnGap, '0px')
-    const [first, middle, last] = group.items.map(item => getComputedStyle(item))
-    assert.strictEqual(first!.borderTopLeftRadius, '10px', 'the first keeps its start corners')
-    assert.strictEqual(first!.borderTopRightRadius, '0px')
-    assert.strictEqual(middle!.borderTopLeftRadius, '0px', 'rounded-none')
-    assert.strictEqual(middle!.borderLeftWidth, '0px', 'border-s-0: no double border')
-    assert.strictEqual(middle!.paddingLeft, '8px', 'px-2')
-    assert.strictEqual(first!.borderLeftWidth, '1px', 'the first keeps its start border')
-    assert.strictEqual(last!.borderTopRightRadius, '10px', 'the last keeps its end corners')
+    await group.styleOf('element', 'column-gap').should.equal('0px')
+    const [first, middle, last] = group.items
+    // the first keeps its start corners
+    await group.styleOf(first!, 'border-top-left-radius').should.equal('10px')
+    await group.styleOf(first!, 'border-top-right-radius').should.equal('0px')
+    // rounded-none
+    await group.styleOf(middle!, 'border-top-left-radius').should.equal('0px')
+    // border-s-0: no double border
+    await group.styleOf(middle!, 'border-left-width').should.equal('0px')
+    // px-2
+    await group.styleOf(middle!, 'padding-left').should.equal('8px')
+    // the first keeps its start border
+    await group.styleOf(first!, 'border-left-width').should.equal('1px')
+    // the last keeps its end corners
+    await group.styleOf(last!, 'border-top-right-radius').should.equal('10px')
     await a11yAudit()
   })
 
-  test('vertical: the items stack and stretch, and up and down move focus', async function (assert) {
+  test('vertical: the items stack and stretch, and up and down move focus', async function () {
     await render(
       <template>
         <ToggleGroup
@@ -161,22 +167,24 @@ module('Integration | components | toggle-group', function (hooks) {
       </template>,
     )
     const group = new ToggleGroupHarness()
-    assert.strictEqual(group.orientation, 'vertical')
-    const root = getComputedStyle(group.element)
-    assert.strictEqual(root.flexDirection, 'column', 'data-vertical:flex-col')
-    assert.strictEqual(root.alignItems, 'stretch', 'data-vertical:items-stretch')
-    assert.strictEqual(root.rowGap, '4px')
-    assert.deepEqual(group.value, ['bold', 'italic'])
+    await group.read('orientation').should.equal('vertical')
+    // data-vertical:flex-col
+    await group.styleOf('element', 'flex-direction').should.equal('column')
+    // data-vertical:items-stretch
+    await group.styleOf('element', 'align-items').should.equal('stretch')
+    await group.styleOf('element', 'row-gap').should.equal('4px')
+    await group.read('value').should.eql(['bold', 'italic'])
     await tab()
-    assert.strictEqual(group.focused, 'bold')
+    await group.read('focused').should.equal('bold')
     await group.press('ArrowDown')
-    assert.strictEqual(group.focused, 'italic')
+    await group.read('focused').should.equal('italic')
     await group.press('ArrowRight')
-    assert.strictEqual(group.focused, 'italic', 'a vertical group ignores left and right')
+    // a vertical group ignores left and right
+    await group.read('focused').should.equal('italic')
     await a11yAudit()
   })
 
-  test('pressing items, single and multiple, and the pressed background', async function (assert) {
+  test('pressing items, single and multiple, and the pressed background', async function () {
     await render(
       <template>
         {{! The background eases in (transition-all); read where it ends. }}
@@ -196,23 +204,22 @@ module('Integration | components | toggle-group', function (hooks) {
       </template>,
     )
     const single = new ToggleGroupHarness('single')
-    assert.strictEqual(single.type, 'single')
-    assert.strictEqual(
-      getComputedStyle(single.item('all')).backgroundColor,
-      colour('var(--muted)'),
-      'data-[state=on]:bg-muted',
-    )
+    await single.read('type').should.equal('single')
+    // data-[state=on]:bg-muted
+    await single
+      .styleOf(single.item('all'), 'background-color')
+      .should.equal(colour('var(--muted)'))
     await single.toggle('missed')
-    assert.deepEqual(single.value, ['missed'])
+    await single.read('value').should.eql(['missed'])
 
     const multiple = new ToggleGroupHarness('multiple')
     await multiple.toggle('bold')
     await multiple.toggle('italic')
-    assert.deepEqual(multiple.value, ['bold', 'italic'])
+    await multiple.read('value').should.eql(['bold', 'italic'])
     await a11yAudit()
   })
 
-  test('disabled: every item dimmed and out of reach', async function (assert) {
+  test('disabled: every item dimmed and out of reach', async function () {
     await render(
       <template>
         <ToggleGroup @type="multiple" @disabled={{true}} aria-label="Format" as |g|>
@@ -221,14 +228,14 @@ module('Integration | components | toggle-group', function (hooks) {
       </template>,
     )
     const group = new ToggleGroupHarness()
-    assert.true(group.isDisabled())
-    assert.strictEqual(getComputedStyle(group.item('bold')).opacity, '0.5')
+    await group.read('isDisabled').should.be.true()
+    await group.styleOf(group.item('bold'), 'opacity').should.equal('0.5')
     await group.toggle('bold').catch(() => undefined)
-    assert.deepEqual(group.value, [])
+    await group.read('value').should.eql([])
     await a11yAudit()
   })
 
-  test('g.item renders the same as g.Item, on an element of your own', async function (assert) {
+  test('g.item renders the same as g.Item, on an element of your own', async function () {
     await render(
       <template>
         <ToggleGroup @type="multiple" @variant="outline" @size="lg" aria-label="Format" as |g|>
@@ -241,21 +248,19 @@ module('Integration | components | toggle-group', function (hooks) {
     const component = rendering(group.item('bold'))
     const modified = rendering(group.item('italic'))
     modified.attributes['data-test-jn-value'] = 'bold'
-    assert.deepEqual(modified, component)
-    assert.deepEqual(
-      component.classes,
+    await the(modified).should.eql(component)
+    await the(component.classes).should.eql(
       toggleGroupItemClasses({ variant: 'outline', size: 'lg' }).split(' ').sort(),
     )
-    assert.strictEqual(
+    await the(
       toggleGroupItemAttributes({ variant: 'outline', size: 'lg', spacing: 2 })['data-size'],
-      'lg',
-    )
+    ).should.equal('lg')
     await group.toggle('italic')
-    assert.deepEqual(group.value, ['italic'])
+    await group.read('value').should.eql(['italic'])
     await a11yAudit()
   })
 
-  test('RTL: joined items square off the corners on their own sides', async function (assert) {
+  test('RTL: joined items square off the corners on their own sides', async function () {
     await render(
       <template>
         <DirectionProvider @dir="rtl">
@@ -267,16 +272,21 @@ module('Integration | components | toggle-group', function (hooks) {
       </template>,
     )
     const group = new ToggleGroupHarness()
-    const [first, second] = group.items.map(item => getComputedStyle(item))
-    assert.strictEqual(first!.borderTopRightRadius, '10px', 'the first is on the right')
-    assert.strictEqual(first!.borderTopLeftRadius, '0px')
-    assert.strictEqual(px(second!.borderRightWidth), 0, 'the second has no start border')
-    assert.strictEqual(second!.borderTopLeftRadius, '10px')
-    const [a, b] = group.items.map(item => item.getBoundingClientRect())
-    assert.true(a!.left > b!.left, 'the items run right to left')
+    const [first, second] = group.items
+    // the first is on the right
+    await group.styleOf(first!, 'border-top-right-radius').should.equal('10px')
+    await group.styleOf(first!, 'border-top-left-radius').should.equal('0px')
+    // the second has no start border
+    await the(px(await group.styleOf(second!, 'border-right-width'))).should.equal(0)
+    await group.styleOf(second!, 'border-top-left-radius').should.equal('10px')
+    const a = await group.boxOf(first!)
+    const b = await group.boxOf(second!)
+    // the items run right to left
+    await the(a.left > b.left).should.be.true()
     await group.focus('list')
     await group.press('ArrowLeft')
-    assert.strictEqual(group.focused, 'grid', 'the left arrow moves forward')
+    // the left arrow moves forward
+    await group.read('focused').should.equal('grid')
     await a11yAudit()
   })
 })

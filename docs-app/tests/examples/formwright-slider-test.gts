@@ -4,16 +4,8 @@ import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { FormHarness, field } from '@ember-formwright/test-support'
-import { SliderFieldHarness } from '@ember-joinery/formwright/test-support'
 import FormwrightSlider from 'docs-app/examples/formwright-slider'
-
-/** A slider field, with the id of its hint. */
-class HintedSliderField extends SliderFieldHarness {
-  /** The id of the field's hint. */
-  get hintId(): string {
-    return this.element.querySelector('[data-test-fw-hint]')!.id
-  }
-}
+import { HintedSliderField } from 'docs-app/tests/helpers/harnesses/examples/formwright-slider'
 
 class FiltersForm extends FormHarness {
   static override formName = 'filters'

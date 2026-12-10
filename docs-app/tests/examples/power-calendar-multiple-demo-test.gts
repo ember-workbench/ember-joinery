@@ -1,22 +1,10 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { getRootElement, render } from '@ember/test-helpers'
-import { Harness } from '@ember-joinery/test-support'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { PowerCalendarHarness } from '@ember-joinery/power-calendar/test-support'
 import PowerCalendarMultipleDemo from 'docs-app/examples/power-calendar-multiple-demo'
-
-/** The rendered example as a whole, with the live count under the calendar. */
-class Example extends Harness {
-  override get element(): HTMLElement {
-    return getRootElement() as HTMLElement
-  }
-
-  /** The live text that counts the chosen days. */
-  get count(): HTMLElement {
-    return this.element.querySelector('p[aria-live]')!
-  }
-}
+import { Example } from 'docs-app/tests/helpers/harnesses/examples/power-calendar-multiple-demo'
 
 module('Example | power-calendar-multiple-demo', function (hooks) {
   setupRenderingTest(hooks)

@@ -2,15 +2,9 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { TooltipHarness, the } from '@ember-joinery/test-support'
+import { the } from '@ember-joinery/test-support'
 import TooltipHeadless from 'docs-app/examples/tooltip-headless'
-
-/** A tooltip, with the svg in its arrow. */
-class ArrowTooltip extends TooltipHarness {
-  get arrowSvg(): SVGElement {
-    return this.arrow!.querySelector('svg')!
-  }
-}
+import { ArrowTooltip } from 'docs-app/tests/helpers/harnesses/examples/tooltip-headless'
 
 module('Example | tooltip-headless', function (hooks) {
   setupRenderingTest(hooks)

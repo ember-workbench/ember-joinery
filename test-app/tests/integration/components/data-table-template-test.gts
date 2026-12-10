@@ -24,6 +24,8 @@ import {
   type TableState,
 } from '@ember-joinery/data-table'
 import { DataTableHarness } from '@ember-joinery/data-table/test-support'
+import { ButtonHarness, the } from '@ember-joinery/test-support'
+import { Payments } from 'test-app/tests/helpers/harnesses/components/data-table-template'
 
 interface Payment {
   id: string
@@ -63,6 +65,12 @@ const lower = (value: string) => value.toLowerCase()
 const byId = (payment: Payment) => payment.id
 const not = (value: boolean) => !value
 
+/**
+ * A plain copy of the table's state, for `eql`: it compares prototypes, which assert.deepEqual
+ * did not, and the table's state objects are not plain.
+ */
+const asPlain = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T
+
 /** What `console.warn` logs while `fn` runs. */
 async function warningsOf(fn: () => Promise<void>): Promise<string[]> {
   const warnings: string[] = []
@@ -83,7 +91,7 @@ module('Integration | components | data-table | template form', function (hooks)
     resetOnerror()
   })
 
-  test('@data and t.Column render the table, with text cells', async function (assert) {
+  test('@data and t.Column render the table, with text cells', async function () {
     await render(
       <template>
         <DataTable @data={{FIVE}} @name="payments" as |t|>
@@ -94,22 +102,19 @@ module('Integration | components | data-table | template form', function (hooks)
       </template>,
     )
     const payments = new DataTableHarness('payments')
-    assert.deepEqual(payments.columnIds, ['status', 'email', 'customer'])
-    assert.deepEqual(payments.columns, ['Status', 'Email', 'Customer'])
-    assert.strictEqual(payments.rowCount, 5)
-    assert.deepEqual(payments.rows[1], ['success', 'abe45@example.com', 'Customer 2'])
-    assert.deepEqual(payments.column('customer'), [
-      'Customer 1',
-      'Customer 2',
-      'Customer 3',
-      'Customer 4',
-      'Customer 5',
-    ])
-    assert.dom(payments.table.table).hasClass('jn-table', "it renders Joinery's Table")
+    await payments.read('columnIds').should.eql(['status', 'email', 'customer'])
+    await payments.read('columns').should.eql(['Status', 'Email', 'Customer'])
+    await payments.read('rowCount').should.equal(5)
+    await the(payments.rows[1]).should.eql(['success', 'abe45@example.com', 'Customer 2'])
+    await payments
+      .read('column', 'customer')
+      .should.eql(['Customer 1', 'Customer 2', 'Customer 3', 'Customer 4', 'Customer 5'])
+    // it renders Joinery's Table
+    await payments.classesOf(payments.table.table).should.include('jn-table')
     await a11yAudit()
   })
 
-  test('@value reads the value from the row', async function (assert) {
+  test('@value reads the value from the row', async function () {
     const initial = (payment: Payment) => payment.email.charAt(0).toUpperCase()
     await render(
       <template>
@@ -118,11 +123,13 @@ module('Integration | components | data-table | template form', function (hooks)
         </DataTable>
       </template>,
     )
-    assert.deepEqual(new DataTableHarness('payments').column('initial'), ['K', 'A', 'M', 'S', 'C'])
+    await new DataTableHarness('payments')
+      .read('column', 'initial')
+      .should.eql(['K', 'A', 'M', 'S', 'C'])
     await a11yAudit()
   })
 
-  test('@format and @align: the text of a cell, and where its header and cells put it', async function (assert) {
+  test('@format and @align: the text of a cell, and where its header and cells put it', async function () {
     await render(
       <template>
         <DataTable @data={{FIVE}} @name="payments" as |t|>
@@ -131,21 +138,17 @@ module('Integration | components | data-table | template form', function (hooks)
       </template>,
     )
     const payments = new DataTableHarness('payments')
-    assert.deepEqual(payments.column('amount'), [
-      '$316.00',
-      '$242.00',
-      '$837.00',
-      '$874.00',
-      '$721.00',
-    ])
-    assert.dom(payments.head('amount')).hasAttribute('data-align', 'end')
-    assert.dom(payments.head('amount')).hasAttribute('style', 'width: 120px')
-    assert.dom(payments.cell(0, 'amount')).hasAttribute('data-align', 'end')
-    assert.dom(payments.cell(0, 'amount')).hasStyle({ textAlign: 'end' })
+    await payments
+      .read('column', 'amount')
+      .should.eql(['$316.00', '$242.00', '$837.00', '$874.00', '$721.00'])
+    await payments.attributeOf(payments.head('amount'), 'data-align').should.equal('end')
+    await payments.attributeOf(payments.head('amount'), 'style').should.equal('width: 120px')
+    await payments.attributeOf(payments.cell(0, 'amount'), 'data-align').should.equal('end')
+    await payments.styleOf(payments.cell(0, 'amount'), 'text-align').should.equal('end')
     await a11yAudit()
   })
 
-  test('the first render is whole: each cell block renders once, with no second render', async function (assert) {
+  test('the first render is whole: each cell block renders once, with no second render', async function () {
     let renders = 0
     const count = () => {
       renders += 1
@@ -161,18 +164,15 @@ module('Integration | components | data-table | template form', function (hooks)
         </DataTable>
       </template>,
     )
-    assert.strictEqual(renders, 5, 'one render of the block for each of the 5 rows')
-    assert.deepEqual(new DataTableHarness('payments').column('status'), [
-      'success',
-      'success',
-      'processing',
-      'success',
-      'failed',
-    ])
+    // one render of the block for each of the 5 rows
+    await the(renders).should.equal(5)
+    await new DataTableHarness('payments')
+      .read('column', 'status')
+      .should.eql(['success', 'success', 'processing', 'success', 'failed'])
     await a11yAudit()
   })
 
-  test('the columns keep the template order: an if and an each add a column in its place', async function (assert) {
+  test('the columns keep the template order: an if and an each add a column in its place', async function () {
     class State {
       @tracked showStatus = false
       @tracked extra = ['amount']
@@ -193,23 +193,23 @@ module('Integration | components | data-table | template form', function (hooks)
       </template>,
     )
     const payments = new DataTableHarness('payments')
-    assert.deepEqual(payments.columnIds, ['email', 'amount', 'customer'])
+    await payments.read('columnIds').should.eql(['email', 'amount', 'customer'])
 
     state.showStatus = true
     await rerender()
-    assert.deepEqual(payments.columnIds, ['status', 'email', 'amount', 'customer'])
+    await payments.read('columnIds').should.eql(['status', 'email', 'amount', 'customer'])
 
     state.extra = ['amount', 'id']
     await rerender()
-    assert.deepEqual(payments.columnIds, ['status', 'email', 'amount', 'id', 'customer'])
+    await payments.read('columnIds').should.eql(['status', 'email', 'amount', 'id', 'customer'])
 
     state.showStatus = false
     await rerender()
-    assert.deepEqual(payments.columnIds, ['email', 'amount', 'id', 'customer'])
+    await payments.read('columnIds').should.eql(['email', 'amount', 'id', 'customer'])
     await a11yAudit()
   })
 
-  test('two columns with one id: a development error with the id and the name', async function (assert) {
+  test('two columns with one id: a development error with the id and the name', async function () {
     class State {
       @tracked twice = false
     }
@@ -230,13 +230,13 @@ module('Integration | components | data-table | template form', function (hooks)
     await rerender()
     state.twice = false
     await rerender()
-    assert.deepEqual(errors, [
+    await the(errors).should.eql([
       'Joinery data table "payments": two columns have the id "email". Give each column an @id of its own.',
     ])
-    assert.deepEqual(new DataTableHarness('payments').columnIds, ['email'])
+    await new DataTableHarness('payments').read('columnIds').should.eql(['email'])
   })
 
-  test('@table with @data: a development error', async function (assert) {
+  test('@table with @data: a development error', async function () {
     class State {
       @tracked both = false
     }
@@ -255,13 +255,13 @@ module('Integration | components | data-table | template form', function (hooks)
     await rerender()
     state.both = false
     await rerender()
-    assert.deepEqual(errors, [
+    await the(errors).should.eql([
       'Joinery data table "payments": give @table or @data, not both. With @table, you write the table in the block. With @data, the data table makes the table from the columns that its block declares.',
     ])
-    assert.deepEqual(new DataTableHarness('payments').columnIds, ['email'])
+    await new DataTableHarness('payments').read('columnIds').should.eql(['email'])
   })
 
-  test('<:cell> renders in the cell that the table owns, with the value and the row', async function (assert) {
+  test('<:cell> renders in the cell that the table owns, with the value and the row', async function () {
     await render(
       <template>
         <DataTable @data={{FIVE}} @name="payments" as |t|>
@@ -277,22 +277,18 @@ module('Integration | components | data-table | template form', function (hooks)
         </DataTable>
       </template>,
     )
-    const payments = new DataTableHarness('payments')
-    assert.dom('[data-slot="badge"]', payments.cell(0, 'status')).hasText('success')
-    assert
-      .dom('[data-slot="badge"]', payments.cell(0, 'status'))
-      .hasAttribute('data-row', 'm5gr84i9')
-    assert.dom('span.lowercase', payments.cell(1, 'email')).hasText('Abe45@example.com')
-    assert.deepEqual(payments.rows[2], ['processing', 'Monserrat44@example.com', '837'])
-    assert.strictEqual(
-      payments.cell(0, 'status').querySelectorAll('[data-slot="badge"]').length,
-      1,
-      'only the block of its own column',
-    )
+    const payments = new Payments('payments')
+    const badge = payments.badgeIn(0)
+    await payments.textOf(badge).should.equal('success')
+    await payments.attributeOf(badge, 'data-row').should.equal('m5gr84i9')
+    await payments.textOf(payments.lowercaseEmailIn(1)).should.equal('Abe45@example.com')
+    await the(payments.rows[2]).should.eql(['processing', 'Monserrat44@example.com', '837'])
+    // only the block of its own column
+    await payments.read('badgeCountIn', 0).should.equal(1)
     await a11yAudit()
   })
 
-  test('@sortable: the table renders the sort button and aria-sort, also around a <:header> block', async function (assert) {
+  test('@sortable: the table renders the sort button and aria-sort, also around a <:header> block', async function () {
     await render(
       <template>
         <DataTable @data={{FIVE}} @name="payments" as |t|>
@@ -304,32 +300,36 @@ module('Integration | components | data-table | template form', function (hooks)
         </DataTable>
       </template>,
     )
-    const payments = new DataTableHarness('payments')
-    assert.deepEqual(payments.columns, ['Status', 'Email', 'Total'])
-    assert.dom('button', payments.head('status')).doesNotExist('no button without @sortable')
-    assert.dom(payments.sortButton('email')).hasText('Email')
-    assert.dom('svg', payments.sortButton('email')).exists('the sort icon')
-    assert.dom('span[data-label="Amount"]', payments.sortButton('amount')).hasText('Total')
+    const payments = new Payments('payments')
+    await payments.read('columns').should.eql(['Status', 'Email', 'Total'])
+    // no button without @sortable
+    await payments.locate(payments.headButton('status')).should.be.absent()
+    await payments.textOf(payments.sortButton('email')).should.equal('Email')
+    // the sort icon
+    await payments.locate(payments.sortIcon('email')).should.not.be.absent()
+    await payments.textOf(payments.headerBlockIn('amount', 'Amount')).should.equal('Total')
 
     await payments.sort('email')
-    assert.strictEqual(payments.sortOf('email'), 'ascending')
-    assert.deepEqual(payments.column('email'), [
-      'Abe45@example.com',
-      'carmella@example.com',
-      'ken99@example.com',
-      'Monserrat44@example.com',
-      'Silas22@example.com',
-    ])
+    await payments.read('sortOf', 'email').should.equal('ascending')
+    await payments
+      .read('column', 'email')
+      .should.eql([
+        'Abe45@example.com',
+        'carmella@example.com',
+        'ken99@example.com',
+        'Monserrat44@example.com',
+        'Silas22@example.com',
+      ])
     await payments.sort('amount')
-    assert.strictEqual(payments.sortOf('amount'), 'ascending')
-    assert.strictEqual(payments.sortOf('email'), 'none')
+    await payments.read('sortOf', 'amount').should.equal('ascending')
+    await payments.read('sortOf', 'email').should.equal('none')
     await payments.sort('amount')
-    assert.strictEqual(payments.sortOf('amount'), 'descending')
-    assert.deepEqual(payments.column('amount'), ['874', '837', '721', '316', '242'])
+    await payments.read('sortOf', 'amount').should.equal('descending')
+    await payments.read('column', 'amount').should.eql(['874', '837', '721', '316', '242'])
     await a11yAudit()
   })
 
-  test('a <:header> block with no @sortable renders in the header cell', async function (assert) {
+  test('a <:header> block with no @sortable renders in the header cell', async function () {
     await render(
       <template>
         <DataTable @data={{FIVE}} @name="payments" as |t|>
@@ -340,14 +340,14 @@ module('Integration | components | data-table | template form', function (hooks)
         </DataTable>
       </template>,
     )
-    const payments = new DataTableHarness('payments')
-    assert.dom('span.sr-only', payments.head('actions')).hasText('Actions')
-    assert.dom('button', payments.head('actions')).doesNotExist()
-    assert.dom('button', payments.cell(0, 'actions')).hasText('Open m5gr84i9')
+    const payments = new Payments('payments')
+    await payments.textOf(payments.srOnlyLabelIn('actions')).should.equal('Actions')
+    await payments.locate(payments.headButton('actions')).should.be.absent()
+    await payments.textOf(payments.cellButton(0, 'actions')).should.equal('Open m5gr84i9')
     await a11yAudit()
   })
 
-  test('t.SelectionColumn: a select-all checkbox and a checkbox in each row', async function (assert) {
+  test('t.SelectionColumn: a select-all checkbox and a checkbox in each row', async function () {
     await render(
       <template>
         <DataTable @data={{FIVE}} @name="payments" as |t|>
@@ -357,25 +357,25 @@ module('Integration | components | data-table | template form', function (hooks)
       </template>,
     )
     const payments = new DataTableHarness('payments')
-    assert.deepEqual(payments.columnIds, ['select', 'email'])
-    assert.dom(payments.selectAll!.element).hasAria('label', 'Select all')
-    assert.dom(payments.rowCheckbox(0)!.element).hasAria('label', 'Select row')
+    await payments.read('columnIds').should.eql(['select', 'email'])
+    await payments.selectAll!.attributeOf('element', 'aria-label').should.equal('Select all')
+    await payments.rowCheckbox(0)!.attributeOf('element', 'aria-label').should.equal('Select row')
 
     await payments.toggleRow(1)
-    assert.deepEqual(payments.selectedRows, [1])
-    assert.dom(payments.row(1)).hasAttribute('data-state', 'selected')
-    assert.strictEqual(payments.selectAll!.state, 'indeterminate')
+    await payments.read('selectedRows').should.eql([1])
+    await payments.attributeOf(payments.row(1), 'data-state').should.equal('selected')
+    await the(payments.selectAll!.state).should.equal('indeterminate')
 
     await payments.toggleAll()
-    assert.deepEqual(payments.selectedRows, [0, 1, 2, 3, 4])
-    assert.true(payments.selectAll!.isChecked)
+    await payments.read('selectedRows').should.eql([0, 1, 2, 3, 4])
+    await the(payments.selectAll!.isChecked).should.be.true()
 
     await payments.toggleAll()
-    assert.deepEqual(payments.selectedRows, [])
+    await payments.read('selectedRows').should.eql([])
     await a11yAudit()
   })
 
-  test('t.SelectionColumn takes its names and its id', async function (assert) {
+  test('t.SelectionColumn takes its names and its id', async function () {
     await render(
       <template>
         <DataTable @data={{FIVE}} @name="payments" as |t|>
@@ -389,13 +389,15 @@ module('Integration | components | data-table | template form', function (hooks)
       </template>,
     )
     const payments = new DataTableHarness('payments')
-    assert.deepEqual(payments.columnIds, ['pick', 'email'])
-    assert.dom(payments.selectAll!.element).hasAria('label', 'Pick every payment')
-    assert.dom(payments.rowCheckbox(0)!.element).hasAria('label', 'Pick payment')
+    await payments.read('columnIds').should.eql(['pick', 'email'])
+    await payments
+      .selectAll!.attributeOf('element', 'aria-label')
+      .should.equal('Pick every payment')
+    await payments.rowCheckbox(0)!.attributeOf('element', 'aria-label').should.equal('Pick payment')
     await a11yAudit()
   })
 
-  test('the blocks around the table: <:columns>, <:toolbar>, <:footer>', async function (assert) {
+  test('the blocks around the table: <:columns>, <:toolbar>, <:footer>', async function () {
     const emailFilter = (table: Table<typeof defaultFeatures, Payment>) =>
       (table.getColumn('email')?.getFilterValue() as string) ?? ''
     const filterEmails = (table: Table<typeof defaultFeatures, Payment>, value: string) =>
@@ -435,28 +437,28 @@ module('Integration | components | data-table | template form', function (hooks)
         </DataTable>
       </template>,
     )
-    const payments = new DataTableHarness('payments')
-    assert.deepEqual(payments.columnIds, ['email', 'amount'])
-    assert.strictEqual(payments.rowCount, 10, 'the default features paginate by ten')
-    assert.dom(payments.table.table.closest('.rounded-md.border')).exists('@tableClass')
-    assert.false(payments.canPreviousPage)
-    assert.true(payments.canNextPage)
+    const payments = new Payments('payments')
+    await payments.read('columnIds').should.eql(['email', 'amount'])
+    // the default features paginate by ten
+    await payments.read('rowCount').should.equal(10)
+    // @tableClass
+    await payments.locate('tableFrame').should.not.be.absent()
+    await payments.read('canPreviousPage').should.be.false()
+    await payments.read('canNextPage').should.be.true()
 
     await payments.nextPage()
-    assert.deepEqual(payments.column('email'), ['user11@example.com', 'user12@example.com'])
+    await payments.read('column', 'email').should.eql(['user11@example.com', 'user12@example.com'])
 
     await payments.previousPage()
     await payments.filter('user1')
-    assert.strictEqual(payments.filterValue(), 'user1')
-    assert.deepEqual(payments.column('email'), [
-      'user10@example.com',
-      'user11@example.com',
-      'user12@example.com',
-    ])
+    await payments.read('filterValue').should.equal('user1')
+    await payments
+      .read('column', 'email')
+      .should.eql(['user10@example.com', 'user11@example.com', 'user12@example.com'])
     await a11yAudit()
   })
 
-  test('<:empty> shows when no row matches, else "No results."', async function (assert) {
+  test('<:empty> shows when no row matches, else "No results."', async function () {
     await render(
       <template>
         <DataTable @data={{NONE}} @name="default" as |t|>
@@ -471,14 +473,14 @@ module('Integration | components | data-table | template form', function (hooks)
         </DataTable>
       </template>,
     )
-    assert.strictEqual(new DataTableHarness('default').emptyText, 'No results.')
-    const custom = new DataTableHarness('custom')
-    assert.strictEqual(custom.emptyText, 'No payments yet.')
-    assert.dom('td', custom.table.table.tBodies[0]).hasAttribute('colspan', '2')
+    await new DataTableHarness('default').read('emptyText').should.equal('No results.')
+    const custom = new Payments('custom')
+    await custom.read('emptyText').should.equal('No payments yet.')
+    await custom.attributeOf('firstBodyCell', 'colspan').should.equal('2')
     await a11yAudit()
   })
 
-  test('<:bodyEnd>: a last row over all the columns, such as a sentinel', async function (assert) {
+  test('<:bodyEnd>: a last row over all the columns, such as a sentinel', async function () {
     await render(
       <template>
         <DataTable @data={{FIVE}} @name="payments">
@@ -490,15 +492,15 @@ module('Integration | components | data-table | template form', function (hooks)
         </DataTable>
       </template>,
     )
-    const payments = new DataTableHarness('payments')
-    assert.strictEqual(payments.rowCount, 5, 'the last row is not a row of data')
-    const last = payments.table.table.tBodies[0]!.lastElementChild!
-    assert.dom('[data-sentinel]', last).hasText('Loading more…')
-    assert.dom('td', last).hasAttribute('colspan', '2')
+    const payments = new Payments('payments')
+    // the last row is not a row of data
+    await payments.read('rowCount').should.equal(5)
+    await payments.textOf('sentinel').should.equal('Loading more…')
+    await payments.attributeOf('lastBodyCell', 'colspan').should.equal('2')
     await a11yAudit()
   })
 
-  test('a sentinel in <:bodyEnd> appends the next page to @data; the harness scrolls to the end', async function (assert) {
+  test('a sentinel in <:bodyEnd> appends the next page to @data; the harness scrolls to the end', async function () {
     const all = Array.from({ length: 36 }, (_, index) => ({
       ...TWELVE[index % 12]!,
       id: `p${index + 1}`,
@@ -540,16 +542,18 @@ module('Integration | components | data-table | template form', function (hooks)
         </div>
       </template>,
     )
-    const payments = new DataTableHarness('payments')
-    assert.strictEqual(payments.rowCount, 12, 'no pagination: the table shows every row of @data')
+    const payments = new Payments('payments')
+    // no pagination: the table shows every row of @data
+    await payments.read('rowCount').should.equal(12)
     await payments.scrollToEnd()
-    assert.strictEqual(payments.rowCount, 36, 'the sentinel loaded each page as it came into view')
-    assert.strictEqual(payments.column('id').at(-1), 'p36')
-    assert.dom(payments.table.table.tBodies[0]!.lastElementChild).hasText('No more payments.')
+    // the sentinel loaded each page as it came into view
+    await payments.read('rowCount').should.equal(36)
+    await the(payments.column('id').at(-1)).should.equal('p36')
+    await payments.textOf('lastBodyRow').should.equal('No more payments.')
     await a11yAudit()
   })
 
-  test('@getRowId, @initialState and @onStateChange', async function (assert) {
+  test('@getRowId, @initialState and @onStateChange', async function () {
     const changes: TableState<typeof defaultFeatures>[] = []
     const record = (state: TableState<typeof defaultFeatures>) => changes.push(state)
     await render(
@@ -568,20 +572,24 @@ module('Integration | components | data-table | template form', function (hooks)
       </template>,
     )
     const payments = new DataTableHarness('payments')
-    assert.deepEqual(payments.rowIds, ['5kma53ae', 'derv1ws0', 'bhqecj4p', 'm5gr84i9', '3u1reuv4'])
-    assert.strictEqual(payments.sortOf('amount'), 'descending')
+    await payments
+      .read('rowIds')
+      .should.eql(['5kma53ae', 'derv1ws0', 'bhqecj4p', 'm5gr84i9', '3u1reuv4'])
+    await payments.read('sortOf', 'amount').should.equal('descending')
 
     await payments.toggleRow(0)
-    assert.deepEqual(changes.at(-1)?.rowSelection, { '5kma53ae': true }, 'the whole state')
-    assert.deepEqual(changes.at(-1)?.sorting, [{ id: 'amount', desc: true }])
+    // the whole state
+    await the(asPlain(changes.at(-1)?.rowSelection)).should.eql({ '5kma53ae': true })
+    await the(asPlain(changes.at(-1)?.sorting)).should.eql([{ id: 'amount', desc: true }])
 
     await payments.sort('amount')
-    assert.deepEqual(changes.at(-1)?.sorting, [{ id: 'amount', desc: false }])
-    assert.strictEqual(payments.sortOf('amount'), 'ascending', 'the table keeps the state')
+    await the(asPlain(changes.at(-1)?.sorting)).should.eql([{ id: 'amount', desc: false }])
+    // the table keeps the state
+    await payments.read('sortOf', 'amount').should.equal('ascending')
     await a11yAudit()
   })
 
-  test('@state controls a slice: the table shows it, and tells @onStateChange', async function (assert) {
+  test('@state controls a slice: the table shows it, and tells @onStateChange', async function () {
     class State {
       @tracked sorting: SortingState = [{ id: 'email', desc: false }]
     }
@@ -601,21 +609,22 @@ module('Integration | components | data-table | template form', function (hooks)
       </template>,
     )
     const payments = new DataTableHarness('payments')
-    assert.strictEqual(payments.sortOf('email'), 'ascending')
-    assert.strictEqual(payments.column('email')[0], 'Abe45@example.com')
+    await payments.read('sortOf', 'email').should.equal('ascending')
+    await the(payments.column('email')[0]).should.equal('Abe45@example.com')
 
     await payments.sort('email')
-    assert.deepEqual(state.sorting, [{ id: 'email', desc: true }])
-    assert.strictEqual(payments.sortOf('email'), 'descending')
+    await the(state.sorting).should.eql([{ id: 'email', desc: true }])
+    await payments.read('sortOf', 'email').should.equal('descending')
 
     state.sorting = []
     await rerender()
-    assert.strictEqual(payments.sortOf('email'), 'none', 'the table shows the state it is given')
-    assert.strictEqual(payments.column('email')[0], 'ken99@example.com')
+    // the table shows the state it is given
+    await payments.read('sortOf', 'email').should.equal('none')
+    await the(payments.column('email')[0]).should.equal('ken99@example.com')
     await a11yAudit()
   })
 
-  test('@features: the table has only those features, and warns for a column argument that needs another', async function (assert) {
+  test('@features: the table has only those features, and warns for a column argument that needs another', async function () {
     // Glint refuses a filter name that the features do not have, so this cast is the mistake.
     const includesString = 'includesString' as never
     const sortingOnly = tableFeatures({
@@ -634,17 +643,19 @@ module('Integration | components | data-table | template form', function (hooks)
       ),
     )
     const payments = new DataTableHarness('payments')
-    assert.strictEqual(payments.rowCount, 12, 'no pagination')
+    // no pagination
+    await payments.read('rowCount').should.equal(12)
     await payments.sort('email')
-    assert.strictEqual(payments.sortOf('email'), 'ascending', 'sorting works')
-    assert.deepEqual(warnings, [
+    // sorting works
+    await payments.read('sortOf', 'email').should.equal('ascending')
+    await the(warnings).should.eql([
       'Joinery data table "payments": the column "email" has @hideable, but @features does not have columnVisibilityFeature. Add columnVisibilityFeature to @features, or remove @hideable.',
       'Joinery data table "payments": the column "amount" has @filter, but @features does not have columnFilteringFeature. Add columnFilteringFeature to @features, or remove @filter.',
     ])
     await a11yAudit()
   })
 
-  test('a selection column with no rowSelectionFeature warns', async function (assert) {
+  test('a selection column with no rowSelectionFeature warns', async function () {
     const sortingOnly = tableFeatures({ rowSortingFeature })
     const warnings = await warningsOf(() =>
       render(
@@ -656,12 +667,12 @@ module('Integration | components | data-table | template form', function (hooks)
         </template>,
       ),
     )
-    assert.deepEqual(warnings, [
+    await the(warnings).should.eql([
       'Joinery data table: <t.SelectionColumn> needs rowSelectionFeature, but @features does not have it. Add rowSelectionFeature to @features.',
     ])
   })
 
-  test('the template form makes the column defs that createColumnHelper makes from the same options', async function (assert) {
+  test('the template form makes the column defs that createColumnHelper makes from the same options', async function () {
     const helper = createColumnHelper<typeof defaultFeatures, Payment>()
     const initial = (payment: Payment) => payment.email.charAt(0)
     const expected = [
@@ -709,14 +720,15 @@ module('Integration | components | data-table | template form', function (hooks)
       const options = Object.fromEntries(entries) as Record<string, unknown>
       return { id: options['accessorKey'], ...options }
     }
-    assert.strictEqual(made.length, expected.length)
+    await the(made.length).should.equal(expected.length)
     for (const [index, def] of expected.entries()) {
-      assert.deepEqual(plain(made[index]!), plain(def), `column ${index}: ${String(def.id)}`)
+      // each column, by its index and id
+      await the(plain(made[index]!)).should.eql(plain(def))
     }
     await a11yAudit()
   })
 
-  test('Glint types a cell block by the row type of @data', async function (assert) {
+  test('Glint types a cell block by the row type of @data', async function () {
     await render(
       <template>
         <DataTable @data={{FIVE}} @name="payments" as |t|>
@@ -732,18 +744,18 @@ module('Integration | components | data-table | template form', function (hooks)
         </DataTable>
       </template>,
     )
-    assert.strictEqual(new DataTableHarness('payments').column('email')[0], 'ken99@example.com')
+    await the(new DataTableHarness('payments').column('email')[0]).should.equal('ken99@example.com')
     await a11yAudit()
   })
 
-  test("upstream's sort header, as a <:header> block in a sortable column, keeps upstream's DOM", async function (assert) {
+  test("upstream's sort header, as a <:header> block in a sortable column, keeps upstream's DOM", async function () {
     await render(
       <template>
         <DataTable @data={{FIVE}} @name="payments" as |t|>
           <t.Column @id="email" @label="Email" @sortable={{true}} />
         </DataTable>
         <div id="upstream">
-          <Button @variant="ghost">
+          <Button @name="upstream" @variant="ghost">
             Email
             <Icon @icon={{ArrowUpDown}} />
           </Button>
@@ -751,9 +763,9 @@ module('Integration | components | data-table | template form', function (hooks)
       </template>,
     )
     const made = new DataTableHarness('payments').sortButton('email')
-    const upstream = document.querySelector('#upstream button')!
-    assert.strictEqual(made.className, upstream.className)
-    assert.strictEqual(made.textContent?.trim(), upstream.textContent?.trim())
+    const upstream = new ButtonHarness('upstream').element
+    await the(made.className).should.equal(upstream.className)
+    await the(made.textContent?.trim()).should.equal(upstream.textContent?.trim())
     await a11yAudit()
   })
 })

@@ -1,15 +1,9 @@
 import { module, test } from 'qunit'
 import { setupApplicationTest } from 'docs-app/tests/helpers'
-import { findAll, visit, waitFor } from '@ember/test-helpers'
+import { visit, waitUntil } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { HeadingHarness, scrollIntoView } from '@ember-joinery/test-support'
-
-/** The levels of the headings an `<Example>` on the page shows, in order. */
-function levelsIn(example: string): number[] {
-  return findAll(
-    `[data-test-example="${example}"] .example-preview :is(h1, h2, h3, h4, h5, h6)`,
-  ).map(heading => Number(heading.localName.slice(1)))
-}
+import { HeadingPageHarness } from 'docs-app/tests/helpers/harnesses/acceptance/heading-page'
+import { HeadingHarness, scrollIntoView, the } from '@ember-joinery/test-support'
 
 /**
  * The Heading page's examples, where a reader sees them: inside the guide's page, whose own
@@ -18,19 +12,21 @@ function levelsIn(example: string): number[] {
 module('Acceptance | primitives/heading.md', function (hooks) {
   setupApplicationTest(hooks)
 
-  test('the examples’ headings carry on from the page’s, which keeps its one h1', async function (assert) {
+  test('the examples’ headings carry on from the page’s, which keeps its one h1', async function () {
     await visit('/primitives/heading.md')
-    await waitFor('[data-test-example="heading-demo"] .example-preview', { timeout: 15000 })
+    const page = new HeadingPageHarness()
+    await waitUntil(() => page.previewOf('heading-demo'), { timeout: 15000 })
     // The demo renders once it is in view.
-    await scrollIntoView('[data-test-example="heading-demo"] .example-preview')
+    await scrollIntoView(page.previewOf('heading-demo')!)
 
-    assert.deepEqual(
-      HeadingHarness.findAll().map(heading => heading.level),
-      [3, 4, 4, 4, 5, 6, 5],
-      'the demo, under Usage’s h2: top, nav, article, link, section, article, footer',
-    )
-    assert.deepEqual(levelsIn('heading-custom'), [3, 4], 'the custom heading, under its h2')
-    assert.strictEqual(findAll('h1').length, 1, 'the page keeps one h1')
+    // the demo, under Usage’s h2: top, nav, article, link, section, article, footer
+    await the(HeadingHarness.findAll().map(heading => heading.level)).should.eql([
+      3, 4, 4, 4, 5, 6, 5,
+    ])
+    // the custom heading, under its h2
+    await page.read('levelsIn', 'heading-custom').should.eql([3, 4])
+    // the page keeps one h1
+    await page.read('h1Count').should.equal(1)
     await a11yAudit()
   })
 })

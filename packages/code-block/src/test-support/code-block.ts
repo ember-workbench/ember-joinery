@@ -1,5 +1,5 @@
 import { click, focus } from '@ember/test-helpers'
-import { Harness } from '@ember-joinery/test-support'
+import { Harness, ToggleGroupHarness } from '@ember-joinery/test-support'
 
 /** One line of a code block, as its harness reads it. */
 export interface CodeBlockLineInfo {
@@ -186,6 +186,42 @@ export class CodeBlockHarness extends Harness {
   /** Clicks the copy button, as a user would, and waits for the clipboard. */
   async copy(): Promise<void> {
     await click(this.#copyButton())
+  }
+
+  /** The toggle of a block with `@variants`. */
+  get variantToggle(): ToggleGroupHarness {
+    return this.child(ToggleGroupHarness, 'variants')
+  }
+
+  /** The name of each variant, in order (`@variants`). */
+  get variantNames(): string[] {
+    return this.variantToggle.itemValues
+  }
+
+  /** The label of each variant's toggle item, in order. */
+  get variantLabels(): string[] {
+    return this.variantNames.map(name => this.variantToggle.label(name))
+  }
+
+  /** The toggle's accessible name (`@variantsLabel`). */
+  get variantToggleLabel(): string | null {
+    return this.variantToggle.element.getAttribute('aria-label')
+  }
+
+  /** The name of the variant it shows. */
+  get selectedVariant(): string | null {
+    return this.variantToggle.value[0] ?? null
+  }
+
+  /** The note of the variant it shows, or `null` without one. */
+  get variantNote(): string | null {
+    const note = this.queryPart('variant-note')
+    return note ? collapse(note.textContent) : null
+  }
+
+  /** Clicks a variant's toggle item, as a user would. */
+  async selectVariant(name: string): Promise<void> {
+    await this.variantToggle.toggle(name)
   }
 
   /** Moves focus to the content, as tabbing to it would, so the keyboard scrolls it. */

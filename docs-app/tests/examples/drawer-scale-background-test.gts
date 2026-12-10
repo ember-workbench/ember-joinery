@@ -2,35 +2,9 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { DocumentHarness, DrawerHarness, the } from '@ember-joinery/test-support'
+import { DrawerHarness, the } from '@ember-joinery/test-support'
 import DrawerScaleBackground from 'docs-app/examples/drawer-scale-background'
-
-/** The page, with the wrapper that the drawer scales and the inline styles it sets. */
-class Page extends DocumentHarness {
-  get wrapper(): HTMLElement {
-    return document.querySelector<HTMLElement>('[data-vaul-drawer-wrapper]')!
-  }
-
-  /** The wrapper's inline transform. */
-  get transform(): string {
-    return this.wrapper.style.transform
-  }
-
-  /** The scale in the wrapper's inline transform. */
-  get scale(): number {
-    return Number(/^scale\(([\d.]+)\)/.exec(this.transform)?.[1])
-  }
-
-  /** The wrapper's inline border radius. */
-  get radius(): string {
-    return this.wrapper.style.borderRadius
-  }
-
-  /** The body's inline background colour. */
-  get bodyBackground(): string {
-    return this.body.style.backgroundColor
-  }
-}
+import { Page } from 'docs-app/tests/helpers/harnesses/examples/drawer-scale-background'
 
 module('Example | drawer-scale-background', function (hooks) {
   setupRenderingTest(hooks)

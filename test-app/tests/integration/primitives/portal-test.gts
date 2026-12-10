@@ -1,9 +1,11 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
-import { click, render, settled } from '@ember/test-helpers'
+import { render, settled } from '@ember/test-helpers'
 import { on } from '@ember/modifier'
 import { tracked } from '@glimmer/tracking'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
+import { the } from '@ember-joinery/test-support'
+import { PortalFixture } from 'test-app/tests/helpers/harnesses/primitives/portal'
 import {
   PORTALS,
   Portal,
@@ -19,141 +21,159 @@ class State {
   increment = () => (this.count += 1)
 }
 
-const target = (name: string) => document.querySelector(`[data-portal-name="${name}"]`)!
+const fixture = (id: string) => new PortalFixture(id)
 
 module('Integration | primitives | portal', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it renders into the nearest target by name', async function (assert) {
+  test('it renders into the nearest target by name', async function () {
     await render(
       <template>
         <PortalTargets />
-        <div id="origin">
-          <Portal @to="popover"><p id="moved">Moved</p></Portal>
+        <div data-test-origin>
+          <Portal @to="popover"><p data-test-moved>Moved</p></Portal>
         </div>
       </template>,
     )
-    assert.dom(target(PORTALS.popover).querySelector('#moved')).exists('in the popover target')
-    assert.dom('#origin #moved').doesNotExist('not where the portal is')
+    // in the popover target
+    await fixture('moved').read('isInTarget', PORTALS.popover).should.be.true()
+    // not where the portal is
+    await fixture('moved').read('isInFixture', 'origin').should.be.false()
     await a11yAudit()
   })
 
-  test('it takes the full target names too, and a target of your own', async function (assert) {
+  test('it takes the full target names too, and a target of your own', async function () {
     await render(
       <template>
         <PortalTargets />
-        <PortalTarget @name="sidebar" id="sidebar" />
-        <Portal @to={{PORTALS.tooltip}}><p id="tip">Tip</p></Portal>
-        <Portal @to="sidebar"><p id="side">Side</p></Portal>
+        <PortalTarget @name="sidebar" data-test-sidebar />
+        <Portal @to={{PORTALS.tooltip}}><p data-test-tip>Tip</p></Portal>
+        <Portal @to="sidebar"><p data-test-side>Side</p></Portal>
       </template>,
     )
-    assert.dom(target(PORTALS.tooltip).querySelector('#tip')).exists()
-    assert.dom('#sidebar #side').exists('in the registered target')
+    await fixture('tip').read('isInTarget', PORTALS.tooltip).should.be.true()
+    // in the registered target
+    await fixture('side').read('isInFixture', 'sidebar').should.be.true()
     await a11yAudit()
   })
 
-  test('a target of your own can come after the portal, or later still', async function (assert) {
+  test('a target of your own can come after the portal, or later still', async function () {
     const state = new State()
     state.shown = false
     await render(
       <template>
-        <Portal @to="tray"><p id="note">Note</p></Portal>
-        <PortalTarget @name="tray" id="first-tray" />
+        <Portal @to="tray"><p data-test-note>Note</p></Portal>
+        <PortalTarget @name="tray" data-test-first-tray />
         {{#if state.shown}}
-          <section><PortalTarget @name="tray" id="second-tray" /></section>
+          <section><PortalTarget @name="tray" data-test-second-tray /></section>
         {{/if}}
       </template>,
     )
-    assert.dom('#first-tray #note').exists('found once the render was over')
+    // found once the render was over
+    await fixture('note').read('isInFixture', 'first-tray').should.be.true()
 
     state.shown = true
     await settled()
-    assert.dom('#first-tray #note').exists('the nearest registered target still holds it')
+    // the nearest registered target still holds it
+    await fixture('note').read('isInFixture', 'first-tray').should.be.true()
     await a11yAudit()
   })
 
-  test('the content stays the component’s own: its state and its actions', async function (assert) {
+  test('the content stays the component’s own: its state and its actions', async function () {
     const state = new State()
     await render(
       <template>
         <PortalTargets />
         {{#if state.shown}}
           <Portal @to="modal">
-            <button id="count" type="button" {{on "click" state.increment}}>{{state.count}}</button>
+            <button
+              data-test-count
+              type="button"
+              {{on "click" state.increment}}
+            >{{state.count}}</button>
           </Portal>
         {{/if}}
       </template>,
     )
-    await click('#count')
-    assert.dom('#count').hasText('1', 'its actions run and it re-renders in place')
-    assert.dom(target(PORTALS.modal).querySelector('#count')).exists()
+    await fixture('count').locate().click()
+    // its actions run and it re-renders in place
+    await fixture('count').textOf().should.equal('1')
+    await fixture('count').read('isInTarget', PORTALS.modal).should.be.true()
 
     state.shown = false
     await settled()
-    assert.dom('#count').doesNotExist('it goes with its component')
+    // it goes with its component
+    await fixture('count').locate().should.be.absent()
     await a11yAudit()
   })
 
-  test('@append adds to the target; without it the content replaces it', async function (assert) {
+  test('@append adds to the target; without it the content replaces it', async function () {
     const host = document.createElement('div')
-    host.innerHTML = '<p id="existing">Existing</p>'
+    host.setAttribute('data-test-host', '')
+    host.innerHTML = '<p data-test-existing>Existing</p>'
     document.getElementById('ember-testing')!.append(host)
     await render(
       <template>
-        <Portal @to={{host}} @append={{true}}><p id="added">Added</p></Portal>
+        <Portal @to={{host}} @append={{true}}><p data-test-added>Added</p></Portal>
       </template>,
     )
-    assert.dom(host.querySelector('#existing')).exists('kept')
-    assert.dom(host.querySelector('#added')).exists('added after it')
+    // kept
+    await fixture('existing').read('isInFixture', 'host').should.be.true()
+    // added after it
+    await fixture('added').read('isInFixture', 'host').should.be.true()
 
     await render(
       <template>
-        <Portal @to={{host}}><p id="replaced">Replaced</p></Portal>
+        <Portal @to={{host}}><p data-test-replaced>Replaced</p></Portal>
       </template>,
     )
-    assert.dom(host.querySelector('#existing')).doesNotExist('replaced')
-    assert.dom(host.querySelector('#replaced')).exists()
+    // replaced
+    await fixture('existing').read('isInFixture', 'host').should.be.false()
+    await fixture('replaced').read('isInFixture', 'host').should.be.true()
     host.remove()
     await a11yAudit()
   })
 
-  test('@wormhole takes an id or a selector, as ember-wormhole does', async function (assert) {
+  test('@wormhole takes an id or a selector, as ember-wormhole does', async function () {
     await render(
       <template>
-        <Portal @wormhole="later"><p id="arrived">Arrived</p></Portal>
-        <div id="later"></div>
+        <Portal @wormhole="later"><p data-test-arrived>Arrived</p></Portal>
+        <div id="later" data-test-later></div>
       </template>,
     )
-    assert.dom('#later #arrived').exists('found once the render was over')
-    assert.strictEqual(wormhole('#later'), document.getElementById('later'))
+    // found once the render was over
+    await fixture('arrived').read('isInFixture', 'later').should.be.true()
+    await the(wormhole('#later')).should.equal(fixture('later').element)
     await a11yAudit()
   })
 
-  test('without a target, it renders at the end of <body>, as Radix’s does', async function (assert) {
+  test('without a target, it renders at the end of <body>, as Radix’s does', async function () {
     await render(
       <template>
-        <Portal><p id="at-body">At the end of body</p></Portal>
+        <Portal><p data-test-at-body>At the end of body</p></Portal>
       </template>,
     )
-    assert.strictEqual(document.getElementById('at-body')!.parentElement, document.body)
+    await the(fixture('at-body').element.parentElement).should.equal(document.body)
     await a11yAudit()
   })
 
-  test('findNearestTarget looks up from the origin', async function (assert) {
+  test('findNearestTarget looks up from the origin', async function () {
     await render(
       <template>
         <section id="outer">
           <div data-portal-name={{PORTALS.popover}} id="outer-target"></div>
           <section id="inner">
             <div data-portal-name={{PORTALS.popover}} id="inner-target"></div>
-            <span id="origin"></span>
+            <span data-test-origin></span>
           </section>
         </section>
       </template>,
     )
-    const origin = document.getElementById('origin')!
-    assert.strictEqual(findNearestTarget(origin, 'popover')?.id, 'inner-target', 'the nearest')
-    assert.strictEqual(findNearestTarget(origin, '#outer-target')?.id, 'outer-target', 'a selector')
+    const origin = fixture('origin').element
+    // the nearest
+    await the(findNearestTarget(origin, 'popover')?.id).should.equal('inner-target')
+    // a selector
+    await the(findNearestTarget(origin, '#outer-target')?.id).should.equal('outer-target')
     await a11yAudit()
   })
 })

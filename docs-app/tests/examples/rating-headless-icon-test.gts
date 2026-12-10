@@ -2,21 +2,8 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { RatingHarness } from '@ember-joinery/test-support'
 import RatingHeadlessIcon from 'docs-app/examples/rating-headless-icon'
-
-/** The rating, with the icons that turn over when picked. */
-class FlipRating extends RatingHarness {
-  /** The icons turned over (`rotate-180`). */
-  get flipped(): Element[] {
-    return [...this.element.querySelectorAll('.rotate-180')]
-  }
-
-  /** The icon of the item `value`. */
-  iconOf(value: number): Element {
-    return this.item(value).querySelector('[aria-hidden="true"] > div')!
-  }
-}
+import { FlipRating } from 'docs-app/tests/helpers/harnesses/examples/rating-headless-icon'
 
 module('Example | rating-headless-icon', function (hooks) {
   setupRenderingTest(hooks)

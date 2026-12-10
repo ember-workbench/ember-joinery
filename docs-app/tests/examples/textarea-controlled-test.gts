@@ -1,16 +1,10 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { getRootElement, render } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { ButtonHarness, TextareaHarness } from '@ember-joinery/test-support'
+import { ButtonHarness } from '@ember-joinery/test-support'
 import TextareaControlled from 'docs-app/examples/textarea-controlled'
-
-/** The message, with the count of characters left that the parent shows. */
-class CountedMessage extends TextareaHarness {
-  get left(): HTMLElement {
-    return getRootElement().querySelector<HTMLElement>('[data-test-left]')!
-  }
-}
+import { CountedMessage } from 'docs-app/tests/helpers/harnesses/examples/textarea-controlled'
 
 module('Example | textarea-controlled', function (hooks) {
   setupRenderingTest(hooks)

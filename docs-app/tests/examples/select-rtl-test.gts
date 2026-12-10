@@ -3,16 +3,9 @@ import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import { SelectHarness, the } from '@ember-joinery/test-support'
+import { the } from '@ember-joinery/test-support'
 import SelectRtl from 'docs-app/examples/select-rtl'
-
-/** A select, with the check mark of each option. */
-class Select extends SelectHarness {
-  /** The check mark of the option with this value. */
-  indicator(value: string): HTMLElement | null {
-    return this.option(value).querySelector<HTMLElement>('.jn-select-item-indicator')
-  }
-}
+import { Select } from 'docs-app/tests/helpers/harnesses/examples/select-rtl'
 
 module('Example | select-rtl', function (hooks) {
   setupRenderingTest(hooks)

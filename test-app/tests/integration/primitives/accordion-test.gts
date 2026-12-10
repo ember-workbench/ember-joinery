@@ -1,12 +1,13 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
-import { focus, render, settled } from '@ember/test-helpers'
+import { render, settled } from '@ember/test-helpers'
 import { array } from '@ember/helper'
 import { tracked } from '@glimmer/tracking'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { Accordion } from '@ember-joinery/primitives/accordion'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import { AccordionHarness, tab } from '@ember-joinery/test-support'
+import { AccordionHarness, tab, the } from '@ember-joinery/test-support'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
 
 const ITEMS = [
   { value: 'shipping', title: 'Shipping', content: 'Standard, express and overnight.' },
@@ -17,7 +18,7 @@ const ITEMS = [
 module('Integration | primitives | accordion', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('each item is a heading with a trigger that controls its region', async function (assert) {
+  test('each item is a heading with a trigger that controls its region', async function () {
     await render(
       <template>
         <Accordion @type="single" @name="faq" as |acc|>
@@ -31,31 +32,36 @@ module('Integration | primitives | accordion', function (hooks) {
       </template>,
     )
     const faq = new AccordionHarness('faq')
-    assert.deepEqual(faq.itemValues, ['shipping', 'returns', 'support'])
-    assert.deepEqual(faq.titles, ['Shipping', 'Returns', 'Support'])
-    assert.deepEqual(faq.openValues, [], 'nothing is open to start')
-    assert.strictEqual(faq.orientation, 'vertical')
+    await faq.read('itemValues').should.eql(['shipping', 'returns', 'support'])
+    await faq.read('titles').should.eql(['Shipping', 'Returns', 'Support'])
+    // nothing is open to start
+    await faq.read('openValues').should.eql([])
+    await faq.read('orientation').should.equal('vertical')
 
     const trigger = faq.trigger('shipping')
     const content = faq.content('shipping')
-    assert.dom(faq.header('shipping')).hasTagName('h3').hasAttribute('data-state', 'closed')
-    assert.dom(trigger).hasTagName('button').hasAttribute('type', 'button')
-    assert.dom(trigger).hasAttribute('aria-expanded', 'false').hasAttribute('id')
-    assert.dom(trigger).hasAttribute('aria-controls', content.id)
-    assert.dom(trigger).hasAttribute('data-orientation', 'vertical')
-    assert.dom(content).hasAttribute('role', 'region').hasAttribute('aria-labelledby', trigger.id)
-    assert.dom(content).hasAttribute('hidden').hasText('')
-    assert.dom(faq.item('shipping')).hasAttribute('data-state', 'closed')
-    assert.dom(faq.item('shipping')).hasAttribute('data-orientation', 'vertical')
-    assert.strictEqual(
-      content.style.getPropertyValue('--radix-accordion-content-height'),
+    await faq.tagNameOf(faq.header('shipping')).should.equal('h3')
+    await faq.attributeOf(faq.header('shipping'), 'data-state').should.equal('closed')
+    await faq.tagNameOf(trigger).should.equal('button')
+    await faq.attributeOf(trigger, 'type').should.equal('button')
+    await faq.attributeOf(trigger, 'aria-expanded').should.equal('false')
+    await faq.attributeOf(trigger, 'id').should.not.be.null()
+    await faq.attributeOf(trigger, 'aria-controls').should.equal(content.id)
+    await faq.attributeOf(trigger, 'data-orientation').should.equal('vertical')
+    await faq.attributeOf(content, 'role').should.equal('region')
+    await faq.attributeOf(content, 'aria-labelledby').should.equal(trigger.id)
+    await faq.attributeOf(content, 'hidden').should.not.be.null()
+    await faq.textOf(content).should.equal('')
+    await faq.attributeOf(faq.item('shipping'), 'data-state').should.equal('closed')
+    await faq.attributeOf(faq.item('shipping'), 'data-orientation').should.equal('vertical')
+    // the accordion's size variables read the collapsible's
+    await the(content.style.getPropertyValue('--radix-accordion-content-height')).should.equal(
       'var(--radix-collapsible-content-height)',
-      "the accordion's size variables read the collapsible's",
     )
     await a11yAudit()
   })
 
-  test('single: opening an item closes the one open before, and the open one stays open', async function (assert) {
+  test('single: opening an item closes the one open before, and the open one stays open', async function () {
     const values: string[] = []
     const heard = (value: string) => values.push(value)
     await render(
@@ -71,23 +77,27 @@ module('Integration | primitives | accordion', function (hooks) {
       </template>,
     )
     const faq = new AccordionHarness()
-    assert.deepEqual(faq.openValues, ['shipping'], '@defaultValue')
-    assert.strictEqual(faq.text('shipping'), 'Standard, express and overnight.')
-    assert.true(faq.isLocked('shipping'), 'the open trigger is aria-disabled: it cannot close it')
+    // @defaultValue
+    await faq.read('openValues').should.eql(['shipping'])
+    await faq.read('text', 'shipping').should.equal('Standard, express and overnight.')
+    // the open trigger is aria-disabled: it cannot close it
+    await faq.read('isLocked', 'shipping').should.be.true()
 
     await faq.toggle('shipping')
-    assert.deepEqual(faq.openValues, ['shipping'], 'without @collapsible it stays open')
+    // without @collapsible it stays open
+    await faq.read('openValues').should.eql(['shipping'])
 
     await faq.toggle('returns')
-    assert.deepEqual(faq.openValues, ['returns'])
-    assert.false(faq.isShown('shipping'))
-    assert.false(faq.isLocked('shipping'))
-    assert.true(faq.isLocked('returns'))
-    assert.deepEqual(values, ['returns'], '@onValueChange hears the new value')
+    await faq.read('openValues').should.eql(['returns'])
+    await faq.read('isShown', 'shipping').should.be.false()
+    await faq.read('isLocked', 'shipping').should.be.false()
+    await faq.read('isLocked', 'returns').should.be.true()
+    // @onValueChange hears the new value
+    await the(values).should.eql(['returns'])
     await a11yAudit()
   })
 
-  test('single and @collapsible: the open item closes, leaving none', async function (assert) {
+  test('single and @collapsible: the open item closes, leaving none', async function () {
     const values: string[] = []
     const heard = (value: string) => values.push(value)
     await render(
@@ -104,14 +114,16 @@ module('Integration | primitives | accordion', function (hooks) {
     )
     const faq = new AccordionHarness()
     await faq.open('support')
-    assert.false(faq.isLocked('support'), 'it can close')
+    // it can close
+    await faq.read('isLocked', 'support').should.be.false()
     await faq.close('support')
-    assert.deepEqual(faq.openValues, [])
-    assert.deepEqual(values, ['support', ''], "closed, the value is ''")
+    await faq.read('openValues').should.eql([])
+    // closed, the value is ''
+    await the(values).should.eql(['support', ''])
     await a11yAudit()
   })
 
-  test('multiple: any number open, from an array', async function (assert) {
+  test('multiple: any number open, from an array', async function () {
     const values: string[][] = []
     const heard = (value: string[]) => values.push(value)
     await render(
@@ -132,17 +144,18 @@ module('Integration | primitives | accordion', function (hooks) {
       </template>,
     )
     const faq = new AccordionHarness()
-    assert.deepEqual(faq.openValues, ['shipping'])
+    await faq.read('openValues').should.eql(['shipping'])
     await faq.open('support')
-    assert.deepEqual(faq.openValues, ['shipping', 'support'])
-    assert.false(faq.isLocked('shipping'), 'every item can close')
+    await faq.read('openValues').should.eql(['shipping', 'support'])
+    // every item can close
+    await faq.read('isLocked', 'shipping').should.be.false()
     await faq.close('shipping')
-    assert.deepEqual(faq.openValues, ['support'])
-    assert.deepEqual(values, [['shipping', 'support'], ['support']])
+    await faq.read('openValues').should.eql(['support'])
+    await the(values).should.eql([['shipping', 'support'], ['support']])
     await a11yAudit()
   })
 
-  test('controlled: @value is the state, and @onValueChange asks to change it', async function (assert) {
+  test('controlled: @value is the state, and @onValueChange asks to change it', async function () {
     class State {
       @tracked single = 'returns'
       @tracked multiple: string[] = []
@@ -187,23 +200,26 @@ module('Integration | primitives | accordion', function (hooks) {
       </template>,
     )
     const single = new AccordionHarness('single')
-    assert.deepEqual(single.openValues, ['returns'])
+    await single.read('openValues').should.eql(['returns'])
     await single.toggle('shipping')
-    assert.deepEqual(state.asked, ['shipping'], 'it asks')
-    assert.deepEqual(single.openValues, ['returns'], 'but follows @value')
+    // it asks
+    await the(state.asked).should.eql(['shipping'])
+    // but follows @value
+    await single.read('openValues').should.eql(['returns'])
     state.single = 'shipping'
     await settled()
-    assert.deepEqual(single.openValues, ['shipping'])
+    await single.read('openValues').should.eql(['shipping'])
 
     const multiple = new AccordionHarness('multiple')
     await multiple.toggle('support')
     await multiple.toggle('returns')
-    assert.deepEqual(multiple.openValues, ['returns', 'support'])
-    assert.deepEqual(state.multiple, ['support', 'returns'], 'in the order they opened')
+    await multiple.read('openValues').should.eql(['returns', 'support'])
+    // in the order they opened
+    await the(state.multiple).should.eql(['support', 'returns'])
     await a11yAudit()
   })
 
-  test('disabled: an item, or the whole accordion, cannot be opened', async function (assert) {
+  test('disabled: an item, or the whole accordion, cannot be opened', async function () {
     await render(
       <template>
         <Accordion @type="single" @collapsible={{true}} @name="item" as |acc|>
@@ -223,29 +239,30 @@ module('Integration | primitives | accordion', function (hooks) {
       </template>,
     )
     const faq = new AccordionHarness('item')
-    assert.true(faq.isDisabled('returns'))
-    assert.false(faq.isDisabled('shipping'))
-    assert.dom(faq.item('returns')).hasAttribute('data-disabled', '')
-    assert.dom(faq.header('returns')).hasAttribute('data-disabled', '')
-    assert.dom(faq.content('returns')).hasAttribute('data-disabled', '')
+    await faq.read('isDisabled', 'returns').should.be.true()
+    await faq.read('isDisabled', 'shipping').should.be.false()
+    await faq.attributeOf(faq.item('returns'), 'data-disabled').should.equal('')
+    await faq.attributeOf(faq.header('returns'), 'data-disabled').should.equal('')
+    await faq.attributeOf(faq.content('returns'), 'data-disabled').should.equal('')
     await faq.toggle('returns').catch(() => undefined)
-    assert.deepEqual(faq.openValues, [])
+    await faq.read('openValues').should.eql([])
 
     const all = new AccordionHarness('all')
-    assert.true(all.isDisabled('one'), "the accordion's @disabled disables every item")
+    // the accordion's @disabled disables every item
+    await all.read('isDisabled', 'one').should.be.true()
     await all.toggle('one').catch(() => undefined)
-    assert.deepEqual(all.openValues, [])
+    await all.read('openValues').should.eql([])
     await a11yAudit()
   })
 
-  test('keyboard: the arrows move between triggers and wrap, Home and End go to the ends, disabled ones are passed over', async function (assert) {
+  test('keyboard: the arrows move between triggers and wrap, Home and End go to the ends, disabled ones are passed over', async function () {
     await render(
       <template>
-        <button id="before" type="button">Before</button>
+        <button id="before" type="button" data-test-before>Before</button>
         <Accordion @type="single" @collapsible={{true}} as |acc|>
           <acc.Item @value="one" as |i|>
             <i.Header as |h|><h.Trigger>One</h.Trigger></i.Header>
-            <i.Content><a href="#one">Link</a></i.Content>
+            <i.Content><a href="#one" data-test-link>Link</a></i.Content>
           </acc.Item>
           <acc.Item @value="two" @disabled={{true}} as |i|>
             <i.Header as |h|><h.Trigger>Two</h.Trigger></i.Header>
@@ -263,37 +280,46 @@ module('Integration | primitives | accordion', function (hooks) {
       </template>,
     )
     const faq = new AccordionHarness()
-    await focus('#before')
+    await new FixtureHarness('before').locate().focus()
     await tab()
-    assert.strictEqual(faq.focused, 'one', 'every trigger is in the tab order')
+    // every trigger is in the tab order
+    await faq.read('focused').should.equal('one')
     await tab()
-    assert.strictEqual(faq.focused, 'three', 'but a disabled one')
+    // but a disabled one
+    await faq.read('focused').should.equal('three')
 
     await faq.focus('one')
-    assert.true(await faq.press('ArrowDown'), 'the accordion takes the key')
-    assert.strictEqual(faq.focused, 'three', 'ArrowDown passes over the disabled item')
+    // the accordion takes the key
+    await faq.read('press', 'ArrowDown').should.be.true()
+    // ArrowDown passes over the disabled item
+    await faq.read('focused').should.equal('three')
     await faq.press('ArrowDown')
-    assert.strictEqual(faq.focused, 'four')
+    await faq.read('focused').should.equal('four')
     await faq.press('ArrowDown')
-    assert.strictEqual(faq.focused, 'one', 'and wraps round')
+    // and wraps round
+    await faq.read('focused').should.equal('one')
     await faq.press('ArrowUp')
-    assert.strictEqual(faq.focused, 'four', 'ArrowUp wraps back')
+    // ArrowUp wraps back
+    await faq.read('focused').should.equal('four')
     await faq.press('Home')
-    assert.strictEqual(faq.focused, 'one')
+    await faq.read('focused').should.equal('one')
     await faq.press('End')
-    assert.strictEqual(faq.focused, 'four')
+    await faq.read('focused').should.equal('four')
     await faq.press('ArrowRight')
-    assert.strictEqual(faq.focused, 'four', 'left and right do nothing when vertical')
+    // left and right do nothing when vertical
+    await faq.read('focused').should.equal('four')
 
     await faq.toggle('one')
     await faq.focus('one')
     await tab()
-    assert.dom('a[href="#one"]').isFocused('Tab goes into the open content')
-    assert.false(await faq.press('ArrowDown'), 'a key from inside the content is left alone')
+    // Tab goes into the open content
+    await new FixtureHarness('link').isFocusedAt().should.be.true()
+    // a key from inside the content is left alone
+    await faq.read('press', 'ArrowDown').should.be.false()
     await a11yAudit()
   })
 
-  test('keyboard: horizontal, left and right move, and swap right to left', async function (assert) {
+  test('keyboard: horizontal, left and right move, and swap right to left', async function () {
     await render(
       <template>
         <Accordion @type="single" @orientation="horizontal" @name="ltr" as |acc|>
@@ -325,30 +351,33 @@ module('Integration | primitives | accordion', function (hooks) {
       </template>,
     )
     const ltr = new AccordionHarness('ltr')
-    assert.strictEqual(ltr.orientation, 'horizontal')
+    await ltr.read('orientation').should.equal('horizontal')
     await ltr.focus('shipping')
     await ltr.press('ArrowRight')
-    assert.strictEqual(ltr.focused, 'returns')
+    await ltr.read('focused').should.equal('returns')
     await ltr.press('ArrowLeft')
-    assert.strictEqual(ltr.focused, 'shipping')
+    await ltr.read('focused').should.equal('shipping')
     await ltr.press('ArrowDown')
-    assert.strictEqual(ltr.focused, 'shipping', 'up and down do nothing when horizontal')
+    // up and down do nothing when horizontal
+    await ltr.read('focused').should.equal('shipping')
 
     const rtl = new AccordionHarness('rtl')
     await rtl.focus('shipping')
     await rtl.press('ArrowLeft')
-    assert.strictEqual(rtl.focused, 'returns', 'right to left, the left arrow moves on')
+    // right to left, the left arrow moves on
+    await rtl.read('focused').should.equal('returns')
     await rtl.press('ArrowRight')
-    assert.strictEqual(rtl.focused, 'shipping')
+    await rtl.read('focused').should.equal('shipping')
 
     const dir = new AccordionHarness('dir')
     await dir.focus('shipping')
     await dir.press('ArrowLeft')
-    assert.strictEqual(dir.focused, 'returns', '@dir decides the same')
+    // @dir decides the same
+    await dir.read('focused').should.equal('returns')
     await a11yAudit()
   })
 
-  test("ember-primitives' shape: the header yields the trigger, the item yields isExpanded, and @as picks the heading level", async function (assert) {
+  test("ember-primitives' shape: the header yields the trigger, the item yields isExpanded, and @as picks the heading level", async function () {
     await render(
       <template>
         <Accordion @type="single" @collapsible={{true}} as |acc|>
@@ -362,43 +391,45 @@ module('Integration | primitives | accordion', function (hooks) {
       </template>,
     )
     const faq = new AccordionHarness()
-    assert.dom(faq.header('one')).hasTagName('h2')
+    await faq.tagNameOf(faq.header('one')).should.equal('h2')
     await faq.open('one')
-    assert.strictEqual(faq.title('one'), 'One (open)')
+    await faq.read('title', 'one').should.equal('One (open)')
     await a11yAudit()
   })
 
-  test('the trigger modifier makes your own element the trigger, and the yields follow the state', async function (assert) {
+  test('the trigger modifier makes your own element the trigger, and the yields follow the state', async function () {
     await render(
       <template>
         <Accordion @type="single" @collapsible={{true}} as |acc|>
           <acc.Item @value="one" as |item|>
             <h3><button class="mine" {{item.trigger}}>One</button></h3>
             <item.Content>First.</item.Content>
-            <output>{{if item.isOpen "open" "closed"}}</output>
+            <output data-test-output>{{if item.isOpen "open" "closed"}}</output>
           </acc.Item>
           <acc.Item @value="two" as |item|>
             <item.Header as |h|><h.Trigger>Two</h.Trigger></item.Header>
             <item.Content>Second.</item.Content>
           </acc.Item>
-          <p id="value">{{acc.value}}</p>
+          <p id="value" data-test-value>{{acc.value}}</p>
         </Accordion>
       </template>,
     )
     const faq = new AccordionHarness()
-    assert.dom(faq.trigger('one')).hasClass('mine').hasAttribute('type', 'button')
+    await faq.classesOf(faq.trigger('one')).should.include('mine')
+    await faq.attributeOf(faq.trigger('one'), 'type').should.equal('button')
     await faq.toggle('one')
-    assert.true(faq.isOpen('one'))
-    assert.dom('output').hasText('open')
-    assert.dom('#value').hasText('one')
+    await faq.read('isOpen', 'one').should.be.true()
+    await new FixtureHarness('output').textOf().should.equal('open')
+    await new FixtureHarness('value').textOf().should.equal('one')
 
     await faq.focus('one')
     await faq.press('ArrowDown')
-    assert.strictEqual(faq.focused, 'two', 'your own trigger takes part in the arrow keys')
+    // your own trigger takes part in the arrow keys
+    await faq.read('focused').should.equal('two')
     await a11yAudit()
   })
 
-  test('nested accordions keep their keys to themselves', async function (assert) {
+  test('nested accordions keep their keys to themselves', async function () {
     await render(
       <template>
         <Accordion @type="single" @defaultValue="outer-one" @name="outer" as |acc|>
@@ -426,15 +457,17 @@ module('Integration | primitives | accordion', function (hooks) {
     )
     const outer = new AccordionHarness('outer')
     const inner = outer.find(AccordionHarness, 'inner')
-    assert.deepEqual(outer.itemValues, ['outer-one', 'outer-two'], 'its own items only')
-    assert.deepEqual(inner.itemValues, ['inner-one', 'inner-two'])
+    // its own items only
+    await outer.read('itemValues').should.eql(['outer-one', 'outer-two'])
+    await inner.read('itemValues').should.eql(['inner-one', 'inner-two'])
 
     await inner.focus('inner-one')
     await inner.press('ArrowDown')
-    assert.strictEqual(inner.focused, 'inner-two')
+    await inner.read('focused').should.equal('inner-two')
     await inner.press('ArrowDown')
-    assert.strictEqual(inner.focused, 'inner-one', 'it wraps within the inner accordion')
-    assert.strictEqual(outer.focused, null)
+    // it wraps within the inner accordion
+    await inner.read('focused').should.equal('inner-one')
+    await outer.read('focused').should.be.null()
     await a11yAudit()
   })
 })

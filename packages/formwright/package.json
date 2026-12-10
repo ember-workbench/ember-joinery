@@ -1,6 +1,6 @@
 {
   "name": "@ember-joinery/formwright",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Joinery for Formwright: Joinery's inputs as Formwright controls, a field layout with shadcn/ui's Field anatomy, and harnesses built on Formwright's own.",
   "keywords": [
     "ember-addon",
@@ -84,8 +84,8 @@
     "@babel/core": "^7.29.7",
     "@babel/plugin-transform-typescript": "^7.29.7",
     "@babel/runtime": "^7.29.7",
-    "@ember-formwright/ember": "^4.0.1",
-    "@ember-formwright/test-support": "^4.0.1",
+    "@ember-formwright/ember": "^4.2.0",
+    "@ember-formwright/test-support": "^4.2.0",
     "@ember-joinery/ember": "workspace:*",
     "@ember-joinery/test-support": "workspace:*",
     "@ember/library-tsconfig": "^3.0.0",

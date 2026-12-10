@@ -1,6 +1,6 @@
 {
   "name": "@ember-joinery/carousel",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "shadcn/ui's Carousel for Ember: slides with motion, swipe and keyboard control, on Embla Carousel.",
   "keywords": [
     "ember-addon",

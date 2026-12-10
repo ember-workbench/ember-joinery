@@ -2,17 +2,8 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { Harness } from '@ember-joinery/test-support'
 import NarrowingGuards from 'docs-app/examples/narrowing-guards'
-
-/** The table: each row's answers, in column order. */
-class GuardsHarness extends Harness {
-  static component = 'guards'
-
-  answers(label: string) {
-    return [...this.part('row', label).querySelectorAll('td')].map(cell => cell.textContent!.trim())
-  }
-}
+import { GuardsHarness } from 'docs-app/tests/helpers/harnesses/examples/narrowing-guards'
 
 module('Example | narrowing-guards', function (hooks) {
   setupRenderingTest(hooks)

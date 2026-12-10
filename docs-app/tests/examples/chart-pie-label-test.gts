@@ -3,16 +3,8 @@ import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { CardHarness } from '@ember-joinery/test-support'
-import { ChartHarness } from '@ember-joinery/chart/test-support'
 import ChartPieLabel from 'docs-app/examples/chart-pie-label'
-
-/** The pie chart, with the text of its labels. */
-class LabelledPie extends ChartHarness {
-  /** The text of each label outside the pie. */
-  get labelTexts(): Element[] {
-    return [...this.surface.querySelectorAll('.recharts-pie-label-text')]
-  }
-}
+import { LabelledPie } from 'docs-app/tests/helpers/harnesses/examples/chart-pie-label'
 
 module('Example | chart-pie-label', function (hooks) {
   setupRenderingTest(hooks)

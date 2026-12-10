@@ -1,22 +1,11 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { click, getRootElement, render } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { Harness, MessageScrollerHarness } from '@ember-joinery/test-support'
+import { MessageScrollerHarness } from '@ember-joinery/test-support'
 import { chatTiming } from 'docs-app/examples/chat/scripted-chat'
 import MessageScrollerHeadless from 'docs-app/examples/message-scroller-headless'
-
-/** The rendered example as a whole, with its own send button. */
-class Example extends Harness {
-  override get element(): HTMLElement {
-    return getRootElement() as HTMLElement
-  }
-
-  /** The example's own button, outside the scroller's parts. */
-  get send(): HTMLElement {
-    return this.element.querySelector('button:not([data-test-jn-part])')!
-  }
-}
+import { Example } from 'docs-app/tests/helpers/harnesses/examples/message-scroller-headless'
 
 module('Example | message-scroller-headless', function (hooks) {
   setupRenderingTest(hooks)
@@ -34,7 +23,7 @@ module('Example | message-scroller-headless', function (hooks) {
     await chat.textOf(chat.button()).should.equal('Jump to latest')
     await chat.attributeOf(chat.button(), 'inert').should.not.be.null()
     const example = new Example()
-    await click(example.send)
+    await example.locate(example.send).click()
     await chat.settle()
     // a turn and its streamed reply
     await chat.read('messageIds').should.have.length(4)
