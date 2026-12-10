@@ -19,7 +19,8 @@ import {
   ShellToolbarHarness,
   SplitViewHarness,
   WindowFrameHarness,
-  setupSystemRail,
+  POSTURE_INPUTS,
+  setupDevicePosture,
 } from '@ember-joinery/test-support'
 
 type Mode = 'auto' | 'on' | 'off'
@@ -137,7 +138,7 @@ module('Integration | components | shell-toolbar', function (hooks) {
     assert.strictEqual(columns.length, 3, 'no column for a rail that is not there')
   })
 
-  test('a root that can not have a rail reads no safe areas', async function (assert) {
+  test('no root reads the safe areas: they do not describe the strip', async function (assert) {
     await render(
       <template>
         <SplitView @name="notes" @cookieName={{false}} as |view|>
@@ -149,7 +150,7 @@ module('Integration | components | shell-toolbar', function (hooks) {
     )
     assert
       .dom('[data-jn-system-rail-probe]', document.body)
-      .doesNotExist('only a root in auto makes a probe')
+      .doesNotExist('the posture comes from the size of the window')
   })
 
   test('a Sidebar at the right of an app shell stops at the rail', async function (assert) {
@@ -451,7 +452,7 @@ module('Integration | components | shell-toolbar', function (hooks) {
 
 module('Integration | components | shell-toolbar | on the Duo', function (hooks) {
   setupRenderingTest(hooks)
-  const rail = setupSystemRail(hooks)
+  const posture = setupDevicePosture(hooks, POSTURE_INPUTS.closedPortrait)
 
   test('auto renders the rail on the Duo outer screen, and follows a change', async function (assert) {
     await render(
@@ -464,12 +465,12 @@ module('Integration | components | shell-toolbar | on the Duo', function (hooks)
     const shell = new AppShellHarness('app')
     assert.deepEqual(texts(shell.shellToolbar.items), ['New post'])
 
-    rail.set(false)
+    posture.set(POSTURE_INPUTS.desktop)
     await settled()
     assert.false(shell.hasShellToolbar, 'no rail')
     assert.dom(shell.main).includesText('New post')
 
-    rail.set(true)
+    posture.set(POSTURE_INPUTS.closedPortrait)
     await settled()
     assert.true(shell.hasShellToolbar, 'the rail again')
     await a11yAudit()

@@ -127,6 +127,25 @@ Know these limits of the rail:
   block, such as a Sheet's `trigger`, must be written twice: once in `Toolbar`, and once in its
   usual place under `{{#unless shell.hasToolbar}}`.
 
+## The device shell
+
+The outermost App Shell is also the shell of the device. In the installed app on the iPhone Duo,
+its controls are a rail in the system strip. On a phone with no strip, the same controls float on
+the content. On a desktop, they are standard controls in place.
+
+The [Device Shell](/shells/web-device-shell.md) page shows the whole set: `RailButton`, `RailGroup`
+with its context menu, `RailTabs`, `RailAction`, the four surfaces (`shell.Menu`, `shell.Sheet`,
+`shell.TakeOver`, `shell.Modal`), and `ShellMenuItems` for the rail set of the menu.
+
+- **The order of the rail.** The app's own controls are first, then the controls of the page in
+  their order. A control with `@push` starts the bottom part. A `RailAction` is at the end by
+  default; with `@push={{false}}` it stays in its place, such as directly under the menu button.
+- **`ShellModalItems`.** The content of a modal gives the modal's rail set from in the modal, when
+  it owns the state of those controls (the steps of a flow). It renders only with the rail in
+  the strip.
+- **`@scrollFade`.** The content fades at the top and the bottom of its scroll box
+  (`--jn-shell-scroll-fade`), where the content scrolls in its own box.
+
 ## Safe areas
 
 The bars stay out of the device's safe areas: the notch and the home indicator. They use the

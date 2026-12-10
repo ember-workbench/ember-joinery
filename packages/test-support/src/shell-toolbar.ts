@@ -1,4 +1,6 @@
+import { settled } from '@ember/test-helpers'
 import { Harness } from './harness.ts'
+import type { RailSetName } from './-private/shell-toolbar.ts'
 import { accessibleName } from './-private/checkable.ts'
 
 /**
@@ -24,6 +26,64 @@ export class ShellToolbarHarness extends Harness {
   /** What the pages put in it with `<ShellToolbarItems>`, in order. */
   get items(): HTMLElement[] {
     return this.#children('items')
+  }
+
+  /** Where it is: `rail` (in the strip), `floating` (on the content) or `docked` (a column). */
+  get chrome(): string | null {
+    return this.element.getAttribute('data-chrome')
+  }
+
+  /** The set of buttons that shows: `main`, `menu`, `modal` or `none`. */
+  get railSet(): RailSetName {
+    const on = this.element.querySelector('[data-jn-rail-set][data-on]')
+    return (on?.getAttribute('data-jn-rail-set') ?? 'none') as RailSetName
+  }
+
+  /** The controls of a set (the one that shows by default), in order. */
+  setControls(set: RailSetName = this.railSet): HTMLElement[] {
+    const holder = this.element.querySelector(`[data-jn-rail-set="${set}"]`)
+    return Array.from(
+      holder?.querySelectorAll<HTMLElement>(
+        '[data-jn-rail-button], [data-jn-rail-group], [data-jn-rail-tabs], [data-jn-rail-action], [data-slot="sidebar-trigger"]',
+      ) ?? [],
+    ).filter(
+      control => !control.parentElement?.closest('[data-jn-rail-group], [data-jn-rail-tabs]'),
+    )
+  }
+
+  /** The controls that stay in place while the set changes. */
+  get kept(): HTMLElement[] {
+    return Array.from(this.element.querySelectorAll<HTMLElement>('[data-keep]'))
+  }
+
+  /** Waits until each control is in its place: a control moves on a transition. */
+  async moved(): Promise<void> {
+    const moves = this.element.getAnimations({ subtree: true })
+    // A move that a new change of the set cancels is over too.
+    await Promise.allSettled(moves.map(move => move.finished))
+  }
+
+  /**
+   * Taps a point in the middle of `control` as a touch in the system strip does: the events
+   * have `<html>` as their target, and the shell finds the control by its rectangle. With
+   * `drag`, the finger moves that far down before it lifts.
+   */
+  async tap(control: Element, { drag = 0 } = {}): Promise<void> {
+    const box = control.getBoundingClientRect()
+    const at = { clientX: box.left + box.width / 2, clientY: box.top + box.height / 2 }
+    const root = control.ownerDocument.documentElement
+    const event = (type: string, y = 0) =>
+      root.dispatchEvent(
+        new PointerEvent(type, {
+          ...at,
+          clientY: at.clientY + y,
+          bubbles: true,
+          pointerType: 'touch',
+        }),
+      )
+    event('pointerdown')
+    event('pointerup', drag)
+    await settled()
   }
 
   #children(part: 'lead' | 'items'): HTMLElement[] {

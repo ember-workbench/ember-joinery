@@ -11,16 +11,18 @@ import type { WithBoundArgs } from '@glint/template'
 import { PanelLeft } from 'lucide'
 import { As, type TagName } from '@ember-joinery/primitives/as'
 import { controllable } from '@ember-joinery/primitives/controllable-state'
-import { Consume, Provide } from '@ember-joinery/primitives/dom-context'
+import { Consume, Provide, provided } from '@ember-joinery/primitives/dom-context'
 import { idFor } from '@ember-joinery/primitives/id'
 import type { NativeValueArgs } from '@ember-joinery/primitives/native-value'
 import { part, type PartModifier } from '@ember-joinery/primitives/part'
+import { ShellHost, afterRender } from '@ember-joinery/primitives/shell'
 import { separatorAria, type SeparatorOrientation } from '@ember-joinery/primitives/separator'
 import { visuallyHidden } from '@ember-joinery/primitives/visually-hidden'
 import Button from './button.gts'
 import Icon, { type IconNode } from './icon.gts'
 import Input from './input.gts'
 import Sheet from './sheet.gts'
+import { ShellMenu } from './shell-surface.gts'
 import Skeleton from './skeleton.gts'
 import Tooltip from './tooltip.gts'
 import { t } from '@ember-joinery/primitives/i18n'
@@ -250,6 +252,12 @@ export class SidebarProvider extends Component<SidebarProviderSignature> {
   /** Whether the mobile sheet is open. */
   @tracked openMobile = false
 
+  /**
+   * @internal Whether its sidebar is the menu of the app shell: with the rail in the system
+   * strip and the phone closed. Set by the sidebar, which is in the shell.
+   */
+  @tracked isShellMenu = false
+
   /** The width of the window the provider renders in, in CSS pixels. */
   @tracked viewportWidth: number
 
@@ -346,9 +354,12 @@ export class SidebarProvider extends Component<SidebarProviderSignature> {
     else this.setOpen(!this.open)
   }
 
-  /** Whether the viewport is narrower than the mobile breakpoint, so the sidebar is a sheet. */
+  /**
+   * Whether the viewport is narrower than the mobile breakpoint, so the sidebar is a sheet. In
+   * an app shell with the rail in the system strip and the phone closed, it is the shell's menu.
+   */
   get isMobile(): boolean {
-    return this.viewportWidth < this.breakpoint
+    return this.isShellMenu || this.viewportWidth < this.breakpoint
   }
 
   /**
@@ -488,6 +499,8 @@ export interface SidebarSignature {
 }
 
 class SidebarPanel extends Component<SidebarSignature> {
+  readonly marker = isUndefined(globalThis.document) ? undefined : document.createTextNode('')
+
   constructor(owner: Owner, args: SidebarSignature['Args']) {
     super(owner, args)
     const sidebar = args.sidebar
@@ -509,6 +522,26 @@ class SidebarPanel extends Component<SidebarSignature> {
     return this.args.collapsible ?? 'offcanvas'
   }
 
+  /**
+   * Whether the sidebar is the menu surface of the app shell around it. The provider is around
+   * the shell, so the sidebar tells it, after this render.
+   *
+   * The rail then shows the set of the menu: the trigger of the sidebar first, in the same place
+   * as in the set of the page, and then the controls of each `<ShellMenuItems>` in the shell.
+   */
+  get isShellMenu(): boolean {
+    // The menu slides in from the left, so only a sidebar at the left is the menu.
+    const host = this.side === 'left' && this.marker && provided(this.marker, ShellHost)
+    const is = host ? host.menuIsSurface : false
+    const sidebar = this.args.sidebar
+    if (sidebar.isShellMenu !== is) {
+      afterRender(() => {
+        if (!sidebar.isDestroying) sidebar.isShellMenu = is
+      })
+    }
+    return is
+  }
+
   get isStatic(): boolean {
     return this.collapsible === 'none'
   }
@@ -519,6 +552,7 @@ class SidebarPanel extends Component<SidebarSignature> {
   }
 
   <template>
+    {{this.marker}}
     {{#if this.isStatic}}
       <div
         class="jn-sidebar-static"
@@ -526,6 +560,18 @@ class SidebarPanel extends Component<SidebarSignature> {
         data-test-jn-part="sidebar"
         ...attributes
       >{{yield}}</div>
+    {{else if this.isShellMenu}}
+      <ShellMenu
+        @open={{@sidebar.openMobile}}
+        @onOpenChange={{@sidebar.setOpenMobile}}
+        @label={{if @mobileTitle @mobileTitle (t messages.sidebarMobileTitle)}}
+        data-sidebar="sidebar"
+        data-mobile="true"
+        ...attributes
+      >
+        <:rail><SidebarTrigger @sidebar={{@sidebar}} /></:rail>
+        <:default><div class="jn-sidebar-mobile-inner">{{yield}}</div></:default>
+      </ShellMenu>
     {{else if @sidebar.isMobile}}
       <Sheet @open={{@sidebar.openMobile}} @onOpenChange={{@sidebar.setOpenMobile}} as |s|>
         <s.Content
@@ -1178,7 +1224,10 @@ export interface SidebarBlockParams {
   openMobile: boolean
   /** Opens (`true`) or closes (`false`) the mobile sheet. */
   setOpenMobile: (open: boolean) => void
-  /** Whether the viewport is narrower than the mobile breakpoint, so the sidebar is a sheet. */
+  /**
+   * Whether the viewport is narrower than the mobile breakpoint, so the sidebar is a sheet. In
+   * an app shell with the rail in the system strip and the phone closed, it is the shell's menu.
+   */
   isMobile: boolean
   /** Opens or closes the sidebar: the sheet, on mobile. */
   toggleSidebar: () => void

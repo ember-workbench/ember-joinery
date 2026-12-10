@@ -25,6 +25,10 @@ class Rail implements SystemRail {
 }
 
 /**
+ * @deprecated Use `devicePosture()` of `@ember-joinery/primitives/device-posture`. The safe
+ * areas do not describe the system strip of the iPhone Duo: its left and right insets are 0 in
+ * each posture. The shells do not use this.
+ *
  * Whether the screen has a system rail at the right (see `isRailInset`), followed until
  * `parent` is destroyed:
  *

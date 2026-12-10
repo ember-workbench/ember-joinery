@@ -12,7 +12,8 @@ import {
   SidebarHarness,
   SplitViewHarness,
   child,
-  setupSystemRail,
+  POSTURE_INPUTS,
+  setupDevicePosture,
   the,
 } from '@ember-joinery/test-support'
 import WebListDetail from 'docs-app/examples/web-list-detail'
@@ -229,7 +230,8 @@ module('Example | web-list-detail', function (hooks) {
 
 module('Example | web-list-detail | on the Duo', function (hooks) {
   setupRenderingTest(hooks)
-  const rail = setupSystemRail(hooks)
+  // Open in landscape, the page is 867px wide: the shell shows its columns, and the strip has the rail.
+  const rail = setupDevicePosture(hooks, POSTURE_INPUTS.openLandscape)
 
   test('the two toggles and Add contact go to the rail, and come back without it', async function (assert) {
     await render(<template><WebListDetail /></template>)
@@ -245,7 +247,7 @@ module('Example | web-list-detail | on the Duo', function (hooks) {
     assert.notOk(buttonNames(app.split.element).includes('Toggle the list'), 'not in the detail')
     await a11yAudit()
 
-    rail.set(false)
+    rail.set(undefined)
     await settled()
     assert.false(app.frame.hasShellToolbar)
     assert.ok(buttonNames(app.frame.header).includes('Toggle Sidebar'), 'back in the header')

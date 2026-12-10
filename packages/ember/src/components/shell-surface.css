@@ -1,0 +1,360 @@
+/*
+ * Joinery's own: the surfaces of the app shell (a sheet, a take-over, a modal, the menu) and
+ * its splash. The content stack is the whole screen, under the rail. With the rail in the
+ * system strip it is in the document, so a surface can paint in the strip: a fixed element
+ * does not. A surface is full bleed, and its content stays in the width of the page.
+ */
+:where([data-jn-shell-surfaces]) {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  grid-row: auto;
+  grid-column: auto;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+:where([data-chrome='rail'] > [data-jn-shell-surfaces]) {
+  position: absolute;
+}
+
+/*
+ * A surface starts as the circle of the button that opened it, in that button's colour, and
+ * grows into its own shape on the spring with no bounce. It closes on the calm curve, and fades.
+ */
+:where([data-jn-shell-surface]) {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  outline: none;
+  background-color: var(--background);
+  color: var(--foreground);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 35%);
+  pointer-events: auto;
+  animation: jn-shell-surface-in 0.34s var(--jn-spring-full) both;
+}
+
+/* It fades over the second half of the way back, so it does not sit on its button. */
+:where([data-jn-shell-surface][data-state='closed']) {
+  animation:
+    jn-shell-surface-out 0.34s var(--jn-spring-calm) both,
+    jn-shell-fade-out 0.15s ease-in 0.16s both;
+}
+
+/* The bars of the shell are under an open surface. */
+[data-jn-app-shell][data-surface] > :is([data-jn-app-shell-header], [data-jn-app-shell-footer]) {
+  z-index: 5;
+}
+
+:where([data-jn-shell-surface][data-from-action]) {
+  --jn-shell-from-tint: color-mix(in oklab, var(--primary) 88%, transparent);
+}
+
+/* The sheet: it covers the page only, from below a gap at the top. */
+:where([data-jn-shell-surface][data-kind='sheet']) {
+  top: 4rem;
+  left: var(--jn-shell-page-left, 0px);
+  width: var(--jn-shell-page-width, 100%);
+  /* It goes on past the bottom by its radius, so its bottom corners do not show. */
+  height: calc(100% - 4rem + 1.75rem);
+  border-radius: 1.75rem;
+  background-color: var(--popover);
+  color: var(--popover-foreground);
+  animation-duration: 0.4s;
+}
+
+/*
+ * The menu slides in whole from the left, so what is in it shows from the start. It is glass:
+ * the page shows through it, blurred (`--jn-shell-menu-fill`, `--jn-shell-menu-blur`).
+ */
+:where([data-jn-shell-surface][data-kind='menu']) {
+  background-color: var(--jn-shell-menu-fill, color-mix(in oklab, var(--sidebar) 72%, transparent));
+  -webkit-backdrop-filter: blur(var(--jn-shell-menu-blur, 28px)) saturate(1.6);
+  backdrop-filter: blur(var(--jn-shell-menu-blur, 28px)) saturate(1.6);
+  color: var(--sidebar-foreground);
+  animation: jn-shell-menu-in 0.4s var(--jn-spring-full) both;
+}
+
+:where([data-jn-shell-surface][data-kind='menu'][data-state='closed']) {
+  animation: jn-shell-menu-out 0.34s var(--jn-spring-calm) both;
+}
+
+/* Not in the strip's rail: the menu is a column at the left of the page. */
+:where([data-jn-shell-surface][data-kind='menu']:not([data-full])) {
+  left: var(--jn-shell-page-left, 0px);
+  width: min(20rem, calc(var(--jn-shell-page-width, 100%) - 3.5rem));
+}
+
+/* The content stays in the width of the page: no line runs under the system clock. */
+:where([data-jn-shell-surface-inner]) {
+  box-sizing: border-box;
+  width: var(--jn-shell-page-width, 100%);
+  height: 100%;
+  margin-left: var(--jn-shell-page-left, 0px);
+  overflow: auto;
+  animation: jn-shell-fade-in 0.22s ease-out 0.1s both;
+}
+
+:where(
+    [data-jn-shell-surface][data-kind='sheet'],
+    [data-jn-shell-surface][data-kind='menu']:not([data-full])
+  )
+  > :where([data-jn-shell-surface-inner]) {
+  width: 100%;
+  margin-left: 0;
+}
+
+:where([data-jn-shell-surface][data-state='closed'] > [data-jn-shell-surface-inner]) {
+  animation: jn-shell-fade-out 0.12s linear both;
+}
+
+:where([data-jn-shell-surface][data-kind='menu'] > [data-jn-shell-surface-inner]) {
+  animation: none;
+}
+
+/*
+ * What is over the content and the rail: a context menu. With the rail in the strip it is in
+ * the document, so a menu can start in the strip. While a menu is open it takes each press, so
+ * a press outside the menu only closes it.
+ */
+:where([data-jn-shell-overlay]) {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  grid-row: auto;
+  grid-column: auto;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+:where([data-chrome='rail'] > [data-jn-shell-overlay]) {
+  position: absolute;
+}
+
+:where([data-overlay] > [data-jn-shell-overlay]) {
+  pointer-events: auto;
+}
+
+/*
+ * A context menu takes the place of its group. It starts as the group (`--jn-from-*`, from the
+ * script) and grows on the bouncy spring into its own shape; the script sets its place and its
+ * size. It is glass. `--jn-rail-menu-width` is its width.
+ */
+:where([data-jn-rail-menu]) {
+  position: fixed;
+  z-index: 30;
+  box-sizing: border-box;
+  overflow: hidden;
+  outline: none;
+  border-radius: 1.75rem;
+  background-color: var(--jn-rail-menu-fill, color-mix(in oklab, var(--popover) 60%, transparent));
+  -webkit-backdrop-filter: blur(20px) saturate(1.8);
+  backdrop-filter: blur(20px) saturate(1.8);
+  color: var(--popover-foreground);
+  box-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 55%),
+    0 10px 30px rgb(0 0 0 / 35%);
+  pointer-events: auto;
+  animation: jn-rail-menu-in 0.42s var(--jn-spring-bouncy) both;
+}
+
+:where([data-jn-shell-overlay] > [data-jn-rail-menu]) {
+  position: absolute;
+}
+
+:where([data-jn-rail-menu][data-state='closed']) {
+  animation:
+    jn-rail-menu-out 0.34s var(--jn-spring-calm) both,
+    jn-shell-fade-out 0.15s ease-in 0.16s both;
+}
+
+/* The rim of glass: a 1px ring, a soft light at the top left. */
+:where([data-jn-rail-menu])::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    160deg,
+    color-mix(in oklab, var(--foreground) 26%, transparent),
+    color-mix(in oklab, var(--foreground) 9%, transparent) 35%,
+    color-mix(in oklab, var(--foreground) 3%, transparent) 70%,
+    color-mix(in oklab, var(--foreground) 10%, transparent)
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+
+/* The rows have the width of the open menu from the start: they do not move while it grows. */
+:where([data-jn-rail-menu-rows]) {
+  box-sizing: border-box;
+  width: var(--jn-rail-menu-width, 250px);
+  padding-block: 0.5rem;
+  animation: jn-shell-fade-in 0.22s ease-out 0.1s both;
+}
+
+:where([data-jn-rail-menu][data-state='closed'] > [data-jn-rail-menu-rows]) {
+  animation: jn-shell-fade-out 0.12s linear both;
+}
+
+:where([data-jn-rail-menu-item]) {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 13px 22px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 17px;
+  line-height: 1.3;
+  text-align: start;
+  cursor: pointer;
+}
+
+:where([data-jn-rail-menu-item]:is(:hover, :focus-visible)) {
+  outline: none;
+  background-color: color-mix(in oklab, var(--foreground) 10%, transparent);
+}
+
+:where([data-jn-rail-menu-item]:disabled) {
+  opacity: 0.5;
+  cursor: default;
+}
+
+:where([data-jn-rail-menu-item][data-variant='destructive']) {
+  color: var(--destructive);
+}
+
+:where([data-jn-rail-menu-separator]) {
+  margin: 6px 20px;
+  border: 0;
+  border-top: 1px solid color-mix(in oklab, var(--foreground) 12%, transparent);
+}
+
+/* With no rail, the rail set of a surface is a row at its top. */
+:where([data-jn-shell-surface-bar]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-block-end: 1px solid var(--border);
+}
+
+/* The splash: as wide as the page and the strip, so its mark is in the middle of the screen. */
+:where([data-jn-shell-splash]) {
+  position: absolute;
+  z-index: 50;
+  top: 0;
+  left: 0;
+  grid-row: auto;
+  grid-column: auto;
+  display: grid;
+  place-items: center;
+  width: calc(var(--jn-shell-page-width, 100vw) + var(--jn-shell-strip, 0px));
+  height: var(--jn-shell-height, 100dvh);
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
+:where([data-jn-shell-splash][data-state='closed'], [data-jn-shell-splash][data-done]) {
+  pointer-events: none;
+  animation: jn-shell-fade-out 0.35s ease-out both;
+}
+
+/* Reduced motion: a surface does not grow or slide. It fades. */
+[data-jn-app-shell][data-motion='reduced'] [data-jn-shell-surface] {
+  animation: jn-shell-fade-in 0.15s linear both;
+}
+
+[data-jn-app-shell][data-motion='reduced'] [data-jn-shell-surface][data-state='closed'] {
+  animation: jn-shell-fade-out 0.15s linear both;
+}
+
+[data-jn-app-shell][data-motion='reduced'] [data-jn-rail-menu] {
+  animation: jn-shell-fade-in 0.15s linear both;
+}
+
+[data-jn-app-shell][data-motion='reduced'] [data-jn-rail-menu][data-state='closed'] {
+  animation: jn-shell-fade-out 0.15s linear both;
+}
+
+@keyframes jn-shell-surface-in {
+  from {
+    top: var(--jn-from-top, 50%);
+    left: var(--jn-from-left, 50%);
+    width: var(--jn-from-size, 0px);
+    height: var(--jn-from-size, 0px);
+    border-radius: calc(var(--jn-from-size, 0px) / 2);
+    background-color: var(--jn-shell-from-tint, var(--material-glass-fill));
+  }
+}
+
+@keyframes jn-shell-surface-out {
+  to {
+    top: var(--jn-from-top, 50%);
+    left: var(--jn-from-left, 50%);
+    width: var(--jn-from-size, 0px);
+    height: var(--jn-from-size, 0px);
+    border-radius: calc(var(--jn-from-size, 0px) / 2);
+    background-color: var(--jn-shell-from-tint, var(--material-glass-fill));
+  }
+}
+
+@keyframes jn-rail-menu-in {
+  from {
+    top: var(--jn-from-top);
+    left: var(--jn-from-left);
+    width: var(--jn-from-width);
+    height: var(--jn-from-height);
+    border-radius: var(--jn-from-radius);
+    background-color: var(--material-glass-fill);
+  }
+}
+
+@keyframes jn-rail-menu-out {
+  to {
+    top: var(--jn-from-top);
+    left: var(--jn-from-left);
+    width: var(--jn-from-width);
+    height: var(--jn-from-height);
+    border-radius: var(--jn-from-radius);
+    background-color: var(--material-glass-fill);
+  }
+}
+
+@keyframes jn-shell-menu-in {
+  from {
+    transform: translateX(calc(-100% - 24px));
+  }
+}
+
+@keyframes jn-shell-menu-out {
+  to {
+    transform: translateX(calc(-100% - 24px));
+  }
+}
+
+@keyframes jn-shell-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes jn-shell-fade-out {
+  to {
+    opacity: 0;
+  }
+}

@@ -100,6 +100,15 @@ export class Provide<Data extends object> extends Component<ProvideSignature<Dat
 }
 
 /**
+ * Makes `node` a provider of `key`, as a `<Provide>` is. For an element that a component makes
+ * itself and puts in the document later (the target of an `in-element`): what renders in it
+ * finds the data before the element is in the document.
+ */
+export function provideAt(node: Node, key: object | string, read: () => unknown): void {
+  PROVIDERS.set(node, [key, read])
+}
+
+/**
  * The provider of `key` nearest above `start` in the DOM: each node's earlier siblings are
  * checked (a text-node provider sits beside what it provides), then its parent's, up to the
  * document.

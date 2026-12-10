@@ -33,6 +33,46 @@ export class AppShellHarness extends Harness {
     return shellToolbarOf(this)
   }
 
+  /** Where its controls go: `rail`, `floating`, `docked` or `bar`. */
+  get chrome(): string | null {
+    return this.element.getAttribute('data-chrome')
+  }
+
+  /** The posture of the device, as `devicePosture()` names it. */
+  get posture(): string | null {
+    return this.element.getAttribute('data-posture')
+  }
+
+  /** The side of the system strip: `right`, `left` or `none`. */
+  get stripSide(): string | null {
+    return this.element.getAttribute('data-strip-side')
+  }
+
+  /** What the rail draws under its buttons: `none` or `mirror` (`@railBackdrop`). */
+  get railBackdrop(): string | null {
+    return this.element.getAttribute('data-rail-backdrop')
+  }
+
+  /** The mirror of the rail (`@railBackdrop="mirror"`), or `null`. It is inert. */
+  get mirror(): HTMLElement | null {
+    return this.element.querySelector<HTMLElement>(':scope > [data-jn-shell-mirror]')
+  }
+
+  /** The copy of the content in the mirror, or `null`. */
+  get mirrorCopy(): HTMLElement | null {
+    return this.mirror?.querySelector<HTMLElement>('[data-jn-shell-mirror-copy]') ?? null
+  }
+
+  /** The canvas of the mirror, for a `@railBackdropSource` that is a video or an image. */
+  get mirrorMedia(): HTMLCanvasElement | null {
+    return this.mirror?.querySelector('[data-jn-shell-mirror-media]') ?? null
+  }
+
+  /** Whether it uses plain fades and no springs (`prefers-reduced-motion`). */
+  get reducedMotion(): boolean {
+    return this.element.getAttribute('data-motion') === 'reduced'
+  }
+
   #query(region: string): HTMLElement | null {
     return this.element.querySelector<HTMLElement>(`:scope > [data-jn-app-shell-${region}]`)
   }

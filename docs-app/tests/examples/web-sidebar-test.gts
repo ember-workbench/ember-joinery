@@ -16,7 +16,8 @@ import {
   SidebarHarness,
   TableHarness,
   child,
-  setupSystemRail,
+  POSTURE_INPUTS,
+  setupDevicePosture,
   the,
 } from '@ember-joinery/test-support'
 import WebSidebar from 'docs-app/examples/web-sidebar'
@@ -267,7 +268,8 @@ module('Example | web-sidebar', function (hooks) {
 
 module('Example | web-sidebar | on the Duo', function (hooks) {
   setupRenderingTest(hooks)
-  const rail = setupSystemRail(hooks)
+  // Open in landscape, the page is 867px wide: the shell shows its columns, and the strip has the rail.
+  const rail = setupDevicePosture(hooks, POSTURE_INPUTS.openLandscape)
 
   test('the sidebar trigger and the page action go to the rail, and come back without it', async function (assert) {
     await render(<template><WebSidebar /></template>)
@@ -280,7 +282,7 @@ module('Example | web-sidebar | on the Duo', function (hooks) {
     assert.notOk(buttonNames(app.frame.main).includes('New shipment'), 'not in the page')
     await a11yAudit()
 
-    rail.set(false)
+    rail.set(undefined)
     await settled()
     assert.false(app.frame.hasShellToolbar)
     assert.ok(buttonNames(app.frame.header).includes('Toggle Sidebar'), 'back in the header')

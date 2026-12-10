@@ -1,0 +1,142 @@
+import { click } from '@ember/test-helpers'
+import { Harness } from './harness.ts'
+import { pressAsBrowser } from './-private/menu.ts'
+import { accessibleName } from './-private/checkable.ts'
+
+/** A control of the shell rail: `RailButton` of `@ember-joinery/ember`. */
+export class RailButtonHarness extends Harness {
+  static override component: string | readonly string[] = 'rail-button'
+
+  /** Its accessible name: its `@label`. */
+  get label(): string {
+    return accessibleName(this.element)
+  }
+
+  /** Whether the rail keeps it in place while the set changes. */
+  get isKept(): boolean {
+    return this.element.hasAttribute('data-keep')
+  }
+
+  /** Presses it, as a mouse or a keyboard does. */
+  async press(): Promise<void> {
+    await click(this.element)
+  }
+}
+
+/** The main action of the rail: `RailAction` of `@ember-joinery/ember`. */
+export class RailActionHarness extends RailButtonHarness {
+  static override component = 'rail-action'
+}
+
+/** One pill of commands in the rail: `RailGroup` of `@ember-joinery/ember`. */
+export class RailGroupHarness extends Harness {
+  static override component = 'rail-group'
+
+  /** Its accessible name: its `@label`. */
+  get label(): string {
+    return accessibleName(this.element)
+  }
+
+  /** The names of its commands, in order. The trigger of its context menu is the last. */
+  get commands(): string[] {
+    return Array.from(this.element.querySelectorAll('button'), accessibleName)
+  }
+
+  /** The button that opens its context menu. Throws when the group has no menu. */
+  get menuTrigger(): HTMLElement {
+    const trigger = this.element.querySelector<HTMLElement>('[data-jn-rail-menu-trigger]')
+    if (!trigger) throw new Error(`Joinery harness: no context menu in ${this}`)
+    return trigger
+  }
+
+  /** Its context menu, or `null` while it is closed. It is in the shell, not in the group. */
+  get menu(): HTMLElement | null {
+    const id = this.menuTrigger.getAttribute('aria-controls')
+    return id ? this.element.ownerDocument.getElementById(id) : null
+  }
+
+  /** Whether its context menu is open. */
+  get isMenuOpen(): boolean {
+    return this.menuTrigger.getAttribute('aria-expanded') === 'true'
+  }
+
+  /** Opens or closes its context menu. */
+  async toggleMenu(): Promise<void> {
+    await pressAsBrowser(this.menuTrigger)
+  }
+}
+
+/** The tabs of the rail: `RailTabs` of `@ember-joinery/ember`. */
+export class RailTabsHarness extends Harness {
+  static override component = 'rail-tabs'
+
+  /** Its tabs, in order. */
+  get tabs(): HTMLElement[] {
+    return Array.from(this.element.querySelectorAll<HTMLElement>('[role="tab"]'))
+  }
+
+  /** The name of the selected tab, or `''`. */
+  get selected(): string {
+    const tab = this.tabs.find(tab => tab.getAttribute('aria-selected') === 'true')
+    return tab ? accessibleName(tab) : ''
+  }
+
+  /** Selects the tab with this name. */
+  async select(name: string): Promise<void> {
+    const tab = this.tabs.find(tab => accessibleName(tab) === name)
+    if (!tab) throw new Error(`Joinery harness: no tab "${name}" in ${this}`)
+    await click(tab)
+  }
+}
+
+/**
+ * A surface of the shell: `shell.Sheet`, `shell.TakeOver`, `shell.Modal` or `shell.Menu`. Find
+ * it by its `@name`. It is rendered only while it is open.
+ *
+ *   const sheet = new ShellSurfaceHarness('new-post')
+ *   assert.true(sheet.exists)
+ *   assert.strictEqual(sheet.kind, 'sheet')
+ */
+export class ShellSurfaceHarness extends Harness {
+  static override component = 'shell-surface'
+
+  /** `sheet`, `takeOver`, `modal` or `menu`. */
+  get kind(): string | null {
+    return this.element.getAttribute('data-kind')
+  }
+
+  /** Whether it is open. `false` while it animates out. */
+  get isOpen(): boolean {
+    return this.exists && this.element.getAttribute('data-state') === 'open'
+  }
+
+  /** Its accessible name: its `@label`. */
+  get label(): string {
+    return accessibleName(this.element)
+  }
+
+  /** The box that holds its content. It has the width of the page. */
+  get inner(): HTMLElement {
+    return this.element.querySelector<HTMLElement>('[data-jn-shell-surface-inner]')!
+  }
+
+  /** Whether focus is in it. */
+  get hasFocus(): boolean {
+    return this.element.contains(this.element.ownerDocument.activeElement)
+  }
+
+  /** Waits until it has its full size: it grows from its button when it opens. */
+  async grown(): Promise<void> {
+    await Promise.all(this.element.getAnimations().map(animation => animation.finished))
+  }
+
+  /** Its own choice for the rail backdrop (`@railBackdrop`), or `null`. */
+  get railBackdrop(): string | null {
+    return this.element.getAttribute('data-rail-backdrop')
+  }
+}
+
+/** The splash of the shell: `shell.Splash`. It is rendered until the app is ready. */
+export class ShellSplashHarness extends Harness {
+  static override component = 'shell-splash'
+}

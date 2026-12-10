@@ -8,12 +8,25 @@ import { idFor } from '@ember-joinery/primitives/id'
 import { t } from '@ember-joinery/primitives/i18n'
 import { Provide } from '@ember-joinery/primitives/dom-context'
 import { messages } from '../messages.ts'
+import type { DevicePosture } from '@ember-joinery/primitives/device-posture'
+import {
+  shellRoot,
+  type ShellCaptureKind,
+  type ShellMachine,
+} from '@ember-joinery/primitives/shell'
 import {
   ShellToolbarHost,
   ShellToolbarRail,
   ShellToolbarRegion,
+  type ShellChrome,
+  type ShellRailBackdrop,
   type ShellToolbarMode,
 } from './shell-toolbar.gts'
+import { ShellMenu, ShellModal, ShellSheet, ShellTakeOver } from './shell-surface.gts'
+import ShellSplash from './shell-splash.gts'
+
+/** What the rail draws under its buttons: nothing, or a blurred mirror of the content. */
+export type AppShellRailBackdrop = ShellRailBackdrop
 
 /**
  * Where the sidebar and the aside start: `default` puts the header across the top, over both;
@@ -146,6 +159,29 @@ export interface AppShellParts {
   hasToolbar: boolean
   /** The id of `Main`, for a link of your own to it. */
   mainId: string
+  /** Where the controls of the app are: `rail`, `floating`, `docked` or `bar`. */
+  chrome: ShellChrome
+  /** The posture of the device: `devicePosture()` of the primitives. */
+  posture: DevicePosture
+  /** The shell's `ShellMachine`: what is open, the rail set, the splash, the capture. */
+  machine: ShellMachine | undefined
+  /** A modal beside the rail: it covers the page only. See `ShellSheet`. */
+  Sheet: typeof ShellSheet
+  /** The whole screen, with no rail. See `ShellTakeOver`. */
+  TakeOver: typeof ShellTakeOver
+  /** The whole screen, with its own rail set. See `ShellModal`. */
+  Modal: typeof ShellModal
+  /** The menu of the app. See `ShellMenu`. `Sidebar` renders it for you. */
+  Menu: typeof ShellMenu
+  /** The splash: it covers the whole screen until the app is ready. */
+  Splash: WithBoundArgs<typeof ShellSplash, 'host'>
+  /**
+   * Call it when the app turns its camera, microphone or screen capture on: the controls leave
+   * room for the larger island. A page cannot see the island, but the app knows of its capture.
+   */
+  captureStarted: (kind?: ShellCaptureKind) => void
+  /** Call it when the capture ends. */
+  captureStopped: () => void
 }
 
 export interface AppShellSignature {
@@ -157,6 +193,12 @@ export interface AppShellSignature {
      * app's does. Default `false`: the page scrolls, and the bars stick.
      */
     fullscreen?: boolean
+    /**
+     * Whether the content fades at the top and the bottom of its scroll box, so it goes soft
+     * under the edges of the screen (`--jn-shell-scroll-fade`, 2.5rem). Default `false`. It
+     * applies where the content scrolls in its own box: `@fullscreen`, and the rail in the strip.
+     */
+    scrollFade?: boolean
     /** Whether it starts with a link that skips to the content. Default `true`. */
     skipLink?: boolean
     /** The skip link's text. Default `Skip to main content`. */
@@ -164,10 +206,40 @@ export interface AppShellSignature {
     /** Its name, for `AppShellHarness` (`data-test-jn-name`). */
     name?: string
     /**
-     * When it renders the rail at the right: `auto` (default) on a screen with a system rail
-     * (the iPhone Duo outer screen, in portrait), `on` always, `off` never.
+     * Where its controls go. `auto` (default): what the device asks for, from `devicePosture()`:
+     * a rail in the system strip (the installed app on the iPhone Duo), floating controls on a
+     * phone with no strip, and in place on a desktop. `on`: always a rail, a column at the
+     * right where there is no strip. `off`: always in place.
      */
     toolbar?: ShellToolbarMode
+    /**
+     * Whether the app has rendered, so the splash can go. Default `true`. Give `false` while
+     * the app loads what its first screen needs.
+     */
+    ready?: boolean
+    /**
+     * What the rail in the system strip draws under its buttons. `none` (default): nothing, so
+     * what is under the rail shows. `mirror`: a copy of the content beside it, turned over at
+     * the page's edge, blurred and tinted (`--jn-shell-rail-mirror-tint`,
+     * `--jn-shell-rail-mirror-blur`), so the rail looks like a part of the page. A surface can
+     * make its own choice with the same argument.
+     *
+     * The mirror shows what is on top: the surface on top, else the content of the page. It
+     * takes no layout room and moves with the scroll of the content.
+     *
+     * shortcut: the mirror is a second copy of the content's DOM (only real content of the
+     * document paints in the strip), made again 250 ms after each change of the content. It
+     * keeps each id and class, so it lays out as the content does; it is `inert` and
+     * `aria-hidden`. A cloned `<canvas>` is blank: give a simpler element with
+     * `@railBackdropSource`. Replace it when WebKit can paint an element in the strip.
+     */
+    railBackdrop?: AppShellRailBackdrop
+    /**
+     * What the mirror shows, in place of a copy of the whole content: an element, or a selector
+     * in the shell. The edge of a `<video>` or an `<img>` is drawn in a `<canvas>`, each frame
+     * for a video (a clone of a video does not play). Another element is cloned.
+     */
+    railBackdropSource?: Element | string
   }
   Blocks: { default: [AppShellParts] }
   Element: HTMLDivElement
@@ -189,9 +261,46 @@ export interface AppShellSignature {
  * app, so it is a wrapper for the harnesses (`data-test-jn-wrapper`), and its elements are
  * styled by `data-jn-app-shell-*` attributes. `--app-shell-header-height` and
  * `--app-shell-footer-height` (3.5rem each) set the bars' heights.
+ *
+ * The outermost app shell is also the shell of the device. It owns one `ShellMachine` and one
+ * `devicePosture()` reader, and has two stacks. The content stack is the whole screen: the page,
+ * and the surfaces that open over it (`shell.Sheet`, `shell.TakeOver`, `shell.Modal`,
+ * `shell.Menu`). The rail stack holds the controls: `shell.Toolbar`, and each page's
+ * `<ShellToolbarItems>`, with `RailButton`, `RailGroup`, `RailTabs` and `RailAction`.
+ *
+ * In the installed app on the iPhone Duo, the rail is in the system strip beside the page. The
+ * shell is then in the document, as wide as the page and the strip, and one screen tall: the
+ * document does not scroll, and the content scrolls in its own box, as with `@fullscreen`. Do
+ * not set `overflow` on `<html>` or `<body>`: that clips the strip. A touch in the strip gets to
+ * the page with `<html>` as its target, so the shell finds the control by its rectangle. The
+ * page needs the viewport of `SHELL_VIEWPORT`.
+ *
+ * Open in landscape, the strip is there too, but the menu button is at the top left of the
+ * page: the `Toolbar` block floats there, and the rail holds the page's controls.
+ *
+ * On a phone with no strip, the same controls float on the content. On a desktop, they are
+ * standard controls in place: put them in your `shell.Header`.
+ *
+ * The order of a rail set is the order of the lab that it copies: the menu button, then the
+ * page's commands (a `RailGroup`, with no `@push`) directly under it, then the free room, then
+ * the `RailTabs` and the `RailAction` at the bottom. Give the menu's rail set its controls with
+ * `<ShellMenuItems>`.
  */
 export default class AppShell extends Component<AppShellSignature> {
-  toolbar = new ShellToolbarHost(this, () => this.args.toolbar ?? 'auto')
+  toolbar = new ShellToolbarHost(this, () => this.args.toolbar ?? 'auto', {
+    shell: true,
+    railBackdrop: () => this.args.railBackdrop,
+  })
+
+  /** The outermost app shell owns the stacks: an app shell inside it renders none. */
+  get isShell(): boolean {
+    return this.toolbar.shell === this.toolbar
+  }
+
+  /** Whether the content is what scrolls: `@fullscreen`, and always with the rail in the strip. */
+  get scrolls(): boolean {
+    return Boolean(this.args.fullscreen) || this.toolbar.layout === 'rail'
+  }
 
   get mainId(): string {
     return idFor(this, 'main')
@@ -211,10 +320,17 @@ export default class AppShell extends Component<AppShellSignature> {
       data-jn-app-shell
       data-layout={{if @layout @layout "default"}}
       data-fullscreen={{if @fullscreen ""}}
+      data-scroll-fade={{if @scrollFade ""}}
       data-test-jn="app-shell"
       data-test-jn-wrapper
       data-test-jn-name={{@name}}
       ...attributes
+      {{shellRoot
+        this.toolbar
+        ready=(notFalse @ready)
+        fullscreen=(isTrue @fullscreen)
+        mirrorSource=@railBackdropSource
+      }}
     >
       {{#unless (isFalse @skipLink)}}
         <a href="#{{this.mainId}}" data-jn-app-shell-skip-link {{on "click" this.skip}}>{{if
@@ -229,20 +345,40 @@ export default class AppShell extends Component<AppShellSignature> {
           (hash
             Header=Header
             Sidebar=Sidebar
-            Main=(component Main mainId=this.mainId scrolls=@fullscreen)
+            Main=(component Main mainId=this.mainId scrolls=this.scrolls)
             Aside=Aside
             Footer=Footer
             Toolbar=(component ShellToolbarRegion host=this.toolbar)
             hasToolbar=this.toolbar.hasToolbar
             mainId=this.mainId
+            chrome=this.toolbar.chrome
+            posture=this.toolbar.posture
+            machine=this.toolbar.machine
+            Sheet=ShellSheet
+            TakeOver=ShellTakeOver
+            Modal=ShellModal
+            Menu=ShellMenu
+            Splash=(component ShellSplash host=this.toolbar)
+            captureStarted=this.toolbar.captureStarted
+            captureStopped=this.toolbar.captureStopped
           )
         }}
       </Provide>
+      {{#if this.isShell}}{{this.toolbar.surfaces}}{{/if}}
       {{#if this.toolbar.renders}}<ShellToolbarRail @host={{this.toolbar}} />{{/if}}
+      {{#if this.isShell}}{{this.toolbar.overlay}}{{/if}}
     </div>
   </template>
 }
 
 function isFalse(value: unknown): boolean {
   return value === false
+}
+
+function notFalse(value: unknown): boolean {
+  return value !== false
+}
+
+function isTrue(value: unknown): boolean {
+  return value === true
 }

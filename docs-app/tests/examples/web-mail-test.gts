@@ -21,7 +21,8 @@ import {
   ToggleHarness,
   ToolbarHarness,
   child,
-  setupSystemRail,
+  POSTURE_INPUTS,
+  setupDevicePosture,
   the,
 } from '@ember-joinery/test-support'
 import WebMail from 'docs-app/examples/web-mail'
@@ -303,7 +304,8 @@ module('Example | web-mail', function (hooks) {
 
 module('Example | web-mail | on the Duo', function (hooks) {
   setupRenderingTest(hooks)
-  const rail = setupSystemRail(hooks)
+  // Open in landscape, the page is 867px wide: the shell shows its columns, and the strip has the rail.
+  const rail = setupDevicePosture(hooks, POSTURE_INPUTS.openLandscape)
 
   test('the mailboxes toggle and Compose go to the rail, and come back without it', async function (assert) {
     await render(<template><WebMail /></template>)
@@ -315,7 +317,7 @@ module('Example | web-mail | on the Duo', function (hooks) {
     assert.notOk(buttonNames(app.split.element).includes('Toggle the mailboxes'), 'not in the list')
     await a11yAudit()
 
-    rail.set(false)
+    rail.set(undefined)
     await settled()
     assert.false(app.hasShellToolbar)
     assert.ok(buttonNames(app.header).includes('Compose'), 'back in the header')

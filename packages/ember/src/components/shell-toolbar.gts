@@ -1,111 +1,56 @@
 import Component from '@glimmer/component'
 import type { TOC } from '@ember/component/template-only'
-import { provided } from '@ember-joinery/primitives/dom-context'
+import { Consume, provided } from '@ember-joinery/primitives/dom-context'
 import { t } from '@ember-joinery/primitives/i18n'
 import { isUndefined } from '@sindresorhus/is'
-import { systemRail, type SystemRail } from '@ember-joinery/primitives/system-rail'
+import { ShellHost, railSets, type ShellChrome } from '@ember-joinery/primitives/shell'
 import { messages } from '../messages.ts'
 
+export type {
+  ShellChrome,
+  ShellRailBackdrop,
+  ShellToolbarMode,
+} from '@ember-joinery/primitives/shell'
+
 /**
- * When a shell root renders its toolbar: `auto` on a screen with a system rail (the iPhone Duo
- * outer screen, in portrait), `on` always, `off` never.
+ * The shell of one root (`AppShell`, `WindowFrame`, `SplitView`, `Inspector`): `ShellHost` of
+ * `@ember-joinery/primitives/shell`. The root makes one, renders `marker` before the
+ * `<Provide>` of it, and renders `<ShellToolbarRail>` as its last child.
  */
-export type ShellToolbarMode = 'auto' | 'on' | 'off'
+export { ShellHost as ShellToolbarHost }
 
 /** Whether there is a DOM: a server-side render has no `document`, and so no rail. */
 const hasDocument = () => !isUndefined(globalThis.document)
 
-function part(name: string): HTMLDivElement | undefined {
-  if (!hasDocument()) return undefined
-  const element = document.createElement('div')
-  element.setAttribute(`data-jn-shell-toolbar-${name}`, '')
-  return element
-}
+const materialOf = (chrome: ShellChrome) => (chrome === 'docked' ? 'jn-material' : undefined)
+/** In the strip and on the content, each control of the rail is glass. */
+const glassOf = (chrome: ShellChrome) => (chrome === 'docked' ? undefined : 'glass')
 
 /**
- * The toolbar of one shell root (`AppShell`, `WindowFrame`, `SplitView`, `Inspector`). The root
- * makes one, renders `marker` before the `<Provide>` of it, and renders `<ShellToolbarRail>` as
- * its last child. The app has one rail at most: the outermost root that asks for one renders
- * it, and the `Toolbar` blocks and items of every root inside it go to that rail.
+ * The rail: the root renders it as its last child, while `@host.renders`. It holds one set of
+ * buttons for the page (`main`), one for the menu and one for a modal, and shows the set that
+ * the machine names. In the system strip it has no background of its own.
  */
-export class ShellToolbarHost {
-  /** Where the root is, to find a host above it. The root renders it first. */
-  readonly marker = hasDocument() ? document.createTextNode('') : undefined
-  /** What the app's `Toolbar` block renders into: the top of the rail. */
-  readonly lead = part('lead')
-  /** What `<ShellToolbarItems>` render into: under the app's controls. */
-  readonly items = part('items')
-
-  readonly #parent: object
-  readonly #mode: () => ShellToolbarMode | 'never'
-  #rail?: SystemRail
-
-  /**
-   * @param parent the root, which the system rail query lives as long as
-   * @param mode the root's mode; `never` for a root that is not the app's frame
-   */
-  constructor(parent: object, mode: () => ShellToolbarMode | 'never') {
-    this.#parent = parent
-    this.#mode = mode
-  }
-
-  /** The host of a root around this one, if any. */
-  get outer(): ShellToolbarHost | undefined {
-    return this.marker && provided(this.marker, ShellToolbarHost)
-  }
-
-  /** Whether this root asks for a rail: `on`, or `auto` on a screen with a system rail. */
-  get asks(): boolean {
-    const mode = this.#mode()
-    if (mode !== 'auto') return mode === 'on'
-    // Only a root in `auto` reads the safe areas, from its first read on.
-    this.#rail ??= systemRail(this.#parent)
-    return this.#rail.matches
-  }
-
-  /** The host that renders the app's rail: the outermost one that asks for it, if any. */
-  get owner(): ShellToolbarHost | undefined {
-    return this.outer?.owner ?? (this.asks ? this : undefined)
-  }
-
-  /** Whether this root renders the rail. */
-  get renders(): boolean {
-    return this.owner === this
-  }
-
-  /** Whether the app has a rail: this root's, or one of a root around it. */
-  get hasToolbar(): boolean {
-    return this.owner !== undefined
-  }
-
-  /** Where items go: the rail's items, or `null` to render in place. */
-  get target(): HTMLElement | null {
-    return this.owner?.items ?? null
-  }
-
-  /** Where a `Toolbar` block goes: the top of the rail, or `null` when there is no rail. */
-  get leadTarget(): HTMLElement | null {
-    return this.owner?.lead ?? null
-  }
-}
-
-/** The rail: the root renders it as its last child, while `@host.renders`. */
-export const ShellToolbarRail: TOC<{ Args: { host: ShellToolbarHost } }> = <template>
+export const ShellToolbarRail: TOC<{ Args: { host: ShellHost } }> = <template>
   <aside
-    class="jn-material"
+    class={{materialOf @host.chrome}}
     data-material="bar"
+    data-jn-material={{glassOf @host.chrome}}
     aria-label={{t messages.shellToolbarLabel}}
     data-jn-shell-toolbar
+    data-chrome={{@host.chrome}}
     data-test-jn="shell-toolbar"
+    {{railSets @host.railSet}}
   >
-    <div data-jn-shell-toolbar-inner>{{@host.lead}}{{@host.items}}</div>
+    <div data-jn-shell-toolbar-inner data-jn-rail-set="main">{{@host.lead}}{{@host.items}}</div>
+    {{@host.sets.menu}}{{@host.sets.modal}}
   </aside>
 </template>
 
 export interface ShellToolbarRegionSignature {
   Args: {
     /** Set by the root. */
-    host: ShellToolbarHost
+    host: ShellHost
   }
   Blocks: {
     /** The app's own controls at the top of the rail: a menu trigger, a sidebar toggle. */
@@ -126,17 +71,17 @@ export const ShellToolbarRegion: TOC<ShellToolbarRegionSignature> = <template>
 
 export interface ShellToolbarItemsSignature {
   Blocks: {
-    /** The page's main actions: `Button`s, a `ButtonGroup`. */
+    /** The page's main actions: `RailGroup`, `RailTabs`, `RailAction`, or plain `Button`s. */
     default: []
   }
 }
 
 /**
  * The page's main actions, for any route in any shell. When the app has a rail, they render in
- * it, under the app's own controls, each icon over its label. Else they render in place:
+ * its main set, under the app's own controls. Else they render in place:
  *
  *   <ShellToolbarItems>
- *     <Button @icon={{Plus}}>New post</Button>
+ *     <RailAction @icon={{Plus}} @label="New post" {{on "click" this.newPost}} />
  *   </ShellToolbarItems>
  *
  * It finds the shell root around it through the DOM (`dom-context`). With no root, it renders
@@ -146,7 +91,7 @@ export class ShellToolbarItems extends Component<ShellToolbarItemsSignature> {
   readonly marker = hasDocument() ? document.createTextNode('') : undefined
 
   get target(): HTMLElement | null {
-    return (this.marker && provided(this.marker, ShellToolbarHost)?.target) ?? null
+    return (this.marker && provided(this.marker, ShellHost)?.target) ?? null
   }
 
   <template>
@@ -158,3 +103,105 @@ export class ShellToolbarItems extends Component<ShellToolbarItemsSignature> {
     {{/if}}
   </template>
 }
+
+export interface ShellMenuItemsSignature {
+  Blocks: {
+    /** The controls of the menu's rail set, after its trigger: `RailButton`, `RailAction`. */
+    default: []
+  }
+}
+
+/**
+ * The controls that the rail shows while the app menu is open, for any route in the shell. They
+ * render in the menu's rail set, after the trigger of the menu:
+ *
+ *   <ShellMenuItems>
+ *     <RailButton @icon={{Settings}} @label="Settings" {{on "click" this.settings}} />
+ *     <RailButton @icon={{Search}} @label="Search" @push={{true}} {{on "click" this.search}} />
+ *     <RailAction @icon={{Camera}} @label="Camera" {{on "click" this.camera}} />
+ *   </ShellMenuItems>
+ *
+ * The menu has a rail set only when it is a surface of the shell: with the rail in the system
+ * strip and the phone closed. In each other posture this renders nothing, so put a control that
+ * the app needs there in the menu itself too.
+ *
+ * A control that has the same name (or `@key`) in the same place as one of the page's set stays
+ * where it is while the set changes. Give the page's `RailAction` again here, and the main
+ * action does not move when the menu opens.
+ */
+export class ShellMenuItems extends Component<ShellMenuItemsSignature> {
+  readonly marker = hasDocument() ? document.createTextNode('') : undefined
+
+  get target(): HTMLElement | null {
+    return (this.marker && provided(this.marker, ShellHost)?.menuTarget) ?? null
+  }
+
+  <template>
+    {{this.marker}}
+    {{#if this.target}}
+      {{#in-element this.target insertBefore=null}}{{yield}}{{/in-element}}
+    {{/if}}
+  </template>
+}
+
+export interface ShellModalItemsSignature {
+  Blocks: {
+    /** The controls of the modal's rail set: `RailButton`, `RailGroup`, `RailTabs`, `RailAction`. */
+    default: []
+  }
+}
+
+/**
+ * The controls that the rail shows while a modal is open, given from in the modal. Use it when
+ * the content of the modal owns the state of its controls, such as the steps of a flow:
+ *
+ *   <shell.Modal @label="Capture" @open={{this.open}} @onOpenChange={{this.setOpen}} as |modal|>
+ *     <ShellModalItems>
+ *       <RailButton @icon={{ArrowLeft}} @label="Back" {{on "click" modal.close}} />
+ *       <RailAction @icon={{Circle}} @label="Shutter" @push={{false}} {{on "click" this.shoot}} />
+ *       <RailTabs @label="Steps" @value={{this.step}} @onValueChange={{this.setStep}} as |tabs|>
+ *         <tabs.Tab @value="shoot" @icon={{Camera}} @label="Shoot" />
+ *         <tabs.Tab @value="talk" @icon={{Mic}} @label="Talk" />
+ *       </RailTabs>
+ *     </ShellModalItems>
+ *     …
+ *   </shell.Modal>
+ *
+ * It renders only with the rail in the system strip. In each other posture it renders nothing,
+ * so the modal keeps controls of its own for those. The `rail` block of the modal is the other
+ * way to give the set, and that one also renders with no strip.
+ */
+export class ShellModalItems extends Component<ShellModalItemsSignature> {
+  readonly marker = hasDocument() ? document.createTextNode('') : undefined
+
+  get target(): HTMLElement | null {
+    return (this.marker && provided(this.marker, ShellHost)?.modalTarget) ?? null
+  }
+
+  <template>
+    {{this.marker}}
+    {{#if this.target}}
+      {{#in-element this.target insertBefore=null}}{{yield}}{{/in-element}}
+    {{/if}}
+  </template>
+}
+
+export interface UseShellSignature {
+  Blocks: {
+    /** The shell around it: its `machine`, `posture`, `chrome`, `captureStarted` and the rest. */
+    default: [shell: ShellHost]
+  }
+}
+
+/**
+ * The shell around a routed page, for a component that the shell's own block does not reach:
+ *
+ *   <UseShell as |shell|>
+ *     {{#if (eq shell.chrome "bar")}}<h1>Posts</h1>{{/if}}
+ *   </UseShell>
+ *
+ * It needs a shell root around it.
+ */
+export const UseShell: TOC<UseShellSignature> = <template>
+  <Consume @key={{ShellHost}} as |context|>{{yield context.data}}</Consume>
+</template>
