@@ -59,6 +59,11 @@ export class ShellPage extends AppShellHarness {
     ).length
   }
 
+  /** The drawing of the icon of a control of the rail. */
+  iconOf(control: Element): string {
+    return control.querySelector('svg')!.innerHTML
+  }
+
   /** The name that a control of the rail shows beside its icon, on a desktop. */
   labelOf(control: Element): HTMLElement {
     return control.querySelector<HTMLElement>('[data-jn-rail-label]')!

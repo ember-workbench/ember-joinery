@@ -486,6 +486,17 @@ export interface SidebarSignature {
     mobileTitle?: string
     /** The mobile sheet's description, for screen readers. Default `Displays the mobile sidebar.` */
     mobileDescription?: string
+    /**
+     * The icon of the trigger that the sidebar renders in the rail, while it is the menu of an
+     * app shell. Give the `@icon` of your own trigger, so the button does not change when the
+     * menu opens. Default lucide's `panel-left`.
+     */
+    triggerIcon?: IconNode
+    /**
+     * The name of that trigger. Give the `@label` of your own trigger: with the same name in the
+     * same place, the rail keeps the button in place (`data-keep`). Default `Toggle Sidebar`.
+     */
+    triggerLabel?: string
     /** @internal Bound by the provider. */
     sidebar: SidebarProvider
   }
@@ -569,7 +580,9 @@ class SidebarPanel extends Component<SidebarSignature> {
         data-mobile="true"
         ...attributes
       >
-        <:rail><SidebarTrigger @sidebar={{@sidebar}} /></:rail>
+        <:rail>
+          <SidebarTrigger @sidebar={{@sidebar}} @icon={{@triggerIcon}} @label={{@triggerLabel}} />
+        </:rail>
         <:default><div class="jn-sidebar-mobile-inner">{{yield}}</div></:default>
       </ShellMenu>
     {{else if @sidebar.isMobile}}

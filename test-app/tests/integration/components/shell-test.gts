@@ -7,6 +7,7 @@ import { modifier } from 'ember-modifier'
 import { on } from '@ember/modifier'
 import type { TOC } from '@ember/component/template-only'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
+import { Menu } from 'lucide'
 import {
   AppShell,
   RailAction,
@@ -436,6 +437,40 @@ module('Integration | components | shell | closed in portrait', function (hooks)
     // the same button closes it
     await the(menu.exists).should.be.false()
     await the(rail.railSet).should.equal('main')
+  })
+
+  test('the trigger of the menu set has the icon and the label of the app, and keeps its place', async function () {
+    await render(
+      <template>
+        <SidebarProvider @name="nav" @cookieName={{false}} as |s|>
+          <AppShell @name="app" as |shell|>
+            <shell.Toolbar><s.Trigger @icon={{Menu}} @label="Menu" /></shell.Toolbar>
+            <shell.Sidebar>
+              <s.Sidebar @triggerIcon={{Menu}} @triggerLabel="Menu">
+                <s.Content><a href="#posts">All posts</a></s.Content>
+              </s.Sidebar>
+            </shell.Sidebar>
+            <shell.Main><h1>Posts</h1></shell.Main>
+          </AppShell>
+        </SidebarProvider>
+      </template>,
+    )
+    const shell = new ShellPage('app')
+    const rail = shell.shellToolbar
+    await rail.read('setControlNames').should.eql(['Menu'])
+    const icon = shell.iconOf(rail.setControls()[0]!)
+
+    await rail.press('Menu')
+    await rail.read('railSet').should.equal('menu')
+    // the same name and the same icon as in the set of the page
+    await rail.read('setControlNames').should.eql(['Menu'])
+    await the(shell.iconOf(rail.setControls()[0]!)).should.equal(icon)
+    // the same control in the same place: it does not move
+    await rail.read('keptNames').should.eql(['Menu', 'Menu'])
+    await a11yAudit()
+
+    await rail.press('Menu')
+    await rail.read('railSet').should.equal('main')
   })
 
   test('Escape goes back one level: context menu, modal, menu', async function () {

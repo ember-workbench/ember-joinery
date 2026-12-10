@@ -52,13 +52,17 @@ posture, `ShellMenuItems` renders nothing, and the menu is a column at the left 
 block of the menu has `hasRailSet`, so the example shows a Close button of its own in the column.
 
 When your menu is a [Sidebar](/components/sidebar.md), put `ShellMenuItems` anywhere in the shell.
-The trigger of the sidebar is the first control of the set, and your controls come after it:
+The trigger of the sidebar is the first control of the set, and your controls come after it. When
+your trigger has its own `@icon` and `@label`, give the same values to `@triggerIcon` and
+`@triggerLabel` of the sidebar. The button then does not change or move when the menu opens:
 
 ```gts
 <SidebarProvider as |sidebar|>
   <AppShell as |shell|>
-    <shell.Toolbar><sidebar.Trigger /></shell.Toolbar>
-    <shell.Sidebar><sidebar.Sidebar>…</sidebar.Sidebar></shell.Sidebar>
+    <shell.Toolbar><sidebar.Trigger @icon={{Menu}} @label="Menu" /></shell.Toolbar>
+    <shell.Sidebar>
+      <sidebar.Sidebar @triggerIcon={{Menu}} @triggerLabel="Menu">…</sidebar.Sidebar>
+    </shell.Sidebar>
     <ShellMenuItems>
       <RailButton @icon={{Settings}} @label="Settings" {{on "click" this.settings}} />
       <RailAction @icon={{Camera}} @label="Camera" {{on "click" this.camera}} />
