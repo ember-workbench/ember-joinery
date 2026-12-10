@@ -81,7 +81,7 @@ module('Example | web-device-shell | on the closed Duo', function (hooks) {
     await new RailActionHarness('camera').press()
     await new ShellSurfaceHarness('camera').read('kind').should.equal('modal')
     await rail.read('railSet').should.equal('modal')
-    await rail.read('setControlNames').should.eql(['Close', 'Lens', 'Shutter'])
+    await rail.read('setControlNames').should.eql(['Close', 'Lens', 'Steps', 'Shutter'])
     await a11yAudit()
     await rail.press('Close')
     await rail.read('railSet').should.equal('main')

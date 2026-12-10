@@ -3,10 +3,10 @@ import type { TOC } from '@ember/component/template-only'
 import { isUndefined } from '@sindresorhus/is'
 import { dismissable, type PointerDownOutsideEvent } from '@ember-joinery/primitives/dismiss'
 import { provided } from '@ember-joinery/primitives/dom-context'
-import { focusScope } from '@ember-joinery/primitives/focus-scope'
 import { Presence } from '@ember-joinery/primitives/presence'
 import {
   ShellHost,
+  shellSurfaceFocus,
   shellSurfaceSync,
   type ShellOpenSurface,
   type ShellRailBackdrop,
@@ -40,6 +40,13 @@ interface SurfaceArgs {
    * each frame. A `CameraCapture` in the shell is the source by itself.
    */
   railBackdropSource?: Element | string
+  /**
+   * Whether it stays rendered while it is closed, hidden and inert, so it opens with no render:
+   * its motion starts in the frame of the tap. Default `false`. Give `true` where the content is
+   * cheap (the navigation of a menu), and not where it must not exist while closed (a camera
+   * that starts when it renders).
+   */
+  forceMount?: boolean
   /** Its name, for `ShellSurfaceHarness` (`data-test-jn-name`). */
   name?: string
 }
@@ -73,6 +80,10 @@ export interface ShellSurfaceSignature {
  * press outside (a sheet or a menu) and the yielded `close` go through `machine.close()`, which
  * calls `@onOpenChange` with `false`. Focus moves in when it opens and goes back when it
  * closes. What is under it is inert.
+ *
+ * It has its final box from the start, and grows from the circle of the control that opened it
+ * with `clip-path`: no layout runs while it moves. With `@forceMount` it stays rendered while
+ * closed, so the tap that opens it only changes attributes.
  */
 class ShellSurface extends Component<ShellSurfaceSignature> implements ShellOpenSurface {
   readonly marker = isUndefined(globalThis.document) ? undefined : document.createTextNode('')
@@ -104,6 +115,10 @@ class ShellSurface extends Component<ShellSurfaceSignature> implements ShellOpen
     return this.args.open ?? false
   }
 
+  get forceMount(): boolean {
+    return this.args.forceMount ?? false
+  }
+
   /** The menu is full bleed only as a surface of the strip's rail. Else it is a column. */
   get isFull(): boolean {
     return this.kind !== 'menu' || (this.host?.menuIsSurface ?? false)
@@ -114,8 +129,9 @@ class ShellSurface extends Component<ShellSurfaceSignature> implements ShellOpen
     return this.kind === 'takeOver'
   }
 
+  /** Whether another surface is over it. Not so while it opens: focus must get into it. */
   get isUnder(): boolean {
-    return !(this.host?.isTop(this) ?? true)
+    return this.host?.isUnder(this) ?? false
   }
 
   /** Where its rail set goes: the rail, or `null` for a row in the surface. */
@@ -168,50 +184,58 @@ class ShellSurface extends Component<ShellSurfaceSignature> implements ShellOpen
   <template>
     {{this.marker}}
     {{#let this.stack as |stack|}}{{#if stack}}
-        <Presence @present={{this.isOpen}} as |presence|>
+        <Presence @present={{this.isOpen}} @forceMount={{this.forceMount}} as |presence|>
           {{#in-element stack.surfaces insertBefore=null}}
-            <div
-              role="dialog"
-              aria-modal={{if this.isTrapped "true"}}
-              aria-label={{@label}}
-              tabindex="-1"
-              data-jn-shell-surface
-              data-kind={{@kind}}
-              data-full={{if this.isFull ""}}
-              data-state={{if this.isOpen "open" "closed"}}
-              data-chrome={{this.host.chrome}}
-              data-rail-backdrop={{@railBackdrop}}
-              inert={{if this.isUnder ""}}
-              data-test-jn="shell-surface"
-              data-test-jn-name={{@name}}
-              ...attributes
-              {{presence.ref}}
-              {{shellSurfaceSync stack.host this this.isOpen}}
-              {{focusScope trapped=this.isTrapped loop=this.isTrapped}}
-              {{dismissable
-                onDismiss=this.dismiss
-                onPointerDownOutside=this.pressOutside
-                onFocusOutside=this.keep
+            {{#let (either presence.isPresent presence.isExiting) as |shows|}}
+              {{!
+                A surface that stays rendered is at rest while it does not show (`data-idle`):
+                hidden, inert, and no surface for a harness.
               }}
-            >
-              <div data-jn-shell-surface-inner>
-                {{#if @hasRail}}
-                  {{#if this.railTarget}}
-                    {{#in-element this.railTarget insertBefore=null}}
-                      {{yield this.api to="rail"}}
-                    {{/in-element}}
-                  {{else if this.floats}}
-                    {{! No strip: the set floats in the surface, as the page's set floats on the page. }}
-                    <div data-jn-shell-surface-bar data-jn-shell-toolbar data-chrome="floating">
-                      <div data-jn-rail-set={{@kind}} data-on>{{yield this.api to="rail"}}</div>
-                    </div>
-                  {{else}}
-                    <div data-jn-shell-surface-bar>{{yield this.api to="rail"}}</div>
+              <div
+                role="dialog"
+                aria-modal={{if this.isTrapped "true"}}
+                aria-label={{@label}}
+                tabindex="-1"
+                data-jn-shell-surface
+                data-kind={{@kind}}
+                data-full={{if this.isFull ""}}
+                data-state={{if this.isOpen "open" "closed"}}
+                data-idle={{unless shows ""}}
+                data-chrome={{this.host.chrome}}
+                data-rail-backdrop={{@railBackdrop}}
+                inert={{either this.isUnder (not shows)}}
+                data-test-jn={{if shows "shell-surface"}}
+                data-test-jn-name={{@name}}
+                ...attributes
+                {{presence.ref}}
+                {{shellSurfaceSync stack.host this this.isOpen}}
+                {{shellSurfaceFocus shows this.isTrapped}}
+                {{dismissable
+                  enabled=shows
+                  onDismiss=this.dismiss
+                  onPointerDownOutside=this.pressOutside
+                  onFocusOutside=this.keep
+                }}
+              >
+                <div data-jn-shell-surface-inner>
+                  {{#if @hasRail}}
+                    {{#if this.railTarget}}
+                      {{#in-element this.railTarget insertBefore=null}}
+                        {{yield this.api to="rail"}}
+                      {{/in-element}}
+                    {{else if this.floats}}
+                      {{! No strip: the set floats in the surface, as the page's set floats on the page. }}
+                      <div data-jn-shell-surface-bar data-jn-shell-toolbar data-chrome="floating">
+                        <div data-jn-rail-set={{@kind}} data-on>{{yield this.api to="rail"}}</div>
+                      </div>
+                    {{else}}
+                      <div data-jn-shell-surface-bar>{{yield this.api to="rail"}}</div>
+                    {{/if}}
                   {{/if}}
-                {{/if}}
-                {{yield this.api}}
+                  {{yield this.api}}
+                </div>
               </div>
-            </div>
+            {{/let}}
           {{/in-element}}
         </Presence>
       {{/if}}{{/let}}
@@ -227,6 +251,14 @@ export interface ShellSurfaceKindSignature {
 
 type Surface = TOC<ShellSurfaceKindSignature>
 
+function either(a: unknown, b: unknown): boolean {
+  return Boolean(a) || Boolean(b)
+}
+
+function not(value: unknown): boolean {
+  return !value
+}
+
 /**
  * A modal beside the rail: it covers the page only, from a gap at the top. The rail stays and
  * still works. A press outside it closes it.
@@ -241,6 +273,7 @@ export const ShellSheet: Surface = <template>
     @label={{@label}}
     @railBackdrop={{@railBackdrop}}
     @railBackdropSource={{@railBackdropSource}}
+    @forceMount={{@forceMount}}
     @name={{@name}}
     ...attributes
     as |surface|
@@ -260,6 +293,7 @@ export const ShellTakeOver: Surface = <template>
     @label={{@label}}
     @railBackdrop={{@railBackdrop}}
     @railBackdropSource={{@railBackdropSource}}
+    @forceMount={{@forceMount}}
     @name={{@name}}
     ...attributes
     as |surface|
@@ -287,6 +321,7 @@ export const ShellModal: Surface = <template>
     @label={{@label}}
     @railBackdrop={{@railBackdrop}}
     @railBackdropSource={{@railBackdropSource}}
+    @forceMount={{@forceMount}}
     @name={{@name}}
     ...attributes
   >
@@ -322,6 +357,7 @@ export const ShellMenu: Surface = <template>
     @label={{@label}}
     @railBackdrop={{@railBackdrop}}
     @railBackdropSource={{@railBackdropSource}}
+    @forceMount={{@forceMount}}
     @name={{@name}}
     ...attributes
   >

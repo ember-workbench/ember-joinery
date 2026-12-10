@@ -5,7 +5,11 @@
  * `@ember-joinery/primitives/device-posture`.
  *
  * `ShellHost` is the DOM side: what a shell root owns, and the modifiers that do the work of
- * the machine (`shellRoot`, `railSets`, `shellSurfaceSync`, `shellCapture`).
+ * the machine (`shellRoot`, `railSets`, `railTabs`, `shellSurfaceSync`, `shellCapture`).
+ *
+ * `ShellStackState` is the drill-down stack of one section, with its modifiers (`shellStack`,
+ * `shellStackPage`).
  */
 export * from './machine.ts'
 export * from './host.ts'
+export * from './stack.ts'

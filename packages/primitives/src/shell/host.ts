@@ -6,6 +6,7 @@ import { tracked } from '@glimmer/tracking'
 import { isDestroyed, isDestroying, registerDestructor } from '@ember/destroyable'
 import { buildWaiter } from '@ember/test-waiters'
 import { provideAt, provided } from '../dom-context.gts'
+import { createFocusScope, type FocusScopeHandle } from '../focus-scope.gts'
 import {
   RAIL_CENTRE_LINE,
   devicePosture,
@@ -95,9 +96,33 @@ const RAIL_CONTROLS =
 const RAIL_TARGETS = ':is(button, a[href], [role="tab"]):not(:disabled)'
 /** What goes down under a finger and springs back: each control of the shell, and a row of a context menu. */
 const PRESSABLE =
-  ':is([data-jn-rail-button], [data-jn-rail-action], [data-jn-rail-tab], [data-slot="sidebar-trigger"], [data-jn-rail-menu-item]):not(:disabled)'
+  ':is([data-jn-rail-button], [data-jn-rail-action], [data-jn-rail-tab], [data-slot="sidebar-trigger"], [data-jn-rail-menu-item], [data-slot="camera-capture"] button, [data-slot="camera-controls"] button):not(:disabled)'
+/**
+ * The press motion of each control: how long it takes to go down (`--jn-press-time` in the
+ * style sheet, 0.12 s), and how far it dips before it springs back. A fast tap shows it all.
+ */
+const PRESS_TIME = 120
+const PRESS_DIP = 0.84
+/** How long the shell keeps the control of the last press as the origin of the next surface. */
+const ORIGIN_TIME = 3000
 /** How far a finger can move in a press that is still a tap. */
 const TAP_SLOP = 10
+/** How far past the last corner a surface grows: the room of its shadow. */
+const GROW_MARGIN = 48
+
+/** A stack of pages, as the host knows it: `ShellStackState`. */
+export interface ShellStackLike {
+  /** How many pages are over the first one. */
+  readonly depth: number
+  /** The title of the page under the top one, or `undefined` at the root. */
+  readonly previousTitle: string | undefined
+  /** The element of the page on top: the mirror of the rail shows it. */
+  readonly top: HTMLElement | undefined
+  /** Goes back one page. */
+  back(): void
+  /** Goes back to the first page. */
+  toRoot(): void
+}
 
 const inside = (box: DOMRect, x: number, y: number) =>
   box.width > 0 && x >= box.left && x <= box.right && y >= box.top && y <= box.bottom
@@ -128,6 +153,15 @@ export class ShellHost {
   readonly overlay = part('shell-overlay')
   /** What was pressed last: a surface grows from it. */
   origin: Element | undefined
+  /**
+   * The circle of `origin` in the content stack, in CSS pixels: its centre, its radius, and the
+   * radius that covers the stack from there. Measured at the press, before the render that
+   * opens the surface, so the open does no layout of its own.
+   */
+  originCircle:
+    { x: number; y: number; from: number; to: number; action: boolean; at: number } | undefined
+  /** The stack that shows (`ShellStack`): the rail gives it a Back control while it has depth. */
+  @tracked stack: ShellStackLike | undefined
   /** The video of a capture in this shell: the mirror shows it, in place of a copy. */
   @tracked captureSource: Element | undefined
 
@@ -373,6 +407,13 @@ export class ShellHost {
     return this.#open.at(-1)?.[0] === surface
   }
 
+  /** Whether another surface is open over `surface`. `false` for a surface that is not open. */
+  isUnder(surface: ShellOpenSurface): boolean {
+    void this.machine?.stack
+    const at = this.#open.findIndex(([open]) => open === surface)
+    return at >= 0 && at < this.#open.length - 1
+  }
+
   /** Opens `surface` through the machine. A surface that the machine refuses is told it closed. */
   open(surface: ShellOpenSurface, element: HTMLElement): void {
     const machine = this.machine
@@ -384,6 +425,8 @@ export class ShellHost {
     else machine.openModal()
     if (machine.stack.length === levels) return surface.closed()
     this.#open.push([surface, element])
+    // A surface that stays rendered keeps its place in the document: the level puts it on top.
+    element.style.setProperty('z-index', String(this.#open.length))
     this.#growFrom(element)
     this.#hideUnder()
   }
@@ -399,23 +442,49 @@ export class ShellHost {
     }
   }
 
-  /** The surface starts as the circle of what was pressed, in the accent for the main action. */
-  #growFrom(element: HTMLElement): void {
-    const origin = this.origin?.isConnected ? this.origin : undefined
+  /** Measures the circle of what was pressed. The press calls it before the app renders. */
+  pressed(origin: Element | undefined): void {
+    this.origin = origin
+    this.originCircle = undefined
     const from = origin?.getBoundingClientRect()
     const base = this.surfaces?.getBoundingClientRect()
-    if (!from?.width || !base) return
-    const size = Math.min(from.width, from.height)
-    element.style.setProperty(
-      '--jn-from-left',
-      `${from.left + (from.width - size) / 2 - base.left}px`,
-    )
-    element.style.setProperty(
-      '--jn-from-top',
-      `${from.top + (from.height - size) / 2 - base.top}px`,
-    )
-    element.style.setProperty('--jn-from-size', `${size}px`)
-    element.toggleAttribute('data-from-action', origin!.matches('[data-jn-rail-action]'))
+    if (!from?.width || !base?.width || !this.surfaces) return
+    // A rectangle of the screen is not in CSS pixels when an ancestor has a scale (a test).
+    const scale = base.width / this.surfaces.offsetWidth || 1
+    const x = (from.left + from.width / 2 - base.left) / scale
+    const y = (from.top + from.height / 2 - base.top) / scale
+    const [width, height] = [base.width / scale, base.height / scale]
+    // The corner that is the most far away, and room for the shadow of a sheet.
+    const to = Math.hypot(Math.max(x, width - x), Math.max(y, height - y)) + GROW_MARGIN
+    this.originCircle = {
+      x,
+      y,
+      from: Math.min(from.width, from.height) / scale / 2,
+      to,
+      // Its colour too: the control can be out of the document when the surface opens.
+      action: origin!.matches('[data-jn-rail-action]'),
+      at: performance.now(),
+    }
+  }
+
+  /**
+   * The surface grows from the circle of what was pressed, in the accent for the main action.
+   * It only writes: the style sheet makes the circle from `--jn-from-*` (`clip-path`).
+   */
+  #growFrom(element: HTMLElement): void {
+    // The app can open the surface a moment after the press (a server call, a route change),
+    // when the control is no more in the document: the circle of the press is kept for a time.
+    const kept = this.originCircle
+    const circle = kept && performance.now() - kept.at < ORIGIN_TIME ? kept : undefined
+    const put = (name: string, value: number | undefined) =>
+      value === undefined
+        ? element.style.removeProperty(name)
+        : element.style.setProperty(name, `${value}px`)
+    put('--jn-from-x', circle?.x)
+    put('--jn-from-y', circle?.y)
+    put('--jn-from-r', circle?.from)
+    put('--jn-to-r', circle?.to)
+    element.toggleAttribute('data-from-action', circle?.action === true)
   }
 
   /**
@@ -439,11 +508,14 @@ export class ShellHost {
 
   /** The control of the set that shows whose rectangle holds the point. */
   controlAt(x: number, y: number): HTMLElement | undefined {
-    // A context menu is over the rail.
-    if (this.layout !== 'rail' || this.machine?.contextGroup !== undefined) return undefined
-    const controls = this.rail?.querySelectorAll<HTMLElement>(
-      `[data-jn-rail-set][data-on] ${RAIL_TARGETS}`,
-    )
+    if (this.layout !== 'rail') return undefined
+    // A context menu is over the rail: while it is open, only its rows take a touch.
+    const controls =
+      this.machine?.contextGroup === undefined
+        ? this.rail?.querySelectorAll<HTMLElement>(`[data-jn-rail-set][data-on] ${RAIL_TARGETS}`)
+        : this.overlay?.querySelectorAll<HTMLElement>(
+            '[data-jn-rail-menu][data-state="open"] [role="menuitem"]:not(:disabled)',
+          )
     return Array.from(controls ?? []).find(
       control => !control.closest('[inert]') && inside(control.getBoundingClientRect(), x, y),
     )
@@ -550,13 +622,18 @@ export class shellRoot extends Modifier<ShellRootSignature> {
       registerDestructor(this, () => this.#mirror?.())
     }
 
-    // The mirror shows what is on top: the surface on top, else the content of the page.
+    // The mirror shows what is on top: the surface on top, else the page of the stack that
+    // shows, else the content of the page.
     const content =
       host.topElement?.querySelector<HTMLElement>('[data-jn-shell-surface-inner]') ??
+      host.stack?.top ??
       root.querySelector<HTMLElement>(':scope > [data-jn-app-shell-main]')
     // A selector stays a selector: its element can come into the content later (a camera).
     const source = host.railBackdropSource ?? mirrorSource
     const of = rail && backdrop === 'mirror' && content ? ([content, source] as const) : undefined
+    // A mirror that takes the place of another comes with a surface or a page that moves: its
+    // copy waits until the shell is at rest.
+    const atRest = this.#mirror !== undefined
     if (this.#mirror && (of?.[0] !== this.#mirrorOf?.[0] || of?.[1] !== this.#mirrorOf?.[1])) {
       this.#mirror()
       this.#mirror = undefined
@@ -564,8 +641,8 @@ export class shellRoot extends Modifier<ShellRootSignature> {
     if (of && !this.#mirror) {
       const [box, from] = of
       this.#mirror = isString(from)
-        ? mirrorSelector(root, box, from)
-        : mirrorContent(root, box, from)
+        ? mirrorSelector(root, box, from, { atRest })
+        : mirrorContent(root, box, from, { atRest })
     }
     this.#mirrorOf = of
   }
@@ -576,9 +653,34 @@ function listen(document: Document, host: ShellHost): () => void {
   const view = document.defaultView
   let start: { x: number; y: number; menu: boolean } | undefined
   let held: HTMLElement | undefined
-  const release = () => {
-    held?.removeAttribute('data-down')
+  let bouncy: string | undefined
+  let downAt = 0
+  // The spring back: the control dips a little more and comes back on the bouncy spring.
+  const spring = (control: HTMLElement) => {
+    if (host.reducedMotion || !control.isConnected) return
+    // Read one time: a read of the style in each tap is a style calculation before the render.
+    if (bouncy === undefined) {
+      const easing = getComputedStyle(control).getPropertyValue('--jn-spring-bouncy').trim()
+      bouncy = CSS.supports('transition-timing-function', easing) ? easing : 'ease-out'
+    }
+    control.animate([{ transform: `scale(${PRESS_DIP})` }, { transform: 'scale(1)' }], {
+      duration: 520,
+      easing: bouncy,
+    })
+  }
+  // The control stays down for the whole time of the press motion, also after a fast tap, and
+  // also when the tap changes the set of the rail. Then it comes back: on the spring for a tap.
+  const release = (tap = false) => {
+    const control = held
     held = undefined
+    if (!control) return
+    const back = () => {
+      control.removeAttribute('data-down')
+      if (tap) spring(control)
+    }
+    const rest = PRESS_TIME - (performance.now() - downAt)
+    if (rest > 0) later(rest, back)
+    else back()
   }
   const down = (event: PointerEvent) => {
     // A press that starts while a context menu is open only closes the menu.
@@ -587,38 +689,44 @@ function listen(document: Document, host: ShellHost): () => void {
     release()
     held = host.controlFor(event)?.control
     held?.setAttribute('data-down', '')
+    downAt = performance.now()
   }
   const up = (event: PointerEvent) => {
-    release()
     const from = start
     start = undefined
-    if (!from || Math.hypot(event.clientX - from.x, event.clientY - from.y) > TAP_SLOP) return
+    const tap =
+      from !== undefined && Math.hypot(event.clientX - from.x, event.clientY - from.y) <= TAP_SLOP
     // A tap outside an open context menu closes it, and does no more. A touch in the strip
     // sends no click, so the menu's own dismiss layer does not see it.
     const machine = host.machine
     const menu = host.overlay?.querySelector('[data-jn-rail-menu]')
     const onMenu = menu && inside(menu.getBoundingClientRect(), event.clientX, event.clientY)
-    if (from.menu && !onMenu) {
+    const outside = tap && from.menu && !onMenu
+    release(tap && !outside)
+    if (!tap) return
+    if (outside) {
       if (machine?.contextGroup !== undefined) machine.close()
       return
     }
     const found = host.controlFor(event)
     if (!found) return
     const { control, inStrip } = found
-    // The click: the control dips and comes back on the spring.
-    if (!host.reducedMotion) {
-      const easing = getComputedStyle(control).getPropertyValue('--jn-spring-bouncy').trim()
-      control.animate([{ transform: 'scale(0.84)' }, { transform: 'scale(1)' }], {
-        duration: 520,
-        easing: CSS.supports('transition-timing-function', easing) ? easing : 'ease-out',
-      })
+    // A touch in the strip has <html> as its target, so the browser sends the control no mouse
+    // event and no click. The shell sends those of a tap: a tab is chosen on `mousedown`.
+    if (inStrip) {
+      const { clientX, clientY } = event
+      for (const type of ['mousedown', 'mouseup']) {
+        control.dispatchEvent(
+          new MouseEvent(type, { bubbles: true, cancelable: true, clientX, clientY, view }),
+        )
+      }
+      control.click()
     }
-    // A touch in the strip has <html> as its target, so the browser sends the control no click.
-    if (inStrip) control.click()
   }
+  const cancel = () => release()
   const click = (event: MouseEvent) => {
     if (!(event.target instanceof Element)) return
-    host.origin = event.target.closest('button, a, [role="button"], [role="tab"]') ?? undefined
+    host.pressed(event.target.closest('button, a, [role="button"], [role="tab"]') ?? undefined)
   }
   // A drag that starts in the strip has <html> as its target, and would pull the document.
   const move = (event: TouchEvent) => {
@@ -639,14 +747,14 @@ function listen(document: Document, host: ShellHost): () => void {
   }
   document.addEventListener('pointerdown', down, true)
   document.addEventListener('pointerup', up, true)
-  document.addEventListener('pointercancel', release, true)
+  document.addEventListener('pointercancel', cancel, true)
   document.addEventListener('click', click, true)
   document.addEventListener('touchmove', move, { passive: false })
   view?.addEventListener('scroll', scroll)
   return () => {
     document.removeEventListener('pointerdown', down, true)
     document.removeEventListener('pointerup', up, true)
-    document.removeEventListener('pointercancel', release, true)
+    document.removeEventListener('pointercancel', cancel, true)
     document.removeEventListener('click', click, true)
     document.removeEventListener('touchmove', move)
     view?.removeEventListener('scroll', scroll)
@@ -685,10 +793,13 @@ export function mirrorCrop(input: MirrorCropInput): [number, number, number, num
 const MIRROR_RESOLUTION = 0.5
 
 /**
- * Draws the edge of a live `<video>` (on each animation frame) or of an `<img>` (once, when it
- * loads) into a `<canvas>` in the mirror `box`, turned over. The loop runs only while the video
- * has frames, and at one frame each second with reduced motion. It reads the video and never
- * stops its stream: the app owns it. Returns what stops the loop.
+ * Draws the edge of a live `<video>` (30 times a second at most) or of an `<img>` (once, when it
+ * loads) into a `<canvas>` in the mirror `box`, turned over. The frame loop runs only while the
+ * video has frames and shows, and at one frame each second with reduced motion. It reads the
+ * video and never stops its stream: the app owns it. Returns what stops the loop.
+ *
+ * shortcut: a timer looks each 250 ms for a video that does not show (`checkVisibility`); use an
+ * `IntersectionObserver` if that timer shows in a profile.
  *
  * shortcut: the source must cover the page to its edge with `object-fit: cover`; other fits
  * draw the same crop.
@@ -718,8 +829,6 @@ export function mirrorMedia(
       canvas.width = width
       canvas.height = height
     }
-    // A source with no box (not shown yet) has no edge to draw: look again on the next frame.
-    if (!source.clientWidth || !source.clientHeight) return true
     const crop = mirrorCrop({
       mediaWidth,
       mediaHeight,
@@ -738,24 +847,83 @@ export function mirrorMedia(
     clearTimeout(timer)
     frame = timer = undefined
   }
-  const loop = () => {
+  // A source with no box, or one that is hidden, has no edge to draw.
+  const shows = () =>
+    source.clientWidth > 0 &&
+    source.clientHeight > 0 &&
+    (source.checkVisibility?.({ visibilityProperty: true }) ?? true)
+  let drawn = -Infinity
+  const loop = (now = view?.performance.now() ?? 0) => {
     stop()
-    // A video with no frames ends the loop: `loadedmetadata` starts it again.
-    if (!draw() || !video) return
+    if (video && !video.videoWidth) return
+    // The frame loop stops while the source does not show: a slow timer looks for it again.
+    if (!shows()) {
+      timer = setTimeout(loop, MIRROR_MEDIA_SLEEP)
+      return
+    }
+    // The rail blurs the picture, so half the frames of the screen are sufficient.
+    if (now - drawn >= 1000 / MIRROR_MEDIA_RATE - 2) {
+      drawn = now
+      // A video with no frames ends the loop: `loadedmetadata` starts it again.
+      if (!draw() || !video) return
+    }
     if (view?.matchMedia('(prefers-reduced-motion: reduce)').matches) timer = setTimeout(loop, 1000)
     else frame = view?.requestAnimationFrame(loop)
   }
   const events = video ? ['loadedmetadata', 'playing', 'emptied'] : ['load']
-  for (const event of events) source.addEventListener(event, loop)
+  const start = () => loop()
+  for (const event of events) source.addEventListener(event, start)
   loop()
   return () => {
-    for (const event of events) source.removeEventListener(event, loop)
+    for (const event of events) source.removeEventListener(event, start)
     stop()
   }
 }
 
+export interface MirrorOptions {
+  /**
+   * Whether the first copy waits until nothing moves in the shell. The mirror of a surface that
+   * opens gives `true`: the copy is not in the task of the tap, nor in the frames of the motion.
+   */
+  atRest?: boolean
+}
+
 /** How long the mirror waits after a change of the content before it copies it again. */
 const MIRROR_DELAY = 250
+/**
+ * Attributes that change with focus, hover or a press and do not alter what the strip shows: a
+ * change of one of them makes no new copy.
+ */
+const MIRROR_IGNORES = new Set([
+  'tabindex',
+  'aria-activedescendant',
+  'data-down',
+  'data-keep',
+  'data-enter',
+  'data-highlighted',
+  'data-focus',
+  'data-focused',
+  'data-focus-visible',
+  'data-hover',
+  'data-hovered',
+  'data-pressed',
+])
+/** The most frames that the mirror of a video draws in a second. */
+const MIRROR_MEDIA_RATE = 30
+/** How frequently the mirror looks again for a video that does not show. */
+const MIRROR_MEDIA_SLEEP = 250
+
+/** Whether a motion with an end runs in `root`: not a loop, and not a scroll timeline. */
+export function shellMoves(root: HTMLElement): boolean {
+  return root.getAnimations({ subtree: true }).some(animation => {
+    const end = animation.effect?.getComputedTiming().endTime
+    return (
+      animation.playState === 'running' &&
+      animation.timeline === root.ownerDocument.timeline &&
+      Number.isFinite(Number(end))
+    )
+  })
+}
 /** What makes a copied node active or possible to reach. Nothing here is a style hook. */
 const MIRROR_REMOVES = ['tabindex', 'autofocus', 'name', 'contenteditable']
 const TIMELINE = '--jn-shell-scroll'
@@ -767,7 +935,9 @@ const TIMELINE = '--jn-shell-scroll'
  * content in the document. It keeps each id and class, so it lays out as the content does. It is
  * `inert`, hidden from assistive technology, and takes no pointer. It moves with the scroll of
  * `content` on a CSS scroll timeline (on the scroll event where the browser has none), and it
- * is made again 250 ms after the content changes. Returns what removes it.
+ * is made again 250 ms after the content changes. A change of an attribute that only follows
+ * focus, hover or a press (`MIRROR_IGNORES`) makes no new copy, and the copy waits while a
+ * surface or a control of the shell moves. Returns what removes it.
  *
  * With a `source`, the mirror shows that element in place of the content. A `<video>` or an
  * `<img>` is drawn into a `<canvas>` (see `mirrorMedia`): a clone of a video does not play, and
@@ -781,6 +951,7 @@ export function mirrorContent(
   root: HTMLElement,
   content: HTMLElement,
   source?: Element,
+  { atRest = false }: MirrorOptions = {},
 ): () => void {
   const make = (tag: 'div', name: string) => {
     const element = document.createElement(tag)
@@ -832,25 +1003,53 @@ export function mirrorContent(
     }
     follow()
   }
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const observer = new MutationObserver(() => {
-    clearTimeout(timer)
-    timer = setTimeout(clone, MIRROR_DELAY)
-  })
-  observer.observe(from, { childList: true, subtree: true, characterData: true, attributes: true })
-  const resized = new ResizeObserver(follow)
-  resized.observe(content)
+  // With no scroll timeline the script moves the copy: it is its own layer only while it moves.
+  let rest: ReturnType<typeof setTimeout> | undefined
+  const scrolled = () => {
+    copy.style.setProperty('will-change', 'transform')
+    follow()
+    clearTimeout(rest)
+    rest = setTimeout(() => copy.style.removeProperty('will-change'), MIRROR_DELAY)
+  }
+  // Before the observer starts: the style of the content is not a change of the content.
   if (timeline) {
     copy.setAttribute('data-timeline', '')
     content.style.setProperty('scroll-timeline', `${TIMELINE} block`)
-  } else content.addEventListener('scroll', follow, { passive: true })
-  clone()
+  }
+  let timer: ReturnType<typeof setTimeout> | undefined
+  // The copy is work on the main thread: it waits while a surface or a control moves.
+  const cloneAtRest = () => {
+    if (shellMoves(root)) timer = setTimeout(cloneAtRest, MIRROR_DELAY)
+    else clone()
+  }
+  const alters = (mutation: MutationRecord) =>
+    mutation.type !== 'attributes' ||
+    (!MIRROR_IGNORES.has(mutation.attributeName ?? '') &&
+      (mutation.target as Element).getAttribute(mutation.attributeName ?? '') !== mutation.oldValue)
+  const observer = new MutationObserver(mutations => {
+    if (!mutations.some(alters)) return
+    clearTimeout(timer)
+    timer = setTimeout(cloneAtRest, MIRROR_DELAY)
+  })
+  observer.observe(from, {
+    childList: true,
+    subtree: true,
+    characterData: true,
+    attributes: true,
+    attributeOldValue: true,
+  })
+  const resized = new ResizeObserver(follow)
+  resized.observe(content)
+  if (!timeline) content.addEventListener('scroll', scrolled, { passive: true })
+  if (atRest) timer = setTimeout(cloneAtRest, MIRROR_DELAY)
+  else clone()
   return () => {
     clearTimeout(timer)
+    clearTimeout(rest)
     observer.disconnect()
     resized.disconnect()
     content.style.removeProperty('scroll-timeline')
-    content.removeEventListener('scroll', follow)
+    content.removeEventListener('scroll', scrolled)
     box.remove()
   }
 }
@@ -864,9 +1063,10 @@ export function mirrorSelector(
   root: HTMLElement,
   content: HTMLElement,
   selector: string,
+  options: MirrorOptions = {},
 ): () => void {
   let found = root.querySelector(`:scope ${selector}:not([data-jn-shell-mirror] *)`)
-  let stop = mirrorContent(root, content, found ?? undefined)
+  let stop = mirrorContent(root, content, found ?? undefined, options)
   const observer = new MutationObserver(() => {
     const next = root.querySelector(`:scope ${selector}:not([data-jn-shell-mirror] *)`)
     if (next === found) return
@@ -927,22 +1127,88 @@ export class railSets extends Modifier<{ Element: HTMLElement; Args: { Positiona
     }
     if (was !== undefined && was !== set) {
       for (const kept of rail.querySelectorAll('[data-keep]')) kept.removeAttribute('data-keep')
-      for (const a of controls(was)) {
-        for (const b of controls(set)) {
-          const [ax, ay] = middle(a)
-          const [bx, by] = middle(b)
-          if (keyOf(a) !== keyOf(b) || Math.abs(ax - bx) >= 2 || Math.abs(ay - by) >= 2) continue
+      // Each read before the first write: one layout for the two sets, and no more.
+      const places = (name: string) =>
+        controls(name).map(control => [control, keyOf(control), ...middle(control)] as const)
+      const next = places(set)
+      for (const [a, key, ax, ay] of places(was)) {
+        for (const [b, other, bx, by] of next) {
+          if (key !== other || Math.abs(ax - bx) >= 2 || Math.abs(ay - by) >= 2) continue
           a.setAttribute('data-keep', '')
           b.setAttribute('data-keep', '')
         }
       }
+      // A control that came in this render has no style yet. `data-enter` gives it a start
+      // (`@starting-style`), so it grows from small with no layout between two writes. A control
+      // that comes later into a set that shows has no `data-enter`, and does not grow.
+      const entering = controls(set)
+      for (const control of entering) control.setAttribute('data-enter', '')
+      // It has done its work after the first frame. A control that shows again later (Back and
+      // the menu button change places) must not grow.
+      const view = rail.ownerDocument.defaultView
+      view?.requestAnimationFrame(() =>
+        view.requestAnimationFrame(() => {
+          for (const control of entering) control.removeAttribute('data-enter')
+        }),
+      )
     }
-    // A set whose controls came in this render has no style yet: with one, they grow from
-    // small. Not at the first render: the rail is there from the start.
-    if (was !== undefined) void rail.offsetWidth
     for (const element of rail.querySelectorAll('[data-jn-rail-set]')) {
       element.toggleAttribute('data-on', element.getAttribute('data-jn-rail-set') === set)
     }
+  }
+}
+
+/**
+ * The work of the tabs of the rail: `{{railTabs}}` on a `RailTabs`. It tells the mark where the
+ * chosen tab is (`--jn-rail-tab-at`, its place in the order), so the style sheet moves one mark
+ * with a transform. A press on the tab that is already chosen sends the stack that shows to its
+ * first page.
+ */
+export class railTabs extends Modifier<{ Element: HTMLElement }> {
+  #element: HTMLElement | undefined
+
+  override modify(element: HTMLElement): void {
+    if (this.#element) return
+    this.#element = element
+    const tabs = () => Array.from(element.querySelectorAll('[role="tab"]'))
+    const mark = () => {
+      const at = tabs().findIndex(tab => tab.getAttribute('aria-selected') === 'true')
+      element.toggleAttribute('data-marked', at >= 0)
+      if (at >= 0) element.style.setProperty('--jn-rail-tab-at', String(at))
+    }
+    // The chosen tab can change with no argument of this modifier: the tabs own their value.
+    const observer = new MutationObserver(mark)
+    observer.observe(element, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['aria-selected'],
+    })
+    // A tab is chosen when the press starts (`mousedown`, or a key), before its click. So the
+    // tab that was chosen is read at the start of the press, before the tab gets the event.
+    const chosen = () => tabs().find(tab => tab.getAttribute('aria-selected') === 'true')
+    let before: Element | undefined
+    const start = () => (before = chosen())
+    // The tabs of a surface (the steps of a modal) are not the sections of the page.
+    const press = (event: Event) => {
+      const tab = (event.target as Element).closest('[role="tab"]')
+      const was = before ?? chosen()
+      before = undefined
+      const ofSurface = element.closest(
+        '[data-jn-shell-surface], [data-jn-rail-set]:not([data-jn-rail-set="main"])',
+      )
+      if (tab && tab === was && !ofSurface) provided(element, ShellHost)?.shell?.stack?.toRoot()
+    }
+    element.addEventListener('mousedown', start, true)
+    element.addEventListener('keydown', start, true)
+    element.addEventListener('click', press)
+    registerDestructor(this, () => {
+      observer.disconnect()
+      element.removeEventListener('mousedown', start, true)
+      element.removeEventListener('keydown', start, true)
+      element.removeEventListener('click', press)
+    })
+    mark()
   }
 }
 
@@ -955,15 +1221,18 @@ interface ShellContextMenuSignature {
 
 /** The space a context menu keeps to the edge of the screen. */
 const MENU_MARGIN = 8
+/** How far the glass of a context menu can go past its box while it grows. */
+const MENU_OVER = 48
 /** How long the group stays hidden after its menu starts to close: the menu is on it till then. */
 const MENU_GROUP_BACK = 150
 
 /**
  * Puts a context menu in the place of its group: `{{shellContextMenu host group open}}` on the
- * menu. The menu starts as the group (its box and its round corners) and grows on the spring
- * into its own shape. It keeps the top of the group and its outer edge, so a menu of the rail
- * starts in the strip and grows into the page. The group does not show while its menu is open.
- * The menu closes back into the group: its style sheet reads `--jn-from-*`.
+ * menu. The menu has its final box, and its glass starts as the group (its box and its round
+ * corners) and grows on the spring into the shape of the menu, with `clip-path`. It keeps the
+ * top of the group and its outer edge, so a menu of the rail starts in the strip and grows into
+ * the page. The group does not show while its menu is open. The menu closes back into the
+ * group: its style sheet reads `--jn-from-*`.
  */
 export class shellContextMenu extends Modifier<ShellContextMenuSignature> {
   #placed = false
@@ -1011,10 +1280,14 @@ export class shellContextMenu extends Modifier<ShellContextMenuSignature> {
       Math.min(from.top, base.height / scale - height - MENU_MARGIN),
     )
     const put = (name: string, value: number) => menu.style.setProperty(name, `${value}px`)
-    put('--jn-from-left', from.left)
-    put('--jn-from-top', from.top)
-    put('--jn-from-width', from.width)
-    put('--jn-from-height', from.height)
+    // The menu has its final box from the start. Its glass is larger by `MENU_OVER` on each
+    // side and is cut to the box of the group (`clip-path: inset()`), so its edge can go past
+    // the menu on the spring. These are the cuts of the glass at the start.
+    put('--jn-rail-menu-over', MENU_OVER)
+    put('--jn-from-top', from.top - top + MENU_OVER)
+    put('--jn-from-left', from.left - left + MENU_OVER)
+    put('--jn-from-right', left + width - (from.left + from.width) + MENU_OVER)
+    put('--jn-from-bottom', top + height - (from.top + from.height) + MENU_OVER)
     put('--jn-from-radius', Math.min(from.width, from.height) / 2)
     put('left', left)
     put('top', top)
@@ -1047,6 +1320,34 @@ export class shellSurfaceSync extends Modifier<ShellSurfaceSyncSignature> {
     if (open === this.#open) return
     this.#open = open
     afterRender(() => (open ? host.open(surface, element) : host.close(surface)))
+  }
+}
+
+interface ShellSurfaceFocusSignature {
+  Element: HTMLElement
+  Args: { Positional: [shows: boolean, trapped: boolean] }
+}
+
+/**
+ * The focus scope of a surface, for the time that it shows: `{{shellSurfaceFocus shows trapped}}`.
+ * Focus moves in when the surface shows, and goes back when it is gone. A surface that stays
+ * rendered while it is closed has no scope then.
+ */
+export class shellSurfaceFocus extends Modifier<ShellSurfaceFocusSignature> {
+  #scope: FocusScopeHandle | undefined
+  #registered = false
+
+  override modify(element: HTMLElement, [shows, trapped]: [boolean, boolean]): void {
+    if (!this.#registered) {
+      this.#registered = true
+      registerDestructor(this, () => this.#scope?.destroy())
+    }
+    if (shows === (this.#scope !== undefined)) return
+    if (shows) this.#scope = createFocusScope(element, { trapped, loop: trapped })
+    else {
+      this.#scope?.destroy()
+      this.#scope = undefined
+    }
   }
 }
 

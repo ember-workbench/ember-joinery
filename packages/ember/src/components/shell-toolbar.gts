@@ -1,10 +1,14 @@
 import Component from '@glimmer/component'
+import { hash } from '@ember/helper'
+import { on } from '@ember/modifier'
 import type { TOC } from '@ember/component/template-only'
+import { ChevronLeft } from 'lucide'
 import { Consume, provided } from '@ember-joinery/primitives/dom-context'
 import { t } from '@ember-joinery/primitives/i18n'
 import { isUndefined } from '@sindresorhus/is'
 import { ShellHost, railSets, type ShellChrome } from '@ember-joinery/primitives/shell'
 import { messages } from '../messages.ts'
+import { RailButton } from './shell-rail.gts'
 
 export type {
   ShellChrome,
@@ -30,6 +34,10 @@ const glassOf = (chrome: ShellChrome) => (chrome === 'docked' ? undefined : 'gla
  * The rail: the root renders it as its last child, while `@host.renders`. It holds one set of
  * buttons for the page (`main`), one for the menu and one for a modal, and shows the set that
  * the machine names. In the system strip it has no background of its own.
+ *
+ * While the `ShellStack` that shows has depth, the main set starts with a Back control, named
+ * `Back to` and the title of the page before. It takes the place of the app's own controls
+ * (the `Toolbar` block), which come back at the first page.
  */
 export const ShellToolbarRail: TOC<{ Args: { host: ShellHost } }> = <template>
   <aside
@@ -42,7 +50,21 @@ export const ShellToolbarRail: TOC<{ Args: { host: ShellHost } }> = <template>
     data-test-jn="shell-toolbar"
     {{railSets @host.railSet}}
   >
-    <div data-jn-shell-toolbar-inner data-jn-rail-set="main">{{@host.lead}}{{@host.items}}</div>
+    <div
+      data-jn-shell-toolbar-inner
+      data-jn-rail-set="main"
+      data-back={{if @host.shell.stack.depth ""}}
+    >
+      {{#if @host.shell.stack.depth}}
+        <RailButton
+          @icon={{ChevronLeft}}
+          @label={{t messages.shellBackTo (hash title=@host.shell.stack.previousTitle)}}
+          data-jn-shell-back
+          {{on "click" @host.shell.stack.back}}
+        />
+      {{/if}}
+      {{@host.lead}}{{@host.items}}
+    </div>
     {{@host.sets.menu}}{{@host.sets.modal}}
   </aside>
 </template>

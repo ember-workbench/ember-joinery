@@ -39,7 +39,45 @@ The order of the controls in `ShellToolbarItems` is the order of the rail:
 | `shell.Menu`     | The whole screen, or a column    | The set of the menu                 |
 
 A surface grows from the button that opened it, and goes back into that button when it closes. The
-menu comes in from the left.
+menu comes in from the left. A surface has its final box from the start: only its `clip-path` and
+its opacity change, so no layout runs while it moves.
+
+The menu and the camera of the example have `@forceMount`: their content is text, so they stay
+rendered while they are closed. The tap that opens one then changes only attributes, and its
+motion starts in the same frame. The rail set of the camera has the steps of the flow as
+`RailTabs`.
+
+The camera does not wait for its data. `openCamera` sets `@open` in the task of the press, so the
+button goes down and the surface grows from it at once. The surface shows a placeholder first, and
+its content after a short time (an app has a call of the server there).
+
+## The drill-down stack
+
+Posts and Cafes each have a `ShellStack`. A row pushes a page: Posts, then a post, then its photos.
+The page comes in from the right over the page before. The page under it keeps its scroll
+position.
+
+- With the rail in the strip, and with floating controls, Back takes the place of the menu button
+  while the stack has depth. The menu button comes back at the root. The other controls do not
+  move.
+- With the phone open, the menu button floats on the page, so Back is the first control of the
+  rail.
+- On a desktop, Back is in the page: the title of the page before, over the title.
+- Each section keeps its stack. A tab goes to its section as you left it. A press on the tab that
+  is already chosen goes to the root.
+
+The example keeps the open pages in tracked properties. An app with a router has nested routes
+for them: see [App Shell](/components/app-shell.md#with-the-router).
+
+## Frame times on the device
+
+Add `?frames=1` to the address of the shell. The page then shows a small panel. For each press of
+a control, it adds one line: the time from the press to the first frame of the motion, the longest
+time between two frames, and the number of late frames. The Copy button copies the lines. The panel
+sends nothing to a server.
+
+In the repository, `node scripts/shell-frames.mjs` measures the same taps in a headless browser
+with the sizes of the iPhone Duo.
 
 ## The set of the menu
 
@@ -93,13 +131,17 @@ page needs the viewport of `SHELL_VIEWPORT` and the script of `SHELL_HEAD_SCRIPT
 
 ## Files
 
-| File                   | What it is                                              |
-| ---------------------- | ------------------------------------------------------- |
-| `web-device-shell.gts` | The page: the shell, its controls and its four surfaces |
+| File                                | What it is                                                          |
+| ----------------------------------- | ------------------------------------------------------------------- |
+| `web-device-shell.gts`              | The page: the shell, its controls, its stacks and its four surfaces |
+| `web-device-shell/frame-report.gts` | The panel of `?frames=1`. Remove it from your app                   |
 
 ## Accessibility
 
-- The shell has one `<main>` and one `<h1>`.
+- The shell has one `<main>`. Each page of a stack has its title as an `<h1>`, and only the page
+  on top of the section that shows is in the accessibility tree.
+- A pushed page gets focus on its heading. After Back, focus is on the row that opened the page.
+  Back is a button named `Back to` and the title of the page before. Escape does not go back.
 - The first element is the link `Skip to main content`.
 - Each control of the rail shows only its icon. Its name is its accessible name.
 - Each surface is a dialog with a name. What is below it is inert. Escape closes it, and focus goes
@@ -110,5 +152,6 @@ page needs the viewport of `SHELL_VIEWPORT` and the script of `SHELL_HEAD_SCRIPT
 ## Testing
 
 The test of the shell uses `AppShellHarness`, `ShellToolbarHarness`, `RailGroupHarness`,
-`RailTabsHarness`, `RailActionHarness` and `ShellSurfaceHarness`. `setupDevicePosture` puts the
+`RailTabsHarness`, `RailActionHarness`, `ShellSurfaceHarness`, `ShellStackHarness` and
+`ShellPageHarness`. `setupDevicePosture` puts the
 test on the closed Duo. See the Test tab.
