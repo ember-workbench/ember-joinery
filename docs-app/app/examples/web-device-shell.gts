@@ -37,6 +37,7 @@ import {
   type ShellChrome,
 } from '@ember-joinery/ember'
 import type { Posture } from '@ember-joinery/primitives/device-posture'
+import { later } from '@ember-joinery/primitives/shell'
 import FrameReport from './web-device-shell/frame-report.gts'
 
 const TABS = [
@@ -63,6 +64,8 @@ const POSTS = [
 ]
 const CAFES = ['Pilot Coffee', 'Cafe Ojo', 'Sam James', 'Rooster', 'Dark Horse', 'Neo']
 const DAYS = Array.from({ length: 31 }, (_, index) => index + 1)
+/** How long the camera of the example waits for its data, in ms. */
+const CAMERA_DELAY = 900
 const PHOTOS = Array.from({ length: 8 }, (_, index) => index + 1)
 
 type Surface = 'menu' | 'sheet' | 'takeOver' | 'modal'
@@ -127,6 +130,8 @@ export default class WebDeviceShell extends Component {
   @tracked sheet = false
   @tracked takeOver = false
   @tracked modal = false
+  /** Whether the camera has its data: until then it shows a placeholder. */
+  @tracked cameraReady = false
   /** The step of the capture that shows. */
   @tracked step = 'shoot'
   /** The pages that are open over each list. An app with a router has nested routes instead. */
@@ -144,6 +149,17 @@ export default class WebDeviceShell extends Component {
 
   setTab = (tab: string) => {
     this.tab = tab
+  }
+
+  /**
+   * The camera opens in the task of the press, with a placeholder, and gets its content when
+   * the data is there: here after a short time, in an app after a call of the server. So the
+   * button goes down, and the surface grows from it at once.
+   */
+  openCamera = () => {
+    this.cameraReady = false
+    this.modal = true
+    later(CAMERA_DELAY, () => (this.cameraReady = true))
   }
 
   setStep = (step: string) => {
@@ -223,7 +239,7 @@ export default class WebDeviceShell extends Component {
               @name="camera"
               @icon={{Camera}}
               @label="Camera"
-              {{on "click" (fn this.set "modal" true)}}
+              {{on "click" this.openCamera}}
             />
           </ShellToolbarItems>
         </div>
@@ -314,7 +330,7 @@ export default class WebDeviceShell extends Component {
           <RailButton @icon={{SlidersHorizontal}} @label="Settings" />
           <RailButton @icon={{User}} @label="Account" @push={{true}} />
           <RailButton @icon={{Search}} @label="Search" />
-          <RailAction @icon={{Camera}} @label="Camera" {{on "click" (fn this.set "modal" true)}} />
+          <RailAction @icon={{Camera}} @label="Camera" {{on "click" this.openCamera}} />
         </ShellMenuItems>
         <nav class="relative px-3 py-7" aria-label="Studio">
           {{#unless menu.hasRailSet}}
@@ -421,9 +437,14 @@ export default class WebDeviceShell extends Component {
         <:default>
           <div class="px-5 pt-21 pb-5">
             <h2 class="mb-2 text-xl font-semibold">Camera</h2>
-            <p>A modal with a rail set of its own. The rail shows only the commands of this modal:
-              Close, its commands, its steps and its main action.</p>
-            <p class="mt-3 text-muted-foreground">{{this.stepText}}</p>
+            {{#if this.cameraReady}}
+              <p>A modal with a rail set of its own. The rail shows only the commands of this modal:
+                Close, its commands, its steps and its main action.</p>
+              <p class="mt-3 text-muted-foreground">{{this.stepText}}</p>
+            {{else}}
+              {{! The surface does not wait for its data: it shows this first. }}
+              <p class="text-muted-foreground" role="status">The camera starts.</p>
+            {{/if}}
           </div>
         </:default>
       </shell.Modal>

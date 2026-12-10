@@ -96,7 +96,15 @@ const RAIL_CONTROLS =
 const RAIL_TARGETS = ':is(button, a[href], [role="tab"]):not(:disabled)'
 /** What goes down under a finger and springs back: each control of the shell, and a row of a context menu. */
 const PRESSABLE =
-  ':is([data-jn-rail-button], [data-jn-rail-action], [data-jn-rail-tab], [data-slot="sidebar-trigger"], [data-jn-rail-menu-item]):not(:disabled)'
+  ':is([data-jn-rail-button], [data-jn-rail-action], [data-jn-rail-tab], [data-slot="sidebar-trigger"], [data-jn-rail-menu-item], [data-slot="camera-capture"] button, [data-slot="camera-controls"] button):not(:disabled)'
+/**
+ * The press motion of each control: how long it takes to go down (`--jn-press-time` in the
+ * style sheet, 0.12 s), and how far it dips before it springs back. A fast tap shows it all.
+ */
+const PRESS_TIME = 120
+const PRESS_DIP = 0.84
+/** How long the shell keeps the control of the last press as the origin of the next surface. */
+const ORIGIN_TIME = 3000
 /** How far a finger can move in a press that is still a tap. */
 const TAP_SLOP = 10
 /** How far past the last corner a surface grows: the room of its shadow. */
@@ -150,7 +158,8 @@ export class ShellHost {
    * radius that covers the stack from there. Measured at the press, before the render that
    * opens the surface, so the open does no layout of its own.
    */
-  originCircle: { x: number; y: number; from: number; to: number } | undefined
+  originCircle:
+    { x: number; y: number; from: number; to: number; action: boolean; at: number } | undefined
   /** The stack that shows (`ShellStack`): the rail gives it a Back control while it has depth. */
   @tracked stack: ShellStackLike | undefined
   /** The video of a capture in this shell: the mirror shows it, in place of a copy. */
@@ -447,7 +456,15 @@ export class ShellHost {
     const [width, height] = [base.width / scale, base.height / scale]
     // The corner that is the most far away, and room for the shadow of a sheet.
     const to = Math.hypot(Math.max(x, width - x), Math.max(y, height - y)) + GROW_MARGIN
-    this.originCircle = { x, y, from: Math.min(from.width, from.height) / scale / 2, to }
+    this.originCircle = {
+      x,
+      y,
+      from: Math.min(from.width, from.height) / scale / 2,
+      to,
+      // Its colour too: the control can be out of the document when the surface opens.
+      action: origin!.matches('[data-jn-rail-action]'),
+      at: performance.now(),
+    }
   }
 
   /**
@@ -455,7 +472,10 @@ export class ShellHost {
    * It only writes: the style sheet makes the circle from `--jn-from-*` (`clip-path`).
    */
   #growFrom(element: HTMLElement): void {
-    const circle = this.origin?.isConnected ? this.originCircle : undefined
+    // The app can open the surface a moment after the press (a server call, a route change),
+    // when the control is no more in the document: the circle of the press is kept for a time.
+    const kept = this.originCircle
+    const circle = kept && performance.now() - kept.at < ORIGIN_TIME ? kept : undefined
     const put = (name: string, value: number | undefined) =>
       value === undefined
         ? element.style.removeProperty(name)
@@ -464,10 +484,7 @@ export class ShellHost {
     put('--jn-from-y', circle?.y)
     put('--jn-from-r', circle?.from)
     put('--jn-to-r', circle?.to)
-    element.toggleAttribute(
-      'data-from-action',
-      circle !== undefined && this.origin!.matches('[data-jn-rail-action]'),
-    )
+    element.toggleAttribute('data-from-action', circle?.action === true)
   }
 
   /**
@@ -637,9 +654,33 @@ function listen(document: Document, host: ShellHost): () => void {
   let start: { x: number; y: number; menu: boolean } | undefined
   let held: HTMLElement | undefined
   let bouncy: string | undefined
-  const release = () => {
-    held?.removeAttribute('data-down')
+  let downAt = 0
+  // The spring back: the control dips a little more and comes back on the bouncy spring.
+  const spring = (control: HTMLElement) => {
+    if (host.reducedMotion || !control.isConnected) return
+    // Read one time: a read of the style in each tap is a style calculation before the render.
+    if (bouncy === undefined) {
+      const easing = getComputedStyle(control).getPropertyValue('--jn-spring-bouncy').trim()
+      bouncy = CSS.supports('transition-timing-function', easing) ? easing : 'ease-out'
+    }
+    control.animate([{ transform: `scale(${PRESS_DIP})` }, { transform: 'scale(1)' }], {
+      duration: 520,
+      easing: bouncy,
+    })
+  }
+  // The control stays down for the whole time of the press motion, also after a fast tap, and
+  // also when the tap changes the set of the rail. Then it comes back: on the spring for a tap.
+  const release = (tap = false) => {
+    const control = held
     held = undefined
+    if (!control) return
+    const back = () => {
+      control.removeAttribute('data-down')
+      if (tap) spring(control)
+    }
+    const rest = PRESS_TIME - (performance.now() - downAt)
+    if (rest > 0) later(rest, back)
+    else back()
   }
   const down = (event: PointerEvent) => {
     // A press that starts while a context menu is open only closes the menu.
@@ -648,36 +689,28 @@ function listen(document: Document, host: ShellHost): () => void {
     release()
     held = host.controlFor(event)?.control
     held?.setAttribute('data-down', '')
+    downAt = performance.now()
   }
   const up = (event: PointerEvent) => {
-    release()
     const from = start
     start = undefined
-    if (!from || Math.hypot(event.clientX - from.x, event.clientY - from.y) > TAP_SLOP) return
+    const tap =
+      from !== undefined && Math.hypot(event.clientX - from.x, event.clientY - from.y) <= TAP_SLOP
     // A tap outside an open context menu closes it, and does no more. A touch in the strip
     // sends no click, so the menu's own dismiss layer does not see it.
     const machine = host.machine
     const menu = host.overlay?.querySelector('[data-jn-rail-menu]')
     const onMenu = menu && inside(menu.getBoundingClientRect(), event.clientX, event.clientY)
-    if (from.menu && !onMenu) {
+    const outside = tap && from.menu && !onMenu
+    release(tap && !outside)
+    if (!tap) return
+    if (outside) {
       if (machine?.contextGroup !== undefined) machine.close()
       return
     }
     const found = host.controlFor(event)
     if (!found) return
     const { control, inStrip } = found
-    // The click: the control dips and comes back on the spring.
-    if (!host.reducedMotion) {
-      // Read one time: a read of the style in each tap is a style calculation before the render.
-      if (bouncy === undefined) {
-        const easing = getComputedStyle(control).getPropertyValue('--jn-spring-bouncy').trim()
-        bouncy = CSS.supports('transition-timing-function', easing) ? easing : 'ease-out'
-      }
-      control.animate([{ transform: 'scale(0.84)' }, { transform: 'scale(1)' }], {
-        duration: 520,
-        easing: bouncy,
-      })
-    }
     // A touch in the strip has <html> as its target, so the browser sends the control no mouse
     // event and no click. The shell sends those of a tap: a tab is chosen on `mousedown`.
     if (inStrip) {
@@ -690,6 +723,7 @@ function listen(document: Document, host: ShellHost): () => void {
       control.click()
     }
   }
+  const cancel = () => release()
   const click = (event: MouseEvent) => {
     if (!(event.target instanceof Element)) return
     host.pressed(event.target.closest('button, a, [role="button"], [role="tab"]') ?? undefined)
@@ -713,14 +747,14 @@ function listen(document: Document, host: ShellHost): () => void {
   }
   document.addEventListener('pointerdown', down, true)
   document.addEventListener('pointerup', up, true)
-  document.addEventListener('pointercancel', release, true)
+  document.addEventListener('pointercancel', cancel, true)
   document.addEventListener('click', click, true)
   document.addEventListener('touchmove', move, { passive: false })
   view?.addEventListener('scroll', scroll)
   return () => {
     document.removeEventListener('pointerdown', down, true)
     document.removeEventListener('pointerup', up, true)
-    document.removeEventListener('pointercancel', release, true)
+    document.removeEventListener('pointercancel', cancel, true)
     document.removeEventListener('click', click, true)
     document.removeEventListener('touchmove', move)
     view?.removeEventListener('scroll', scroll)

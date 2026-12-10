@@ -47,6 +47,10 @@ rendered while they are closed. The tap that opens one then changes only attribu
 motion starts in the same frame. The rail set of the camera has the steps of the flow as
 `RailTabs`.
 
+The camera does not wait for its data. `openCamera` sets `@open` in the task of the press, so the
+button goes down and the surface grows from it at once. The surface shows a placeholder first, and
+its content after a short time (an app has a call of the server there).
+
 ## The drill-down stack
 
 Posts and Cafes each have a `ShellStack`. A row pushes a page: Posts, then a post, then its photos.

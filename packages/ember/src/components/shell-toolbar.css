@@ -325,6 +325,9 @@
     1
   );
 
+  /* The press of a control: how small it gets under the finger, and how fast. */
+  --jn-press-scale: 0.9;
+  --jn-press-time: 0.12s;
   /* The sizes of the rail: a command, the main action, the space between two controls. */
   --jn-rail-button-size: 48px;
   --jn-rail-action-size: 56px;
@@ -546,14 +549,26 @@
     color 0.3s;
 }
 
-[data-jn-app-shell]:is([data-chrome='rail'], [data-chrome='floating']) [data-down][data-down] {
-  transform: scale(0.9);
-  transition-duration: 0.12s;
+/*
+ * One press motion for each control of the shells and of the camera, in the rail, on the
+ * content and in place: `--jn-press-scale` and `--jn-press-time`. The script keeps `data-down`
+ * for the whole time, so a fast tap shows the press too.
+ */
+[data-jn-app-shell] [data-down][data-down] {
+  transform: scale(var(--jn-press-scale));
+  transition: transform var(--jn-press-time);
 }
 
-[data-jn-shell-toolbar][data-chrome='rail'] [data-jn-rail-set][data-on] [data-down][data-down] {
-  transform: scale(0.9);
-  transition: transform 0.12s;
+/*
+ * In the rail, also a control that does not move with its set (`data-keep`), and a control
+ * whose set goes with the same tap: it shows until its press is done.
+ */
+[data-jn-shell-toolbar][data-chrome='rail']
+  [data-jn-rail-set]
+  [data-down][data-down][data-down][data-down] {
+  transform: scale(var(--jn-press-scale));
+  opacity: 1;
+  transition: transform var(--jn-press-time);
 }
 
 /* Reduced motion: no springs and no scale, only a plain fade. */
@@ -562,6 +577,10 @@
   [data-jn-rail-set][data-jn-rail-set]
   *:not([data-jn-rail-tabs-mark]),
 [data-jn-app-shell][data-motion='reduced'][data-motion][data-motion] [data-down][data-down],
+[data-jn-app-shell][data-motion='reduced'][data-motion][data-motion]
+  [data-jn-shell-toolbar][data-chrome]
+  [data-jn-rail-set]
+  [data-down][data-down][data-down][data-down],
 [data-jn-app-shell][data-motion='reduced']
   [data-jn-shell-toolbar]
   [data-jn-rail-set][data-on]

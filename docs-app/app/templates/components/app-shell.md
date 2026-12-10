@@ -202,6 +202,34 @@ The shell animates only `transform`, `opacity` and `clip-path`. No layout runs w
 </shell.Modal>
 ```
 
+### The press, and a surface that waits for data
+
+Each control of the shell and of [Camera Capture](/components/camera-capture.md) has one press
+motion. It goes down under the finger (`--jn-press-scale`, `--jn-press-time`) and springs back.
+A fast tap shows the whole press. A control whose rail set goes with the same tap shows until
+its press is done.
+
+A surface grows from the control of the last press. Open the surface in the task of the press,
+with a placeholder, and fill it when the data is there. Do not wait for a call of the server
+before you set `@open`:
+
+```gts
+openCamera = async () => {
+  this.open = true // the surface grows from the button now
+  this.draft = await this.store.createDraft() // its content comes later
+}
+```
+
+```gts
+<shell.Modal @label="Camera" @open={{this.open}} @onOpenChange={{this.setOpen}}>
+  {{#if this.draft}}<Capture @draft={{this.draft}} />{{else}}<Skeleton class="h-48" />{{/if}}
+</shell.Modal>
+```
+
+When the app cannot do that (the surface is in a route that renders after the call), the shell
+keeps the circle and the colour of the pressed control for 3 seconds, also when that control is
+not in the page any more. A surface that opens in that time grows from it.
+
 ## The drill-down stack
 
 `ShellStack` is the stack of pages of one section: a list, and the pages that a row pushes over
@@ -379,6 +407,8 @@ The shell wraps the app, so its elements have no `data-slot`. Style them by thes
 | `--jn-app-shell-top`        | computed | The room the header takes, safe area included; 0 without one |
 | `--jn-app-shell-bottom`     | computed | The room the footer takes, safe area included; 0 without one |
 | `--jn-shell-scroll-fade`    | `2.5rem` | The height of each fade of `@scrollFade`                     |
+| `--jn-press-scale`          | `0.9`    | How small a control gets under the finger                    |
+| `--jn-press-time`           | `0.12s`  | How long a control takes to go down                          |
 
 ## Keyboard interactions
 
