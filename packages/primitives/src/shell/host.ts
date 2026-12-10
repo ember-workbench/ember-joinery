@@ -491,11 +491,14 @@ export class ShellHost {
 
   /** The control of the set that shows whose rectangle holds the point. */
   controlAt(x: number, y: number): HTMLElement | undefined {
-    // A context menu is over the rail.
-    if (this.layout !== 'rail' || this.machine?.contextGroup !== undefined) return undefined
-    const controls = this.rail?.querySelectorAll<HTMLElement>(
-      `[data-jn-rail-set][data-on] ${RAIL_TARGETS}`,
-    )
+    if (this.layout !== 'rail') return undefined
+    // A context menu is over the rail: while it is open, only its rows take a touch.
+    const controls =
+      this.machine?.contextGroup === undefined
+        ? this.rail?.querySelectorAll<HTMLElement>(`[data-jn-rail-set][data-on] ${RAIL_TARGETS}`)
+        : this.overlay?.querySelectorAll<HTMLElement>(
+            '[data-jn-rail-menu][data-state="open"] [role="menuitem"]:not(:disabled)',
+          )
     return Array.from(controls ?? []).find(
       control => !control.closest('[inert]') && inside(control.getBoundingClientRect(), x, y),
     )
