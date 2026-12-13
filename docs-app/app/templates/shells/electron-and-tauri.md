@@ -5,7 +5,7 @@ cannot do. It can draw in the title bar. It can show the system's blur of what i
 This guide shows what the window must do, and what Joinery does in the page.
 
 Each sample is from the example app
-[`examples/ember-electron`](https://github.com/joegaudet/ember-joinery/tree/main/examples/ember-electron).
+[`examples/ember-electron`](https://github.com/ember-workbench/ember-joinery/tree/main/examples/ember-electron).
 The app is a [Window Frame](/components/window-frame.md) with a full-height sidebar, a
 [Split View](/components/split-view.md), an [Inspector](/components/inspector.md) and a
 [Status Bar](/components/status-bar.md). The same page runs in a browser tab, where its tests
