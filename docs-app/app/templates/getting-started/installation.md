@@ -5,7 +5,7 @@ How to install and set up Joinery in your app.
 Joinery works with Ember 6.12 LTS and 7. It works in Vite (Embroider) apps and classic ember-cli
 apps, with or without Tailwind. Its packages are v2 addons: import what you use into `.gjs` and
 `.gts` files. Each kind of app has an example in the repository's
-[`examples/`](https://github.com/joegaudet/ember-joinery/tree/main/examples) folder. CI builds
+[`examples/`](https://github.com/ember-workbench/ember-joinery/tree/main/examples) folder. CI builds
 and tests each example.
 
 <div class="callout">

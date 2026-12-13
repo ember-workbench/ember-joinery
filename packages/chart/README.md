@@ -65,4 +65,4 @@ Full documentation: the Chart page and the Charts section of the guide at
 cartesian, pie and polar layout, tooltip placement, and rectangle, sector and polygon paths port
 [recharts](https://github.com/recharts/recharts) 3.8 (MIT, © recharts); the built modules that
 hold that code keep recharts' notice, and the repository's
-[NOTICE](https://github.com/joegaudet/ember-joinery/blob/main/NOTICE) has it in full.
+[NOTICE](https://github.com/ember-workbench/ember-joinery/blob/main/NOTICE) has it in full.
