@@ -102,7 +102,7 @@ export default class ApplicationTemplate extends Component {
           <span class="guide-search-scope" data-style="nova"><GuidePalette /></span>
           <a href={{SITE}}>Home</a>
           <a href="{{SITE}}demo/">Demo</a>
-          <a href="https://github.com/joegaudet/ember-joinery">GitHub</a>
+          <a href="https://github.com/ember-workbench/ember-joinery">GitHub</a>
         </nav>
       </header>
 

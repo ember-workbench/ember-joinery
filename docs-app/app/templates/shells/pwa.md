@@ -5,7 +5,7 @@ it has no margin round the screen. The shell must do the work of the browser. Th
 an installed app needs from a shell, and how Joinery gives it.
 
 Each sample is from the example app
-[`examples/ember-pwa`](https://github.com/joegaudet/ember-joinery/tree/main/examples/ember-pwa). The
+[`examples/ember-pwa`](https://github.com/ember-workbench/ember-joinery/tree/main/examples/ember-pwa). The
 app is a phone shell with three tabs, a stack and a settings screen.
 
 ## The viewport and the safe areas

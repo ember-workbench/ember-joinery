@@ -490,7 +490,7 @@ Each example's Test tab drives it with Formwright's `FormHarness` and Joinery's 
 `apps/v4/content/docs/forms` and `apps/v4/registry/new-york-v4/examples/form-*` at
 shadcn-ui/ui@8ab2771.
 
-These examples are not in the [parity](https://github.com/joegaudet/ember-joinery/blob/main/CONTRIBUTING.md#parity)
+These examples are not in the [parity](https://github.com/ember-workbench/ember-joinery/blob/main/CONTRIBUTING.md#parity)
 comparison, and Joinery 1.0 ships without it. It is the one gap that the 1.0 parity audit leaves
 open. Upstream's form examples are new-york-v4 registry examples on the `docs/forms` pages.
 `upstream/inventory.json` and the parity reference app have a smaller scope. They cover only the
