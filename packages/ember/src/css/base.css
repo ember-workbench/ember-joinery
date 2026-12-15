@@ -68,6 +68,27 @@
   text-decoration: inherit;
 }
 
+/*
+ * A part that acts on a click shows the pointer: a button, a link, a tab, a toggle, a checkbox,
+ * a switch, a select and a summary. Tailwind 4's preflight and the browser give a button the
+ * arrow, and upstream keeps it. A disabled part keeps the arrow, and a style's own cursor wins.
+ */
+:where(
+    button,
+    select,
+    a[href],
+    summary,
+    [role='button'],
+    [role='tab'],
+    [role='checkbox'],
+    [role='switch'],
+    [role='radio']
+  ):where([data-slot], [data-slot] *):where(
+    :not(:disabled, [aria-disabled='true'], [data-disabled])
+  ) {
+  cursor: pointer;
+}
+
 :where(ol, ul, menu):where([data-slot], [data-slot] *) {
   list-style: none;
 }
