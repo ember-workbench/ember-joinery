@@ -1,5 +1,15 @@
 # @ember-joinery/code-block
 
+## 2.3.0
+
+### Patch Changes
+
+- Updated dependencies [89e582f]
+- Updated dependencies [72655c4]
+  - @ember-joinery/ember@2.3.0
+  - @ember-joinery/primitives@2.3.0
+  - @ember-joinery/test-support@2.3.0
+
 ## 2.2.0
 
 ### Minor Changes
