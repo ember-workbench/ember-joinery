@@ -1,5 +1,24 @@
 # @ember-joinery/ember
 
+## 2.3.0
+
+### Minor Changes
+
+- 89e582f: New: Joinery's CSS sets out Formwright's `f.List` (`@ember-formwright/ember` 4.2 and later) in
+  shadcn's look. The list is a FieldSet, and its legend is a FieldLegend, in each style. Each item
+  is a row of Fields. Its buttons come after the Fields, in line with the controls, also when a
+  Field shows an error. In a list narrower than 24rem, the Fields stack and the buttons go under
+  them. Put `{{asButton}}` on the buttons to make them Joinery Buttons. Without it, they look like
+  the outline Button of the style. The tests and the guide use Formwright 4.2.
+
+### Patch Changes
+
+- 72655c4: Fix: a part that acts on a click shows the pointer cursor. This applies to a button, a link, a
+  tab, a toggle, a checkbox, a switch, a select and a summary. Before, these parts showed the
+  arrow, because Tailwind 4's preflight and the browser give a button the arrow. A disabled part
+  keeps the arrow, and a style's own cursor (for example `cursor-grab`) still wins.
+- @ember-joinery/primitives@2.3.0
+
 ## 2.2.0
 
 ### Minor Changes
