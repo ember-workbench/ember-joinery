@@ -80,9 +80,22 @@ module('Integration | base | cursor', function (hooks) {
     await render(
       <template>
         <Button disabled>Save</Button>
+        <Button aria-disabled="true">Send</Button>
+        <Button data-disabled="">Share</Button>
       </template>,
     )
 
-    await the(cursorOf('Save')).should.equal('default')
+    await the(['Save', 'Send', 'Share'].map(cursorOf)).should.eql(['default', 'default', 'default'])
+  })
+
+  // As the `data-disabled:` variant of the styles: `data-disabled="false"` is not disabled.
+  test('a part with data-disabled="false" shows the pointer', async function () {
+    await render(
+      <template>
+        <Button data-disabled="false">Close</Button>
+      </template>,
+    )
+
+    await the(cursorOf('Close')).should.equal('pointer')
   })
 })

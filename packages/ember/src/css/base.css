@@ -84,7 +84,7 @@
     [role='switch'],
     [role='radio']
   ):where([data-slot], [data-slot] *):where(
-    :not(:disabled, [aria-disabled='true'], [data-disabled])
+    :not(:disabled, [aria-disabled='true'], [data-disabled]:not([data-disabled='false']))
   ) {
   cursor: pointer;
 }
