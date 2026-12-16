@@ -6,7 +6,12 @@ import { ChevronLeft } from 'lucide'
 import { Consume, provided } from '@ember-joinery/primitives/dom-context'
 import { t } from '@ember-joinery/primitives/i18n'
 import { isUndefined } from '@sindresorhus/is'
-import { ShellHost, railSets, type ShellChrome } from '@ember-joinery/primitives/shell'
+import {
+  ShellHost,
+  railSets,
+  shellReadout,
+  type ShellChrome,
+} from '@ember-joinery/primitives/shell'
 import { messages } from '../messages.ts'
 import { RailButton } from './shell-rail.gts'
 
@@ -226,4 +231,36 @@ export interface UseShellSignature {
  */
 export const UseShell: TOC<UseShellSignature> = <template>
   <Consume @key={{ShellHost}} as |context|>{{yield context.data}}</Consume>
+</template>
+
+export interface ShellReadoutSignature {
+  Element: HTMLParagraphElement
+  Args: {
+    /** Its name, for `ShellReadoutHarness` (`data-test-jn-name`). */
+    name?: string
+  }
+}
+
+/**
+ * A debug line for a real device: put it in the content of an `AppShell`, and one screenshot
+ * says what the rail holds. The rail can be empty on the device while a computer shows it.
+ *
+ *   <shell.Main>{{outlet}}<ShellReadout /></shell.Main>
+ *
+ *   rail closedPortrait page in382 out466 | main*:5@400,216/v1 menu:2@400,216/h1
+ *
+ * After `rail`: the posture, the surface on top (`page` for none), and `innerWidth` and
+ * `outerWidth`. Then each rail set: its name, `*` when it is on, the number of its buttons, the
+ * left and the top of the first one, and its visibility (`v` or `h`) and opacity. It reads the
+ * shell again each 500 ms. A screen reader does not read it. Remove it when the fault is found.
+ */
+export const ShellReadout: TOC<ShellReadoutSignature> = <template>
+  <p
+    aria-hidden="true"
+    data-jn-shell-readout
+    data-test-jn="shell-readout"
+    data-test-jn-name={{@name}}
+    {{shellReadout}}
+    ...attributes
+  ></p>
 </template>

@@ -32,6 +32,12 @@ export type ShellToolbarMode = 'auto' | 'on' | 'off'
  */
 export type ShellChrome = 'rail' | 'floating' | 'docked' | 'bar'
 
+/**
+ * How much the shell moves: `full`, `reduced` (plain fades, no springs and no scale) or `none`
+ * (a rail set changes in one frame, and each surface has the plain fade).
+ */
+export type ShellMotion = 'full' | 'reduced' | 'none'
+
 /** What the rail draws under its buttons. */
 export type ShellRailBackdrop = 'none' | 'mirror'
 
@@ -51,6 +57,8 @@ export interface ShellHostOptions {
   shell?: boolean
   /** The shell's `@railBackdrop`. */
   railBackdrop?: () => ShellRailBackdrop | undefined
+  /** The shell's `@motion`: `auto` (or nothing) follows the setting of the user. */
+  motion?: () => ShellMotion | 'auto' | undefined
 }
 
 const waiter = buildWaiter('@ember-joinery/primitives:shell')
@@ -218,6 +226,21 @@ export class ShellHost {
     return (this.shell ?? this).#own.current
   }
 
+  /**
+   * The safe offset of the rail in the strip, in CSS pixels: where the first control starts from
+   * the top, with the room for the larger island while the app captures, and where the last one
+   * ends from the bottom. Each is 0 with no strip. The shell root has the same values as
+   * `--jn-rail-top` and `--jn-rail-bottom`.
+   */
+  get railOffset(): { top: number; bottom: number } {
+    const posture = this.posture
+    if (posture.chrome !== 'rail') return { top: 0, bottom: 0 }
+    return {
+      top: this.machine?.railTop ?? posture.railTop,
+      bottom: posture.railBottom,
+    }
+  }
+
   /** The machine of the app shell, or `undefined` for a root in no app shell. */
   get machine(): ShellMachine | undefined {
     const shell = this.shell
@@ -343,6 +366,14 @@ export class ShellHost {
     )
   }
 
+  /**
+   * Whether the page has room for a list and a detail side by side: open in landscape, with
+   * the rail in the strip. `ShellSplit` shows its two sides then.
+   */
+  get isSplit(): boolean {
+    return this.leadFloats
+  }
+
   /** What the rail draws under its buttons: the choice of the highest surface that has one, else the shell's. */
   get railBackdrop(): ShellRailBackdrop {
     const shell = this.shell
@@ -367,9 +398,17 @@ export class ShellHost {
     return shell ? shell.#open.at(-1)?.[1] : undefined
   }
 
-  /** Whether the user asked for reduced motion. Read when the shell renders. */
+  /** How much the shell moves: the app's choice (`@motion`), else the setting of the user. */
+  get motion(): ShellMotion {
+    const asked = (this.shell ?? this).#options.motion?.()
+    if (asked && asked !== 'auto') return asked
+    const reduce = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+    return reduce ? 'reduced' : 'full'
+  }
+
+  /** Whether the shell uses no springs and no scale. Read when the shell renders. */
   get reducedMotion(): boolean {
-    return globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+    return this.motion !== 'full'
   }
 
   /**
@@ -440,6 +479,32 @@ export class ShellHost {
     for (let closes = this.#open.length - at + 1; closes > 0 && this.#open.length > at; closes--) {
       machine.close()
     }
+  }
+
+  /**
+   * Resolves when the motions of the style sheet in the shell are at their end: the exit of a
+   * surface, and the change of the rail set. It looks after the render that the change asked
+   * for. The spring of a press is not one of them. It resolves after `REST_LIMIT` ms at most.
+   *
+   *   await shell.atRest()
+   *   this.router.transitionTo('posts')
+   */
+  atRest(): Promise<void> {
+    const root = (this.shell ?? this).surfaces?.parentElement
+    return new Promise(done => {
+      later(0, () => {
+        const motions = root ? styleMotions(root) : []
+        if (motions.length === 0) return done()
+        const token = waiter.beginAsync()
+        const limit = new Promise(end => setTimeout(end, REST_LIMIT))
+        void Promise.race([Promise.allSettled(motions.map(motion => motion.finished)), limit]).then(
+          () => {
+            waiter.endAsync(token)
+            done()
+          },
+        )
+      })
+    })
   }
 
   /** Measures the circle of what was pressed. The press calls it before the app renders. */
@@ -585,7 +650,7 @@ export class shellRoot extends Modifier<ShellRootSignature> {
     attribute('data-posture', posture.posture)
     attribute('data-strip-side', rail ? posture.stripSide : 'none')
     attribute('data-rail-backdrop', backdrop)
-    attribute('data-motion', host.reducedMotion && 'reduced')
+    attribute('data-motion', host.reducedMotion && host.motion)
     // What is open: the surface on top, and a context menu over it.
     attribute('data-surface', machine.stack.at(-1) ?? false)
     attribute('data-overlay', machine.contextGroup !== undefined && 'contextMenu')
@@ -924,6 +989,21 @@ export function shellMoves(root: HTMLElement): boolean {
     )
   })
 }
+/** The most time that `atRest` waits: a motion that does not end must not hold the app. */
+const REST_LIMIT = 1000
+
+/** The transitions and the animations of the style sheet that run in `root`, and have an end. */
+function styleMotions(root: HTMLElement): Animation[] {
+  return root.getAnimations({ subtree: true }).filter(animation => {
+    const end = animation.effect?.getComputedTiming().endTime
+    return (
+      (animation instanceof CSSTransition || animation instanceof CSSAnimation) &&
+      animation.playState !== 'finished' &&
+      animation.timeline === root.ownerDocument.timeline &&
+      Number.isFinite(Number(end))
+    )
+  })
+}
 /** What makes a copied node active or possible to reach. Nothing here is a style hook. */
 const MIRROR_REMOVES = ['tabindex', 'autofocus', 'name', 'contenteditable']
 const TIMELINE = '--jn-shell-scroll'
@@ -1096,17 +1176,10 @@ const middle = (control: Element) => {
   return [box.left + box.width / 2, box.top + box.height / 2] as const
 }
 
-/** How long the first control of a set waits before it grows, and how much longer each next one. */
-const SET_WAIT = 0.06
-const SET_STAGGER = 0.04
-/** The last control with a wait of its own: each one after it comes with it. */
-const SET_STAGGER_LAST = 4
-
 /**
  * Shows one set of the rail: `{{railSets "main"}}` on the rail. On a change, a control that is
  * the same thing in the same place in both sets keeps its place (`data-keep`), so only the
- * others get small and grow. Each control of a set grows a little after the one over it
- * (`--jn-rail-wait`).
+ * others go and come. The style sheet has the numbers of the motion (`--jn-rail-set-*`).
  */
 export class railSets extends Modifier<{ Element: HTMLElement; Args: { Positional: [string] } }> {
   #was: string | undefined
@@ -1121,10 +1194,6 @@ export class railSets extends Modifier<{ Element: HTMLElement; Args: { Positiona
       ).filter(
         control => !control.parentElement?.closest('[data-jn-rail-group], [data-jn-rail-tabs]'),
       )
-    for (const [index, control] of controls(set).entries()) {
-      const wait = SET_WAIT + SET_STAGGER * Math.min(index, SET_STAGGER_LAST)
-      control.style.setProperty('--jn-rail-wait', `${wait.toFixed(2)}s`)
-    }
     if (was !== undefined && was !== set) {
       for (const kept of rail.querySelectorAll('[data-keep]')) kept.removeAttribute('data-keep')
       // Each read before the first write: one layout for the two sets, and no more.
@@ -1139,8 +1208,8 @@ export class railSets extends Modifier<{ Element: HTMLElement; Args: { Positiona
         }
       }
       // A control that came in this render has no style yet. `data-enter` gives it a start
-      // (`@starting-style`), so it grows from small with no layout between two writes. A control
-      // that comes later into a set that shows has no `data-enter`, and does not grow.
+      // (`@starting-style`), so it comes in with no layout between two writes. A control that
+      // comes later into a set that shows has no `data-enter`, and does not move.
       const entering = controls(set)
       for (const control of entering) control.setAttribute('data-enter', '')
       // It has done its work after the first frame. A control that shows again later (Back and
@@ -1162,7 +1231,7 @@ export class railSets extends Modifier<{ Element: HTMLElement; Args: { Positiona
  * The work of the tabs of the rail: `{{railTabs}}` on a `RailTabs`. It tells the mark where the
  * chosen tab is (`--jn-rail-tab-at`, its place in the order), so the style sheet moves one mark
  * with a transform. A press on the tab that is already chosen sends the stack that shows to its
- * first page.
+ * first page. A press on a locked tab (`data-locked`) chooses nothing.
  */
 export class railTabs extends Modifier<{ Element: HTMLElement }> {
   #element: HTMLElement | undefined
@@ -1188,7 +1257,14 @@ export class railTabs extends Modifier<{ Element: HTMLElement }> {
     // tab that was chosen is read at the start of the press, before the tab gets the event.
     const chosen = () => tabs().find(tab => tab.getAttribute('aria-selected') === 'true')
     let before: Element | undefined
-    const start = () => (before = chosen())
+    // A locked tab (`data-locked`) is not chosen: the tab does not get the press. The arrow
+    // keys still move focus to it and past it, and its click tells the app (`@onLocked`).
+    const start = (event: Event) => {
+      const locked = (event.target as Element).closest('[role="tab"][data-locked]')
+      const moves = event instanceof KeyboardEvent && event.key !== ' ' && event.key !== 'Enter'
+      if (locked && !moves) event.stopPropagation()
+      else before = chosen()
+    }
     // The tabs of a surface (the steps of a modal) are not the sections of the page.
     const press = (event: Event) => {
       const tab = (event.target as Element).closest('[role="tab"]')
@@ -1197,6 +1273,7 @@ export class railTabs extends Modifier<{ Element: HTMLElement }> {
       const ofSurface = element.closest(
         '[data-jn-shell-surface], [data-jn-rail-set]:not([data-jn-rail-set="main"])',
       )
+      if (tab?.hasAttribute('data-locked')) return
       if (tab && tab === was && !ofSurface) provided(element, ShellHost)?.shell?.stack?.toRoot()
     }
     element.addEventListener('mousedown', start, true)

@@ -1,12 +1,13 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { render, settled } from '@ember/test-helpers'
+import { render, settled, waitUntil } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import {
   POSTURE_INPUTS,
   RailActionHarness,
   RailGroupHarness,
   RailTabsHarness,
+  ShellReadoutHarness,
   ShellSurfaceHarness,
   setupDevicePosture,
 } from '@ember-joinery/test-support'
@@ -85,6 +86,27 @@ module('Example | web-device-shell | on the closed Duo', function (hooks) {
     await a11yAudit()
     await rail.press('Close')
     await rail.read('railSet').should.equal('main')
+  })
+
+  test('a touch in the strip can reach each control of the rail', async function () {
+    await render(<template><WebDeviceShell /></template>)
+    await new DeviceShell().shellToolbar.read('stripFaults').should.eql([])
+    await a11yAudit()
+  })
+
+  test('with readout=1 in the address, one line says what the rail holds', async function () {
+    const address = location.href
+    history.replaceState(null, '', `${location.pathname}?readout=1`)
+    try {
+      await render(<template><WebDeviceShell /></template>)
+      const readout = new ShellReadoutHarness()
+      // The line is as much as 500 ms old.
+      await waitUntil(() => readout.line.includes('main*'), { timeout: 2000 })
+      await readout.read('line').should.match(/^rail closedPortrait page in\d+ out\d+ \| main\*:/)
+      await a11yAudit()
+    } finally {
+      history.replaceState(null, '', address)
+    }
   })
 
   test('the context menu takes the place of its group', async function () {

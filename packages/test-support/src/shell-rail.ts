@@ -113,6 +113,11 @@ export class RailTabsHarness extends Harness {
     return tab ? accessibleName(tab) : ''
   }
 
+  /** The name of each locked tab (`@locked`), in order. A press on one chooses nothing. */
+  get locked(): string[] {
+    return this.tabs.filter(tab => tab.getAttribute('aria-disabled') === 'true').map(accessibleName)
+  }
+
   /** The pill that holds the tabs: the tab list. */
   get pill(): HTMLElement {
     return this.element.querySelector<HTMLElement>('[role="tablist"]')!

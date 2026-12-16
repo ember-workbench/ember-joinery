@@ -57,9 +57,10 @@ module('Example | web-device-shell | the stack, on the closed Duo', function (ho
   test('the camera stays rendered, and its rail set has the steps', async function () {
     await render(<template><WebDeviceShell /></template>)
     const shell = new DeviceShell()
-    const camera = new ShellSurfaceHarness('camera')
-    await camera.read('exists').should.be.false()
+    // At rest the modal is no surface for the harness, and its control has the same name. So the
+    // test finds the surface only after the press.
     await shell.shellToolbar.press('Camera')
+    const camera = new ShellSurfaceHarness('camera')
     await camera.read('isOpen').should.be.true()
     const steps = new RailTabsHarness('steps')
     await steps.select('Talk')

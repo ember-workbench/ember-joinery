@@ -160,8 +160,17 @@ with its context menu, `RailTabs`, `RailAction`, the four surfaces (`shell.Menu`
   gradients over the edges of the content, not a mask, so a scroll paints nothing again. A bar
   that stays at the top of the content is over the fade when it has `z-index: 2` or more. On a
   touch device, the scroll bar of the content does not show.
+- **`ShellReadout`.** A debug line for a real device. In the content of the shell, it shows the
+  posture, the surface on top, the widths of the window, and what each rail set holds. It reads
+  them again each 500 ms. See [Device Shell](/shells/web-device-shell.md#what-the-rail-holds-on-the-device).
 - **The mark of the tabs.** In the rail and on the content, `RailTabs` has one mark: a circle
   with the same space to the pill on each side. It moves to the chosen tab on the spring.
+- **A locked tab.** A tab with `@locked={{true}}` is dim and has `aria-disabled`. A press on it
+  does not change the value. The tabs call `@onLocked` with its value, so the app can tell the
+  user why. The arrow keys still move focus to it.
+- **The floating controls are over the page.** With no strip, the controls have `z-index: 9`,
+  under the surfaces (10). A bar of the page that stays at the top must have `z-index: 8` or
+  less, else it takes the touch of the menu button.
 
 A modal with the steps of a flow gives its own rail set. The main action stays under the Back
 button, and the content of the shell fades at its edges:
@@ -181,9 +190,38 @@ button, and the content of the shell fades at its edges:
 </AppShell>
 ```
 
+## Groups, a split and a locked tab
+
+`ShellList` is a list in groups. The header of each group stays at the top of the page while its
+group is there. The list is as wide as the page and no more: a long name is cut with an ellipsis
+(`group.Text`), and the header is not under the rail. With floating controls, the top padding of
+the header has the safe area, and its title starts after the floating menu button.
+
+`ShellSplit` shows a list and a detail side by side on the open iPhone Duo in landscape, where
+the page is 867 px wide. Each side scrolls in its own box, and a header sticks in its own side.
+In each other posture it is not split: render one page. Its block has `isSplit`, and so have
+`AppShell` and `<UseShell>`.
+
+<Example @name="app-shell-list" @title="Groups, a split and a locked tab" @block={{true}} />
+
+- A `ShellPage` in a side does not move in or out. The list stays in view, so no page covers it.
+- While the two sides show, the rail has no Back control, and the menu button stays.
+- Open in landscape, a [Sidebar](/components/sidebar.md) is a column of the page, under the
+  floating menu button. While the sidebar is open, that button does not show. This applies only
+  when the sidebar has a trigger of its own (`<sidebar.Trigger>` in its header), so the user can
+  close it.
+
 ## Motion
 
 The shell animates only `transform`, `opacity` and `clip-path`. No layout runs while it moves.
+
+- When the rail set changes, each control moves from its own centre. A button, a group and the
+  tabs scale from 0.86 and fade. The main action only fades. A control that the two sets have
+  in the same place does not move. The old set goes in 180 ms. The new set comes in 260 ms, and
+  starts 60 ms after the tap. See the CSS variables for the numbers.
+- With `prefers-reduced-motion`, a rail set is a plain fade of 120 ms. `@motion="reduced"` gives
+  that fade always. With `@motion="none"`, a rail set changes in one frame and a press has no
+  spring. The surfaces then have the plain fade.
 
 - A surface has its final box from the start. It grows from the circle of the control that
   opened it, with `clip-path`, and goes back into that circle.
@@ -229,6 +267,33 @@ openCamera = async () => {
 When the app cannot do that (the surface is in a route that renders after the call), the shell
 keeps the circle and the colour of the pressed control for 3 seconds, also when that control is
 not in the page any more. A surface that opens in that time grows from it.
+
+### Close, then change the route
+
+A route can own a surface: the modal of a capture route, with its `ShellModalItems`. When the
+app leaves that route, the router removes the surface and its controls in one frame, with no
+motion. Close the surface first, and then change the route. The `close` of the block of a
+surface gives a promise. It resolves when the exit motion of the surface and of its rail set is
+done:
+
+```gts
+leave = async (close: () => Promise<void>) => {
+  await close() // the surface and its rail set go out
+  this.router.transitionTo('posts')
+}
+```
+
+```gts
+<shell.Modal @label="Capture" @open={{this.open}} @onOpenChange={{this.setOpen}} as |modal|>
+  <ShellModalItems>
+    <RailButton @icon={{ArrowLeft}} @label="Back" {{on "click" (fn this.leave modal.close)}} />
+  </ShellModalItems>
+</shell.Modal>
+```
+
+Do not change the route in `@onOpenChange`: it runs at the start of the exit motion. A service
+that closes the surface with its own state can wait with `shell.atRest()` of `<UseShell>`. The
+wait is 1 second at most.
 
 ## The drill-down stack
 
@@ -333,37 +398,48 @@ Inside an element with `dir="rtl"`, the shell lays out from right to left (see
 
 ## API Reference
 
-| Argument              | Type                      | Default                | What it does                                              |
-| --------------------- | ------------------------- | ---------------------- | --------------------------------------------------------- |
-| `@layout`             | `"default" \| "alt"`      | `default`              | `alt` runs the sidebar and the aside the full height      |
-| `@fullscreen`         | `boolean`                 | `false`                | The shell fills the window, and only the content scrolls  |
-| `@skipLink`           | `boolean`                 | `true`                 | Whether it starts with a link that skips to the content   |
-| `@skipLinkLabel`      | `string`                  | `Skip to main content` | The skip link's text                                      |
-| `@name`               | `string`                  |                        | Its name, for `AppShellHarness` (`data-test-jn-name`)     |
-| `@toolbar`            | `"auto" \| "on" \| "off"` | `auto`                 | When it renders the rail at the right (see Toolbar)       |
-| `@scrollFade`         | `boolean`                 | `false`                | The content fades at the top and bottom of its scroll box |
-| `@ready`              | `boolean`                 | `true`                 | `false` keeps `shell.Splash` on the screen                |
-| `@railBackdrop`       | `"none" \| "mirror"`      | `none`                 | What the rail in the strip draws under its buttons        |
-| `@railBackdropSource` | `Element \| string`       |                        | What the mirror shows, in place of the whole content      |
+| Argument              | Type                            | Default                | What it does                                              |
+| --------------------- | ------------------------------- | ---------------------- | --------------------------------------------------------- |
+| `@layout`             | `"default" \| "alt"`            | `default`              | `alt` runs the sidebar and the aside the full height      |
+| `@fullscreen`         | `boolean`                       | `false`                | The shell fills the window, and only the content scrolls  |
+| `@skipLink`           | `boolean`                       | `true`                 | Whether it starts with a link that skips to the content   |
+| `@skipLinkLabel`      | `string`                        | `Skip to main content` | The skip link's text                                      |
+| `@name`               | `string`                        |                        | Its name, for `AppShellHarness` (`data-test-jn-name`)     |
+| `@toolbar`            | `"auto" \| "on" \| "off"`       | `auto`                 | When it renders the rail at the right (see Toolbar)       |
+| `@scrollFade`         | `boolean`                       | `false`                | The content fades at the top and bottom of its scroll box |
+| `@ready`              | `boolean`                       | `true`                 | `false` keeps `shell.Splash` on the screen                |
+| `@railBackdrop`       | `"none" \| "mirror"`            | `none`                 | What the rail in the strip draws under its buttons        |
+| `@railBackdropSource` | `Element \| string`             |                        | What the mirror shows, in place of the whole content      |
+| `@motion`             | `"auto" \| "reduced" \| "none"` | `auto`                 | How much the shell moves (see Motion)                     |
 
 It yields its regions, `mainId` (the id of `Main`) and `hasToolbar` (whether the app has a rail).
 It also yields `machine`, `posture`, `chrome` (`rail`, `floating`, `docked` or `bar`),
-`captureStarted` and `captureStopped`. The surfaces are `Sheet`, `TakeOver`, `Modal`, `Menu` and
+`isSplit` (whether the page has room for a `ShellSplit`), `captureStarted`, `captureStopped` and
+`railOffset`.
+
+`railOffset` is the safe offset of the rail in the strip: `{ top, bottom }`, in CSS pixels. `top`
+is where the first control starts, with the room for the larger island while the app captures.
+`bottom` is where the last control ends. Each is 0 with no strip. Put your own controls of the
+strip between the two. The shell has the same values in CSS as `--jn-rail-top` and
+`--jn-rail-bottom`.
+The block of a surface has `close`, which gives a promise for the end of its exit motion. The surfaces are `Sheet`, `TakeOver`, `Modal`, `Menu` and
 `Splash`. Each surface takes `@name`, `@label`, `@open`, `@onOpenChange` and `@forceMount`
 (whether it stays rendered while closed, default `false`).
 
-| Component           | What it is                                                                           |
-| ------------------- | ------------------------------------------------------------------------------------ |
-| `RailButton`        | One control of the rail. `@label`, `@icon`, `@push` (starts the bottom part)         |
-| `RailAction`        | The main action. `@push={{false}}` keeps it in its place in the order                |
-| `RailGroup`         | One pill of commands. It yields `Button` and `Menu` (its context menu)               |
-| `RailTabs`          | The tabs of the rail. `@value`, `@onValueChange`. It yields `Tab`                    |
-| `ShellToolbarItems` | Puts the controls of a page in the rail, or in place when there is no rail           |
-| `ShellMenuItems`    | Gives the rail set of the menu its controls                                          |
-| `ShellModalItems`   | Gives the rail set of a modal its controls, from in the modal                        |
-| `UseShell`          | Yields the shell of the device to a component that is not in the block of `AppShell` |
-| `ShellStack`        | The stack of pages of a section. `@active`, `@onRoot`, `@name`. It yields `depth`    |
-| `ShellPage`         | A page of a stack. `@title`, `@onBack`, `@name`                                      |
+| Component           | What it is                                                                                       |
+| ------------------- | ------------------------------------------------------------------------------------------------ |
+| `RailButton`        | One control of the rail. `@label`, `@icon`, `@push` (starts the bottom part)                     |
+| `RailAction`        | The main action. `@push={{false}}` keeps it in its place in the order                            |
+| `RailGroup`         | One pill of commands. It yields `Button` and `Menu` (its context menu)                           |
+| `RailTabs`          | The tabs of the rail. `@value`, `@onValueChange`, `@onLocked`. It yields `Tab` (`@locked`)       |
+| `ShellToolbarItems` | Puts the controls of a page in the rail, or in place when there is no rail                       |
+| `ShellMenuItems`    | Gives the rail set of the menu its controls                                                      |
+| `ShellModalItems`   | Gives the rail set of a modal its controls, from in the modal                                    |
+| `UseShell`          | Yields the shell of the device to a component that is not in the block of `AppShell`             |
+| `ShellStack`        | The stack of pages of a section. `@active`, `@onRoot`, `@name`. It yields `depth`                |
+| `ShellPage`         | A page of a stack. `@title`, `@onBack`, `@name`                                                  |
+| `ShellList`         | A list in groups. `@name`. It yields `Group` (`@title`, `@count`), which yields `Row` and `Text` |
+| `ShellSplit`        | A list and a detail side by side. `@name`. It yields `isSplit`, `List` and `Detail` (`@label`)   |
 
 | Part      | Element    | Arguments                                                                     |
 | --------- | ---------- | ----------------------------------------------------------------------------- |
@@ -378,37 +454,50 @@ It also yields `machine`, `posture`, `chrome` (`rail`, `floating`, `docked` or `
 
 The shell wraps the app, so its elements have no `data-slot`. Style them by these attributes.
 
-| Part      | Attribute                     | Value                               |
-| --------- | ----------------------------- | ----------------------------------- |
-| root      | `data-jn-app-shell`           |                                     |
-| root      | `data-layout`                 | its `@layout`                       |
-| root      | `data-fullscreen`             | present while `@fullscreen`         |
-| root      | `data-test-jn`                | `app-shell`                         |
-| skip link | `data-jn-app-shell-skip-link` |                                     |
-| header    | `data-jn-app-shell-header`    |                                     |
-| sidebar   | `data-jn-app-shell-sidebar`   |                                     |
-| main      | `data-jn-app-shell-main`      |                                     |
-| aside     | `data-jn-app-shell-aside`     |                                     |
-| footer    | `data-jn-app-shell-footer`    |                                     |
-| a bar     | `data-scroll-edge`            | `hard` or `soft`; absent for `none` |
-| a surface | `data-idle`                   | present while it is closed at rest  |
-| a stack   | `data-jn-shell-stack`         |                                     |
-| a stack   | `data-active`                 | present while it shows              |
-| a stack   | `data-depth`                  | the pages over the root             |
-| a page    | `data-jn-shell-page`          |                                     |
-| a page    | `data-motion`                 | `push` on a page that was pushed    |
+| Part      | Attribute                                                                           | Value                                           |
+| --------- | ----------------------------------------------------------------------------------- | ----------------------------------------------- |
+| root      | `data-jn-app-shell`                                                                 |                                                 |
+| root      | `data-layout`                                                                       | its `@layout`                                   |
+| root      | `data-fullscreen`                                                                   | present while `@fullscreen`                     |
+| root      | `data-test-jn`                                                                      | `app-shell`                                     |
+| skip link | `data-jn-app-shell-skip-link`                                                       |                                                 |
+| header    | `data-jn-app-shell-header`                                                          |                                                 |
+| sidebar   | `data-jn-app-shell-sidebar`                                                         |                                                 |
+| main      | `data-jn-app-shell-main`                                                            |                                                 |
+| aside     | `data-jn-app-shell-aside`                                                           |                                                 |
+| footer    | `data-jn-app-shell-footer`                                                          |                                                 |
+| a bar     | `data-scroll-edge`                                                                  | `hard` or `soft`; absent for `none`             |
+| a surface | `data-idle`                                                                         | present while it is closed at rest              |
+| a stack   | `data-jn-shell-stack`                                                               |                                                 |
+| a stack   | `data-active`                                                                       | present while it shows                          |
+| a stack   | `data-depth`                                                                        | the pages over the root                         |
+| a page    | `data-jn-shell-page`                                                                |                                                 |
+| a page    | `data-motion`                                                                       | `push` on a page that was pushed                |
+| root      | `data-motion`                                                                       | `reduced` or `none`; absent for the full motion |
+| a tab     | `data-locked`                                                                       | present on a locked tab                         |
+| a list    | `data-jn-shell-list`                                                                |                                                 |
+| a list    | `data-jn-shell-list-group`, `-header`, `-title`, `-count`, `-rows`, `-row`, `-text` | the parts of a list                             |
+| a split   | `data-jn-shell-split`                                                               |                                                 |
+| a split   | `data-split`                                                                        | present while its two sides show                |
+| a side    | `data-jn-shell-split-pane`                                                          | `list` or `detail`                              |
 
 ### CSS variables
 
-| Variable                    | Default  | What it sets                                                 |
-| --------------------------- | -------- | ------------------------------------------------------------ |
-| `--app-shell-header-height` | `3.5rem` | The header's height, without the top safe area               |
-| `--app-shell-footer-height` | `3.5rem` | The footer's height, without the bottom safe area            |
-| `--jn-app-shell-top`        | computed | The room the header takes, safe area included; 0 without one |
-| `--jn-app-shell-bottom`     | computed | The room the footer takes, safe area included; 0 without one |
-| `--jn-shell-scroll-fade`    | `2.5rem` | The height of each fade of `@scrollFade`                     |
-| `--jn-press-scale`          | `0.9`    | How small a control gets under the finger                    |
-| `--jn-press-time`           | `0.12s`  | How long a control takes to go down                          |
+| Variable                       | Default  | What it sets                                                 |
+| ------------------------------ | -------- | ------------------------------------------------------------ |
+| `--app-shell-header-height`    | `3.5rem` | The header's height, without the top safe area               |
+| `--app-shell-footer-height`    | `3.5rem` | The footer's height, without the bottom safe area            |
+| `--jn-app-shell-top`           | computed | The room the header takes, safe area included; 0 without one |
+| `--jn-app-shell-bottom`        | computed | The room the footer takes, safe area included; 0 without one |
+| `--jn-shell-scroll-fade`       | `2.5rem` | The height of each fade of `@scrollFade`                     |
+| `--jn-press-scale`             | `0.9`    | How small a control gets under the finger                    |
+| `--jn-press-time`              | `0.12s`  | How long a control takes to go down                          |
+| `--jn-rail-set-out`            | `0.18s`  | How long a control of a rail set takes to go                 |
+| `--jn-rail-set-in`             | `0.26s`  | How long a control of a rail set takes to come               |
+| `--jn-rail-set-wait`           | `0.06s`  | How long the new rail set waits after the tap                |
+| `--jn-rail-set-scale`          | `0.86`   | The scale that a button, a group and the tabs start from     |
+| `--jn-rail-set-reduced`        | `0.12s`  | The fade of a rail set with reduced motion                   |
+| `--jn-rail-tab-locked-opacity` | `0.32`   | The opacity of a locked tab                                  |
 
 ## Keyboard interactions
 
@@ -467,6 +556,7 @@ await shell.read('mainHasFocus').should.be.true()
 | `railBackdrop`       | What the rail draws under its buttons: `none` or `mirror`                                   |
 | `mirror`             | The mirror of the rail, or `null`                                                           |
 | `reducedMotion`      | Whether it uses plain fades and no springs                                                  |
+| `motion`             | How much it moves: `full`, `reduced` or `none`                                              |
 | `scrollFade`         | The height of the fade at the `top` and at the `bottom` of the content, in pixels           |
 | `animatedProperties` | The CSS properties that animate now in the shell: none of the layout                        |
 | `skipToMain()`       | Follows the skip link                                                                       |
@@ -486,17 +576,20 @@ await shell.shellToolbar.read('itemNames').should.eql(['New post'])
 
 The controls and the surfaces have their own harnesses:
 
-| Harness               | Members                                                                                                                                                                                          |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `ShellToolbarHarness` | `controlNames`, `itemNames`, `railSet`, `setControls(set)`, `setControlNames(set)`, `kept`, `keptNames`, `press(name)`, `tap(control)`, `moved()`, `backControl`, `back()`, `animatedProperties` |
-| `RailButtonHarness`   | `label`, `isKept`, `press()`                                                                                                                                                                     |
-| `RailActionHarness`   | The members of `RailButtonHarness`                                                                                                                                                               |
-| `RailGroupHarness`    | `label`, `commands`, `command(name)`, `run(name)`, `toggleMenu()`, `isMenuOpen`, `menu`, `menuItems`, `pick(name)`                                                                               |
-| `RailTabsHarness`     | `tabs`, `selected`, `select(name)`, `pill`, `mark`, `moved()`, `animatedProperties`                                                                                                              |
-| `ShellSurfaceHarness` | `kind`, `isOpen`, `label`, `inner`, `hasFocus`, `buttons`, `press(name)`, `grown()`, `railBackdrop`, `origin`, `animatedProperties`                                                              |
-| `ShellStackHarness`   | `depth`, `isActive`, `pages`, `titles`, `top`, `leaving`, `back()`, `moved()`                                                                                                                    |
-| `ShellPageHarness`    | `title`, `heading`, `backControl`, `backLabel`, `previousTitle`, `isCovered`, `isVisible`, `scrollTop`, `scrollTo(top)`, `hasHeadingFocus`, `back()`, `moved()`                                  |
-| `ShellSplashHarness`  | `exists`                                                                                                                                                                                         |
+| Harness               | Members                                                                                                                                                                                                                           |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ShellToolbarHarness` | `controlNames`, `itemNames`, `railSet`, `setControls(set)`, `setControlNames(set)`, `kept`, `keptNames`, `press(name)`, `tap(control)`, `stripFaults`, `floatingFaults`, `moved()`, `backControl`, `back()`, `animatedProperties` |
+| `RailButtonHarness`   | `label`, `isKept`, `press()`                                                                                                                                                                                                      |
+| `RailActionHarness`   | The members of `RailButtonHarness`                                                                                                                                                                                                |
+| `RailGroupHarness`    | `label`, `commands`, `command(name)`, `run(name)`, `toggleMenu()`, `isMenuOpen`, `menu`, `menuItems`, `pick(name)`                                                                                                                |
+| `RailTabsHarness`     | `tabs`, `selected`, `locked`, `select(name)`, `pill`, `mark`, `moved()`, `animatedProperties`                                                                                                                                     |
+| `ShellSurfaceHarness` | `kind`, `isOpen`, `label`, `inner`, `hasFocus`, `buttons`, `press(name)`, `grown()`, `railBackdrop`, `origin`, `animatedProperties`                                                                                               |
+| `ShellStackHarness`   | `depth`, `isActive`, `pages`, `titles`, `top`, `leaving`, `back()`, `moved()`                                                                                                                                                     |
+| `ShellPageHarness`    | `title`, `heading`, `backControl`, `backLabel`, `previousTitle`, `isCovered`, `isVisible`, `scrollTop`, `scrollTo(top)`, `hasHeadingFocus`, `back()`, `moved()`                                                                   |
+| `ShellListHarness`    | `groups`, `headers`, `titles`, `rows`, `rowNames`, `texts`, `cutRows`                                                                                                                                                             |
+| `ShellSplitHarness`   | `isSplit`, `list`, `detail`                                                                                                                                                                                                       |
+| `ShellSplashHarness`  | `exists`                                                                                                                                                                                                                          |
+| `ShellReadoutHarness` | `line`                                                                                                                                                                                                                            |
 
 The shell wraps the app, so the parts inside it belong to the components around them. To make a
 page object, extend the harness. Declare the app's components in it with `@child`.

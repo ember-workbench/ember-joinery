@@ -395,34 +395,38 @@
 }
 
 /* Reduced motion: a surface does not grow or slide. It fades. */
-[data-jn-app-shell][data-motion='reduced'] [data-jn-shell-surface]:not([data-idle]) {
+[data-jn-app-shell]:is([data-motion='reduced'], [data-motion='none'])
+  [data-jn-shell-surface]:not([data-idle]) {
   animation: jn-shell-fade-in 0.15s linear both;
 }
 
-[data-jn-app-shell][data-motion='reduced']
+[data-jn-app-shell]:is([data-motion='reduced'], [data-motion='none'])
   [data-jn-shell-surface][data-state='closed']:not([data-idle]) {
   animation: jn-shell-fade-out 0.15s linear both;
 }
 
-[data-jn-app-shell][data-motion='reduced'] [data-jn-shell-surface]::after {
+[data-jn-app-shell]:is([data-motion='reduced'], [data-motion='none'])
+  [data-jn-shell-surface]::after {
   content: none;
 }
 
-[data-jn-app-shell][data-motion='reduced'] [data-jn-rail-menu-glass] {
+[data-jn-app-shell]:is([data-motion='reduced'], [data-motion='none']) [data-jn-rail-menu-glass] {
   animation: jn-shell-fade-in 0.15s linear both;
 }
 
-[data-jn-app-shell][data-motion='reduced'] [data-jn-rail-menu][data-state='closed'] {
+[data-jn-app-shell]:is([data-motion='reduced'], [data-motion='none'])
+  [data-jn-rail-menu][data-state='closed'] {
   animation: jn-shell-fade-out 0.15s linear both;
 }
 
-[data-jn-app-shell][data-motion='reduced']
+[data-jn-app-shell]:is([data-motion='reduced'], [data-motion='none'])
   [data-jn-rail-menu][data-state='closed']
   > [data-jn-rail-menu-glass] {
   animation: none;
 }
 
-[data-jn-app-shell][data-motion='reduced'] [data-jn-rail-menu-glass]::after {
+[data-jn-app-shell]:is([data-motion='reduced'], [data-motion='none'])
+  [data-jn-rail-menu-glass]::after {
   content: none;
 }
 

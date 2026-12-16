@@ -76,6 +76,15 @@ const ACCEPTED = [
       what === 'modal: it fills the screen with no bounce: the start is not the same',
   },
   {
+    reason:
+      'E: a control of a new rail set comes as the approved design says, from 0.86 with no bounce; the lab has the first design (from 0.4, on the bouncy spring)',
+    test: (where, what) =>
+      where === 'motion' &&
+      /^set change: a control of the new set grows: (joinery has no bounce|the start is not the same)$/.test(
+        what,
+      ),
+  },
+  {
     reason: "A: a desktop has Joinery's standard Button, ButtonGroup and Tabs",
     test: (where, what) =>
       where.startsWith('desktop /') &&

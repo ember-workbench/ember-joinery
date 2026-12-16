@@ -92,9 +92,15 @@ export class AppShellHarness extends Harness {
     return animatedProperties(this.element)
   }
 
-  /** Whether it uses plain fades and no springs (`prefers-reduced-motion`). */
+  /** Whether it uses plain fades and no springs (`prefers-reduced-motion`, or `@motion`). */
   get reducedMotion(): boolean {
-    return this.element.getAttribute('data-motion') === 'reduced'
+    return this.motion !== 'full'
+  }
+
+  /** How much it moves: `full`, `reduced` (plain fades) or `none` (`@motion`). */
+  get motion(): 'full' | 'reduced' | 'none' {
+    const motion = this.element.getAttribute('data-motion')
+    return motion === 'reduced' || motion === 'none' ? motion : 'full'
   }
 
   #query(region: string): HTMLElement | null {

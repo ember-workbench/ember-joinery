@@ -25,6 +25,12 @@ import {
 import { ShellMenu, ShellModal, ShellSheet, ShellTakeOver } from './shell-surface.gts'
 import ShellSplash from './shell-splash.gts'
 
+/**
+ * How much the shell moves. `auto` follows the setting of the user (`prefers-reduced-motion`).
+ * `reduced`: plain fades, no springs and no scale. `none`: a rail set changes in one frame.
+ */
+export type AppShellMotion = 'auto' | 'reduced' | 'none'
+
 /** What the rail draws under its buttons: nothing, or a blurred mirror of the content. */
 export type AppShellRailBackdrop = ShellRailBackdrop
 
@@ -163,8 +169,19 @@ export interface AppShellParts {
   chrome: ShellChrome
   /** The posture of the device: `devicePosture()` of the primitives. */
   posture: DevicePosture
+  /**
+   * Whether the page has room for a list and a detail side by side: open in landscape, with
+   * the rail in the strip. See `ShellSplit`.
+   */
+  isSplit: boolean
   /** The shell's `ShellMachine`: what is open, the rail set, the splash, the capture. */
   machine: ShellMachine | undefined
+  /**
+   * The safe offset of the rail in the strip, in CSS pixels. `top` has the room for the larger
+   * island while the app captures. Each is 0 with no strip. Put your own controls of the strip
+   * between the two. In CSS: `--jn-rail-top` and `--jn-rail-bottom` on the shell.
+   */
+  railOffset: { top: number; bottom: number }
   /** A modal beside the rail: it covers the page only. See `ShellSheet`. */
   Sheet: typeof ShellSheet
   /** The whole screen, with no rail. See `ShellTakeOver`. */
@@ -240,6 +257,12 @@ export interface AppShellSignature {
      * for a video (a clone of a video does not play). Another element is cloned.
      */
     railBackdropSource?: Element | string
+    /**
+     * How much the shell moves. `auto` (default): the springs, and plain fades when the user
+     * asks for reduced motion. `reduced`: always the plain fades. `none`: a rail set changes in
+     * one frame, a press has no spring, and each surface has the plain fade.
+     */
+    motion?: AppShellMotion
   }
   Blocks: { default: [AppShellParts] }
   Element: HTMLDivElement
@@ -290,6 +313,7 @@ export default class AppShell extends Component<AppShellSignature> {
   toolbar = new ShellToolbarHost(this, () => this.args.toolbar ?? 'auto', {
     shell: true,
     railBackdrop: () => this.args.railBackdrop,
+    motion: () => this.args.motion,
   })
 
   /** The outermost app shell owns the stacks: an app shell inside it renders none. */
@@ -353,7 +377,9 @@ export default class AppShell extends Component<AppShellSignature> {
             mainId=this.mainId
             chrome=this.toolbar.chrome
             posture=this.toolbar.posture
+            isSplit=this.toolbar.isSplit
             machine=this.toolbar.machine
+            railOffset=this.toolbar.railOffset
             Sheet=ShellSheet
             TakeOver=ShellTakeOver
             Modal=ShellModal

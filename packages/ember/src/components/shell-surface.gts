@@ -15,8 +15,13 @@ import {
 
 /** What a surface yields to its blocks. */
 export interface ShellSurfaceApi {
-  /** Closes the surface, through the shell's machine. */
-  close: () => void
+  /**
+   * Closes the surface, through the shell's machine. The promise resolves when the exit motion
+   * of the surface and of its rail set is done. When a route owns the surface, close first and
+   * then change the route: `await modal.close()`, then `router.transitionTo(…)`. A route change
+   * removes the surface and its controls in one frame, with no motion.
+   */
+  close: () => Promise<void>
   /**
    * Whether the rail shows a set for this surface: a modal with the rail in the strip, and the
    * menu while it is a surface of the shell. With `false`, give the surface a button of its own
@@ -160,8 +165,10 @@ class ShellSurface extends Component<ShellSurfaceSignature> implements ShellOpen
     if (this.isOpen) this.args.onOpenChange?.(false)
   }
 
-  close = (): void => {
-    this.host?.close(this)
+  close = (): Promise<void> => {
+    const host = this.host
+    host?.close(this)
+    return host?.atRest() ?? Promise.resolve()
   }
 
   /** Escape, or a press outside: only the surface on top, and not under a context menu. */

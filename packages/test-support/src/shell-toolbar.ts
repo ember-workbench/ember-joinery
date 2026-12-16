@@ -20,6 +20,39 @@ function nameOf(control: HTMLElement): string {
   )
 }
 
+/** What takes a touch in the strip: `RAIL_TARGETS` of `@ember-joinery/primitives/shell`. */
+const STRIP_TARGETS = ':is(button, a[href], [role="tab"]):not(:disabled)'
+
+/** How the box of the app's own controls shows, when the control is one of them. */
+function leadDisplay(control: Element): string | undefined {
+  const lead = control.closest('[data-jn-shell-toolbar-lead]')
+  return lead ? getComputedStyle(lead).display : undefined
+}
+
+/** Whether the control is one of the app's own, while the Back control has their place. */
+const hiddenLead = (control: Element) => leadDisplay(control) === 'none'
+
+/**
+ * Whether the control is one of the app's own, and they float on the page (open in landscape):
+ * their box is then a box of its own, not a part of the column of the rail.
+ */
+const floatingLead = (control: Element) => (leadDisplay(control) ?? 'contents') !== 'contents'
+
+/** The middle of a control on the screen. */
+function middleOf(control: Element): [x: number, y: number] {
+  const box = control.getBoundingClientRect()
+  return [box.left + box.width / 2, box.top + box.height / 2]
+}
+
+/**
+ * Whether the control is the top element at its middle: a touch there gets to it. A point out
+ * of the window has no element, so the box of the tests scrolls first to show the control.
+ */
+function onTop(control: Element): boolean {
+  control.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  return control.contains(control.ownerDocument.elementFromPoint(...middleOf(control)))
+}
+
 export class ShellToolbarHarness extends Harness {
   static override component = 'shell-toolbar'
 
@@ -62,19 +95,19 @@ export class ShellToolbarHarness extends Harness {
   /** The controls of a set (the one that shows by default), in order. */
   setControls(set: RailSetName = this.railSet): HTMLElement[] {
     const holder = this.element.querySelector(`[data-jn-rail-set="${set}"]`)
-    return Array.from(
-      holder?.querySelectorAll<HTMLElement>(
-        '[data-jn-rail-button], [data-jn-rail-group], [data-jn-rail-tabs], [data-jn-rail-action], [data-slot="sidebar-trigger"]',
-      ) ?? [],
-    )
-      .filter(
-        control => !control.parentElement?.closest('[data-jn-rail-group], [data-jn-rail-tabs]'),
+    return (
+      Array.from(
+        holder?.querySelectorAll<HTMLElement>(
+          '[data-jn-rail-button], [data-jn-rail-group], [data-jn-rail-tabs], [data-jn-rail-action], [data-slot="sidebar-trigger"]',
+        ) ?? [],
       )
-      .filter(control => {
-        // The app's own controls do not show while the Back control has their place.
-        const lead = control.closest('[data-jn-shell-toolbar-lead]')
-        return !lead || getComputedStyle(lead).display !== 'none'
-      })
+        .filter(
+          control => !control.parentElement?.closest('[data-jn-rail-group], [data-jn-rail-tabs]'),
+        )
+        // The app's own controls do not show while the Back control has their place, and the
+        // Back control does not show while a split shows its two sides.
+        .filter(control => !hiddenLead(control) && getComputedStyle(control).display !== 'none')
+    )
   }
 
   /** The accessible name of each control of a set (the one that shows by default), in order. */
@@ -89,9 +122,13 @@ export class ShellToolbarHarness extends Harness {
     await click(control)
   }
 
-  /** The Back control of the stack that shows, or `null` at the root of the stack. */
+  /**
+   * The Back control of the stack that shows, or `null` at the root of the stack, and while a
+   * `ShellSplit` shows its two sides.
+   */
   get backControl(): HTMLElement | null {
-    return this.element.querySelector<HTMLElement>('[data-jn-shell-back]')
+    const control = this.element.querySelector<HTMLElement>('[data-jn-shell-back]')
+    return control && getComputedStyle(control).display !== 'none' ? control : null
   }
 
   /** Goes back one page of the stack that shows. Throws at the root. */
@@ -146,8 +183,61 @@ export class ShellToolbarHarness extends Harness {
     await settled()
   }
 
+  /**
+   * The name of each control of the set that shows which a touch in the strip cannot reach: it
+   * is not in the strip, or it is not the top element at its middle. None when the rail is
+   * right. It reads the screen, not the DOM: on a device the rail was empty while the DOM had
+   * its controls. With no strip (`chrome` is not `rail`), each control is a fault. Open in
+   * landscape, the app's own controls float on the page: those must only be on top.
+   */
+  get stripFaults(): string[] {
+    const strip = this.chrome === 'rail' ? this.element.getBoundingClientRect() : undefined
+    return this.#targets
+      .filter(control => {
+        const [x] = middleOf(control)
+        const inStrip = strip && (floatingLead(control) || (x >= strip.left && x <= strip.right))
+        return !inStrip || !onTop(control)
+      })
+      .map(accessibleName)
+  }
+
+  /**
+   * The name of each floating control of the set that shows which a touch cannot reach: it is
+   * not the top element at its middle. None when the controls are right. On a phone, a bar at
+   * the top of the page was over the menu button, and took its touch. With the rail in the
+   * strip or with a bar (`chrome` is not `floating`), each control is a fault.
+   */
+  get floatingFaults(): string[] {
+    const floats = this.chrome === 'floating'
+    return this.#targets.filter(control => !floats || !onTop(control)).map(accessibleName)
+  }
+
+  /** What takes a touch in the set that shows. */
+  get #targets(): HTMLElement[] {
+    return Array.from(
+      this.element.querySelectorAll<HTMLElement>(`[data-jn-rail-set][data-on] ${STRIP_TARGETS}`),
+    ).filter(control => getComputedStyle(control).display !== 'none' && !hiddenLead(control))
+  }
+
   #children(part: 'lead' | 'items'): HTMLElement[] {
     const holder = this.element.querySelector(`[data-jn-shell-toolbar-${part}]`)
     return Array.from(holder?.children ?? []) as HTMLElement[]
+  }
+}
+
+/**
+ * The debug line of a shell: `ShellReadout` of `@ember-joinery/ember`.
+ *
+ *   assert.true(new ShellReadoutHarness().line.includes('main*:5'))
+ */
+export class ShellReadoutHarness extends Harness {
+  static override component = 'shell-readout'
+
+  /**
+   * Its line: the posture, the surface, the widths of the window, and each rail set. It is as
+   * much as 500 ms old: wait for the text that the test needs (`waitUntil`).
+   */
+  get line(): string {
+    return this.element.textContent
   }
 }

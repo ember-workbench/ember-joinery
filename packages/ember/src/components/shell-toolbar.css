@@ -328,6 +328,16 @@
   /* The press of a control: how small it gets under the finger, and how fast. */
   --jn-press-scale: 0.9;
   --jn-press-time: 0.12s;
+  /*
+   * The change of a rail set: how long a control takes to go and to come, how long the new
+   * set waits after the tap, the scale that a button and a group of tabs start from, and the
+   * time of the plain fade with reduced motion.
+   */
+  --jn-rail-set-out: 0.18s;
+  --jn-rail-set-in: 0.26s;
+  --jn-rail-set-wait: 0.06s;
+  --jn-rail-set-scale: 0.86;
+  --jn-rail-set-reduced: 0.12s;
   /* The sizes of the rail: a command, the main action, the space between two controls. */
   --jn-rail-button-size: 48px;
   --jn-rail-action-size: 56px;
@@ -412,7 +422,7 @@
   padding: var(--jn-rail-top) calc(var(--jn-shell-strip) - 2 * var(--jn-rail-centre-line))
     var(--jn-rail-bottom) 0;
   visibility: hidden;
-  transition: visibility 0s 0.16s;
+  transition: visibility 0s var(--jn-rail-set-out);
 }
 
 [data-strip-side='left'] > [data-jn-shell-toolbar][data-chrome='rail'] > [data-jn-rail-set] {
@@ -439,11 +449,28 @@
   > [data-jn-rail-set='main']
   > [data-jn-shell-toolbar-lead] {
   position: absolute;
-  z-index: 3;
+  z-index: 9;
   top: calc(24px + var(--jn-shell-island, 0px));
   left: calc(var(--jn-shell-edge) - var(--jn-shell-page-width));
   display: flex;
   gap: var(--jn-rail-gap);
+}
+
+/*
+ * Open in landscape the sidebar is a column of the page, under the floating menu button. While
+ * it is open, that button does not show, so it does not cover the sidebar. It hides only when
+ * the sidebar has a trigger of its own: the user must have a control that closes it.
+ */
+[data-jn-app-shell][data-posture='openLandscape']:has(
+    [data-jn-app-shell-sidebar]
+      [data-slot='sidebar'][data-state='expanded']
+      [data-slot='sidebar-trigger']
+  )
+  > [data-jn-shell-toolbar][data-chrome='rail']
+  > [data-jn-rail-set='main']
+  > [data-jn-shell-toolbar-lead]
+  [data-slot='sidebar-trigger'] {
+  visibility: hidden;
 }
 
 /* Top: the first controls. Bottom: from the first one marked push on. */
@@ -452,18 +479,28 @@
 }
 
 /*
- * Each control of a set moves by itself. One that goes gets small and fades, at once. One that
- * comes grows on the spring, each a little after the one over it.
+ * Each control of a set moves by itself, from its own centre, with a transform and an opacity
+ * only. One that goes gets a little small and fades (`--jn-rail-set-out`). One that comes
+ * grows and shows (`--jn-rail-set-in`), a moment after the tap (`--jn-rail-set-wait`). A
+ * button, a group and the tabs start at `--jn-rail-set-scale`.
  */
 [data-jn-shell-toolbar][data-chrome='rail']
   :is([data-jn-rail-set], [data-jn-shell-toolbar-lead], [data-jn-shell-toolbar-items])
   > :not([data-jn-shell-toolbar-lead], [data-jn-shell-toolbar-items]) {
   z-index: 20;
-  transform: scale(0.4);
+  transform: scale(var(--jn-rail-set-scale));
+  transform-origin: center;
   opacity: 0;
   transition:
-    transform 0.16s ease-in,
-    opacity 0.14s ease-in;
+    transform var(--jn-rail-set-out) ease-in,
+    opacity var(--jn-rail-set-out) ease-in;
+}
+
+/* The main action only fades: its circle keeps its size. */
+[data-jn-shell-toolbar][data-chrome='rail']
+  :is([data-jn-rail-set], [data-jn-shell-toolbar-lead], [data-jn-shell-toolbar-items])
+  > [data-jn-rail-action] {
+  transform: scale(1);
 }
 
 [data-jn-shell-toolbar][data-chrome='rail']
@@ -476,35 +513,27 @@
   transform: scale(1);
   opacity: 1;
   transition:
-    transform 0.5s var(--jn-spring-bouncy) var(--jn-rail-wait, 0.06s),
-    opacity 0.16s ease-out var(--jn-rail-wait, 0.06s);
-}
-
-:where([data-jn-shell-toolbar] [data-jn-rail-set] :nth-child(2)) {
-  --jn-rail-wait: 0.1s;
-}
-
-:where([data-jn-shell-toolbar] [data-jn-rail-set] :nth-child(3)) {
-  --jn-rail-wait: 0.14s;
-}
-
-:where([data-jn-shell-toolbar] [data-jn-rail-set] :nth-child(4)) {
-  --jn-rail-wait: 0.18s;
-}
-
-:where([data-jn-shell-toolbar] [data-jn-rail-set] :nth-child(n + 5)) {
-  --jn-rail-wait: 0.22s;
+    transform var(--jn-rail-set-in) ease-out var(--jn-rail-set-wait),
+    opacity var(--jn-rail-set-in) ease-out var(--jn-rail-set-wait);
 }
 
 /*
  * A control that came with its set has no style before this one, so it has no transition of
  * its own. The script marks the controls of a set that turns on (`data-enter`), and they start
- * small here: no layout is necessary between the render and the change of the set.
+ * here: no layout is necessary between the render and the change of the set.
  */
 [data-jn-shell-toolbar][data-chrome='rail'] [data-jn-rail-set][data-on] [data-enter] {
   @starting-style {
-    transform: scale(0.4);
+    transform: scale(var(--jn-rail-set-scale));
     opacity: 0;
+  }
+}
+
+[data-jn-shell-toolbar][data-chrome='rail']
+  [data-jn-rail-set][data-on]
+  [data-enter][data-jn-rail-action] {
+  @starting-style {
+    transform: scale(1);
   }
 }
 
@@ -527,6 +556,11 @@
 [data-jn-shell-toolbar][data-chrome='rail'] [data-jn-rail-set] [data-keep][data-keep][data-keep] {
   transform: scale(1);
   transition: opacity 0s 0.08s;
+}
+
+/* A locked tab (`@locked`): it is dim, and a press on it chooses nothing. */
+:where([data-jn-rail-tab][data-locked]) {
+  opacity: var(--jn-rail-tab-locked-opacity, 0.32);
 }
 
 /*
@@ -576,22 +610,39 @@
   transition: transform var(--jn-press-time);
 }
 
-/* Reduced motion: no springs and no scale, only a plain fade. */
-[data-jn-app-shell][data-motion='reduced'][data-motion][data-motion]
+/* Reduced motion: no springs and no scale, only a plain fade (`--jn-rail-set-reduced`). */
+[data-jn-app-shell]:is([data-motion='reduced'], [data-motion='none'])[data-motion][data-motion]
   [data-jn-shell-toolbar][data-chrome]
   [data-jn-rail-set][data-jn-rail-set]
   *:not([data-jn-rail-tabs-mark]),
-[data-jn-app-shell][data-motion='reduced'][data-motion][data-motion] [data-down][data-down],
-[data-jn-app-shell][data-motion='reduced'][data-motion][data-motion]
+[data-jn-app-shell]:is([data-motion='reduced'], [data-motion='none'])[data-motion][data-motion]
+  [data-down][data-down],
+[data-jn-app-shell]:is([data-motion='reduced'], [data-motion='none'])[data-motion][data-motion]
   [data-jn-shell-toolbar][data-chrome]
   [data-jn-rail-set]
   [data-down][data-down][data-down][data-down],
-[data-jn-app-shell][data-motion='reduced']
+[data-jn-app-shell]:is([data-motion='reduced'], [data-motion='none'])
   [data-jn-shell-toolbar]
   [data-jn-rail-set][data-on]
   [data-down][data-down] {
   transform: none;
-  transition: opacity 0.15s linear;
+  transition: opacity var(--jn-rail-set-reduced) linear;
+}
+
+/* No motion (`@motion="none"`): a set changes in one frame. */
+[data-jn-app-shell][data-motion='none'][data-motion][data-motion]
+  [data-jn-shell-toolbar][data-chrome]
+  [data-jn-rail-set][data-jn-rail-set],
+[data-jn-app-shell][data-motion='none'][data-motion][data-motion]
+  [data-jn-shell-toolbar][data-chrome]
+  [data-jn-rail-set][data-jn-rail-set]
+  *:not([data-jn-rail-tabs-mark]),
+[data-jn-app-shell][data-motion='none'][data-motion][data-motion] [data-down][data-down],
+[data-jn-app-shell][data-motion='none'][data-motion][data-motion]
+  [data-jn-shell-toolbar][data-chrome]
+  [data-jn-rail-set]
+  [data-down][data-down][data-down][data-down] {
+  transition: none;
 }
 
 /*
@@ -869,7 +920,7 @@
   transform: translateY(calc(var(--jn-rail-tab-at, 0) * 46px));
 }
 
-[data-jn-app-shell][data-motion='reduced'] [data-jn-rail-tabs-mark] {
+[data-jn-app-shell]:is([data-motion='reduced'], [data-motion='none']) [data-jn-rail-tabs-mark] {
   transition: none;
 }
 
@@ -990,8 +1041,11 @@
   --jn-shell-float-right: var(--jn-shell-edge);
   position: fixed;
   inset: 0;
-  /* Under the surfaces (10): a surface covers the controls of the page. */
-  z-index: 3;
+  /*
+   * Under the surfaces (10): a surface covers the controls of the page. Over the content: a
+   * bar that stays at the top of the page (`z-index` 8 or less) must not take their touch.
+   */
+  z-index: 9;
   grid-row: auto;
   grid-column: auto;
   box-sizing: border-box;
@@ -1161,4 +1215,13 @@
     :is([data-jn-app-shell-main], [data-jn-shell-page])
 )::-webkit-scrollbar {
   display: none;
+}
+
+/* The debug line of the shell (`ShellReadout`): small, and it breaks at any place. */
+:where([data-jn-shell-readout]) {
+  margin: 0;
+  padding: 0.25rem 1rem 1rem;
+  color: var(--muted-foreground);
+  font: 0.6rem/1.3 var(--font-mono, monospace);
+  overflow-wrap: anywhere;
 }

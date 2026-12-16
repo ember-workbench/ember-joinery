@@ -31,6 +31,7 @@ import {
   RailTabs,
   ShellMenuItems,
   ShellPage,
+  ShellReadout,
   ShellStack,
   ShellToolbarItems,
   type RailMenuBlockParams,
@@ -71,6 +72,9 @@ const PHOTOS = Array.from({ length: 8 }, (_, index) => index + 1)
 type Surface = 'menu' | 'sheet' | 'takeOver' | 'modal'
 
 const is = (a: string, b: string) => a === b
+
+/** Whether the address asks for the readout of the rail: `?readout=1`. */
+const readoutAsked = () => new URLSearchParams(globalThis.location?.search ?? '').has('readout')
 
 /**
  * The padding of a page. Controls that float on the page need room at its top: with no strip,
@@ -309,6 +313,10 @@ export default class WebDeviceShell extends Component {
         {{/let}}
         {{! With frames=1 in the address, the page shows the frame times of each tap. }}
         <FrameReport />
+        {{! With readout=1 in the address, one line at the end of the page says what the rail holds. }}
+        {{#if (readoutAsked)}}
+          <ShellReadout class="fixed inset-x-0 bottom-0 z-50 bg-background" />
+        {{/if}}
       </shell.Main>
 
       {{!

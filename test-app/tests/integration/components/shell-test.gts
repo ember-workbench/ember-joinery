@@ -86,6 +86,7 @@ const Studio: TOC<{ Args: { state: State } }> = <template>
         <h1>Posts</h1>
         <button type="button" {{on "click" (fn shell.captureStarted "camera")}}>Camera on</button>
         <button type="button" {{on "click" shell.captureStopped}}>Camera off</button>
+        <output data-test-rail-offset>{{shell.railOffset.top}},{{shell.railOffset.bottom}}</output>
         <ShellToolbarItems>
           <RailGroup @name="post" @label="Post" as |group|>
             <group.Button @label="New post" {{on "click" (fn @state.set "sheet" true)}} />
@@ -281,6 +282,19 @@ module('Integration | components | shell | closed in portrait', function (hooks)
     await the(near(top(), 174 + 52)).should.be.true()
     await shell.pressInMain('Camera off')
     await the(near(top(), 174)).should.be.true()
+  })
+
+  test('the shell gives the safe offset of the rail, with the room for the island', async function () {
+    const state = new State()
+    await render(<template><Studio @state={{state}} /></template>)
+    const shell = new ShellPage('app')
+    const offset = () => shell.element.querySelector('[data-test-rail-offset]')!.textContent
+    const css = (name: string) => shell.element.style.getPropertyValue(name)
+    await the(offset()).should.equal('174,25')
+    await the([css('--jn-rail-top'), css('--jn-rail-bottom')]).should.eql(['174px', '25px'])
+    await shell.pressInMain('Camera on')
+    await the(offset()).should.equal('226,25')
+    await the(css('--jn-rail-top')).should.equal('226px')
   })
 
   test('the page actions, the tabs and the main action are the main set', async function () {

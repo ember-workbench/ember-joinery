@@ -140,3 +140,82 @@ export class ShellStackHarness extends Harness {
     await this.top.back()
   }
 }
+
+/**
+ * A list in groups: `ShellList` of `@ember-joinery/ember`.
+ *
+ *   const list = new ShellListHarness('cafes')
+ *   assert.deepEqual(list.titles, ['To fix', 'Berlin'])
+ *   assert.deepEqual(list.cutRows, [])
+ */
+export class ShellListHarness extends Harness {
+  static override component = 'shell-list'
+
+  /** Its groups, in order: each a `<section>`. */
+  get groups(): HTMLElement[] {
+    return Array.from(this.element.querySelectorAll<HTMLElement>('[data-jn-shell-list-group]'))
+  }
+
+  /** The header of each group, in order. It sticks at the top of the box that scrolls. */
+  get headers(): HTMLElement[] {
+    return Array.from(this.element.querySelectorAll<HTMLElement>('[data-jn-shell-list-header]'))
+  }
+
+  /** The title of each group, in order. */
+  get titles(): string[] {
+    return Array.from(this.element.querySelectorAll('[data-jn-shell-list-title]'), textOf)
+  }
+
+  /** Its rows, in order, in all its groups. */
+  get rows(): HTMLElement[] {
+    return Array.from(this.element.querySelectorAll<HTMLElement>('[data-jn-shell-list-row]'))
+  }
+
+  /** The text of each row, in order. */
+  get rowNames(): string[] {
+    return this.rows.map(textOf)
+  }
+
+  /** The text element of each row that has one (`group.Text`), in order. */
+  get texts(): HTMLElement[] {
+    return Array.from(this.element.querySelectorAll<HTMLElement>('[data-jn-shell-list-text]'))
+  }
+
+  /** Presses the link or the button of the row with this text, as a mouse does. */
+  async press(name: string): Promise<void> {
+    const row = this.rows.find(row => textOf(row) === name)
+    const control = row?.querySelector<HTMLElement>('a, button')
+    if (!control) throw new Error(`Joinery harness: no row "${name}" in ${this}`)
+    await click(control)
+  }
+
+  /** The text of each row that is too long for its row: it shows with an ellipsis. */
+  get cutRows(): string[] {
+    return this.texts.filter(text => text.scrollWidth > text.clientWidth).map(textOf)
+  }
+}
+
+/**
+ * A list and a detail side by side: `ShellSplit` of `@ember-joinery/ember`.
+ *
+ *   const split = new ShellSplitHarness()
+ *   assert.true(split.isSplit)
+ */
+export class ShellSplitHarness extends Harness {
+  static override component = 'shell-split'
+
+  /** Whether its two sides show: open in landscape, with the rail in the strip. */
+  get isSplit(): boolean {
+    return this.element.hasAttribute('data-split')
+  }
+
+  /** The side of the list (`split.List`), or `null` when the app renders none. */
+  get list(): HTMLElement | null {
+    return this.element.querySelector<HTMLElement>(':scope > [data-jn-shell-split-pane="list"]')
+  }
+
+  /** The side of the detail (`split.Detail`), or `null` when the app renders none. */
+  get detail(): HTMLElement | null {
+    return this.element.querySelector<HTMLElement>(':scope > [data-jn-shell-split-pane="detail"]')
+  }
+}

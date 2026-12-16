@@ -72,6 +72,18 @@ export const POSTURE_INPUTS = {
     angle: 0,
     finePointer: false,
   },
+  /** A phone that is not a Duo, as the installed app: no strip, so the controls float. */
+  phoneInstalled: {
+    installed: true,
+    outerWidth: 390,
+    outerHeight: 844,
+    innerWidth: 390,
+    innerHeight: 844,
+    screenWidth: 390,
+    screenHeight: 844,
+    angle: 0,
+    finePointer: false,
+  },
   /** A desktop browser, with a mouse. */
   desktop: {
     installed: false,

@@ -374,14 +374,37 @@ interface RailTabSignature {
     label: string
     /** Its icon: one from `lucide`. */
     icon?: IconNode
+    /**
+     * Whether the user cannot choose it now. It is dim and has `aria-disabled`, and it keeps
+     * its place in the tab order. A press does not change the value: the tabs call `@onLocked`.
+     */
+    locked?: boolean
     /** @internal Bound by `RailTabs`. */
     Trigger: TabsYield['Trigger']
+    /** @internal Bound by `RailTabs`: its `@onLocked`. */
+    onLocked?: (value: string) => void
   }
   Element: HTMLButtonElement | HTMLAnchorElement
 }
 
+/** A press on a tab: the app hears of it when the tab is locked. The script stops the choice. */
+const refused = (
+  locked: boolean | undefined,
+  onLocked: ((value: string) => void) | undefined,
+  value: string,
+): void => {
+  if (locked) onLocked?.(value)
+}
+
 const RailTab: TOC<RailTabSignature> = <template>
-  <@Trigger @value={{@value}} data-jn-rail-tab ...attributes>
+  <@Trigger
+    @value={{@value}}
+    data-jn-rail-tab
+    aria-disabled={{if @locked "true"}}
+    data-locked={{flag @locked}}
+    ...attributes
+    {{on "click" (fn refused @locked @onLocked @value)}}
+  >
     {{#if @icon}}<Icon @icon={{@icon}} />{{/if}}
     <span data-jn-rail-label>{{@label}}</span>
   </@Trigger>
@@ -395,6 +418,11 @@ export interface RailTabsSignature {
     value?: string
     /** Called with the value of the tab that the user chose. */
     onValueChange?: (value: string, previous: string) => void
+    /**
+     * Called with the value of a locked tab (`@locked` on the tab) that the user pressed. The
+     * value does not change. Tell the user why the tab is locked.
+     */
+    onLocked?: (value: string) => void
     /** Whether it starts the bottom part of the rail. Default `true`. */
     push?: boolean
     /** Its name, for `RailTabsHarness` (`data-test-jn-name`). */
@@ -404,7 +432,7 @@ export interface RailTabsSignature {
     default: [
       {
         /** A tab: `<tabs.Tab @value="posts" @icon={{FileText}} @label="Posts" />`. */
-        Tab: WithBoundArgs<typeof RailTab, 'Trigger'>
+        Tab: WithBoundArgs<typeof RailTab, 'Trigger' | 'onLocked'>
       },
     ]
   }
@@ -422,6 +450,9 @@ export interface RailTabsSignature {
  *     <tabs.Tab @value="posts" @icon={{FileText}} @label="Posts" />
  *     <tabs.Tab @value="cafes" @icon={{Store}} @label="Cafes" />
  *   </RailTabs>
+ *
+ * A tab with `@locked={{true}}` is dim and has `aria-disabled`. A press on it does not change
+ * the value: the tabs call `@onLocked` with its value, so the app can tell the user why.
  */
 export const RailTabs: TOC<RailTabsSignature> = <template>
   <Tabs
@@ -439,7 +470,7 @@ export const RailTabs: TOC<RailTabsSignature> = <template>
     <tabs.List class="jn-material" data-material="glass" aria-label={{@label}}>
       {{! One mark for the chosen tab: the style sheet moves it with a transform. }}
       <span data-jn-rail-tabs-mark aria-hidden="true"></span>
-      {{yield (hash Tab=(component RailTab Trigger=tabs.Trigger))}}
+      {{yield (hash Tab=(component RailTab Trigger=tabs.Trigger onLocked=@onLocked))}}
     </tabs.List>
   </Tabs>
 </template>

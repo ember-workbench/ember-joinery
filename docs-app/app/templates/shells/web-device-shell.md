@@ -69,6 +69,99 @@ position.
 The example keeps the open pages in tracked properties. An app with a router has nested routes
 for them: see [App Shell](/components/app-shell.md#with-the-router).
 
+## Each posture
+
+| Posture                        | Controls | Menu button           | Main action         | Tabs          |
+| ------------------------------ | -------- | --------------------- | ------------------- | ------------- |
+| Closed, portrait               | Rail     | Top of the strip      | Bottom of the strip | In the strip  |
+| Closed, landscape              | Rail     | Top of the strip      | Bottom of the strip | In the strip  |
+| Open, landscape                | Rail     | Top left of the page  | Bottom of the strip | In the strip  |
+| Open, portrait                 | Floating | Top left              | Bottom right        | Bottom right  |
+| A phone, installed or in a tab | Floating | Top left              | Bottom right        | Bottom right  |
+| A desktop                      | Bar      | In place (the header) | In place            | Standard tabs |
+
+Closed in landscape, the strip is at the left when the phone is turned the other way. Safari on
+the closed Duo has floating controls: the strip holds the buttons of Safari.
+
+- **Closed in landscape has little room.** The rail is 466 px tall there. The controls have 359 px
+  between the system clock and the bottom edge, and 307 px while the app captures. A menu button,
+  a main action and three tabs use 272 px. With five tabs they need 364 px, and the rail makes
+  each control smaller to fit. Keep the sets short in this posture, or show the steps in the
+  content.
+- **Floating controls are over the page.** They have `z-index: 9`. Keep a bar of the page that
+  stays at the top at `z-index: 8` or less.
+- **Open in landscape** has room for a list and a detail side by side: see `ShellSplit` in
+  [App Shell](/components/app-shell.md#groups-a-split-and-a-locked-tab).
+
+## A locked step
+
+A tab of `RailTabs` can be locked: a step that the user cannot open yet. Give the tab `@locked`,
+and tell the user why in `@onLocked`:
+
+```gts
+<RailTabs @label="Steps" @value={{this.step}} @onValueChange={{this.setStep}} @onLocked={{this.say}} as |tabs|>
+  <tabs.Tab @value="shoot" @icon={{Camera}} @label="Shoot" />
+  <tabs.Tab @value="post" @icon={{Send}} @label="Post" @locked={{this.noPhoto}} />
+</RailTabs>
+<p role="status">{{this.lockNote}}</p>
+```
+
+The locked tab is dim and has `aria-disabled`. A press, a touch in the strip, Enter and Space do
+not change the value.
+
+## Leave a route that owns a surface
+
+When a route owns a modal and its rail set, close the modal first, and then change the route:
+`await modal.close()`, then `router.transitionTo(…)`. The promise resolves when the exit motion
+of the surface and of its rail set is done. A route change with no close removes the controls in
+one frame. See [App Shell](/components/app-shell.md#close-then-change-the-route).
+
+## A row with actions after it
+
+Joinery has no component for a row that you pull to the left to show its actions. CSS does it,
+with no script for the motion. The row is a scroll box with `scroll-snap`. Its link has the full
+width, and the actions come after it, out of view:
+
+```gts
+<li class="post">
+  <div class="post-swipe">
+    <LinkTo @route="post" @model={{post.id}} class="post-link">{{post.title}}</LinkTo>
+    <div class="post-actions"><Button>Archive</Button><Button>Delete</Button></div>
+  </div>
+</li>
+```
+
+```css
+/* Not on .post-swipe: see the caution below. */
+.post {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 5.4rem;
+}
+.post-swipe {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.post-link {
+  flex: 0 0 100%;
+  scroll-snap-align: start;
+}
+.post-actions {
+  flex: none;
+  scroll-snap-align: end;
+}
+```
+
+**Caution:** do not put `content-visibility: auto` on the scroll box. In Safari, a scroll box
+with `scroll-snap` and `content-visibility: auto` starts at its last snap point at random, so some
+rows show their actions when the list opens. Put `content-visibility` on an element around the
+scroll box, such as the list item. Chrome does not show this fault, so a test in Chrome does not
+find it.
+
+The actions are in the tab order while they are out of view. Focus on one of them scrolls it into
+view.
+
 ## Frame times on the device
 
 Add `?frames=1` to the address of the shell. The page then shows a small panel. For each press of
@@ -78,6 +171,35 @@ sends nothing to a server.
 
 In the repository, `node scripts/shell-frames.mjs` measures the same taps in a headless browser
 with the sizes of the iPhone Duo.
+
+## What the rail holds on the device
+
+The rail can be empty on the device while a computer shows each control. `ShellReadout` is a debug
+line for that fault. Put it in the content of the shell, and one screenshot from the device says
+what the rail holds:
+
+```gts
+<shell.Main>
+  {{outlet}}
+  <ShellReadout />
+</shell.Main>
+```
+
+```text
+rail closedPortrait page in382 out466 | main*:5@400,216/v1 menu:2@400,216/h1 modal:0/h1
+```
+
+- After `rail`: the posture, the surface on top (`page` when none is open), `innerWidth` and
+  `outerWidth`.
+- Then one part for each rail set: its name, `*` when it is the set that shows, the number of its
+  buttons, the left and the top of its first button, and its visibility (`v` or `h`) and opacity.
+
+The line reads the DOM and the window again each 500 ms. A screen reader does not read it. Remove
+it when you have the cause of the fault. In the example, add `?readout=1` to the address of the
+shell to show it.
+
+In a test, `stripFaults` of `ShellToolbarHarness` does the same check on the screen. It gives the
+name of each control that is not in the strip, or is not the top element at its middle.
 
 ## The set of the menu
 
@@ -155,3 +277,22 @@ The test of the shell uses `AppShellHarness`, `ShellToolbarHarness`, `RailGroupH
 `RailTabsHarness`, `RailActionHarness`, `ShellSurfaceHarness`, `ShellStackHarness` and
 `ShellPageHarness`. `setupDevicePosture` puts the
 test on the closed Duo. See the Test tab.
+
+`POSTURE_INPUTS` has the sizes of each device, so a test does not copy the numbers:
+`closedPortrait` (the page is 382 × 678 on a screen of 466 × 678), `openLandscape` (867 × 669 on
+951 × 669), `phone` (390 × 844 in a browser tab, no strip) and `phoneInstalled` (the same phone
+as the installed app) are four of them.
+
+A click in a test is not a touch in the strip. On the phone, a touch in the strip has `<html>` as
+its target, and the shell finds the control by its rectangle. `tap(control)` of
+`ShellToolbarHarness` sends the touch as the phone does. `stripFaults` names each control that
+such a touch cannot reach:
+
+```gts
+const rail = new AppShellHarness().shellToolbar
+await rail.read('stripFaults').should.eql([])
+await rail.tap(new RailActionHarness('camera').element)
+```
+
+With no strip, `floatingFaults` does the same check for the floating controls. It names each
+control that is not the top element at its middle, such as a menu button under a bar of the page.

@@ -9,7 +9,10 @@
  *
  * `ShellStackState` is the drill-down stack of one section, with its modifiers (`shellStack`,
  * `shellStackPage`).
+ *
+ * `shellReadout` writes one line that says what the rail holds, for a look on a real device.
  */
 export * from './machine.ts'
 export * from './host.ts'
 export * from './stack.ts'
+export * from './readout.ts'

@@ -19,6 +19,12 @@
 
     <div id="qunit"></div>
     <div id="qunit-fixture">
+      <!-- A classic scroll bar of the box of the tests covers a control at its edge, so a touch check there fails. -->
+      <style>
+        #ember-testing-container {
+          scrollbar-width: none;
+        }
+      </style>
       <div id="ember-testing-container">
         <div id="ember-testing"></div>
       </div>
