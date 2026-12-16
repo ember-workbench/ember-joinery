@@ -461,8 +461,8 @@ p.chosen{border-left:3px solid var(--accent);padding:var(--space-2) var(--space-
   <p>Joinery is a port of shadcn/ui, but shadcn/ui has no camera component, so five camera parts have no upstream source to port.</p>
   <details class="more"><summary>Show the rules that the parts break</summary><div class="more-body">
     <ul>
-      <li>Joinery copies shadcn/ui from the pinned upstream source (<code class="path">CLAUDE.md:11</code>).</li>
-      <li>A component ships whole only with a parity mapping for each of its examples in <code>parity/map/&lt;component&gt;.json</code> (<code class="path">CLAUDE.md:30</code>). The repo has 69 map files today.</li>
+      <li>Joinery copies shadcn/ui from the pinned upstream source (<code class="path">AGENTS.md:15</code>).</li>
+      <li>A component ships whole only with a parity mapping for each of its examples in <code>parity/map/&lt;component&gt;.json</code> (<code class="path">AGENTS.md:34</code>). The repo has 69 map files today.</li>
       <li><code>pnpm parity</code> compares each mapped upstream example with the Joinery example (<code class="path">scripts/parity.mjs:3</code>). A part with no upstream example has nothing to compare.</li>
       <li>The five core parts are in <code class="path">packages/ember/src/components/pan-zoom.gts</code>, <code class="path">packages/ember/src/components/camera-controls.gts</code>, <code class="path">packages/ember/src/components/camera-capture.gts</code>, <code class="path">packages/ember/src/components/call-controls.gts</code> and <code class="path">packages/ember/src/components/image-editor.gts</code>. The 3D viewer is an add-on (DEC-2, ADR-0002).</li>
       <li>A core component is copyable with <code>npx ember-joinery add</code>, because the CLI registry comes from <code>packages/ember/src</code>.</li>
@@ -554,7 +554,7 @@ p.chosen{border-left:3px solid var(--accent);padding:var(--space-2) var(--space-
     <tbody>
       <tr><td>Which package gets the parts?</td><td>Core, <code>@ember-joinery/ember</code></td><td>Camera Controls PRD</td></tr>
       <tr><td>Which options did the PRD consider?</td><td>Core with an ADR, a separate add-on, do nothing</td><td>Camera Controls PRD</td></tr>
-      <tr><td>Which rule do the parts break?</td><td>The parity map of each example</td><td>Code (<code>CLAUDE.md:30</code>)</td></tr>
+      <tr><td>Which rule do the parts break?</td><td>The parity map of each example</td><td>Code (<code>AGENTS.md:34</code>)</td></tr>
       <tr><td>Who decides?</td><td>Joe Gaudet</td><td>Camera Controls PRD</td></tr>
       <tr><td>Does the guide page mark a Joinery-only part?</td><td>Yes: "This is Joinery's own."</td><td>Code (<code>docs-app/app/templates/components/pan-zoom.md:7</code>)</td></tr>
     </tbody>

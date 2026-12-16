@@ -722,7 +722,7 @@ the gallery link and frame every page of the guide's Shells section that is a sh
 many there are. So a new shell fails it until both list it.
 
 The plans are skillsaw pages in `docs/prd/`, with the knowledge base `docs/index.html` (see
-"Plans and decisions" in CLAUDE.md). `pages.yml` writes them as one bundle into `docs/site/docs/`
+"Plans and decisions" in AGENTS.md). `pages.yml` writes them as one bundle into `docs/site/docs/`
 (gitignored), with `skillsaw publish tree`. The knowledge base is at
 https://ember-workbench.dev/joinery/docs/index.html, and an old page address opens the page in its
 viewer. To see the bundle on your computer, run `npx @skillsaw/cli@0.6 publish tree --assets files --out docs/site/docs`.
