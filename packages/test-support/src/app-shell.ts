@@ -1,5 +1,8 @@
 import { click } from '@ember/test-helpers'
 import { Harness } from './harness.ts'
+import { hasShellToolbar, shellToolbarOf } from './-private/shell-toolbar.ts'
+import { animatedProperties } from './-private/motion.ts'
+import type { ShellToolbarHarness } from './shell-toolbar.ts'
 
 function text(element: Element | null): string {
   return (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
@@ -20,6 +23,85 @@ function text(element: Element | null): string {
  */
 export class AppShellHarness extends Harness {
   static override component = 'app-shell'
+
+  /** Whether it renders the shell toolbar, the rail at the right (see `@toolbar`). */
+  get hasShellToolbar(): boolean {
+    return hasShellToolbar(this)
+  }
+
+  /** The shell toolbar. Throws when it renders none. */
+  get shellToolbar(): ShellToolbarHarness {
+    return shellToolbarOf(this)
+  }
+
+  /** Where its controls go: `rail`, `floating`, `docked` or `bar`. */
+  get chrome(): string | null {
+    return this.element.getAttribute('data-chrome')
+  }
+
+  /** The posture of the device, as `devicePosture()` names it. */
+  get posture(): string | null {
+    return this.element.getAttribute('data-posture')
+  }
+
+  /** The side of the system strip: `right`, `left` or `none`. */
+  get stripSide(): string | null {
+    return this.element.getAttribute('data-strip-side')
+  }
+
+  /** What the rail draws under its buttons: `none` or `mirror` (`@railBackdrop`). */
+  get railBackdrop(): string | null {
+    return this.element.getAttribute('data-rail-backdrop')
+  }
+
+  /** The mirror of the rail (`@railBackdrop="mirror"`), or `null`. It is inert. */
+  get mirror(): HTMLElement | null {
+    return this.element.querySelector<HTMLElement>(':scope > [data-jn-shell-mirror]')
+  }
+
+  /** The copy of the content in the mirror, or `null`. */
+  get mirrorCopy(): HTMLElement | null {
+    return this.mirror?.querySelector<HTMLElement>('[data-jn-shell-mirror-copy]') ?? null
+  }
+
+  /** The canvas of the mirror, for a `@railBackdropSource` that is a video or an image. */
+  get mirrorMedia(): HTMLCanvasElement | null {
+    return this.mirror?.querySelector('[data-jn-shell-mirror-media]') ?? null
+  }
+
+  /**
+   * The height in pixels of the fade over the top and the bottom edge of the content
+   * (`@scrollFade`): 0 for an edge with none. The fades are over the content, not a mask on it.
+   */
+  get scrollFade(): { top: number; bottom: number } {
+    const height = (pseudo: string) => {
+      const style = getComputedStyle(this.element, pseudo)
+      return style.content === 'none' || !style.backgroundImage.includes('gradient')
+        ? 0
+        : parseFloat(style.height) || 0
+    }
+    return { top: height('::before'), bottom: height('::after') }
+  }
+
+  /**
+   * The CSS properties that animate now in the shell, A–Z. The shell moves with `transform`,
+   * `opacity` and `clip-path`: a property of the layout (`top`, `width`) here means a layout
+   * on each frame.
+   */
+  get animatedProperties(): string[] {
+    return animatedProperties(this.element)
+  }
+
+  /** Whether it uses plain fades and no springs (`prefers-reduced-motion`, or `@motion`). */
+  get reducedMotion(): boolean {
+    return this.motion !== 'full'
+  }
+
+  /** How much it moves: `full`, `reduced` (plain fades) or `none` (`@motion`). */
+  get motion(): 'full' | 'reduced' | 'none' {
+    const motion = this.element.getAttribute('data-motion')
+    return motion === 'reduced' || motion === 'none' ? motion : 'full'
+  }
 
   #query(region: string): HTMLElement | null {
     return this.element.querySelector<HTMLElement>(`:scope > [data-jn-app-shell-${region}]`)

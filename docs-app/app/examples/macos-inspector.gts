@@ -41,12 +41,17 @@ export default class MacosInspector extends Component {
     <Inspector @cookieName={{false}} class="h-dvh bg-background text-foreground" as |inspector|>
       <inspector.Content>
         <WindowFrame @fill={{true}} as |frame|>
+          {{! On the iPhone Duo outer screen, the window has a rail. The trigger goes there.
+               The inspector is round the window, so the window's Toolbar holds it. }}
+          <frame.Toolbar><inspector.Trigger /></frame.Toolbar>
           <frame.TitleBar>
             <TitleBar @variant="expanded" @controls={{controls}} as |bar|>
               <bar.Title>{{TITLE}}</bar.Title>
-              <bar.Trailing>
-                <inspector.Trigger class="max-md:size-11" />
-              </bar.Trailing>
+              {{#unless frame.hasToolbar}}
+                <bar.Trailing>
+                  <inspector.Trigger class="max-md:size-11" />
+                </bar.Trailing>
+              {{/unless}}
               <bar.Toolbar class="overflow-x-auto">
                 <DocumentToolbar />
               </bar.Toolbar>

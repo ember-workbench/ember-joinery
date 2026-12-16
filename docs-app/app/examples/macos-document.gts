@@ -2,7 +2,7 @@ import Component from '@glimmer/component'
 import { tracked } from '@glimmer/tracking'
 import { on } from '@ember/modifier'
 import { Save } from 'lucide'
-import { Button, Icon, TitleBar, WindowFrame } from '@ember-joinery/ember'
+import { Button, Icon, ShellToolbarItems, TitleBar, WindowFrame } from '@ember-joinery/ember'
 import DocumentStatus from './macos-document/document-status.gts'
 import Editor from './macos-document/editor.gts'
 import { FILE_NAME, TEXT } from './macos-document/data.ts'
@@ -62,15 +62,18 @@ export default class MacosDocument extends Component {
             {{FILE_NAME}}
           </bar.Title>
           <bar.Trailing>
-            <Button
-              @variant="ghost"
-              @size="icon-sm"
-              aria-label="Save"
-              class="max-md:size-11"
-              {{on "click" this.save}}
-            >
-              <Icon @icon={{Save}} />
-            </Button>
+            {{! On the iPhone Duo outer screen, Save goes to the rail of the window. }}
+            <ShellToolbarItems>
+              <Button
+                @variant="ghost"
+                @size="icon-sm"
+                aria-label="Save"
+                class="max-md:size-11"
+                {{on "click" this.save}}
+              >
+                <Icon @icon={{Save}} />
+              </Button>
+            </ShellToolbarItems>
           </bar.Trailing>
         </TitleBar>
       </frame.TitleBar>

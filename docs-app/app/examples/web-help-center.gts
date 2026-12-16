@@ -1,7 +1,7 @@
 import Component from '@glimmer/component'
 import { tracked } from '@glimmer/tracking'
 import { LifeBuoy } from 'lucide'
-import { AppShell, Button, Icon } from '@ember-joinery/ember'
+import { AppShell, Button, Icon, ShellToolbarItems } from '@ember-joinery/ember'
 import CategoryPage from './web-help-center/category-page.gts'
 import HelpHome from './web-help-center/help-home.gts'
 import { search, type Category } from './web-help-center/data.ts'
@@ -36,7 +36,10 @@ export default class WebHelpCenter extends Component {
           <Icon @icon={{LifeBuoy}} class="size-4" />
           Fernbank Help
         </span>
-        <Button @size="sm" class="max-md:h-11">Contact support</Button>
+        {{! With a rail, the main action goes to it. }}
+        <ShellToolbarItems>
+          <Button @size="sm" class="max-md:h-11">Contact support</Button>
+        </ShellToolbarItems>
       </shell.Header>
       <shell.Main>
         {{#if this.category}}

@@ -1,11 +1,12 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { focus, render, triggerKeyEvent, waitUntil } from '@ember/test-helpers'
+import { focus, render, triggerKeyEvent, waitUntil, settled } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import { the } from '@ember-joinery/test-support'
+import { the, POSTURE_INPUTS, setupDevicePosture } from '@ember-joinery/test-support'
 import WebMail from 'docs-app/examples/web-mail'
 import { phoneFrame, Shell } from 'docs-app/tests/helpers/harnesses/examples/web-mail'
+import { Region } from 'docs-app/tests/helpers/harnesses/examples/region'
 
 module('Example | web-mail', function (hooks) {
   setupRenderingTest(hooks)
@@ -167,5 +168,30 @@ module('Example | web-mail', function (hooks) {
     // no glass without the attribute
     await new Shell().styleOf('header', 'content', '::before').should.equal('none')
     await a11yAudit()
+  })
+})
+
+module('Example | web-mail | on the Duo', function (hooks) {
+  setupRenderingTest(hooks)
+  // Open in landscape, the page is 867px wide: the shell shows its columns, and the strip has the rail.
+  const posture = setupDevicePosture(hooks, POSTURE_INPUTS.openLandscape)
+
+  test('the mailboxes toggle and Compose go to the rail, and come back without it', async function () {
+    await render(<template><WebMail /></template>)
+    const app = new Shell()
+    const header = new Region(() => app.header)
+    const split = new Region(() => app.split.element)
+    await app.read('hasShellToolbar').should.be.true()
+    await app.shellToolbar.read('controlNames').should.eql(['Toggle the mailboxes'])
+    await app.shellToolbar.read('itemNames').should.eql(['Compose'])
+    await header.read('buttons').should.not.include('Compose')
+    await split.read('buttons').should.not.include('Toggle the mailboxes')
+    await a11yAudit()
+
+    posture.set(undefined)
+    await settled()
+    await app.read('hasShellToolbar').should.be.false()
+    await header.read('buttons').should.include('Compose')
+    await split.read('buttons').should.include('Toggle the mailboxes')
   })
 })

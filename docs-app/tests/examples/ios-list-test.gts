@@ -1,11 +1,18 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { render, waitUntil } from '@ember/test-helpers'
+import { render, waitUntil, settled } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import { ButtonHarness, EmptyHarness, the } from '@ember-joinery/test-support'
+import {
+  ButtonHarness,
+  EmptyHarness,
+  the,
+  POSTURE_INPUTS,
+  setupDevicePosture,
+} from '@ember-joinery/test-support'
 import IosList from 'docs-app/examples/ios-list'
 import { Shell, phoneFrame } from 'docs-app/tests/helpers/harnesses/examples/ios-list'
+import { Region } from 'docs-app/tests/helpers/harnesses/examples/region'
 
 const refreshed = (app: Shell) => waitUntil(() => !app.pull.isRefreshing, { timeout: 3000 })
 
@@ -140,5 +147,27 @@ module('Example | ios-list', function (hooks) {
     // no glass without the attribute
     await new Shell().bar.styleOf('element', 'content', '::before').should.equal('none')
     await a11yAudit()
+  })
+})
+
+module('Example | ios-list | on the Duo', function (hooks) {
+  setupRenderingTest(hooks)
+  const posture = setupDevicePosture(hooks, POSTURE_INPUTS.closedPortrait)
+
+  test('Refresh goes to the rail, and back to the bar with no rail', async function () {
+    await render(<template><IosList /></template>)
+    const app = new Shell()
+    const bar = new Region(() => app.bar.element)
+    await app.read('hasShellToolbar').should.be.true()
+    await app.shellToolbar.read('itemNames').should.eql(['Refresh'])
+    await bar.read('hasLabel', 'Refresh').should.be.false()
+    // Clear stays in the bar
+    await bar.read('buttons').should.include('Clear')
+    await a11yAudit()
+
+    posture.set(undefined)
+    await settled()
+    await app.read('hasShellToolbar').should.be.false()
+    await bar.read('hasLabel', 'Refresh').should.be.true()
   })
 })

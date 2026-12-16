@@ -9,6 +9,7 @@ import {
   Icon,
   Inspector,
   Page,
+  ShellToolbarItems,
   SidebarProvider,
 } from '@ember-joinery/ember'
 import { isRTL } from '@ember-joinery/primitives/direction'
@@ -100,16 +101,29 @@ export default class WebAside extends Component {
               <Page as |page|>
                 {{! The sticky header is the shell's bar: a material that the table scrolls under. }}
                 <page.Header @sticky={{true}} class="pt-[calc(1rem+var(--jn-safe-top))]">
-                  <page.Nav><sidebar.Trigger class="max-md:size-11" /></page.Nav>
+                  {{! With a rail, the triggers are in it, and the main action goes to it too. }}
+                  <shell.Toolbar>
+                    <sidebar.Trigger />
+                    {{#if (is this.screen "orders")}}
+                      <inspector.Trigger @label="Toggle the details" />
+                    {{/if}}
+                  </shell.Toolbar>
+                  {{#unless shell.hasToolbar}}
+                    <page.Nav><sidebar.Trigger class="max-md:size-11" /></page.Nav>
+                  {{/unless}}
                   <page.Title>{{this.title}}</page.Title>
                   {{#if (is this.screen "orders")}}
                     <page.Description>Purchase orders from the last 30 days.</page.Description>
                     <page.Actions>
-                      <Button @size="sm" class="max-md:h-11">
-                        <Icon @icon={{Plus}} />
-                        New order
-                      </Button>
-                      <inspector.Trigger @label="Toggle the details" class="max-md:size-11" />
+                      <ShellToolbarItems>
+                        <Button @size="sm" class="max-md:h-11">
+                          <Icon @icon={{Plus}} />
+                          New order
+                        </Button>
+                      </ShellToolbarItems>
+                      {{#unless shell.hasToolbar}}
+                        <inspector.Trigger @label="Toggle the details" class="max-md:size-11" />
+                      {{/unless}}
                     </page.Actions>
                   {{/if}}
                 </page.Header>

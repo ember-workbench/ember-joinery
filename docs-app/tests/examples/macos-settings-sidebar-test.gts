@@ -1,11 +1,12 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { render, waitUntil } from '@ember/test-helpers'
+import { render, waitUntil, settled } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import { SwitchHarness, the } from '@ember-joinery/test-support'
+import { SwitchHarness, the, POSTURE_INPUTS, setupDevicePosture } from '@ember-joinery/test-support'
 import MacosSettingsSidebar from 'docs-app/examples/macos-settings-sidebar'
 import { Shell, phoneFrame } from 'docs-app/tests/helpers/harnesses/examples/macos-settings-sidebar'
+import { Region } from 'docs-app/tests/helpers/harnesses/examples/region'
 
 module('Example | macos-settings-sidebar', function (hooks) {
   setupRenderingTest(hooks)
@@ -153,5 +154,26 @@ module('Example | macos-settings-sidebar', function (hooks) {
     // no glass without the attribute
     await new Shell().bar.styleOf('element', 'content', '::before').should.equal('none')
     await a11yAudit()
+  })
+})
+
+module('Example | macos-settings-sidebar | on the Duo', function (hooks) {
+  setupRenderingTest(hooks)
+  const posture = setupDevicePosture(hooks, POSTURE_INPUTS.closedPortrait)
+
+  test('the window has an empty rail: the history and the search stay in place', async function () {
+    await render(<template><MacosSettingsSidebar /></template>)
+    const app = new Shell()
+    // the window renders the rail
+    await app.read('hasShellToolbar').should.be.true()
+    await app.shellToolbar.read('controls').should.have.length(0)
+    await app.shellToolbar.read('items').should.have.length(0)
+    // the history stays
+    await new Region(() => app.bar.element).read('buttons').should.include('Back')
+    await a11yAudit()
+
+    posture.set(undefined)
+    await settled()
+    await app.read('hasShellToolbar').should.be.false()
   })
 })

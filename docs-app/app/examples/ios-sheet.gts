@@ -1,6 +1,6 @@
 import Component from '@glimmer/component'
 import { tracked } from '@glimmer/tracking'
-import { AppShell, NavigationBar } from '@ember-joinery/ember'
+import { AppShell, NavigationBar, ShellToolbarItems } from '@ember-joinery/ember'
 import AddPlaceCover from './ios-sheet/add-place-cover.gts'
 import PlaceMap from './ios-sheet/place-map.gts'
 import PlacesSheet from './ios-sheet/places-sheet.gts'
@@ -29,7 +29,8 @@ export default class IosSheet extends Component {
         <NavigationBar as |bar|>
           <bar.Title>Nearby</bar.Title>
           <bar.Trailing>
-            <AddPlaceCover />
+            {{! On the Duo outer screen, the action goes to the shell's rail. }}
+            <ShellToolbarItems><AddPlaceCover /></ShellToolbarItems>
           </bar.Trailing>
         </NavigationBar>
         <PlaceMap @selected={{this.selected}} @onSelect={{this.select}}>

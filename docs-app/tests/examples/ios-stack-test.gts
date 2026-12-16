@@ -1,11 +1,12 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { render } from '@ember/test-helpers'
+import { render, settled } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import { the } from '@ember-joinery/test-support'
+import { the, POSTURE_INPUTS, setupDevicePosture } from '@ember-joinery/test-support'
 import IosStack from 'docs-app/examples/ios-stack'
 import { Shell, phoneFrame } from 'docs-app/tests/helpers/harnesses/examples/ios-stack'
+import { Region } from 'docs-app/tests/helpers/harnesses/examples/region'
 
 module('Example | ios-stack', function (hooks) {
   setupRenderingTest(hooks)
@@ -128,5 +129,31 @@ module('Example | ios-stack', function (hooks) {
     // no glass without the attribute
     await new Shell().bar.styleOf('element', 'content', '::before').should.equal('none')
     await a11yAudit()
+  })
+})
+
+module('Example | ios-stack | on the Duo', function (hooks) {
+  setupRenderingTest(hooks)
+  const posture = setupDevicePosture(hooks, POSTURE_INPUTS.closedPortrait)
+
+  test('the actions of each screen go to the rail, and back to the bar with no rail', async function () {
+    await render(<template><IosStack /></template>)
+    const app = new Shell()
+    const bar = new Region(() => app.bar.element)
+    await app.read('hasShellToolbar').should.be.true()
+    await app.shellToolbar.read('itemNames').should.eql(['Add a trail'])
+    await bar.read('hasLabel', 'Add a trail').should.be.false()
+
+    await app.row('Cedar Hollow Loop').click()
+    await app.shellToolbar.read('itemNames').should.eql(['Share trail', 'Save trail'])
+    await bar.read('hasLabel', 'Share trail').should.be.false()
+    await bar.read('hasLabel', 'Save trail').should.be.false()
+    await a11yAudit()
+
+    posture.set(undefined)
+    await settled()
+    await app.read('hasShellToolbar').should.be.false()
+    await bar.read('hasLabel', 'Save trail').should.be.true()
+    await bar.read('hasLabel', 'Share trail').should.be.true()
   })
 })

@@ -307,6 +307,16 @@ export const messages = {
     description: 'Announced when a pull to refresh ends.',
   },
   sheetClose: { id: 'joinery.sheet.close', message: 'Close' },
+  shellBackTo: {
+    id: 'joinery.shell.backTo',
+    message: 'Back to {title}',
+    description: 'The name of the Back control of a page in a stack: {title} is the page before.',
+  },
+  shellToolbarLabel: {
+    id: 'joinery.shell-toolbar.label',
+    message: 'Toolbar',
+    description: "The name of a shell's toolbar landmark, the rail at the screen's edge.",
+  },
   sidebarMobileTitle: { id: 'joinery.sidebar.mobileTitle', message: 'Sidebar' },
   sidebarMobileDescription: {
     id: 'joinery.sidebar.mobileDescription',

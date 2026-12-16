@@ -1,11 +1,17 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { render, waitUntil } from '@ember/test-helpers'
+import { render, waitUntil, settled } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import { NavigationStackHarness, the } from '@ember-joinery/test-support'
+import {
+  NavigationStackHarness,
+  the,
+  POSTURE_INPUTS,
+  setupDevicePosture,
+} from '@ember-joinery/test-support'
 import IpadosTabsSidebar from 'docs-app/examples/ipados-tabs-sidebar'
 import { Larder, phoneFrame } from 'docs-app/tests/helpers/harnesses/examples/ipados-tabs-sidebar'
+import { Region } from 'docs-app/tests/helpers/harnesses/examples/region'
 
 module('Example | ipados-tabs-sidebar', function (hooks) {
   setupRenderingTest(hooks)
@@ -186,6 +192,37 @@ module('Example | ipados-tabs-sidebar', function (hooks) {
     shell.dropGlass()
     // opaque
     await shell.styleOf('sidebar', 'content', '::before').should.equal('none')
+    await a11yAudit()
+  })
+})
+
+module('Example | ipados-tabs-sidebar | on the Duo', function (hooks) {
+  setupRenderingTest(hooks)
+  const posture = setupDevicePosture(hooks, POSTURE_INPUTS.closedPortrait)
+
+  test('the sidebar button is in the rail, and beside the tabs without it', async function () {
+    await render(<template><IpadosTabsSidebar /></template>)
+    const shell = new Larder()
+    const header = new Region(() => shell.header)
+    await shell.read('hasShellToolbar').should.be.true()
+    await shell.shellToolbar.read('controls').should.have.length(1)
+    await new Region(() => shell.shellToolbar.controls[0]!)
+      .read('holds', shell.showSidebar.element)
+      .should.be.true()
+    await header.read('holds', shell.showSidebar.element).should.be.false()
+    // the tabs stay in the header
+    await header.read('holds', shell.tabs.element).should.be.true()
+    await a11yAudit()
+    await shell.showSidebar.click()
+    await the(shell.has('sidebar')).should.be.true()
+    // the rail has no sidebar button now: the sidebar has its own button back
+    await shell.shellToolbar.read('controls').should.have.length(0)
+    await shell.showTabBar.click()
+
+    posture.set(undefined)
+    await settled()
+    await shell.read('hasShellToolbar').should.be.false()
+    await header.read('holds', shell.showSidebar.element).should.be.true()
     await a11yAudit()
   })
 })

@@ -1,7 +1,14 @@
 import Component from '@glimmer/component'
 import { tracked } from '@glimmer/tracking'
 import { Plus } from 'lucide'
-import { AppShell, Button, Icon, Page, SidebarProvider } from '@ember-joinery/ember'
+import {
+  AppShell,
+  Button,
+  Icon,
+  Page,
+  ShellToolbarItems,
+  SidebarProvider,
+} from '@ember-joinery/ember'
 import { isRTL } from '@ember-joinery/primitives/direction'
 import { part } from '@ember-joinery/primitives/part'
 import AppSidebar from './web-sidebar/app-sidebar.gts'
@@ -66,10 +73,13 @@ export default class WebSidebar extends Component {
         <shell.Header class="gap-2 px-3">
           <SiteHeader
             @sidebar={{sidebar}}
+            @hasToolbar={{shell.hasToolbar}}
             @title={{this.current.title}}
             @onNavigate={{this.navigate}}
           />
         </shell.Header>
+        {{! On a screen with a system rail, the trigger goes to the rail. The header then hides it. }}
+        <shell.Toolbar><sidebar.Trigger /></shell.Toolbar>
         <shell.Main>
           <Page as |page|>
             <page.Header>
@@ -77,10 +87,12 @@ export default class WebSidebar extends Component {
               <page.Description>{{this.current.description}}</page.Description>
               {{#if this.current.action}}
                 <page.Actions>
-                  <Button @size="sm" class="max-md:h-11">
-                    <Icon @icon={{Plus}} />
-                    {{this.current.action}}
-                  </Button>
+                  <ShellToolbarItems>
+                    <Button @size="sm" class="max-md:h-11">
+                      <Icon @icon={{Plus}} />
+                      {{this.current.action}}
+                    </Button>
+                  </ShellToolbarItems>
                 </page.Actions>
               {{/if}}
             </page.Header>

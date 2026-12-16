@@ -18,6 +18,8 @@ export interface SiteHeaderSignature {
   Args: {
     /** What the page's `SidebarProvider` yields. */
     sidebar: SidebarBlockParams
+    /** Whether the app has a rail. The trigger is in the rail then, so the header hides it. */
+    hasToolbar: boolean
     /** The title of the screen that shows. */
     title: string
     /** Shows a screen. It gets the click, to stop the link. */
@@ -40,8 +42,10 @@ export default class SiteHeader extends Component<SiteHeaderSignature> {
   }
 
   <template>
-    <@sidebar.Trigger class="max-md:size-11" />
-    <Separator @orientation="vertical" class="mx-1 data-[orientation=vertical]:h-4" />
+    {{#unless @hasToolbar}}
+      <@sidebar.Trigger class="max-md:size-11" />
+      <Separator @orientation="vertical" class="mx-1 data-[orientation=vertical]:h-4" />
+    {{/unless}}
     <Breadcrumb class="min-w-0 flex-1" as |crumbs|>
       <crumbs.List>
         <crumbs.Item class="max-md:hidden">

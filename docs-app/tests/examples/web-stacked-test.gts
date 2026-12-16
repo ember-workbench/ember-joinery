@@ -1,12 +1,13 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { render, waitUntil } from '@ember/test-helpers'
+import { render, waitUntil, settled } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import { EmptyHarness, the } from '@ember-joinery/test-support'
+import { EmptyHarness, the, POSTURE_INPUTS, setupDevicePosture } from '@ember-joinery/test-support'
 import WebStacked from 'docs-app/examples/web-stacked'
 import { Example } from 'docs-app/components/example'
 import { Frame, Shell } from 'docs-app/tests/helpers/harnesses/examples/web-stacked'
+import { Region } from 'docs-app/tests/helpers/harnesses/examples/region'
 
 /** Renders the example in its 375px frame, and gives the body of the frame's document. */
 async function phoneFrame(name: string): Promise<HTMLElement> {
@@ -114,5 +115,29 @@ module('Example | web-stacked', function (hooks) {
     // no glass without the attribute
     await new Shell().styleOf('header', 'content', '::before').should.equal('none')
     await a11yAudit()
+  })
+})
+
+module('Example | web-stacked | on the Duo', function (hooks) {
+  setupRenderingTest(hooks)
+  const posture = setupDevicePosture(hooks, POSTURE_INPUTS.closedPortrait)
+
+  test('the menu button and New project go to the rail, and come back without it', async function () {
+    await render(<template><WebStacked /></template>)
+    const app = new Shell()
+    const header = new Region(() => app.header)
+    const main = new Region(() => app.main)
+    await app.read('hasShellToolbar').should.be.true()
+    await app.shellToolbar.read('controlNames').should.eql(['Open menu'])
+    await app.shellToolbar.read('itemNames').should.eql(['New project'])
+    await header.read('buttons').should.not.include('Open menu')
+    await main.read('buttons').should.not.include('New project')
+    await a11yAudit()
+
+    posture.set(undefined)
+    await settled()
+    await app.read('hasShellToolbar').should.be.false()
+    await header.read('buttons').should.include('Open menu')
+    await main.read('buttons').should.include('New project')
   })
 })

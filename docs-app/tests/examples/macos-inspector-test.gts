@@ -1,11 +1,12 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { render, waitUntil } from '@ember/test-helpers'
+import { render, waitUntil, settled } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import { the } from '@ember-joinery/test-support'
+import { the, POSTURE_INPUTS, setupDevicePosture } from '@ember-joinery/test-support'
 import MacosInspector from 'docs-app/examples/macos-inspector'
 import { Shell, phoneFrame } from 'docs-app/tests/helpers/harnesses/examples/macos-inspector'
+import { Region } from 'docs-app/tests/helpers/harnesses/examples/region'
 
 module('Example | macos-inspector', function (hooks) {
   setupRenderingTest(hooks)
@@ -132,5 +133,39 @@ module('Example | macos-inspector', function (hooks) {
     // no glass without the attribute
     await new Shell().bar.styleOf('element', 'content', '::before').should.equal('none')
     await a11yAudit()
+  })
+})
+
+module('Example | macos-inspector | on the Duo', function (hooks) {
+  setupRenderingTest(hooks)
+  const posture = setupDevicePosture(hooks, POSTURE_INPUTS.closedPortrait)
+
+  test('the inspector trigger goes to the rail of the window, and back without it', async function () {
+    await render(
+      <template>
+        <div style="width: 1100px"><MacosInspector /></div>
+      </template>,
+    )
+    const app = new Shell()
+    // the window renders the rail
+    await app.frame.read('hasShellToolbar').should.be.true()
+    // the inspector does not
+    await app.read('hasShellToolbar').should.be.false()
+    // the trigger is in the rail
+    await new Region(() => app.frame.shellToolbar.element)
+      .read('holds', app.trigger)
+      .should.be.true()
+    await app.frame.shellToolbar.read('controls').should.have.length(1)
+    // and not in the title bar
+    await app.read('toggleInBar').should.be.false()
+    // the format tools are not main actions: they stay in the title bar
+    await app.read('toolbarInBar').should.be.true()
+    await a11yAudit()
+
+    posture.set(undefined)
+    await settled()
+    await app.frame.read('hasShellToolbar').should.be.false()
+    // back in the title bar
+    await app.read('toggleInBar').should.be.true()
   })
 })

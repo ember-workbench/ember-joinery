@@ -1,11 +1,12 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { render, waitUntil } from '@ember/test-helpers'
+import { render, waitUntil, settled } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import { the } from '@ember-joinery/test-support'
+import { the, POSTURE_INPUTS, setupDevicePosture } from '@ember-joinery/test-support'
 import MacosDocument from 'docs-app/examples/macos-document'
 import { Shell, phoneFrame } from 'docs-app/tests/helpers/harnesses/examples/macos-document'
+import { Region } from 'docs-app/tests/helpers/harnesses/examples/region'
 
 module('Example | macos-document', function (hooks) {
   setupRenderingTest(hooks)
@@ -106,5 +107,27 @@ module('Example | macos-document', function (hooks) {
     await new Shell().bar.styleOf('element', 'content', '::before').should.equal('none')
     await new Shell().status.styleOf('element', 'content', '::before').should.equal('none')
     await a11yAudit()
+  })
+})
+
+module('Example | macos-document | on the Duo', function (hooks) {
+  setupRenderingTest(hooks)
+  const posture = setupDevicePosture(hooks, POSTURE_INPUTS.closedPortrait)
+
+  test('Save goes to the rail, and back to the title bar without it', async function () {
+    await render(<template><MacosDocument /></template>)
+    const app = new Shell()
+    // the window renders the rail
+    await app.read('hasShellToolbar').should.be.true()
+    await app.shellToolbar.read('itemNames').should.eql(['Save'])
+    await app.bar.textOf('trailing').should.not.include('Save')
+    await new Region(() => app.bar.element).read('hasLabel', 'Save').should.be.false()
+    await a11yAudit()
+
+    posture.set(undefined)
+    await settled()
+    await app.read('hasShellToolbar').should.be.false()
+    // back in the title bar
+    await new Region(() => app.bar.trailing).read('hasLabel', 'Save').should.be.true()
   })
 })

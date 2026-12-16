@@ -1,11 +1,12 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { render, waitUntil } from '@ember/test-helpers'
+import { render, waitUntil, settled } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import { EmptyHarness, the } from '@ember-joinery/test-support'
+import { EmptyHarness, the, POSTURE_INPUTS, setupDevicePosture } from '@ember-joinery/test-support'
 import WebDashboard from 'docs-app/examples/web-dashboard'
 import { phoneFrame, Shell } from 'docs-app/tests/helpers/harnesses/examples/web-dashboard'
+import { Region } from 'docs-app/tests/helpers/harnesses/examples/region'
 
 module('Example | web-dashboard', function (hooks) {
   setupRenderingTest(hooks)
@@ -137,5 +138,29 @@ module('Example | web-dashboard', function (hooks) {
     // no glass without the attribute
     await new Shell().frame.styleOf('header', 'content', '::before').should.equal('none')
     await a11yAudit()
+  })
+})
+
+module('Example | web-dashboard | on the Duo', function (hooks) {
+  setupRenderingTest(hooks)
+  const posture = setupDevicePosture(hooks, POSTURE_INPUTS.closedPortrait)
+
+  test('the sidebar trigger and Export go to the rail, and come back without it', async function () {
+    await render(<template><WebDashboard /></template>)
+    const app = new Shell()
+    const header = new Region(() => app.frame.header)
+    const actions = new Region(() => app.page.actions)
+    await app.frame.read('hasShellToolbar').should.be.true()
+    await app.frame.shellToolbar.read('controlNames').should.eql(['Toggle Sidebar'])
+    await app.frame.shellToolbar.read('itemNames').should.eql(['Export'])
+    await header.read('buttons').should.not.include('Toggle Sidebar')
+    await actions.read('buttons').should.not.include('Export')
+    await a11yAudit()
+
+    posture.set(undefined)
+    await settled()
+    await app.frame.read('hasShellToolbar').should.be.false()
+    await header.read('buttons').should.include('Toggle Sidebar')
+    await actions.read('buttons').should.include('Export')
   })
 })

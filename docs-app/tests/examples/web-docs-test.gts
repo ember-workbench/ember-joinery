@@ -1,11 +1,12 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { render } from '@ember/test-helpers'
+import { render, settled } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import { the } from '@ember-joinery/test-support'
+import { the, POSTURE_INPUTS, setupDevicePosture } from '@ember-joinery/test-support'
 import WebDocs from 'docs-app/examples/web-docs'
 import { phoneFrame, Docs } from 'docs-app/tests/helpers/harnesses/examples/web-docs'
+import { Region } from 'docs-app/tests/helpers/harnesses/examples/region'
 
 module('Example | web-docs', function (hooks) {
   setupRenderingTest(hooks)
@@ -127,5 +128,27 @@ module('Example | web-docs', function (hooks) {
     // opaque
     await shell.styleOf('header', 'content', '::before').should.equal('none')
     await a11yAudit()
+  })
+})
+
+module('Example | web-docs | on the Duo', function (hooks) {
+  setupRenderingTest(hooks)
+  const posture = setupDevicePosture(hooks, POSTURE_INPUTS.closedPortrait)
+
+  test('the menu button goes to the rail, and comes back without it', async function () {
+    await render(<template><WebDocs /></template>)
+    const app = new Docs()
+    const header = new Region(() => app.header)
+    await app.read('hasShellToolbar').should.be.true()
+    await app.shellToolbar.read('controlNames').should.eql(['Open the navigation'])
+    // the docs have no main actions
+    await app.shellToolbar.read('items').should.eql([])
+    await header.read('buttons').should.not.include('Open the navigation')
+    await a11yAudit()
+
+    posture.set(undefined)
+    await settled()
+    await app.read('hasShellToolbar').should.be.false()
+    await header.read('buttons').should.include('Open the navigation')
   })
 })

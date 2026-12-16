@@ -8,6 +8,7 @@ import {
   Icon,
   Page,
   Select,
+  ShellToolbarItems,
   SidebarProvider,
   Tabs,
 } from '@ember-joinery/ember'
@@ -63,8 +64,10 @@ export default class WebDashboard extends Component {
           <AppSidebar @sidebar={{sidebar}} @side={{if this.rtl "right" "left"}} />
         </shell.Sidebar>
         <shell.Header class="gap-2 px-3">
-          <SiteHeader @sidebar={{sidebar}} />
+          <SiteHeader @sidebar={{sidebar}} @hasToolbar={{shell.hasToolbar}} />
         </shell.Header>
+        {{! With a rail, the sidebar trigger is in it, and Export goes to it too. }}
+        <shell.Toolbar><sidebar.Trigger /></shell.Toolbar>
         <shell.Main>
           <Tabs @defaultValue="overview" as |tabs|>
             <Page as |page|>
@@ -82,10 +85,12 @@ export default class WebDashboard extends Component {
                       {{/each}}
                     </s.Content>
                   </Select>
-                  <Button @variant="outline" class="max-md:h-11">
-                    <Icon @icon={{Download}} />
-                    Export
-                  </Button>
+                  <ShellToolbarItems>
+                    <Button @variant="outline" class="max-md:h-11">
+                      <Icon @icon={{Download}} />
+                      Export
+                    </Button>
+                  </ShellToolbarItems>
                 </page.Actions>
                 <page.HeaderFooter>
                   <tabs.List class="max-md:h-11">

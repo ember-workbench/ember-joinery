@@ -3,7 +3,7 @@ import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render, waitUntil } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import { SwitchHarness, the } from '@ember-joinery/test-support'
+import { SwitchHarness, the, POSTURE_INPUTS, setupDevicePosture } from '@ember-joinery/test-support'
 import MacosSettingsTabs from 'docs-app/examples/macos-settings-tabs'
 import { Shell, phoneFrame } from 'docs-app/tests/helpers/harnesses/examples/macos-settings-tabs'
 
@@ -104,6 +104,20 @@ module('Example | macos-settings-tabs', function (hooks) {
     await render(<template><MacosSettingsTabs /></template>)
     // no glass without the attribute
     await new Shell().bar.styleOf('element', 'content', '::before').should.equal('none')
+    await a11yAudit()
+  })
+})
+
+module('Example | macos-settings-tabs | on the Duo', function (hooks) {
+  setupRenderingTest(hooks)
+  setupDevicePosture(hooks, POSTURE_INPUTS.closedPortrait)
+
+  test('the window does not fill the screen, so it has no rail', async function () {
+    await render(<template><MacosSettingsTabs /></template>)
+    const app = new Shell()
+    await app.frame.read('hasShellToolbar').should.be.false()
+    // the tabs stay in the title bar
+    await app.read('triggerTexts').should.have.length(4)
     await a11yAudit()
   })
 })

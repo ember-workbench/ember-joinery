@@ -1,12 +1,13 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { render, waitUntil } from '@ember/test-helpers'
+import { render, waitUntil, settled } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import { the } from '@ember-joinery/test-support'
+import { the, POSTURE_INPUTS, setupDevicePosture } from '@ember-joinery/test-support'
 import WebHelpCenter from 'docs-app/examples/web-help-center'
 import { Example } from 'docs-app/components/example'
 import { Frame, HelpCenter } from 'docs-app/tests/helpers/harnesses/examples/web-help-center'
+import { Region } from 'docs-app/tests/helpers/harnesses/examples/region'
 
 /** Renders the example in its 375px frame, and gives the body of the frame's document. */
 async function phoneFrame(name: string): Promise<HTMLElement> {
@@ -130,5 +131,27 @@ module('Example | web-help-center', function (hooks) {
     // opaque
     await shell.styleOf('header', 'content', '::before').should.equal('none')
     await a11yAudit()
+  })
+})
+
+module('Example | web-help-center | on the Duo', function (hooks) {
+  setupRenderingTest(hooks)
+  const posture = setupDevicePosture(hooks, POSTURE_INPUTS.closedPortrait)
+
+  test('Contact support goes to the rail, and comes back without it', async function () {
+    await render(<template><WebHelpCenter /></template>)
+    const app = new HelpCenter()
+    const header = new Region(() => app.header)
+    await app.read('hasShellToolbar').should.be.true()
+    // the app has no controls for the rail
+    await app.shellToolbar.read('controls').should.eql([])
+    await app.shellToolbar.read('itemNames').should.eql(['Contact support'])
+    await header.read('buttons').should.eql([])
+    await a11yAudit()
+
+    posture.set(undefined)
+    await settled()
+    await app.read('hasShellToolbar').should.be.false()
+    await header.read('buttons').should.eql(['Contact support'])
   })
 })

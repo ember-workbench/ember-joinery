@@ -1,6 +1,8 @@
 import { fn } from '@ember/helper'
 import { on } from '@ember/modifier'
 import {
+  Button,
+  ShellToolbarItems,
   SplitView,
   type SplitViewColumn,
   type SplitViewLayout,
@@ -9,6 +11,12 @@ import {
 import { createStoryActions, createStoryProps } from '@jig-ts/ember'
 
 const props = createStoryProps({
+  toolbar: {
+    type: 'select',
+    label: 'Toolbar (the Duo rail)',
+    defaultValue: 'off',
+    options: ['auto', 'on', 'off'],
+  },
   visibility: {
     type: 'select',
     label: 'Visibility',
@@ -66,6 +74,7 @@ const body = 'padding: 1rem;'
 
 export const template = <template>
   <SplitView
+    @toolbar={{story.props.toolbar}}
     @visibility={{story.props.visibility}}
     @onVisibilityChange={{story.actions.onVisibilityChange}}
     @onCompactColumnChange={{story.actions.onCompactColumnChange}}
@@ -91,6 +100,7 @@ export const template = <template>
       </div>
     </view.Content>
     <view.Detail @label="Message">
+      <ShellToolbarItems><Button>Reply</Button></ShellToolbarItems>
       <div style={{bar}}><view.BackButton />Launch plan</div>
       <div style={{body}}>The launch is on Tuesday.</div>
     </view.Detail>

@@ -2,7 +2,7 @@ import Component from '@glimmer/component'
 import { tracked } from '@glimmer/tracking'
 import { fn } from '@ember/helper'
 import { Mail, SquarePen } from 'lucide'
-import { AppShell, Avatar, Button, Icon, SplitView } from '@ember-joinery/ember'
+import { AppShell, Avatar, Button, Icon, ShellToolbarItems, SplitView } from '@ember-joinery/ember'
 import FolderList from './web-mail/folder-list.gts'
 import MessageList from './web-mail/message-list.gts'
 import MessageView from './web-mail/message-view.gts'
@@ -82,10 +82,12 @@ export default class WebMail extends Component {
           {{PRODUCT}}
         </span>
         <h1 class="m-0 flex-1 truncate text-sm font-normal">{{this.title}}</h1>
-        <Button @size="sm" class="max-md:size-11 max-md:px-0">
-          <Icon @icon={{SquarePen}} />
-          <span class="max-md:sr-only">Compose</span>
-        </Button>
+        <ShellToolbarItems>
+          <Button @size="sm" class="max-md:size-11 max-md:px-0">
+            <Icon @icon={{SquarePen}} />
+            <span class="max-md:sr-only">Compose</span>
+          </Button>
+        </ShellToolbarItems>
         <Avatar class="size-8" as |avatar|>
           <avatar.Fallback class="bg-primary text-xs text-primary-foreground">
             <span aria-hidden="true">{{USER.initials}}</span>
@@ -97,6 +99,11 @@ export default class WebMail extends Component {
         {{! The view fills its parent, so the parent has the height of the content. }}
         <div class="h-full">
           <SplitView @name="mail" @cookieName={{false}} as |view|>
+            {{!
+              On a screen with a system rail, the toggle goes to the AppShell's rail, and Compose
+              goes there too. The list then hides its toggle.
+            }}
+            <view.Toolbar><view.SidebarToggle @label="Toggle the mailboxes" /></view.Toolbar>
             <view.Sidebar @label="Mailboxes" @material={{true}} @defaultWidth={{220}}>
               <FolderList
                 @current={{this.mailbox}}
@@ -116,7 +123,9 @@ export default class WebMail extends Component {
                 @onOpen={{fn this.open view.showColumn}}
               >
                 <:nav>
-                  <view.SidebarToggle @label="Toggle the mailboxes" />
+                  {{#unless view.hasToolbar}}
+                    <view.SidebarToggle @label="Toggle the mailboxes" />
+                  {{/unless}}
                   <view.BackButton @label="Mailboxes" class="max-md:size-11" />
                 </:nav>
               </MessageList>

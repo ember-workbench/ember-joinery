@@ -24,6 +24,18 @@ export class SplitViewPage extends SplitViewHarness {
     return this.sidebar.querySelector('button')!
   }
 
+  /** The box that holds the columns, beside the shell rail. */
+  get group(): HTMLElement {
+    return this.element.querySelector<HTMLElement>('[data-jn-split-view-group]')!
+  }
+
+  /** The `tabindex` of the box that scrolls in each column, in order. */
+  get scrollerTabIndexes(): (string | null)[] {
+    return [...this.element.querySelectorAll('[data-jn-split-view-scroller]')].map(scroller =>
+      scroller.getAttribute('tabindex'),
+    )
+  }
+
   /** The test's box around the view, whose width the test changes. */
   get box(): HTMLElement {
     return this.element.closest<HTMLElement>('[data-test-box]')!

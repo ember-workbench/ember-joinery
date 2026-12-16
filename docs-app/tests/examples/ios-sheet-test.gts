@@ -1,11 +1,12 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { render, waitUntil } from '@ember/test-helpers'
+import { render, waitUntil, settled } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import { the } from '@ember-joinery/test-support'
+import { the, POSTURE_INPUTS, setupDevicePosture } from '@ember-joinery/test-support'
 import IosSheet from 'docs-app/examples/ios-sheet'
 import { Shell, phoneFrame } from 'docs-app/tests/helpers/harnesses/examples/ios-sheet'
+import { Region } from 'docs-app/tests/helpers/harnesses/examples/region'
 
 module('Example | ios-sheet', function (hooks) {
   setupRenderingTest(hooks)
@@ -192,5 +193,32 @@ module('Example | ios-sheet', function (hooks) {
     // and the sheet is opaque
     await opaque.sheet.styleOf('content', 'content', '::before').should.equal('none')
     await a11yAudit()
+  })
+})
+
+module('Example | ios-sheet | on the Duo', function (hooks) {
+  setupRenderingTest(hooks)
+  const posture = setupDevicePosture(hooks, POSTURE_INPUTS.closedPortrait)
+
+  test('Add a place goes to the rail, and back to the bar with no rail', async function () {
+    await render(<template><IosSheet /></template>)
+    const app = new Shell()
+    const bar = new Region(() => app.bar.element)
+    await app.read('hasShellToolbar').should.be.true()
+    // in the rail
+    await new Region(() => app.shellToolbar.element)
+      .read('hasLabel', 'Add a place')
+      .should.be.true()
+    await bar.read('hasLabel', 'Add a place').should.be.false()
+    // the button in the rail still opens the cover
+    await app.cover.open()
+    await app.cover.read('isOpen').should.be.true()
+    await app.cover.close()
+    await a11yAudit()
+
+    posture.set(undefined)
+    await settled()
+    await app.read('hasShellToolbar').should.be.false()
+    await bar.read('hasLabel', 'Add a place').should.be.true()
   })
 })

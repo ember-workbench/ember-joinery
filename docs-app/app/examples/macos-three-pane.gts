@@ -7,6 +7,7 @@ import {
   Button,
   Icon,
   Input,
+  ShellToolbarItems,
   SplitView,
   TitleBar,
   Toolbar,
@@ -98,64 +99,87 @@ export default class MacosThreePane extends Component {
 
   <template>
     <WindowFrame @fill={{true}} as |frame|>
+      {{! On the iPhone Duo outer screen, the window has a rail. The sidebar button and the
+           message toolbar go there, and the toolbar then stands on end. }}
+      <frame.Toolbar>
+        <Button
+          @variant="ghost"
+          @size="icon-sm"
+          aria-label="Toggle sidebar"
+          aria-expanded={{if (isAll this.visibility) "true" "false"}}
+          {{on "click" this.toggleSidebar}}
+        >
+          <Icon @icon={{PanelLeft}} class="jn-rtl-flip" />
+        </Button>
+      </frame.Toolbar>
       <frame.TitleBar>
         <TitleBar @controls={{controls}} as |bar|>
-          <bar.Leading class="max-md:hidden">
-            <Button
-              @variant="ghost"
-              @size="icon-sm"
-              aria-label="Toggle sidebar"
-              aria-expanded={{if (isAll this.visibility) "true" "false"}}
-              {{on "click" this.toggleSidebar}}
-            >
-              <Icon @icon={{PanelLeft}} class="jn-rtl-flip" />
-            </Button>
-          </bar.Leading>
+          {{#unless frame.hasToolbar}}
+            <bar.Leading class="max-md:hidden">
+              <Button
+                @variant="ghost"
+                @size="icon-sm"
+                aria-label="Toggle sidebar"
+                aria-expanded={{if (isAll this.visibility) "true" "false"}}
+                {{on "click" this.toggleSidebar}}
+              >
+                <Icon @icon={{PanelLeft}} class="jn-rtl-flip" />
+              </Button>
+            </bar.Leading>
+          {{/unless}}
           <bar.Title @subtitle={{count this.listed}}>
             {{this.title}}
           </bar.Title>
           <bar.Center>
-            <Toolbar @size="sm" aria-label="Message" class="max-md:h-11" as |t|>
-              <Button
-                @variant="ghost"
-                @size="icon-sm"
-                aria-label="New message"
-                class="max-md:size-11"
-                {{t.item}}
+            <ShellToolbarItems>
+              <Toolbar
+                @size="sm"
+                @orientation={{if frame.hasToolbar "vertical" "horizontal"}}
+                aria-label="Message"
+                class="max-md:h-11"
+                as |t|
               >
-                <Icon @icon={{SquarePen}} />
-              </Button>
-              <t.Separator />
-              <Button
-                @variant="ghost"
-                @size="icon-sm"
-                aria-label="Reply"
-                class="max-md:size-11"
-                {{t.item}}
-              >
-                <Icon @icon={{Reply}} class="jn-rtl-flip" />
-              </Button>
-              <Button
-                @variant="ghost"
-                @size="icon-sm"
-                aria-label="Archive"
-                class="max-md:size-11"
-                {{t.item}}
-                {{on "click" (fn this.move "archive")}}
-              >
-                <Icon @icon={{Archive}} />
-              </Button>
-              <Button
-                @variant="ghost"
-                @size="icon-sm"
-                aria-label="Delete"
-                class="max-md:size-11"
-                {{t.item}}
-                {{on "click" (fn this.move "bin")}}
-              >
-                <Icon @icon={{Trash2}} />
-              </Button>
-            </Toolbar>
+                <Button
+                  @variant="ghost"
+                  @size="icon-sm"
+                  aria-label="New message"
+                  class="max-md:size-11"
+                  {{t.item}}
+                >
+                  <Icon @icon={{SquarePen}} />
+                </Button>
+                <t.Separator />
+                <Button
+                  @variant="ghost"
+                  @size="icon-sm"
+                  aria-label="Reply"
+                  class="max-md:size-11"
+                  {{t.item}}
+                >
+                  <Icon @icon={{Reply}} class="jn-rtl-flip" />
+                </Button>
+                <Button
+                  @variant="ghost"
+                  @size="icon-sm"
+                  aria-label="Archive"
+                  class="max-md:size-11"
+                  {{t.item}}
+                  {{on "click" (fn this.move "archive")}}
+                >
+                  <Icon @icon={{Archive}} />
+                </Button>
+                <Button
+                  @variant="ghost"
+                  @size="icon-sm"
+                  aria-label="Delete"
+                  class="max-md:size-11"
+                  {{t.item}}
+                  {{on "click" (fn this.move "bin")}}
+                >
+                  <Icon @icon={{Trash2}} />
+                </Button>
+              </Toolbar>
+            </ShellToolbarItems>
           </bar.Center>
           <bar.Trailing class="max-md:hidden">
             <Input

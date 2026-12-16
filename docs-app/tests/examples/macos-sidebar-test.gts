@@ -1,11 +1,12 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { render, waitUntil } from '@ember/test-helpers'
+import { render, waitUntil, settled } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import { the } from '@ember-joinery/test-support'
+import { the, POSTURE_INPUTS, setupDevicePosture } from '@ember-joinery/test-support'
 import MacosSidebar from 'docs-app/examples/macos-sidebar'
 import { Shell, phoneFrame } from 'docs-app/tests/helpers/harnesses/examples/macos-sidebar'
+import { Region } from 'docs-app/tests/helpers/harnesses/examples/region'
 
 module('Example | macos-sidebar', function (hooks) {
   setupRenderingTest(hooks)
@@ -131,5 +132,36 @@ module('Example | macos-sidebar', function (hooks) {
     // no glass without the attribute
     await new Shell().bar.styleOf('element', 'content', '::before').should.equal('none')
     await a11yAudit()
+  })
+})
+
+module('Example | macos-sidebar | on the Duo', function (hooks) {
+  setupRenderingTest(hooks)
+  const posture = setupDevicePosture(hooks, POSTURE_INPUTS.closedPortrait)
+
+  test('the sidebar toggle and the note actions go to the rail, and back without it', async function () {
+    await render(<template><MacosSidebar /></template>)
+    const app = new Shell()
+    const bar = new Region(() => app.bar.element)
+    // the window renders the rail
+    await app.read('hasShellToolbar').should.be.true()
+    // the sidebar toggle
+    await app.shellToolbar.read('controls').should.have.length(1)
+    await app.read('toggleIsInRail').should.be.true()
+    await app.shellToolbar.read('itemNames').should.eql(['New note', 'Share'])
+    await bar.read('hasLabel', 'New note').should.be.false()
+    await bar.read('hasLabel', 'Share').should.be.false()
+    // the toggle is not in the split view
+    await app.view.read('sidebarToggle').should.be.null()
+    await a11yAudit()
+
+    posture.set(undefined)
+    await settled()
+    await app.read('hasShellToolbar').should.be.false()
+    // the toggle is back in the title bar
+    await app.read('toggleIsInBar').should.be.true()
+    const trailing = new Region(() => app.bar.trailing)
+    await trailing.read('hasLabel', 'New note').should.be.true()
+    await trailing.read('hasLabel', 'Share').should.be.true()
   })
 })

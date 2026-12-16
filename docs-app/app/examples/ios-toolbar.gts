@@ -6,9 +6,10 @@ import {
   NavigationBar,
   NavigationBarLargeTitle,
   NavigationStack,
+  ShellToolbarItems,
 } from '@ember-joinery/ember'
 import { part } from '@ember-joinery/primitives/part'
-import BottomBar from './ios-toolbar/bottom-bar.gts'
+import BottomBar, { MessageActions } from './ios-toolbar/bottom-bar.gts'
 import InboxList from './ios-toolbar/inbox-list.gts'
 import MessageView from './ios-toolbar/message-view.gts'
 import { MESSAGES, type Message } from './ios-toolbar/data.ts'
@@ -18,6 +19,8 @@ import { MESSAGES, type Message } from './ios-toolbar/data.ts'
  * shell's footer with a toolbar. It is the layout of a phone at each width: on a wide window it
  * is a centred column. The content scrolls under the two bars.
  */
+const both = (a: unknown, b: unknown): boolean => Boolean(a && b)
+
 export default class IosToolbar extends Component {
   @tracked messages = MESSAGES
 
@@ -102,7 +105,9 @@ export default class IosToolbar extends Component {
             <bar.Title>{{if this.message this.message.from "Inbox"}}</bar.Title>
             {{#unless this.message}}
               <bar.Trailing>
-                <Button @variant="ghost" @size="sm" class="h-11">Select</Button>
+                <ShellToolbarItems>
+                  <Button @variant="ghost" @size="sm" class="h-11">Select</Button>
+                </ShellToolbarItems>
               </bar.Trailing>
             {{/unless}}
           </NavigationBar>
@@ -119,16 +124,25 @@ export default class IosToolbar extends Component {
           </div>
         </NavigationStack>
       </shell.Main>
-      <shell.Footer @scrollEdge="soft">
-        <BottomBar
-          @reading={{if this.message true false}}
-          @query={{this.query}}
-          @unreadOnly={{this.unreadOnly}}
-          @onQuery={{this.setQuery}}
-          @onToggleUnread={{this.toggleUnread}}
-          @onRemove={{this.remove}}
-        />
-      </shell.Footer>
+      {{!
+        On the Duo outer screen, the actions go to the shell's rail. A message has only actions
+        at the bottom, so its footer goes.
+      }}
+      {{#if (both this.message shell.hasToolbar)}}
+        <ShellToolbarItems><MessageActions @onRemove={{this.remove}} /></ShellToolbarItems>
+      {{else}}
+        <shell.Footer @scrollEdge="soft">
+          <BottomBar
+            @rail={{shell.hasToolbar}}
+            @reading={{if this.message true false}}
+            @query={{this.query}}
+            @unreadOnly={{this.unreadOnly}}
+            @onQuery={{this.setQuery}}
+            @onToggleUnread={{this.toggleUnread}}
+            @onRemove={{this.remove}}
+          />
+        </shell.Footer>
+      {{/if}}
     </AppShell>
   </template>
 }

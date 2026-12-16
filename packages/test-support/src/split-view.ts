@@ -1,5 +1,7 @@
 import { click, focus, settled } from '@ember/test-helpers'
 import { Harness } from './harness.ts'
+import { hasShellToolbar, shellToolbarOf } from './-private/shell-toolbar.ts'
+import type { ShellToolbarHarness } from './shell-toolbar.ts'
 import { pressKey, type KeyModifiers } from './focus.ts'
 
 /** A column of a split view. */
@@ -22,6 +24,16 @@ const GROUP = ':scope > [data-jn-split-view-group]'
  */
 export class SplitViewHarness extends Harness {
   static override component = 'split-view'
+
+  /** Whether it renders the shell toolbar, the rail at the right (see `@toolbar`). */
+  get hasShellToolbar(): boolean {
+    return hasShellToolbar(this)
+  }
+
+  /** The shell toolbar. Throws when it renders none. */
+  get shellToolbar(): ShellToolbarHarness {
+    return shellToolbarOf(this)
+  }
 
   /** Its own elements that match, in order: not those of a split view inside it. */
   #own(selector: string): HTMLElement[] {

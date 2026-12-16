@@ -1,12 +1,13 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { render, waitUntil } from '@ember/test-helpers'
+import { render, waitUntil, settled } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import { EmptyHarness, the } from '@ember-joinery/test-support'
+import { EmptyHarness, the, POSTURE_INPUTS, setupDevicePosture } from '@ember-joinery/test-support'
 import WebAside from 'docs-app/examples/web-aside'
 import { Example } from 'docs-app/components/example'
 import { Frame, Shell } from 'docs-app/tests/helpers/harnesses/examples/web-aside'
+import { Region } from 'docs-app/tests/helpers/harnesses/examples/region'
 
 /** The example in the guide's frame at 375px, as its width switcher shows it: the frame's body. */
 async function phoneFrame(name: string): Promise<HTMLElement> {
@@ -155,5 +156,34 @@ module('Example | web-aside', function (hooks) {
     // no glass without the attribute
     await new Shell().page.styleOf('header', 'content', '::before').should.equal('none')
     await a11yAudit()
+  })
+})
+
+module('Example | web-aside | on the Duo', function (hooks) {
+  setupRenderingTest(hooks)
+  const posture = setupDevicePosture(hooks, POSTURE_INPUTS.closedPortrait)
+
+  test('the triggers and the main action go to the rail, and come back without it', async function () {
+    await render(<template><WebAside /></template>)
+    const app = new Shell()
+    await app.frame.read('hasShellToolbar').should.be.true()
+    const toolbar = app.frame.shellToolbar
+    // the sidebar and inspector triggers are in the rail
+    await toolbar.read('controlNames').should.have.length(2)
+    await toolbar.read('controlNames').should.include('Toggle Sidebar')
+    await toolbar.read('controlNames').should.include('Toggle the details')
+    // the main action is in the rail
+    await toolbar.read('itemNames').should.eql(['New order'])
+    // and not in the page header
+    await new Region(() => app.page.header).read('buttons').should.eql([])
+    await a11yAudit()
+
+    posture.set(undefined)
+    await settled()
+    await app.frame.read('hasShellToolbar').should.be.false()
+    await app.read('triggerInHeader').should.be.true()
+    await app.read('inspectorTriggerInHeader').should.be.true()
+    // the main action is back in place
+    await app.page.textOf('actions').should.include('New order')
   })
 })

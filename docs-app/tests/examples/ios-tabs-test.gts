@@ -1,9 +1,15 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { render, waitUntil } from '@ember/test-helpers'
+import { render, waitUntil, settled } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import { ButtonHarness, InputHarness, the } from '@ember-joinery/test-support'
+import {
+  ButtonHarness,
+  InputHarness,
+  the,
+  POSTURE_INPUTS,
+  setupDevicePosture,
+} from '@ember-joinery/test-support'
 import IosTabs from 'docs-app/examples/ios-tabs'
 import { Example } from 'docs-app/components/example'
 import { Shell, Frame } from 'docs-app/tests/helpers/harnesses/examples/ios-tabs'
@@ -172,5 +178,24 @@ module('Example | ios-tabs', function (hooks) {
     // no glass without the attribute
     await bar('content').should.equal('none')
     await a11yAudit()
+  })
+})
+
+module('Example | ios-tabs | on the Duo', function (hooks) {
+  setupRenderingTest(hooks)
+  const posture = setupDevicePosture(hooks, POSTURE_INPUTS.closedPortrait)
+
+  test('the rail shows, and the tab bar stays at the bottom', async function () {
+    await render(<template><IosTabs /></template>)
+    const app = new Shell()
+    await app.read('hasShellToolbar').should.be.true()
+    await app.shellToolbar.read('controls').should.eql([])
+    await app.shellToolbar.read('items').should.eql([])
+    await app.read('tabsInFooter').should.be.true()
+    await a11yAudit()
+
+    posture.set(undefined)
+    await settled()
+    await app.read('hasShellToolbar').should.be.false()
   })
 })

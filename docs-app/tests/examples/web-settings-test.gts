@@ -1,11 +1,19 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { render } from '@ember/test-helpers'
+import { render, settled } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import { ButtonHarness, InputHarness, SwitchHarness, the } from '@ember-joinery/test-support'
+import {
+  ButtonHarness,
+  InputHarness,
+  SwitchHarness,
+  the,
+  POSTURE_INPUTS,
+  setupDevicePosture,
+} from '@ember-joinery/test-support'
 import WebSettings from 'docs-app/examples/web-settings'
 import { phoneFrame, Settings } from 'docs-app/tests/helpers/harnesses/examples/web-settings'
+import { Region } from 'docs-app/tests/helpers/harnesses/examples/region'
 
 module('Example | web-settings', function (hooks) {
   setupRenderingTest(hooks)
@@ -97,5 +105,27 @@ module('Example | web-settings', function (hooks) {
     // opaque
     await shell.styleOf('header', 'content', '::before').should.equal('none')
     await a11yAudit()
+  })
+})
+
+module('Example | web-settings | on the Duo', function (hooks) {
+  setupRenderingTest(hooks)
+  const posture = setupDevicePosture(hooks, POSTURE_INPUTS.closedPortrait)
+
+  test('the page has no controls or actions for the rail, and the rail does no harm', async function () {
+    await render(<template><WebSettings /></template>)
+    const app = new Settings()
+    const main = new Region(() => app.main)
+    await app.read('hasShellToolbar').should.be.true()
+    await app.shellToolbar.read('controls').should.eql([])
+    await app.shellToolbar.read('items').should.eql([])
+    // Save stays on the page
+    await main.read('buttons').should.include('Save changes')
+    await a11yAudit()
+
+    posture.set(undefined)
+    await settled()
+    await app.read('hasShellToolbar').should.be.false()
+    await main.read('buttons').should.include('Save changes')
   })
 })

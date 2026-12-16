@@ -9,6 +9,7 @@ import {
   NavigationBar,
   NavigationBarLargeTitle,
   NavigationStack,
+  ShellToolbarItems,
 } from '@ember-joinery/ember'
 import { part } from '@ember-joinery/primitives/part'
 import TrailDetail from './ios-stack/trail-detail.gts'
@@ -99,27 +100,30 @@ export default class IosStack extends Component {
             </bar.Leading>
             <bar.Title>{{this.title}}</bar.Title>
             <bar.Trailing>
-              {{#if this.waypoint}}
-                {{! The third level has no actions. }}
-              {{else if this.trail}}
-                <Button @variant="ghost" @size="icon" class="size-11" aria-label="Share trail">
-                  <Icon @icon={{Share}} />
-                </Button>
-                <Button
-                  @variant="ghost"
-                  @size="icon"
-                  class="size-11"
-                  aria-label="Save trail"
-                  aria-pressed={{if this.saved "true" "false"}}
-                  {{on "click" this.toggleSaved}}
-                >
-                  <Icon @icon={{Bookmark}} class={{if this.saved "fill-current"}} />
-                </Button>
-              {{else}}
-                <Button @variant="ghost" @size="icon" class="size-11" aria-label="Add a trail">
-                  <Icon @icon={{Plus}} />
-                </Button>
-              {{/if}}
+              {{! On the Duo outer screen, the actions go to the shell's rail. }}
+              <ShellToolbarItems>
+                {{#if this.waypoint}}
+                  {{! The third level has no actions. }}
+                {{else if this.trail}}
+                  <Button @variant="ghost" @size="icon" class="size-11" aria-label="Share trail">
+                    <Icon @icon={{Share}} />
+                  </Button>
+                  <Button
+                    @variant="ghost"
+                    @size="icon"
+                    class="size-11"
+                    aria-label="Save trail"
+                    aria-pressed={{if this.saved "true" "false"}}
+                    {{on "click" this.toggleSaved}}
+                  >
+                    <Icon @icon={{Bookmark}} class={{if this.saved "fill-current"}} />
+                  </Button>
+                {{else}}
+                  <Button @variant="ghost" @size="icon" class="size-11" aria-label="Add a trail">
+                    <Icon @icon={{Plus}} />
+                  </Button>
+                {{/if}}
+              </ShellToolbarItems>
             </bar.Trailing>
           </NavigationBar>
           {{#unless this.trail}}

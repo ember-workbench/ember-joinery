@@ -3,7 +3,15 @@ import { tracked } from '@glimmer/tracking'
 import { fn } from '@ember/helper'
 import { on } from '@ember/modifier'
 import { Share, SquarePen } from 'lucide'
-import { Button, Icon, Input, SplitView, TitleBar, WindowFrame } from '@ember-joinery/ember'
+import {
+  Button,
+  Icon,
+  Input,
+  ShellToolbarItems,
+  SplitView,
+  TitleBar,
+  WindowFrame,
+} from '@ember-joinery/ember'
 import NoteList from './macos-sidebar/note-list.gts'
 import SourceList from './macos-sidebar/source-list.gts'
 import { FOLDERS, GROUPS, NOTES, type FolderGroup, type Note } from './macos-sidebar/data.ts'
@@ -89,6 +97,9 @@ export default class MacosSidebar extends Component {
       <frame.Body class="overflow-hidden">
         {{! An app removes @cookieName: the view then keeps its widths and its visibility. }}
         <SplitView @cookieName={{false}} as |view|>
+          {{! On the iPhone Duo outer screen, the window has a rail. The sidebar toggle and
+               the note actions go there. }}
+          <view.Toolbar><view.SidebarToggle /></view.Toolbar>
           <view.Sidebar @as="nav" @label="Folders" @material={{true}} @defaultWidth={{240}}>
             <div class="flex h-full flex-col">
               {{! Not a material of its own: it shows the sidebar that it is on. }}
@@ -128,25 +139,32 @@ export default class MacosSidebar extends Component {
               as |bar|
             >
               <bar.Leading>
-                <view.SidebarToggle />
+                {{#unless view.hasToolbar}}<view.SidebarToggle />{{/unless}}
                 <view.BackButton class="max-md:size-11" />
               </bar.Leading>
               <bar.Title @subtitle={{count this.shown}}>
                 {{this.current.title}}
               </bar.Title>
               <bar.Trailing>
-                <Button
-                  @variant="ghost"
-                  @size="icon-sm"
-                  aria-label="New note"
-                  class="max-md:size-11"
-                  {{on "click" this.addNote}}
-                >
-                  <Icon @icon={{SquarePen}} />
-                </Button>
-                <Button @variant="ghost" @size="icon-sm" aria-label="Share" class="max-md:size-11">
-                  <Icon @icon={{Share}} />
-                </Button>
+                <ShellToolbarItems>
+                  <Button
+                    @variant="ghost"
+                    @size="icon-sm"
+                    aria-label="New note"
+                    class="max-md:size-11"
+                    {{on "click" this.addNote}}
+                  >
+                    <Icon @icon={{SquarePen}} />
+                  </Button>
+                  <Button
+                    @variant="ghost"
+                    @size="icon-sm"
+                    aria-label="Share"
+                    class="max-md:size-11"
+                  >
+                    <Icon @icon={{Share}} />
+                  </Button>
+                </ShellToolbarItems>
               </bar.Trailing>
             </TitleBar>
             <NoteList @notes={{this.shown}} />

@@ -1,6 +1,6 @@
 import type { TOC } from '@ember/component/template-only'
 import { FileQuestion, Plus } from 'lucide'
-import { Button, Empty, Icon, Page, Table } from '@ember-joinery/ember'
+import { Button, Empty, Icon, Page, ShellToolbarItems, Table } from '@ember-joinery/ember'
 import type { SubPage } from './data.ts'
 
 export interface SectionPageSignature {
@@ -21,10 +21,13 @@ const SectionPage: TOC<SectionPageSignature> = <template>
       <page.Description>{{@page.description}}</page.Description>
       {{#if @page.action}}
         <page.Actions>
-          <Button @size="sm" class="max-md:h-11">
-            <Icon @icon={{Plus}} />
-            {{@page.action}}
-          </Button>
+          {{! On a screen with a system rail, the action goes to the rail. }}
+          <ShellToolbarItems>
+            <Button @size="sm" class="max-md:h-11">
+              <Icon @icon={{Plus}} />
+              {{@page.action}}
+            </Button>
+          </ShellToolbarItems>
         </page.Actions>
       {{/if}}
     </page.Header>

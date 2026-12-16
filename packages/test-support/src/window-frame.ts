@@ -1,4 +1,6 @@
 import { Harness } from './harness.ts'
+import { hasShellToolbar, shellToolbarOf } from './-private/shell-toolbar.ts'
+import type { ShellToolbarHarness } from './shell-toolbar.ts'
 import { accessibleName } from './-private/checkable.ts'
 
 type Region = 'title-bar' | 'sidebar' | 'body' | 'status-bar'
@@ -17,6 +19,16 @@ type Region = 'title-bar' | 'sidebar' | 'body' | 'status-bar'
  */
 export class WindowFrameHarness extends Harness {
   static override component = 'window-frame'
+
+  /** Whether it renders the shell toolbar, the rail at the right (see `@toolbar`). */
+  get hasShellToolbar(): boolean {
+    return hasShellToolbar(this)
+  }
+
+  /** The shell toolbar. Throws when it renders none. */
+  get shellToolbar(): ShellToolbarHarness {
+    return shellToolbarOf(this)
+  }
 
   #query(region: Region): HTMLElement | null {
     return this.element.querySelector<HTMLElement>(`:scope > [data-jn-window-frame-${region}]`)

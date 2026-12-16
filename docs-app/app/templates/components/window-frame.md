@@ -104,6 +104,13 @@ The frame clips its content to its radius. For content with its own corners insi
 use `--window-frame-inner-radius`. Its value is the frame's radius (`--window-frame-radius`) less
 its inset (`--window-frame-inset`, the frame's padding) and its border.
 
+## Toolbar
+
+On the iPhone Duo outer screen, a window frame with `@fill` can render the shell rail at the right, as
+[AppShell](/components/app-shell.md#toolbar) does. `@toolbar` is `auto` by default. A window in a page (no `@fill`) never has a rail. Put the app's controls in
+`Toolbar` and hide them in their usual place with `hasToolbar`. A page's
+`<ShellToolbarItems>` go into the rail.
+
 ## RTL
 
 Inside an element with `dir="rtl"`, the window frame lays out from right to left (see
@@ -111,14 +118,15 @@ Inside an element with `dir="rtl"`, the window frame lays out from right to left
 
 ## API Reference
 
-| Argument             | Type                                         | Default  | What it does                                             |
-| -------------------- | -------------------------------------------- | -------- | -------------------------------------------------------- |
-| `@variant`           | `"window" \| "settings" \| "panel" \| "hud"` | `window` | The kind of window                                       |
-| `@fill`              | `boolean`                                    | `false`  | Whether it fills the viewport with no window look        |
-| `@fullHeightSidebar` | `boolean`                                    | `false`  | Whether the sidebar runs beside the title bar            |
-| `@inactive`          | `boolean`                                    | `false`  | Whether it has the inactive look                         |
-| `@titleId`           | `string`                                     |          | The id of the title, which names it (`aria-labelledby`)  |
-| `@name`              | `string`                                     |          | Its name, for `WindowFrameHarness` (`data-test-jn-name`) |
+| Argument             | Type                                         | Default  | What it does                                                      |
+| -------------------- | -------------------------------------------- | -------- | ----------------------------------------------------------------- |
+| `@variant`           | `"window" \| "settings" \| "panel" \| "hud"` | `window` | The kind of window                                                |
+| `@fill`              | `boolean`                                    | `false`  | Whether it fills the viewport with no window look                 |
+| `@fullHeightSidebar` | `boolean`                                    | `false`  | Whether the sidebar runs beside the title bar                     |
+| `@inactive`          | `boolean`                                    | `false`  | Whether it has the inactive look                                  |
+| `@titleId`           | `string`                                     |          | The id of the title, which names it (`aria-labelledby`)           |
+| `@name`              | `string`                                     |          | Its name, for `WindowFrameHarness` (`data-test-jn-name`)          |
+| `@toolbar`           | `"auto" \| "on" \| "off"`                    | `auto`   | With `@fill`, when it renders the rail at the right (see Toolbar) |
 
 It takes attributes on its `<section>`, such as `aria-label`. It yields these regions, each a
 `<div>` that takes attributes:
@@ -129,6 +137,9 @@ It takes attributes on its `<section>`, such as `aria-label`. It yields these re
 | `Sidebar`   | The pane beside the body; a material that scrolls |
 | `Body`      | The content; it scrolls                           |
 | `StatusBar` | The bottom row, for a `<StatusBar>`               |
+
+It also yields `Toolbar` (its block goes at the top of the shell rail; nothing without a rail)
+and `hasToolbar` (whether the app has a rail).
 
 ### Data attributes
 
@@ -197,3 +208,5 @@ await frame.find(TitleBarHarness).read('title').should.equal('Mail')
 | `body`                 | The body; throws when there is none                           |
 | `statusBar`            | The status bar region; throws when there is none              |
 | `has(region)`          | Whether it has `title-bar`, `sidebar`, `body` or `status-bar` |
+| `hasShellToolbar`      | Whether it renders the rail                                   |
+| `shellToolbar`         | The rail, a `ShellToolbarHarness`; throws when there is none  |

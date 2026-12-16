@@ -1,11 +1,18 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { render } from '@ember/test-helpers'
+import { render, settled } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import { EmptyHarness, TooltipHarness, the } from '@ember-joinery/test-support'
+import {
+  EmptyHarness,
+  TooltipHarness,
+  the,
+  POSTURE_INPUTS,
+  setupDevicePosture,
+} from '@ember-joinery/test-support'
 import WebRail from 'docs-app/examples/web-rail'
 import { phoneFrame, Shell } from 'docs-app/tests/helpers/harnesses/examples/web-rail'
+import { Region } from 'docs-app/tests/helpers/harnesses/examples/region'
 
 module('Example | web-rail', function (hooks) {
   setupRenderingTest(hooks)
@@ -122,5 +129,27 @@ module('Example | web-rail', function (hooks) {
     // no glass without the attribute
     await new Shell().styleOf('header', 'content', '::before').should.equal('none')
     await a11yAudit()
+  })
+})
+
+module('Example | web-rail | on the Duo', function (hooks) {
+  setupRenderingTest(hooks)
+  const posture = setupDevicePosture(hooks, POSTURE_INPUTS.closedPortrait)
+
+  test('the header action goes to the rail, and comes back without it', async function () {
+    await render(<template><WebRail /></template>)
+    const app = new Shell()
+    const header = new Region(() => app.header)
+    await app.read('hasShellToolbar').should.be.true()
+    // no controls: the app has no trigger
+    await app.shellToolbar.read('controls').should.eql([])
+    await app.shellToolbar.read('itemNames').should.eql(['New message'])
+    await header.read('buttons').should.not.include('New message')
+    await a11yAudit()
+
+    posture.set(undefined)
+    await settled()
+    await app.read('hasShellToolbar').should.be.false()
+    await header.read('buttons').should.include('New message')
   })
 })

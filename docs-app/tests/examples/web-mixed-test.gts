@@ -1,11 +1,18 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { render } from '@ember/test-helpers'
+import { render, settled } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import { EmptyHarness, TableHarness, the } from '@ember-joinery/test-support'
+import {
+  EmptyHarness,
+  TableHarness,
+  the,
+  POSTURE_INPUTS,
+  setupDevicePosture,
+} from '@ember-joinery/test-support'
 import WebMixed from 'docs-app/examples/web-mixed'
 import { phoneFrame, Shell } from 'docs-app/tests/helpers/harnesses/examples/web-mixed'
+import { Region } from 'docs-app/tests/helpers/harnesses/examples/region'
 
 module('Example | web-mixed', function (hooks) {
   setupRenderingTest(hooks)
@@ -117,5 +124,27 @@ module('Example | web-mixed', function (hooks) {
     // no glass without the attribute
     await new Shell().styleOf('header', 'content', '::before').should.equal('none')
     await a11yAudit()
+  })
+})
+
+module('Example | web-mixed | on the Duo', function (hooks) {
+  setupRenderingTest(hooks)
+  const posture = setupDevicePosture(hooks, POSTURE_INPUTS.closedPortrait)
+
+  test('the page action goes to the rail, and comes back without it', async function () {
+    await render(<template><WebMixed /></template>)
+    const app = new Shell()
+    const main = new Region(() => app.main)
+    await app.read('hasShellToolbar').should.be.true()
+    // no controls: the app has no trigger
+    await app.shellToolbar.read('controls').should.eql([])
+    await app.shellToolbar.read('itemNames').should.eql(['New project'])
+    await main.read('buttons').should.not.include('New project')
+    await a11yAudit()
+
+    posture.set(undefined)
+    await settled()
+    await app.read('hasShellToolbar').should.be.false()
+    await main.read('buttons').should.include('New project')
   })
 })

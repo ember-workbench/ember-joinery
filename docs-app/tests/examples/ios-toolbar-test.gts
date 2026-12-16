@@ -1,11 +1,12 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { render } from '@ember/test-helpers'
+import { render, settled } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import { the } from '@ember-joinery/test-support'
+import { the, POSTURE_INPUTS, setupDevicePosture } from '@ember-joinery/test-support'
 import IosToolbar from 'docs-app/examples/ios-toolbar'
 import { Shell, phoneFrame } from 'docs-app/tests/helpers/harnesses/examples/ios-toolbar'
+import { Region } from 'docs-app/tests/helpers/harnesses/examples/region'
 
 module('Example | ios-toolbar', function (hooks) {
   setupRenderingTest(hooks)
@@ -134,5 +135,38 @@ module('Example | ios-toolbar', function (hooks) {
     // no glass without the attribute
     await new Shell().styleOf('footer', 'content', '::before').should.equal('none')
     await a11yAudit()
+  })
+})
+
+module('Example | ios-toolbar | on the Duo', function (hooks) {
+  setupRenderingTest(hooks)
+  const posture = setupDevicePosture(hooks, POSTURE_INPUTS.closedPortrait)
+
+  test('the actions go to the rail, and the filter and the search stay at the bottom', async function () {
+    await render(<template><IosToolbar /></template>)
+    const app = new Shell()
+    const bar = new Region(() => app.bar.element)
+    await app.read('hasShellToolbar').should.be.true()
+    await app.shellToolbar.read('itemNames').should.eql(['Select', 'New message'])
+    await bar.read('buttons').should.not.include('Select')
+    await app.tools.read('labels').should.eql(['Unread only', 'Search mail'])
+
+    await app.row('Ines Okafor').click()
+    await app.shellToolbar
+      .read('itemNames')
+      .should.eql(['Archive', 'Delete', 'Move to a folder', 'Reply', 'Forward'])
+    // the bottom row has nothing left, so it goes
+    await app.tools.read('exists').should.be.false()
+    await a11yAudit()
+
+    posture.set(undefined)
+    await settled()
+    await app.read('hasShellToolbar').should.be.false()
+    await app.tools
+      .read('labels')
+      .should.eql(['Archive', 'Delete', 'Move to a folder', 'Reply', 'Forward'])
+    await app.stack.back()
+    await app.tools.read('labels').should.eql(['Unread only', 'New message', 'Search mail'])
+    await bar.read('buttons').should.include('Select')
   })
 })

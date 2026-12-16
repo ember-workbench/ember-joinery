@@ -45,6 +45,16 @@
   overflow: auto;
 }
 
+/* It is in the tab order, so the keyboard can scroll a column that holds only text. */
+:where([data-jn-split-view-scroller]:focus) {
+  outline: none;
+}
+
+:where([data-jn-split-view-scroller]:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
 /* The line between two columns. Its hit area is wider than the line. */
 :where([data-jn-split-view-separator]) {
   position: relative;
@@ -150,4 +160,24 @@
       opacity: 0;
     }
   }
+}
+
+/*
+ * With the shell toolbar, the rail is over the root's padding at the right, so the columns (and
+ * a displaced sidebar's push) keep the room beside it, as without a rail.
+ */
+:where([data-jn-split-view]:has(> [data-jn-shell-toolbar])) {
+  padding-right: var(--shell-toolbar-width);
+}
+
+:where([data-jn-split-view] > [data-jn-shell-toolbar]) {
+  position: absolute;
+  inset-block: 0;
+  right: 0;
+  z-index: 3;
+}
+
+/* The backdrop leaves the rail free, so its controls work while the sidebar is open. */
+:where([data-jn-split-view]:has(> [data-jn-shell-toolbar]) > [data-jn-split-view-backdrop]) {
+  right: var(--shell-toolbar-width);
 }

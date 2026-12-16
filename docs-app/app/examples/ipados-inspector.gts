@@ -38,16 +38,21 @@ export default class IpadosInspector extends Component {
     <Inspector
       @name="storyboard"
       @cookieName={{false}}
+      @toolbar="auto"
       class="h-dvh bg-background text-foreground"
       as |inspector|
     >
+      {{! On a screen with a rail, the trigger goes to the rail. The bar then has no trigger. }}
+      <inspector.Toolbar><inspector.Trigger class="size-11" /></inspector.Toolbar>
       <inspector.Content>
         <main aria-label="Storyboard" class="min-h-full">
           <NavigationBar as |bar|>
             <bar.Title>{{DOCUMENT}}</bar.Title>
-            <bar.Trailing>
-              <inspector.Trigger class="size-11" />
-            </bar.Trailing>
+            {{#unless inspector.hasToolbar}}
+              <bar.Trailing>
+                <inspector.Trigger class="size-11" />
+              </bar.Trailing>
+            {{/unless}}
           </NavigationBar>
           <FrameGrid @frames={{this.frames}} @selected={{this.frame}} @onSelect={{this.select}} />
         </main>

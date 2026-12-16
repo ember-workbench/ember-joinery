@@ -20,6 +20,13 @@ import { visuallyHidden } from '@ember-joinery/primitives/visually-hidden'
 import Button from './button.gts'
 import Icon, { type IconNode } from './icon.gts'
 import { messages } from '../messages.ts'
+import { Provide } from '@ember-joinery/primitives/dom-context'
+import {
+  ShellToolbarHost,
+  ShellToolbarRail,
+  ShellToolbarRegion,
+  type ShellToolbarMode,
+} from './shell-toolbar.gts'
 
 /** The cookie the split view keeps its visibility and its column widths in. */
 export const SPLIT_VIEW_COOKIE_NAME = 'split_view_state'
@@ -189,7 +196,7 @@ const Leading: TOC<SplitViewLeadingSignature> = <template>
           data-floating
           ...attributes
           {{@view.floating}}
-        ><div data-jn-split-view-scroller>{{yield}}</div></As>
+        ><div tabindex="0" data-jn-split-view-scroller>{{yield}}</div></As>
       {{else}}
         <As
           @as={{if @as @as "section"}}
@@ -206,7 +213,7 @@ const Leading: TOC<SplitViewLeadingSignature> = <template>
             maxSize=(or @maxWidth widths.max)
             groupResizeBehavior="preserve-pixel-size"
           }}
-        ><div data-jn-split-view-scroller>{{yield}}</div></As>
+        ><div tabindex="0" data-jn-split-view-scroller>{{yield}}</div></As>
         <div
           aria-label={{t (resizeLabel @column)}}
           data-jn-split-view-separator
@@ -250,7 +257,7 @@ const Detail: TOC<SplitViewDetailSignature> = <template>
     data-jn-split-view-column="detail"
     ...attributes
     {{@view.group.panel id=(@view.columnId "detail")}}
-  ><div data-jn-split-view-scroller>{{yield}}</div></As>
+  ><div tabindex="0" data-jn-split-view-scroller>{{yield}}</div></As>
 </template>
 
 export interface SplitViewButtonSignature {
@@ -352,6 +359,13 @@ export interface SplitViewParts {
   showColumn: (column: SplitViewColumn) => void
   /** Goes to the column before the one a compact view shows. */
   back: () => void
+  /**
+   * The rail at the right, with `@toolbar` (see it): its block goes at the top of the rail,
+   * over the page's `<ShellToolbarItems>`. It renders nothing when the app has no rail.
+   */
+  Toolbar: WithBoundArgs<typeof ShellToolbarRegion, 'host'>
+  /** Whether the app has a rail (this one's or a shell's around it), for a control in `Toolbar`. */
+  hasToolbar: boolean
 }
 
 export interface SplitViewSignature {
@@ -402,6 +416,12 @@ export interface SplitViewSignature {
     cookieName?: string | false
     /** Its name, for `SplitViewHarness` (`data-test-jn-name`). */
     name?: string
+    /**
+     * When it renders the rail at the right: `auto` on a screen with a system rail (the iPhone
+     * Duo outer screen, in portrait), `on` always, `off` (default) never. Its container sizes
+     * it, so only the app knows if it is the app's frame: set `auto` when it is.
+     */
+    toolbar?: ShellToolbarMode
   }
   Blocks: { default: [SplitViewParts] }
   Element: HTMLDivElement
@@ -424,6 +444,8 @@ export interface SplitViewSignature {
  * styled by `data-jn-split-view-*` attributes.
  */
 export default class SplitView extends Component<SplitViewSignature> {
+  toolbar = new ShellToolbarHost(this, () => this.args.toolbar ?? 'off')
+
   visibilityState = controllable(this, 'visibility', 'all')
   columnState = controllable(
     this,
@@ -755,25 +777,31 @@ export default class SplitView extends Component<SplitViewSignature> {
       ...attributes
       {{this.setup}}
     >
+      {{this.toolbar.marker}}
       <div data-jn-split-view-group {{this.group.group disabled=(isFalse @resizable)}}>
-        {{yield
-          (hash
-            Sidebar=(component Leading view=this column="sidebar")
-            Content=(component Leading view=this column="content")
-            Detail=(component Detail view=this)
-            SidebarToggle=(component SidebarToggle view=this)
-            BackButton=(component BackButton view=this)
-            visibility=this.visibility
-            setVisibility=this.setVisibility
-            toggleSidebar=this.toggleSidebar
-            layout=this.layout
-            isCompact=this.isCompact
-            compactColumn=this.compactColumn
-            showColumn=this.showColumn
-            back=this.back
-          )
-        }}
+        <Provide @data={{this.toolbar}} @key={{ShellToolbarHost}} @element={{false}}>
+          {{yield
+            (hash
+              Sidebar=(component Leading view=this column="sidebar")
+              Content=(component Leading view=this column="content")
+              Detail=(component Detail view=this)
+              SidebarToggle=(component SidebarToggle view=this)
+              BackButton=(component BackButton view=this)
+              visibility=this.visibility
+              setVisibility=this.setVisibility
+              toggleSidebar=this.toggleSidebar
+              layout=this.layout
+              isCompact=this.isCompact
+              compactColumn=this.compactColumn
+              showColumn=this.showColumn
+              back=this.back
+              Toolbar=(component ShellToolbarRegion host=this.toolbar)
+              hasToolbar=this.toolbar.hasToolbar
+            )
+          }}
+        </Provide>
       </div>
+      {{#if this.toolbar.renders}}<ShellToolbarRail @host={{this.toolbar}} />{{/if}}
       {{#if (isOverlaid this.sidebarLayout)}}
         {{! A click away closes the sidebar. The keyboard has Escape and the toggle. }}
         <div data-jn-split-view-backdrop aria-hidden="true" {{on "click" this.toggleSidebar}}></div>

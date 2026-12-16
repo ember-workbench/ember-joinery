@@ -2,7 +2,15 @@ import Component from '@glimmer/component'
 import { tracked } from '@glimmer/tracking'
 import { fn } from '@ember/helper'
 import { Inbox, UserPlus } from 'lucide'
-import { AppShell, Button, Empty, Icon, SidebarProvider, SplitView } from '@ember-joinery/ember'
+import {
+  AppShell,
+  Button,
+  Empty,
+  Icon,
+  ShellToolbarItems,
+  SidebarProvider,
+  SplitView,
+} from '@ember-joinery/ember'
 import { isRTL } from '@ember-joinery/primitives/direction'
 import { part } from '@ember-joinery/primitives/part'
 import AppSidebar from './web-list-detail/app-sidebar.gts'
@@ -91,15 +99,22 @@ export default class WebListDetail extends Component {
           />
         </shell.Sidebar>
         <shell.Header class="gap-2 px-3">
-          <sidebar.Trigger class="max-md:size-11" />
+          {{#unless shell.hasToolbar}}<sidebar.Trigger class="max-md:size-11" />{{/unless}}
           <h1 class="m-0 flex-1 truncate text-sm font-semibold">{{this.title}}</h1>
           {{#if (is this.screen "contacts")}}
-            <Button @size="sm" class="max-md:size-11 max-md:px-0">
-              <Icon @icon={{UserPlus}} />
-              <span class="max-md:sr-only">Add contact</span>
-            </Button>
+            <ShellToolbarItems>
+              <Button @size="sm" class="max-md:size-11 max-md:px-0">
+                <Icon @icon={{UserPlus}} />
+                <span class="max-md:sr-only">Add contact</span>
+              </Button>
+            </ShellToolbarItems>
           {{/if}}
         </shell.Header>
+        {{!
+          On a screen with a system rail, the two toggles go to the rail, and Add contact goes
+          there too. The header and the detail then hide the toggles.
+        }}
+        <shell.Toolbar><sidebar.Trigger /></shell.Toolbar>
         <shell.Main>
           {{#if (is this.screen "contacts")}}
             {{! The view fills its parent, so the parent has the height of the content. }}
@@ -118,10 +133,13 @@ export default class WebListDetail extends Component {
                     @onSelect={{fn this.select view.showColumn}}
                   />
                 </view.Sidebar>
+                <view.Toolbar><view.SidebarToggle @label="Toggle the list" /></view.Toolbar>
                 <view.Detail @label="Contact">
                   <ContactDetail @contact={{this.selected}}>
                     <:nav>
-                      <view.SidebarToggle @label="Toggle the list" class="max-md:size-11" />
+                      {{#unless view.hasToolbar}}
+                        <view.SidebarToggle @label="Toggle the list" class="max-md:size-11" />
+                      {{/unless}}
                       <view.BackButton @label="Contacts" class="max-md:size-11" />
                     </:nav>
                   </ContactDetail>

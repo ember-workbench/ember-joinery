@@ -183,13 +183,20 @@ import { SidebarProvider, sidebarStateFromCookie } from '@ember-joinery/ember'
 
 The main `Sidebar` component renders a collapsible sidebar.
 
-| Argument             | Type                                 | Default                          | What it does                                 |
-| -------------------- | ------------------------------------ | -------------------------------- | -------------------------------------------- |
-| `@side`              | `"left" \| "right"`                  | `"left"`                         | The side of the sidebar                      |
-| `@variant`           | `"sidebar" \| "floating" \| "inset"` | `"sidebar"`                      | The variant of the sidebar                   |
-| `@collapsible`       | `"offcanvas" \| "icon" \| "none"`    | `"offcanvas"`                    | How it collapses                             |
-| `@mobileTitle`       | `string`                             | `"Sidebar"`                      | The mobile sheet's title, for screen readers |
-| `@mobileDescription` | `string`                             | `"Displays the mobile sidebar."` | The mobile sheet's description               |
+| Argument             | Type                                 | Default                          | What it does                                        |
+| -------------------- | ------------------------------------ | -------------------------------- | --------------------------------------------------- |
+| `@side`              | `"left" \| "right"`                  | `"left"`                         | The side of the sidebar                             |
+| `@variant`           | `"sidebar" \| "floating" \| "inset"` | `"sidebar"`                      | The variant of the sidebar                          |
+| `@collapsible`       | `"offcanvas" \| "icon" \| "none"`    | `"offcanvas"`                    | How it collapses                                    |
+| `@mobileTitle`       | `string`                             | `"Sidebar"`                      | The mobile sheet's title, for screen readers        |
+| `@mobileDescription` | `string`                             | `"Displays the mobile sidebar."` | The mobile sheet's description                      |
+| `@triggerIcon`       | `IconNode`                           | lucide's `panel-left`            | The icon of the trigger in the rail of an app shell |
+| `@triggerLabel`      | `string`                             | `"Toggle Sidebar"`               | The name of the trigger in the rail of an app shell |
+
+With the rail of an [App Shell](/components/app-shell.md) in the system strip and the phone closed,
+the sidebar is the menu of the shell. The sidebar then renders its own trigger in the rail set of
+the menu. Give `@triggerIcon` and `@triggerLabel` the `@icon` and the `@label` of your own
+trigger. The button then keeps its icon, its name and its place when the menu opens.
 
 | `@collapsible` | What it does                                                 |
 | -------------- | ------------------------------------------------------------ |

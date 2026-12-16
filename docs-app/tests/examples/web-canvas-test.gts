@@ -1,11 +1,12 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { render, waitUntil } from '@ember/test-helpers'
+import { render, waitUntil, settled } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import { the } from '@ember-joinery/test-support'
+import { the, POSTURE_INPUTS, setupDevicePosture } from '@ember-joinery/test-support'
 import WebCanvas from 'docs-app/examples/web-canvas'
 import { phoneFrame, Canvas } from 'docs-app/tests/helpers/harnesses/examples/web-canvas'
+import { Region } from 'docs-app/tests/helpers/harnesses/examples/region'
 
 module('Example | web-canvas', function (hooks) {
   setupRenderingTest(hooks)
@@ -116,5 +117,30 @@ module('Example | web-canvas', function (hooks) {
     // opaque
     await shell.tools.styleOf('element', 'content', '::before').should.equal('none')
     await a11yAudit()
+  })
+})
+
+module('Example | web-canvas | on the Duo', function (hooks) {
+  setupRenderingTest(hooks)
+  const posture = setupDevicePosture(hooks, POSTURE_INPUTS.closedPortrait)
+
+  test('the Share action goes to the rail, and comes back without it', async function () {
+    await render(<template><WebCanvas /></template>)
+    const app = new Canvas()
+    const header = new Region(() => app.header)
+    await app.read('hasShellToolbar').should.be.true()
+    // the app has no controls for the rail
+    await app.shellToolbar.read('controls').should.eql([])
+    // the main action is in the rail
+    await app.shellToolbar.read('itemNames').should.eql(['Share'])
+    // and not in the header
+    await header.read('buttons').should.eql([])
+    await a11yAudit()
+
+    posture.set(undefined)
+    await settled()
+    await app.read('hasShellToolbar').should.be.false()
+    // the main action is back in the header
+    await header.read('buttons').should.eql(['Share'])
   })
 })

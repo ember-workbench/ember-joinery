@@ -9,6 +9,7 @@ import {
   NavigationBar,
   NavigationBarLargeTitle,
   PullToRefresh,
+  ShellToolbarItems,
 } from '@ember-joinery/ember'
 import { part } from '@ember-joinery/primitives/part'
 import AllClear from './ios-list/all-clear.gts'
@@ -110,16 +111,19 @@ export default class IosList extends Component {
             <bar.Title>Notifications</bar.Title>
             <bar.Trailing>
               {{! A pull needs a touch screen. This button does the same for each user. }}
-              <Button
-                @variant="ghost"
-                @size="icon"
-                class="size-11"
-                aria-label="Refresh"
-                disabled={{pull.isRefreshing}}
-                {{on "click" pull.refresh}}
-              >
-                <Icon @icon={{RefreshCw}} />
-              </Button>
+              {{! On the Duo outer screen, the action goes to the shell's rail. }}
+              <ShellToolbarItems>
+                <Button
+                  @variant="ghost"
+                  @size="icon"
+                  class="size-11"
+                  aria-label="Refresh"
+                  disabled={{pull.isRefreshing}}
+                  {{on "click" pull.refresh}}
+                >
+                  <Icon @icon={{RefreshCw}} />
+                </Button>
+              </ShellToolbarItems>
             </bar.Trailing>
           </NavigationBar>
           <NavigationBarLargeTitle>Notifications</NavigationBarLargeTitle>

@@ -54,7 +54,11 @@ export default class Conversation extends Component<ConversationSignature> {
           <h1 class="m-0 min-w-0 flex-1 truncate text-sm font-semibold">
             {{#if (isChannel @channel)}}<span aria-hidden="true"># </span>{{/if}}{{@channel.name}}
           </h1>
-          <inspector.Trigger @label="Toggle the details" class="max-md:size-11" />
+          {{! With a rail, the trigger is in it. }}
+          <inspector.Toolbar><inspector.Trigger @label="Toggle the details" /></inspector.Toolbar>
+          {{#unless inspector.hasToolbar}}
+            <inspector.Trigger @label="Toggle the details" class="max-md:size-11" />
+          {{/unless}}
         </header>
         <MessageScrollerProvider @autoScroll={{true}} as |s|>
           <s.Root class="min-h-0 flex-1">

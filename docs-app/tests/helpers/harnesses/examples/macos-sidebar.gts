@@ -67,6 +67,11 @@ export class Shell extends WindowFrameHarness {
     return this.bar.leading!.contains(this.view.sidebarToggle)
   }
 
+  /** Whether the sidebar toggle is in the shell rail. */
+  get toggleIsInRail(): boolean {
+    return this.shellToolbar.element.querySelector('[data-jn-split-view-toggle]') !== null
+  }
+
   /** The titles of the notes that the content area shows. */
   get notes(): string[] {
     return [...this.view.detail.querySelectorAll('article h2')].map(text)

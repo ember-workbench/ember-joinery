@@ -1,11 +1,12 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { render, waitUntil } from '@ember/test-helpers'
+import { render, waitUntil, settled } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import { the } from '@ember-joinery/test-support'
+import { the, POSTURE_INPUTS, setupDevicePosture } from '@ember-joinery/test-support'
 import IpadosSplitThree from 'docs-app/examples/ipados-split-three'
 import { Helpdesk, phoneFrame } from 'docs-app/tests/helpers/harnesses/examples/ipados-split-three'
+import { Region } from 'docs-app/tests/helpers/harnesses/examples/region'
 
 module('Example | ipados-split-three', function (hooks) {
   setupRenderingTest(hooks)
@@ -168,6 +169,47 @@ module('Example | ipados-split-three', function (hooks) {
     // opaque
     await view.styleOf('sidebar', 'content', '::before').should.equal('none')
     await view.detailBar.styleOf('element', 'content', '::before').should.equal('none')
+    await a11yAudit()
+  })
+})
+
+module('Example | ipados-split-three | on the Duo', function (hooks) {
+  setupRenderingTest(hooks)
+  const posture = setupDevicePosture(hooks, POSTURE_INPUTS.closedPortrait)
+
+  test('the sidebar toggle is in the rail, and in the list bar without it', async function () {
+    // 1100 pixels is too narrow for three columns, so the view has a sidebar toggle.
+    await render(
+      <template>
+        <div style="width: 1100px"><IpadosSplitThree /></div>
+      </template>,
+    )
+    const view = new Helpdesk()
+    const leading = new Region(() => view.listBar.leading)
+    await waitUntil(() => view.width === 1100)
+    await view.read('hasShellToolbar').should.be.true()
+    await view.shellToolbar.read('controls').should.have.length(1)
+    await new Region(() => view.shellToolbar.controls[0]!)
+      .read('holds', view.sidebarToggle)
+      .should.be.true()
+    await leading.read('holds', view.sidebarToggle).should.be.false()
+    // the "Columns" control stays in the bar
+    await new Region(() => view.detailBar.trailing)
+      .read('holds', view.modes.element)
+      .should.be.true()
+    // the toggle in the rail works
+    await view.modes.toggle('overlay')
+    await view.pressBackdrop()
+    await view.read('visibility').should.equal('double-column')
+    await view.toggleSidebar()
+    await view.read('sidebarLayout').should.equal('overlaid')
+    await view.pressBackdrop()
+    await a11yAudit()
+
+    posture.set(undefined)
+    await settled()
+    await view.read('hasShellToolbar').should.be.false()
+    await leading.read('holds', view.sidebarToggle).should.be.true()
     await a11yAudit()
   })
 })

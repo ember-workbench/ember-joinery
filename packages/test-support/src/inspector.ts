@@ -1,5 +1,7 @@
 import { click, focus } from '@ember/test-helpers'
 import { Harness } from './harness.ts'
+import { hasShellToolbar, shellToolbarOf } from './-private/shell-toolbar.ts'
+import type { ShellToolbarHarness } from './shell-toolbar.ts'
 import { pressKey, type KeyModifiers } from './focus.ts'
 import { SheetHarness } from './sheet.ts'
 
@@ -21,6 +23,16 @@ function text(element: Element | null): string {
  */
 export class InspectorHarness extends Harness {
   static override component = 'inspector'
+
+  /** Whether it renders the shell toolbar, the rail at the right (see `@toolbar`). */
+  get hasShellToolbar(): boolean {
+    return hasShellToolbar(this)
+  }
+
+  /** The shell toolbar. Throws when it renders none. */
+  get shellToolbar(): ShellToolbarHarness {
+    return shellToolbarOf(this)
+  }
 
   /** Whether the pane is open: the sheet, in a narrow layout. */
   get isOpen(): boolean {

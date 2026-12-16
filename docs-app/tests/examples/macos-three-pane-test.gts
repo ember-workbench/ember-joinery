@@ -1,11 +1,12 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { render, waitUntil } from '@ember/test-helpers'
+import { render, waitUntil, settled } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import { the } from '@ember-joinery/test-support'
+import { the, POSTURE_INPUTS, setupDevicePosture } from '@ember-joinery/test-support'
 import MacosThreePane from 'docs-app/examples/macos-three-pane'
 import { Shell, phoneFrame } from 'docs-app/tests/helpers/harnesses/examples/macos-three-pane'
+import { Region } from 'docs-app/tests/helpers/harnesses/examples/region'
 
 module('Example | macos-three-pane', function (hooks) {
   setupRenderingTest(hooks)
@@ -144,5 +145,37 @@ module('Example | macos-three-pane', function (hooks) {
     // no glass without the attribute
     await new Shell().bar.styleOf('element', 'content', '::before').should.equal('none')
     await a11yAudit()
+  })
+})
+
+module('Example | macos-three-pane | on the Duo', function (hooks) {
+  setupRenderingTest(hooks)
+  const posture = setupDevicePosture(hooks, POSTURE_INPUTS.closedPortrait)
+
+  test('the sidebar button and the message toolbar go to the rail, and back without it', async function () {
+    await render(<template><MacosThreePane /></template>)
+    const app = new Shell()
+    const bar = new Region(() => app.bar.element)
+    // the window renders the rail
+    await app.read('hasShellToolbar').should.be.true()
+    await app.shellToolbar.read('controlNames').should.eql(['Toggle sidebar'])
+    // the toolbar, whole
+    await app.shellToolbar.read('itemNames').should.eql(['Message'])
+    await new Region(() => app.shellToolbar.element)
+      .read('holds', app.toolbar.element)
+      .should.be.true()
+    await app.toolbar.read('orientation').should.equal('vertical')
+    await bar.read('hasLabel', 'Toggle sidebar').should.be.false()
+    await bar.read('hasLabel', 'Reply').should.be.false()
+    await a11yAudit()
+
+    posture.set(undefined)
+    await settled()
+    await app.read('hasShellToolbar').should.be.false()
+    // back in the title bar
+    await new Region(() => app.bar.leading).read('hasLabel', 'Toggle sidebar').should.be.true()
+    // the toolbar is back
+    await new Region(() => app.bar.center).read('holds', app.toolbar.element).should.be.true()
+    await app.toolbar.read('orientation').should.equal('horizontal')
   })
 })

@@ -63,16 +63,21 @@ export default class IpadosSplitThree extends Component {
     <SplitView
       @mode={{this.mode}}
       @cookieName={{false}}
+      @toolbar="auto"
       class="h-dvh bg-background text-foreground"
       as |view|
     >
+      {{! On a screen with a rail, the sidebar toggle goes to the rail. The list bar then has none. }}
+      <view.Toolbar><view.SidebarToggle @label="Toggle queues" class="size-11" /></view.Toolbar>
       <view.Sidebar @label="Queues" @as="nav" @material={{true}}>
         <QueueList @current={{this.queue}} @onPick={{fn this.pickQueue view.showColumn}} />
       </view.Sidebar>
       <view.Content @label="Conversations">
         <NavigationBar @name="conversations" as |bar|>
           <bar.Leading>
-            <view.SidebarToggle @label="Toggle queues" class="size-11" />
+            {{#unless view.hasToolbar}}
+              <view.SidebarToggle @label="Toggle queues" class="size-11" />
+            {{/unless}}
             <view.BackButton @label="Queues" class="size-11" />
           </bar.Leading>
           <bar.Title @as="h2">{{this.queue.name}}</bar.Title>

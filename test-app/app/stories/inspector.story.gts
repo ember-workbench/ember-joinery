@@ -1,7 +1,13 @@
-import { Inspector, type InspectorLayout } from '@ember-joinery/ember'
+import { Button, Inspector, ShellToolbarItems, type InspectorLayout } from '@ember-joinery/ember'
 import { createStoryActions, createStoryProps } from '@jig-ts/ember'
 
 const props = createStoryProps({
+  toolbar: {
+    type: 'select',
+    label: 'Toolbar (the Duo rail)',
+    defaultValue: 'off',
+    options: ['auto', 'on', 'off'],
+  },
   open: { type: 'boolean', label: 'Open', defaultValue: true },
   resizable: { type: 'boolean', label: 'Resizable', defaultValue: false },
   material: { type: 'boolean', label: 'Material', defaultValue: false },
@@ -46,6 +52,7 @@ const bar =
 
 export const template = <template>
   <Inspector
+    @toolbar={{story.props.toolbar}}
     @open={{story.props.open}}
     @onOpenChange={{story.actions.onOpenChange}}
     @resizable={{story.props.resizable}}
@@ -59,6 +66,7 @@ export const template = <template>
     as |inspector|
   >
     <inspector.Content>
+      <ShellToolbarItems><Button>Crop</Button></ShellToolbarItems>
       <div style={{bar}}>Quarterly report <inspector.Trigger /></div>
       <div style="padding: 1rem;">Ctrl+Alt+I (⌘⌥I) opens and closes the inspector.</div>
     </inspector.Content>

@@ -1,7 +1,8 @@
 import { on } from '@ember/modifier'
 import type { TOC } from '@ember/component/template-only'
+import type { RovingFocus } from '@ember-joinery/primitives/roving-focus'
 import { Archive, Folder, Forward, ListFilter, Reply, SquarePen, Trash2 } from 'lucide'
-import { Button, Icon, Input, Toolbar } from '@ember-joinery/ember'
+import { Button, Icon, Input, ShellToolbarItems, Toolbar } from '@ember-joinery/ember'
 
 export interface BottomBarSignature {
   Args: {
@@ -13,8 +14,50 @@ export interface BottomBarSignature {
     onToggleUnread: () => void
     /** Takes the message that shows out of the inbox: Archive and Delete call it. */
     onRemove: () => void
+    /** Whether the app has a shell rail: New message then goes to it. */
+    rail?: boolean
   }
 }
+
+/**
+ * The actions of a message. In the footer's toolbar, `@item` makes each one a toolbar item, and
+ * the block (a spacer) goes between the two groups. In the rail, there is no `@item`.
+ */
+export const MessageActions: TOC<{
+  Args: { onRemove: () => void; item?: RovingFocus['item'] }
+  Blocks: { default: [] }
+}> = <template>
+  <Button
+    @variant="ghost"
+    @size="icon"
+    class="size-11"
+    aria-label="Archive"
+    {{@item}}
+    {{on "click" @onRemove}}
+  >
+    <Icon @icon={{Archive}} />
+  </Button>
+  <Button
+    @variant="ghost"
+    @size="icon"
+    class="size-11"
+    aria-label="Delete"
+    {{@item}}
+    {{on "click" @onRemove}}
+  >
+    <Icon @icon={{Trash2}} />
+  </Button>
+  <Button @variant="ghost" @size="icon" class="size-11" aria-label="Move to a folder" {{@item}}>
+    <Icon @icon={{Folder}} />
+  </Button>
+  {{yield}}
+  <Button @variant="ghost" @size="icon" class="size-11" aria-label="Reply" {{@item}}>
+    <Icon @icon={{Reply}} class="jn-rtl-flip" />
+  </Button>
+  <Button @variant="ghost" @size="icon" class="size-11" aria-label="Forward" {{@item}}>
+    <Icon @icon={{Forward}} class="jn-rtl-flip" />
+  </Button>
+</template>
 
 /**
  * The content of the shell's footer: a toolbar. With the list, it has a filter, a button for a
@@ -24,42 +67,7 @@ export interface BottomBarSignature {
 const BottomBar: TOC<BottomBarSignature> = <template>
   {{#if @reading}}
     <Toolbar aria-label="Message" class="w-full px-2" as |tools|>
-      <Button
-        @variant="ghost"
-        @size="icon"
-        class="size-11"
-        aria-label="Archive"
-        {{tools.item}}
-        {{on "click" @onRemove}}
-      >
-        <Icon @icon={{Archive}} />
-      </Button>
-      <Button
-        @variant="ghost"
-        @size="icon"
-        class="size-11"
-        aria-label="Delete"
-        {{tools.item}}
-        {{on "click" @onRemove}}
-      >
-        <Icon @icon={{Trash2}} />
-      </Button>
-      <Button
-        @variant="ghost"
-        @size="icon"
-        class="size-11"
-        aria-label="Move to a folder"
-        {{tools.item}}
-      >
-        <Icon @icon={{Folder}} />
-      </Button>
-      <tools.Spacer />
-      <Button @variant="ghost" @size="icon" class="size-11" aria-label="Reply" {{tools.item}}>
-        <Icon @icon={{Reply}} class="jn-rtl-flip" />
-      </Button>
-      <Button @variant="ghost" @size="icon" class="size-11" aria-label="Forward" {{tools.item}}>
-        <Icon @icon={{Forward}} class="jn-rtl-flip" />
-      </Button>
+      <MessageActions @onRemove={{@onRemove}} @item={{tools.item}}><tools.Spacer /></MessageActions>
     </Toolbar>
   {{else}}
     {{! The field is the last control: it uses the arrow keys itself. }}
@@ -75,9 +83,18 @@ const BottomBar: TOC<BottomBarSignature> = <template>
       >
         <Icon @icon={{ListFilter}} />
       </Button>
-      <Button @variant="ghost" @size="icon" class="size-11" aria-label="New message" {{tools.item}}>
-        <Icon @icon={{SquarePen}} />
-      </Button>
+      {{! On the Duo outer screen, the action goes to the shell's rail, out of the toolbar. }}
+      <ShellToolbarItems>
+        <Button
+          @variant="ghost"
+          @size="icon"
+          class="size-11"
+          aria-label="New message"
+          {{(unless @rail tools.item)}}
+        >
+          <Icon @icon={{SquarePen}} />
+        </Button>
+      </ShellToolbarItems>
       <Input
         type="search"
         class="h-11 min-w-0 flex-1"

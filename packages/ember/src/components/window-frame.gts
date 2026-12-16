@@ -1,5 +1,14 @@
+import Component from '@glimmer/component'
 import { hash } from '@ember/helper'
 import type { TOC } from '@ember/component/template-only'
+import type { WithBoundArgs } from '@glint/template'
+import { Provide } from '@ember-joinery/primitives/dom-context'
+import {
+  ShellToolbarHost,
+  ShellToolbarRail,
+  ShellToolbarRegion,
+  type ShellToolbarMode,
+} from './shell-toolbar.gts'
 
 /**
  * What kind of window it is: `window` is sized by its container, `settings` has a fixed width
@@ -45,6 +54,13 @@ export interface WindowFrameParts {
   Body: typeof Body
   /** The bottom row. Put a `<StatusBar>` in it. */
   StatusBar: typeof StatusBarRegion
+  /**
+   * The rail at the right, with `@fill` on a screen with a system rail (see `@toolbar`): its
+   * block goes at the top of the rail, over the page's `<ShellToolbarItems>`.
+   */
+  Toolbar: WithBoundArgs<typeof ShellToolbarRegion, 'host'>
+  /** Whether the app has a rail, so a control in `Toolbar` can hide in its usual place. */
+  hasToolbar: boolean
 }
 
 export interface WindowFrameSignature {
@@ -71,6 +87,12 @@ export interface WindowFrameSignature {
     titleId?: string
     /** Its name, for `WindowFrameHarness` (`data-test-jn-name`). */
     name?: string
+    /**
+     * With `@fill`, when it renders the rail at the right: `auto` (default) on a screen with a
+     * system rail (the iPhone Duo outer screen, in portrait), `on` always, `off` never. A window
+     * in a page (no `@fill`) never has one.
+     */
+    toolbar?: ShellToolbarMode
   }
   Blocks: { default: [WindowFrameParts] }
   Element: HTMLElement
@@ -98,23 +120,40 @@ const isHud = (variant: WindowFrameVariant | undefined): boolean => variant === 
  * `data-jn-window-frame-*` attributes. A HUD has the `dark` class, so its content is dark in
  * both schemes.
  */
-const WindowFrame: TOC<WindowFrameSignature> = <template>
-  <section
-    aria-labelledby={{@titleId}}
-    class={{if (isHud @variant) "dark jn-material"}}
-    data-material={{if (isHud @variant) "hud"}}
-    data-jn-window-frame
-    data-variant={{if @variant @variant "window"}}
-    data-fill={{if @fill ""}}
-    data-full-height-sidebar={{if @fullHeightSidebar ""}}
-    data-inactive={{if @inactive ""}}
-    data-test-jn="window-frame"
-    data-test-jn-wrapper
-    data-test-jn-name={{@name}}
-    ...attributes
-  >{{yield
-      (hash TitleBar=TitleBarRegion Sidebar=Sidebar Body=Body StatusBar=StatusBarRegion)
-    }}</section>
-</template>
+export default class WindowFrame extends Component<WindowFrameSignature> {
+  toolbar = new ShellToolbarHost(this, () =>
+    this.args.fill ? (this.args.toolbar ?? 'auto') : 'never',
+  )
 
-export default WindowFrame
+  <template>
+    <section
+      aria-labelledby={{@titleId}}
+      class={{if (isHud @variant) "dark jn-material"}}
+      data-material={{if (isHud @variant) "hud"}}
+      data-jn-window-frame
+      data-variant={{if @variant @variant "window"}}
+      data-fill={{if @fill ""}}
+      data-full-height-sidebar={{if @fullHeightSidebar ""}}
+      data-inactive={{if @inactive ""}}
+      data-test-jn="window-frame"
+      data-test-jn-wrapper
+      data-test-jn-name={{@name}}
+      ...attributes
+    >{{this.toolbar.marker}}<Provide
+        @data={{this.toolbar}}
+        @key={{ShellToolbarHost}}
+        @element={{false}}
+      >{{yield
+          (hash
+            TitleBar=TitleBarRegion
+            Sidebar=Sidebar
+            Body=Body
+            StatusBar=StatusBarRegion
+            Toolbar=(component ShellToolbarRegion host=this.toolbar)
+            hasToolbar=this.toolbar.hasToolbar
+          )
+        }}</Provide>{{#if this.toolbar.renders}}<ShellToolbarRail
+          @host={{this.toolbar}}
+        />{{/if}}</section>
+  </template>
+}

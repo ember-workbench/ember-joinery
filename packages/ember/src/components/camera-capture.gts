@@ -24,6 +24,7 @@ import {
   type FacingMode,
 } from '@ember-joinery/primitives/capture'
 import { t, translate } from '@ember-joinery/primitives/i18n'
+import { shellCapture } from '@ember-joinery/primitives/shell'
 import Alert from './alert.gts'
 import Button from './button.gts'
 import Icon from './icon.gts'
@@ -85,6 +86,11 @@ export default class CameraCapture extends Component<CameraCaptureSignature> {
     })
     this.capture.facingMode = args.facingMode ?? 'user'
     registerDestructor(this, () => this.forgetPhoto())
+  }
+
+  /** The camera is on. */
+  get isCapturing(): boolean {
+    return this.capture.stream !== null
   }
 
   get state(): string {
@@ -217,6 +223,8 @@ export default class CameraCapture extends Component<CameraCaptureSignature> {
       data-test-jn="camera-capture"
       data-test-jn-name={{@name}}
       ...attributes
+      {{! In an app shell, the controls leave room for the larger island while the camera is on. }}
+      {{shellCapture this.isCapturing}}
     >
       <div class="jn-camera-capture-view" data-slot="camera-capture-view">
         {{#if this.capture.stream}}

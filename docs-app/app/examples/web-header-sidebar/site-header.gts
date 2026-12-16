@@ -21,6 +21,8 @@ export interface SiteHeaderSignature {
     onSearch: (query: string) => void
     /** Shows a screen. It gets the click, to stop the link. */
     onNavigate: (id: string, event?: Event) => void
+    /** Whether the shell has a rail. The sidebar's trigger is then in the rail. */
+    hasToolbar?: boolean
   }
 }
 
@@ -36,7 +38,7 @@ export default class SiteHeader extends Component<SiteHeaderSignature> {
   toggleSearch = () => (this.searching = !this.searching)
 
   <template>
-    <@sidebar.Trigger class="max-md:size-11" />
+    {{#unless @hasToolbar}}<@sidebar.Trigger class="max-md:size-11" />{{/unless}}
     <a
       href="#"
       class="{{if this.searching 'max-md:hidden'}}

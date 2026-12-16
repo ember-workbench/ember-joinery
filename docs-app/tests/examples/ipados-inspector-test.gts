@@ -1,11 +1,12 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { render, waitUntil } from '@ember/test-helpers'
+import { render, waitUntil, settled } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import { the } from '@ember-joinery/test-support'
+import { the, POSTURE_INPUTS, setupDevicePosture } from '@ember-joinery/test-support'
 import IpadosInspector from 'docs-app/examples/ipados-inspector'
 import { Storyboard, phoneFrame } from 'docs-app/tests/helpers/harnesses/examples/ipados-inspector'
+import { Region } from 'docs-app/tests/helpers/harnesses/examples/region'
 
 module('Example | ipados-inspector', function (hooks) {
   setupRenderingTest(hooks)
@@ -112,6 +113,32 @@ module('Example | ipados-inspector', function (hooks) {
     await inspector.bar.styleOf('element', 'content', '::before').should.equal('none')
     // opaque
     await inspector.styleOf('pane', 'content', '::before').should.equal('none')
+    await a11yAudit()
+  })
+})
+
+module('Example | ipados-inspector | on the Duo', function (hooks) {
+  setupRenderingTest(hooks)
+  const posture = setupDevicePosture(hooks, POSTURE_INPUTS.closedPortrait)
+
+  test('the inspector trigger is in the rail, and in the bar without it', async function () {
+    await render(<template><IpadosInspector /></template>)
+    const inspector = new Storyboard('storyboard')
+    await inspector.read('hasShellToolbar').should.be.true()
+    await inspector.shellToolbar.read('controls').should.have.length(1)
+    await new Region(() => inspector.shellToolbar.controls[0]!)
+      .read('holds', inspector.trigger)
+      .should.be.true()
+    // the bar has no trailing part
+    await inspector.bar.read('trailing').should.be.null()
+    await inspector.toggle()
+    await inspector.read('isOpen').should.be.false()
+    await a11yAudit()
+
+    posture.set(undefined)
+    await settled()
+    await inspector.read('hasShellToolbar').should.be.false()
+    await new Region(() => inspector.bar.trailing).read('holds', inspector.trigger).should.be.true()
     await a11yAudit()
   })
 })

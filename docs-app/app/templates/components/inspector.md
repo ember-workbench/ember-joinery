@@ -116,6 +116,13 @@ const saved = inspectorStateFromCookie()
 </template>
 ```
 
+## Toolbar
+
+On the iPhone Duo outer screen, a inspector can render the shell rail at the right, as
+[AppShell](/components/app-shell.md#toolbar) does. `@toolbar` is `off` by default, because the inspector does not know if it fills the screen. Set `@toolbar="auto"` when it is the app's frame. The `Trigger` can go in the rail. Put the app's controls in
+`Toolbar` and hide them in their usual place with `hasToolbar`. A page's
+`<ShellToolbarItems>` go into the rail.
+
 ## RTL
 
 Inside an element with `dir="rtl"` (see [Direction](/primitives/direction.md)), the pane is on the
@@ -139,9 +146,11 @@ left. The arrow keys on the separator swap.
 | `@keyboardShortcut`   | `string \| false`         | `false`              | The key that toggles it with Ctrl/⌘ and Alt                   |
 | `@cookieName`         | `string \| false`         | `inspector_state`    | The cookie for the open state and the width                   |
 | `@name`               | `string`                  |                      | Its name, for `InspectorHarness`                              |
+| `@toolbar`            | `"auto" \| "on" \| "off"` | `off`                | When it renders the rail at the right (see Toolbar)           |
 
 It yields `Content`, `Pane`, `Trigger`, `open`, `setOpen`, `toggle`, `layout` (`compact`, `medium`
-or `expanded`) and `isCompact`.
+or `expanded`), `isCompact`, `Toolbar` (its block goes at the top of the shell rail) and
+`hasToolbar` (whether the app has a rail).
 
 | Part      | Argument    | Type            | Default               | What it does                                    |
 | --------- | ----------- | --------------- | --------------------- | ----------------------------------------------- |
@@ -207,20 +216,22 @@ await inspector.close()
 await inspector.read('isOpen').should.be.false()
 ```
 
-| Member                | What it is                                                 |
-| --------------------- | ---------------------------------------------------------- |
-| `isOpen`              | Whether the pane (or the sheet) is open                    |
-| `layout`              | `compact`, `medium` or `expanded`                          |
-| `isCompact`           | Whether it is compact                                      |
-| `isSheet`             | Whether the pane is a sheet: compact or medium             |
-| `content`             | The content's element                                      |
-| `pane`                | The `<aside>`, or the sheet's content; `null` while closed |
-| `label`               | The pane's name                                            |
-| `title`               | The text of the pane's `Title`                             |
-| `trigger`             | The trigger, or `null`                                     |
-| `sheet`               | The `SheetHarness` of the sheet                            |
-| `separator`           | The resize handle, or `null`                               |
-| `width`               | The open pane's width in CSS pixels                        |
-| `toggle()`            | Clicks the trigger                                         |
-| `open()`, `close()`   | Opens or closes the pane, if it is not so already          |
-| `pressSeparator(key)` | Focuses the resize handle and presses a key on it          |
+| Member                | What it is                                                   |
+| --------------------- | ------------------------------------------------------------ |
+| `isOpen`              | Whether the pane (or the sheet) is open                      |
+| `layout`              | `compact`, `medium` or `expanded`                            |
+| `isCompact`           | Whether it is compact                                        |
+| `hasShellToolbar`     | Whether it renders the rail                                  |
+| `shellToolbar`        | The rail, a `ShellToolbarHarness`; throws when there is none |
+| `isSheet`             | Whether the pane is a sheet: compact or medium               |
+| `content`             | The content's element                                        |
+| `pane`                | The `<aside>`, or the sheet's content; `null` while closed   |
+| `label`               | The pane's name                                              |
+| `title`               | The text of the pane's `Title`                               |
+| `trigger`             | The trigger, or `null`                                       |
+| `sheet`               | The `SheetHarness` of the sheet                              |
+| `separator`           | The resize handle, or `null`                                 |
+| `width`               | The open pane's width in CSS pixels                          |
+| `toggle()`            | Clicks the trigger                                           |
+| `open()`, `close()`   | Opens or closes the pane, if it is not so already            |
+| `pressSeparator(key)` | Focuses the resize handle and presses a key on it            |

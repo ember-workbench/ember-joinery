@@ -176,6 +176,15 @@
   overscroll-behavior: none;
 }
 
+/*
+ * Fullscreen, the page under the shell has the shell's background and does not bounce: Safari
+ * fills the system rail and the overscroll area with the page's background.
+ */
+:where(html:has([data-jn-app-shell][data-fullscreen])) {
+  background-color: var(--background);
+  overscroll-behavior: none;
+}
+
 :where([data-fullscreen] > [data-jn-app-shell-main]) {
   grid-row: 1 / -1;
   grid-column: 2;
@@ -213,6 +222,11 @@
   top: var(--jn-app-shell-top);
   bottom: var(--jn-app-shell-bottom);
   height: auto;
+}
+
+/* A Sidebar fixed to the right of the window stops at the shell toolbar. */
+[data-jn-app-shell]:has(> [data-jn-shell-toolbar]) .jn-sidebar-container[data-side='right'] {
+  margin-right: var(--shell-toolbar-width);
 }
 
 /*

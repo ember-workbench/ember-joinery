@@ -50,6 +50,7 @@ For web SaaS apps. Take one navigation frame. Then add screens from the other ro
 | [Chat](/shells/web-chat.md)                     | Channels, a conversation and a thread                      | Tab bar and stack |
 | [Settings](/shells/web-settings.md)             | Settings with sub-navigation and annotated sections        | Stack             |
 | [Auth Split](/shells/web-auth-split.md)         | A sign-in page with a brand panel                          | One column        |
+| [Device Shell](/shells/web-device-shell.md)     | An installed app: a rail in the system strip of the device | Floating controls |
 | [Onboarding](/shells/web-onboarding.md)         | A flow of steps for a new account                          | One column        |
 | [Dashboard](/shells/web-dashboard.md)           | Metrics, a chart and recent activity                       | Drawer            |
 | [Canvas](/shells/web-canvas.md)                 | A board or canvas edge to edge, with tools that float      | Sideways scroll   |

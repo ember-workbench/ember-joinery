@@ -16,6 +16,13 @@ import Button from './button.gts'
 import Icon, { type IconNode } from './icon.gts'
 import Sheet from './sheet.gts'
 import { messages } from '../messages.ts'
+import { Provide } from '@ember-joinery/primitives/dom-context'
+import {
+  ShellToolbarHost,
+  ShellToolbarRail,
+  ShellToolbarRegion,
+  type ShellToolbarMode,
+} from './shell-toolbar.gts'
 
 /** The cookie the inspector keeps its open state and its width in. */
 export const INSPECTOR_COOKIE_NAME = 'inspector_state'
@@ -229,6 +236,13 @@ export interface InspectorParts {
   layout: InspectorLayout
   /** Whether the inspector is narrower than `@compactBreakpoint`, so the pane is a sheet. */
   isCompact: boolean
+  /**
+   * The rail at the right, with `@toolbar` (see it): its block goes at the top of the rail,
+   * over the page's `<ShellToolbarItems>`. It renders nothing when the app has no rail.
+   */
+  Toolbar: WithBoundArgs<typeof ShellToolbarRegion, 'host'>
+  /** Whether the app has a rail (this one's or a shell's around it), for a control in `Toolbar`. */
+  hasToolbar: boolean
 }
 
 export interface InspectorSignature {
@@ -268,6 +282,12 @@ export interface InspectorSignature {
     cookieName?: string | false
     /** Its name, for `InspectorHarness` (`data-test-jn-name`). */
     name?: string
+    /**
+     * When it renders the rail at the right: `auto` on a screen with a system rail (the iPhone
+     * Duo outer screen, in portrait), `on` always, `off` (default) never. Its container sizes
+     * it, so only the app knows if it is the app's frame: set `auto` when it is.
+     */
+    toolbar?: ShellToolbarMode
   }
   Blocks: { default: [InspectorParts] }
   Element: HTMLDivElement
@@ -292,6 +312,8 @@ export interface InspectorSignature {
  * width of the pane.
  */
 export default class Inspector extends Component<InspectorSignature> {
+  toolbar = new ShellToolbarHost(this, () => this.args.toolbar ?? 'off')
+
   openState = controllable(this, 'open', true)
 
   /** Whether the sheet of a compact or medium inspector is open. */
@@ -498,18 +520,24 @@ export default class Inspector extends Component<InspectorSignature> {
       ...attributes
       {{this.setup}}
     >
-      {{yield
-        (hash
-          Content=Content
-          Pane=(component Pane inspector=this)
-          Trigger=(component Trigger inspector=this)
-          open=this.open
-          setOpen=this.setOpen
-          toggle=this.toggle
-          layout=this.layout
-          isCompact=this.isCompact
-        )
-      }}
+      {{this.toolbar.marker}}
+      <Provide @data={{this.toolbar}} @key={{ShellToolbarHost}} @element={{false}}>
+        {{yield
+          (hash
+            Content=Content
+            Pane=(component Pane inspector=this)
+            Trigger=(component Trigger inspector=this)
+            open=this.open
+            setOpen=this.setOpen
+            toggle=this.toggle
+            layout=this.layout
+            isCompact=this.isCompact
+            Toolbar=(component ShellToolbarRegion host=this.toolbar)
+            hasToolbar=this.toolbar.hasToolbar
+          )
+        }}
+      </Provide>
+      {{#if this.toolbar.renders}}<ShellToolbarRail @host={{this.toolbar}} />{{/if}}
     </div>
   </template>
 }

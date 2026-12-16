@@ -10,6 +10,7 @@ import {
   Icon,
   Sheet,
   navigationMenuTriggerStyle,
+  type AppShellParts,
   type SheetSide,
 } from '@ember-joinery/ember'
 import { LINKS, PRODUCT, USER } from './data.ts'
@@ -21,6 +22,8 @@ const LINK = `${navigationMenuTriggerStyle()} text-foreground no-underline aria-
 
 export interface SiteHeaderSignature {
   Args: {
+    /** What the page's `AppShell` yields: its `Toolbar` gets the menu button on the Duo. */
+    shell: AppShellParts
     /** The id of the screen that shows. */
     current: string
     /** The edge the phone's menu comes from: `right` where the text runs right to left. */
@@ -42,15 +45,23 @@ export default class SiteHeader extends Component<SiteHeaderSignature> {
   <template>
     <div class="mx-auto flex w-full max-w-6xl items-center gap-2 px-4 box-border">
       <Sheet @open={{this.menuOpen}} @onOpenChange={{this.setMenuOpen}} as |s|>
-        <Button
-          @variant="ghost"
-          @size="icon"
-          class="-ms-2 size-11 md:hidden"
-          aria-label="Open menu"
-          {{s.trigger}}
-        >
-          <Icon @icon={{Menu}} />
-        </Button>
+        {{! On a screen with a system rail, the menu button goes to the rail, not the header. }}
+        <@shell.Toolbar>
+          <Button @variant="ghost" @size="icon" aria-label="Open menu" {{s.trigger}}>
+            <Icon @icon={{Menu}} />
+          </Button>
+        </@shell.Toolbar>
+        {{#unless @shell.hasToolbar}}
+          <Button
+            @variant="ghost"
+            @size="icon"
+            class="-ms-2 size-11 md:hidden"
+            aria-label="Open menu"
+            {{s.trigger}}
+          >
+            <Icon @icon={{Menu}} />
+          </Button>
+        {{/unless}}
         <s.Content @side={{@side}} class="w-72">
           <s.Header>
             <s.Title>{{PRODUCT}}</s.Title>

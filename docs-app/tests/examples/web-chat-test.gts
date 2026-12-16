@@ -1,11 +1,12 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { render, waitUntil } from '@ember/test-helpers'
+import { render, waitUntil, settled } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import { the } from '@ember-joinery/test-support'
+import { the, POSTURE_INPUTS, setupDevicePosture } from '@ember-joinery/test-support'
 import WebChat from 'docs-app/examples/web-chat'
 import { phoneFrame, Shell } from 'docs-app/tests/helpers/harnesses/examples/web-chat'
+import { Region } from 'docs-app/tests/helpers/harnesses/examples/region'
 
 module('Example | web-chat', function (hooks) {
   setupRenderingTest(hooks)
@@ -152,5 +153,29 @@ module('Example | web-chat', function (hooks) {
     // no glass without the attribute
     await new Shell().styleOf('conversationBar', 'content', '::before').should.equal('none')
     await a11yAudit()
+  })
+})
+
+module('Example | web-chat | on the Duo', function (hooks) {
+  setupRenderingTest(hooks)
+  const posture = setupDevicePosture(hooks, POSTURE_INPUTS.closedPortrait)
+
+  test('the inspector trigger goes to the rail, and comes back without it', async function () {
+    await render(<template><WebChat /></template>)
+    const app = new Shell()
+    const bar = new Region(() => app.conversationBar)
+    await app.read('hasShellToolbar').should.be.true()
+    await app.shellToolbar.read('controlNames').should.eql(['Toggle the details'])
+    // the conversation has no main actions
+    await app.shellToolbar.read('items').should.eql([])
+    // the bar has no trigger
+    await bar.read('buttons').should.eql([])
+    await a11yAudit()
+
+    posture.set(undefined)
+    await settled()
+    await app.read('hasShellToolbar').should.be.false()
+    // back in the bar
+    await bar.read('buttons').should.eql(['Toggle the details'])
   })
 })

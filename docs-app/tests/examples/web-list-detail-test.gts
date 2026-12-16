@@ -1,11 +1,12 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { render, waitUntil } from '@ember/test-helpers'
+import { render, waitUntil, settled } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import { EmptyHarness, the } from '@ember-joinery/test-support'
+import { EmptyHarness, the, POSTURE_INPUTS, setupDevicePosture } from '@ember-joinery/test-support'
 import WebListDetail from 'docs-app/examples/web-list-detail'
 import { phoneFrame, Shell } from 'docs-app/tests/helpers/harnesses/examples/web-list-detail'
+import { Region } from 'docs-app/tests/helpers/harnesses/examples/region'
 
 module('Example | web-list-detail', function (hooks) {
   setupRenderingTest(hooks)
@@ -133,5 +134,34 @@ module('Example | web-list-detail', function (hooks) {
     // no glass without the attribute
     await new Shell().frame.styleOf('header', 'content', '::before').should.equal('none')
     await a11yAudit()
+  })
+})
+
+module('Example | web-list-detail | on the Duo', function (hooks) {
+  setupRenderingTest(hooks)
+  // Open in landscape, the page is 867px wide: the shell shows its columns, and the strip has the rail.
+  const posture = setupDevicePosture(hooks, POSTURE_INPUTS.openLandscape)
+
+  test('the two toggles and Add contact go to the rail, and come back without it', async function () {
+    await render(<template><WebListDetail /></template>)
+    const app = new Shell()
+    const header = new Region(() => app.frame.header)
+    const split = new Region(() => app.split.element)
+    await app.frame.read('hasShellToolbar').should.be.true()
+    await app.frame.shellToolbar
+      .read('controlNames')
+      .should.eql(['Toggle Sidebar', 'Toggle the list'])
+    await app.frame.shellToolbar.read('itemNames').should.eql(['Add contact'])
+    await header.read('buttons').should.not.include('Toggle Sidebar')
+    await header.read('buttons').should.not.include('Add contact')
+    await split.read('buttons').should.not.include('Toggle the list')
+    await a11yAudit()
+
+    posture.set(undefined)
+    await settled()
+    await app.frame.read('hasShellToolbar').should.be.false()
+    await header.read('buttons').should.include('Toggle Sidebar')
+    await header.read('buttons').should.include('Add contact')
+    await split.read('buttons').should.include('Toggle the list')
   })
 })

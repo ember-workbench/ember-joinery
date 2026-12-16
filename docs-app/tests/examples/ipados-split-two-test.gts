@@ -1,11 +1,12 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { render, waitUntil } from '@ember/test-helpers'
+import { render, waitUntil, settled } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import { the } from '@ember-joinery/test-support'
+import { the, POSTURE_INPUTS, setupDevicePosture } from '@ember-joinery/test-support'
 import IpadosSplitTwo from 'docs-app/examples/ipados-split-two'
 import { Greenhouse, phoneFrame } from 'docs-app/tests/helpers/harnesses/examples/ipados-split-two'
+import { Region } from 'docs-app/tests/helpers/harnesses/examples/region'
 
 module('Example | ipados-split-two', function (hooks) {
   setupRenderingTest(hooks)
@@ -117,6 +118,38 @@ module('Example | ipados-split-two', function (hooks) {
     }
     view.dropGlass()
     await view.detailBar.styleOf('element', 'content', '::before').should.equal('none')
+    await a11yAudit()
+  })
+})
+
+module('Example | ipados-split-two | on the Duo', function (hooks) {
+  setupRenderingTest(hooks)
+  const posture = setupDevicePosture(hooks, POSTURE_INPUTS.closedPortrait)
+
+  test('the sidebar toggle and "Add plant" are in the rail, and in the bar without it', async function () {
+    await render(<template><IpadosSplitTwo /></template>)
+    const view = new Greenhouse()
+    const leading = new Region(() => view.detailBar.leading)
+    await view.read('hasShellToolbar').should.be.true()
+    await view.shellToolbar.read('controls').should.have.length(1)
+    await new Region(() => view.shellToolbar.controls[0]!)
+      .read('holds', view.sidebarToggle)
+      .should.be.true()
+    await view.shellToolbar.read('itemNames').should.eql(['Add plant'])
+    await leading.read('holds', view.sidebarToggle).should.be.false()
+    await new Region(() => view.detailBar.element).read('hasLabel', 'Add plant').should.be.false()
+    // the toggle in the rail works
+    await view.toggleSidebar()
+    await view.read('visibility').should.equal('detail-only')
+    await view.toggleSidebar()
+    await view.read('visibility').should.equal('all')
+    await a11yAudit()
+
+    posture.set(undefined)
+    await settled()
+    await view.read('hasShellToolbar').should.be.false()
+    await leading.read('holds', view.sidebarToggle).should.be.true()
+    await new Region(() => view.detailBar.trailing).read('hasLabel', 'Add plant').should.be.true()
     await a11yAudit()
   })
 })

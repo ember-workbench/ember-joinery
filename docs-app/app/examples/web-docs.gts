@@ -127,15 +127,29 @@ export default class WebDocs extends Component {
     <AppShell as |shell|>
       <shell.Header class="gap-2 px-3 md:px-4">
         <Sheet @open={{this.drawerOpen}} @onOpenChange={{this.setDrawer}} as |sheet|>
-          <Button
-            @variant="ghost"
-            @size="icon"
-            class="size-11 lg:hidden"
-            aria-label="Open the navigation"
-            {{sheet.trigger}}
-          >
-            <Icon @icon={{Menu}} />
-          </Button>
+          {{! With a rail, the menu button is in it. }}
+          <shell.Toolbar>
+            <Button
+              @variant="ghost"
+              @size="icon"
+              class="lg:hidden"
+              aria-label="Open the navigation"
+              {{sheet.trigger}}
+            >
+              <Icon @icon={{Menu}} />
+            </Button>
+          </shell.Toolbar>
+          {{#unless shell.hasToolbar}}
+            <Button
+              @variant="ghost"
+              @size="icon"
+              class="size-11 lg:hidden"
+              aria-label="Open the navigation"
+              {{sheet.trigger}}
+            >
+              <Icon @icon={{Menu}} />
+            </Button>
+          {{/unless}}
           <sheet.Content @side={{this.side}} class="w-72">
             <sheet.Header>
               <sheet.Title>Fernbank Docs</sheet.Title>

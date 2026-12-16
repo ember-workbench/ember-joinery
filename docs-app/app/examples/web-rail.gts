@@ -9,6 +9,7 @@ import {
   Icon,
   NavigationBar,
   NavigationStack,
+  ShellToolbarItems,
   TabBar,
 } from '@ember-joinery/ember'
 import { part } from '@ember-joinery/primitives/part'
@@ -102,10 +103,13 @@ export default class WebRail extends Component {
             {{PRODUCT}}
             <span class="font-normal text-muted-foreground">/ {{this.currentApp.title}}</span>
           </span>
-          <Button @size="sm">
-            <Icon @icon={{Plus}} />
-            {{this.currentApp.action}}
-          </Button>
+          {{! On a screen with a system rail, the app's action goes to the rail. }}
+          <ShellToolbarItems>
+            <Button @size="sm">
+              <Icon @icon={{Plus}} />
+              {{this.currentApp.action}}
+            </Button>
+          </ShellToolbarItems>
         </shell.Header>
       {{/unless}}
       <shell.Main>
@@ -124,14 +128,16 @@ export default class WebRail extends Component {
                 {{if this.depth this.currentView.title this.currentApp.title}}
               </bar.Title>
               <bar.Trailing>
-                <Button
-                  @variant="ghost"
-                  @size="icon"
-                  class="size-11"
-                  aria-label={{this.currentApp.action}}
-                >
-                  <Icon @icon={{Plus}} />
-                </Button>
+                <ShellToolbarItems>
+                  <Button
+                    @variant="ghost"
+                    @size="icon"
+                    class="size-11"
+                    aria-label={{this.currentApp.action}}
+                  >
+                    <Icon @icon={{Plus}} />
+                  </Button>
+                </ShellToolbarItems>
               </bar.Trailing>
             </NavigationBar>
             {{#if this.depth}}

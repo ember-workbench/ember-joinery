@@ -96,6 +96,21 @@ export default class IpadosTabsSidebar extends Component {
         {{this.watchWidth}}
         as |shell|
       >
+        {{! On a screen with a rail, the sidebar button goes to the rail. The header then has none. }}
+        <shell.Toolbar>
+          {{#if (is this.navigation "tabs")}}
+            <Button
+              @name="show-sidebar"
+              @variant="ghost"
+              @size="icon"
+              class="size-11"
+              aria-label="Show sidebar"
+              {{on "click" this.showSidebar}}
+            >
+              <Icon @icon={{PanelLeft}} class="jn-rtl-flip" />
+            </Button>
+          {{/if}}
+        </shell.Toolbar>
         {{#if (is this.navigation "sidebar")}}
           <shell.Sidebar @material={{true}}>
             <SectionSidebar
@@ -110,21 +125,23 @@ export default class IpadosTabsSidebar extends Component {
             below them. A press beside a capsule goes to the content.
           }}
           <shell.Header @material={{false}} @scrollEdge="none" class="pointer-events-none">
-            <div
-              class="jn-material pointer-events-auto absolute start-[calc(var(--jn-safe-left)+1rem)] top-[calc(var(--jn-safe-top)+0.5rem)] rounded-full shadow-md ring-1 ring-border"
-              data-material="bar"
-            >
-              <Button
-                @name="show-sidebar"
-                @variant="ghost"
-                @size="icon"
-                class="size-14 rounded-full"
-                aria-label="Show sidebar"
-                {{on "click" this.showSidebar}}
+            {{#unless shell.hasToolbar}}
+              <div
+                class="jn-material pointer-events-auto absolute start-[calc(var(--jn-safe-left)+1rem)] top-[calc(var(--jn-safe-top)+0.5rem)] rounded-full shadow-md ring-1 ring-border"
+                data-material="bar"
               >
-                <Icon @icon={{PanelLeft}} class="jn-rtl-flip" />
-              </Button>
-            </div>
+                <Button
+                  @name="show-sidebar"
+                  @variant="ghost"
+                  @size="icon"
+                  class="size-14 rounded-full"
+                  aria-label="Show sidebar"
+                  {{on "click" this.showSidebar}}
+                >
+                  <Icon @icon={{PanelLeft}} class="jn-rtl-flip" />
+                </Button>
+              </div>
+            {{/unless}}
             {{! The header keeps clear of the top safe area, and the bar does too: one is enough. }}
             <SectionTabs
               @placement="top"

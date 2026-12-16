@@ -3,7 +3,7 @@ import { tracked } from '@glimmer/tracking'
 import { on } from '@ember/modifier'
 import { htmlSafe } from '@ember/template'
 import { Share2 } from 'lucide'
-import { AppShell, Button, Icon } from '@ember-joinery/ember'
+import { AppShell, Button, Icon, ShellToolbarItems } from '@ember-joinery/ember'
 import { part, type PartModifier } from '@ember-joinery/primitives/part'
 import BoardColumn from './web-canvas/board-column.gts'
 import ToolRail from './web-canvas/tool-rail.gts'
@@ -69,16 +69,19 @@ export default class WebCanvas extends Component {
     >
       <shell.Header class="justify-between gap-4 px-4">
         <h1 class="m-0 truncate text-sm font-semibold">Q3 launch board</h1>
-        <Button
-          @name="share"
-          @variant="outline"
-          @size="sm"
-          class="max-md:h-11"
-          {{on "click" this.share}}
-        >
-          <Icon @icon={{Share2}} />
-          {{if this.shared "Link copied" "Share"}}
-        </Button>
+        {{! With a rail, the main action goes to it. }}
+        <ShellToolbarItems>
+          <Button
+            @name="share"
+            @variant="outline"
+            @size="sm"
+            class="max-md:h-11"
+            {{on "click" this.share}}
+          >
+            <Icon @icon={{Share2}} />
+            {{if this.shared "Link copied" "Share"}}
+          </Button>
+        </ShellToolbarItems>
       </shell.Header>
 
       {{!

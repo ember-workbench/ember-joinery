@@ -1,7 +1,7 @@
 import Component from '@glimmer/component'
 import { tracked } from '@glimmer/tracking'
 import { Plus } from 'lucide'
-import { AppShell, Button, Icon, Page } from '@ember-joinery/ember'
+import { AppShell, Button, Icon, Page, ShellToolbarItems } from '@ember-joinery/ember'
 import { isRTL } from '@ember-joinery/primitives/direction'
 import { part } from '@ember-joinery/primitives/part'
 import EmptyScreen from './web-stacked/empty-screen.gts'
@@ -53,6 +53,7 @@ export default class WebStacked extends Component {
     <AppShell {{this.watchDirection}} as |shell|>
       <shell.Header>
         <SiteHeader
+          @shell={{shell}}
           @current={{this.screen}}
           @side={{if this.rtl "right" "left"}}
           @onNavigate={{this.navigate}}
@@ -65,10 +66,12 @@ export default class WebStacked extends Component {
             <page.Description>{{this.current.description}}</page.Description>
             {{#unless this.current.empty}}
               <page.Actions>
-                <Button @size="sm" class="max-md:h-11">
-                  <Icon @icon={{Plus}} />
-                  New project
-                </Button>
+                <ShellToolbarItems>
+                  <Button @size="sm" class="max-md:h-11">
+                    <Icon @icon={{Plus}} />
+                    New project
+                  </Button>
+                </ShellToolbarItems>
               </page.Actions>
             {{/unless}}
           </page.Header>

@@ -1,7 +1,13 @@
-import { AppShell } from '@ember-joinery/ember'
+import { AppShell, Button, ShellToolbarItems } from '@ember-joinery/ember'
 import { createStoryProps } from '@jig-ts/ember'
 
 const props = createStoryProps({
+  toolbar: {
+    type: 'select',
+    label: 'Toolbar (the Duo rail)',
+    defaultValue: 'on',
+    options: ['auto', 'on', 'off'],
+  },
   layout: { type: 'select', label: 'Layout', defaultValue: 'default', options: ['default', 'alt'] },
   fullscreen: { type: 'boolean', label: 'Fullscreen', defaultValue: true },
   glass: { type: 'boolean', label: 'Glass', defaultValue: true },
@@ -32,6 +38,7 @@ const swatch = (hue: number) =>
 
 export const template = <template>
   <AppShell
+    @toolbar={{story.props.toolbar}}
     @layout={{story.props.layout}}
     @fullscreen={{story.props.fullscreen}}
     data-jn-material={{material story.props.glass}}
@@ -48,6 +55,7 @@ export const template = <template>
     </shell.Sidebar>
     <shell.Main>
       <h1 style="margin: 1rem; font-size: 1.25rem; font-weight: 600">Orders</h1>
+      <ShellToolbarItems><Button>New order</Button></ShellToolbarItems>
       <ul style="display: grid; gap: 0.5rem; margin: 0; padding: 1rem; list-style: none">
         {{#each rows as |row|}}
           <li style={{swatch row.hue}}>{{row.name}}</li>

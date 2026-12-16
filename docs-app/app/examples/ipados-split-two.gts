@@ -7,6 +7,7 @@ import {
   Icon,
   NavigationBar,
   NavigationBarLargeTitle,
+  ShellToolbarItems,
   SplitView,
   type SplitViewColumn,
 } from '@ember-joinery/ember'
@@ -37,9 +38,15 @@ export default class IpadosSplitTwo extends Component {
     <SplitView
       @mode="tile"
       @cookieName={{false}}
+      @toolbar="auto"
       class="h-dvh bg-background text-foreground"
       as |view|
     >
+      {{!
+        On a screen with a rail, the sidebar toggle and "Add plant" go to the rail.
+        Without a rail, they stay in the bar of the detail.
+      }}
+      <view.Toolbar><view.SidebarToggle class="size-11" /></view.Toolbar>
       {{!
         The sidebar's bar is the material, in the sidebar's colour: the list scrolls below it.
         So the column is not a material too.
@@ -59,14 +66,16 @@ export default class IpadosSplitTwo extends Component {
       <view.Detail @label="Plants" @as="main">
         <NavigationBar @name="plants" @largeTitle={{true}} as |bar|>
           <bar.Leading>
-            <view.SidebarToggle class="size-11" />
+            {{#unless view.hasToolbar}}<view.SidebarToggle class="size-11" />{{/unless}}
             <view.BackButton @label="Collections" class="size-11" />
           </bar.Leading>
           <bar.Title>{{this.collection.name}}</bar.Title>
           <bar.Trailing>
-            <Button @variant="ghost" @size="icon" class="size-11" aria-label="Add plant">
-              <Icon @icon={{Plus}} />
-            </Button>
+            <ShellToolbarItems>
+              <Button @variant="ghost" @size="icon" class="size-11" aria-label="Add plant">
+                <Icon @icon={{Plus}} />
+              </Button>
+            </ShellToolbarItems>
           </bar.Trailing>
         </NavigationBar>
         <NavigationBarLargeTitle>{{this.collection.name}}</NavigationBarLargeTitle>

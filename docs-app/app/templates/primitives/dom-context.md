@@ -69,3 +69,8 @@ element. Then siblings that come after it can find it too, not only its descenda
 
 `Consume` takes `@key` and yields `{ data }`. If there is no provider above, a read of `data`
 throws.
+
+`provided(node, key)` reads the same data from code: the nearest provider above `node`, or
+`undefined` when there is none. Use it in a component that renders `node` itself, such as a
+marker text node, and that must work with no provider too. Read it after `node` is in the DOM.
+The [shell toolbar](/components/app-shell.md#toolbar) uses it.

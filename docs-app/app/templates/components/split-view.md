@@ -145,6 +145,13 @@ const saved = splitViewStateFromCookie()
 </template>
 ```
 
+## Toolbar
+
+On the iPhone Duo outer screen, a split view can render the shell rail at the right, as
+[AppShell](/components/app-shell.md#toolbar) does. `@toolbar` is `off` by default, because the view does not know if it fills the screen. Set `@toolbar="auto"` when the view is the app's frame. Put the app's controls in
+`Toolbar` and hide them in their usual place with `hasToolbar`. A page's
+`<ShellToolbarItems>` go into the rail.
+
 ## RTL
 
 Inside an element with `dir="rtl"` (see [Direction](/primitives/direction.md)), the sidebar is on
@@ -152,22 +159,23 @@ the right. The arrow keys on a separator swap. The icons of the toggle and the b
 
 ## API Reference
 
-| Argument                 | Type                                        | Default                                | What it does                                      |
-| ------------------------ | ------------------------------------------- | -------------------------------------- | ------------------------------------------------- |
-| `@visibility`            | `"all" \| "double-column" \| "detail-only"` |                                        | The columns a wide view shows, controlled         |
-| `@defaultVisibility`     | the same                                    | `all`                                  | The first visibility, uncontrolled                |
-| `@onVisibilityChange`    | `(visibility) => void`                      |                                        | Called with each new visibility                   |
-| `@mode`                  | `"tile" \| "overlay" \| "displace"`         | `tile`                                 | How the sidebar shows in a view too narrow for it |
-| `@resizable`             | `boolean`                                   | `true`                                 | Whether the separators move                       |
-| `@compactBreakpoint`     | `number`                                    | `768`                                  | The width in pixels below which it is compact     |
-| `@expandedBreakpoint`    | `number`                                    | `@compactBreakpoint`                   | The width in pixels from which it is expanded     |
-| `@onLayoutChange`        | `(layout) => void`                          |                                        | Called with the first and each new layout         |
-| `@compactMode`           | `"stack" \| "overlay"`                      | `stack`                                | How a compact view shows the sidebar              |
-| `@compactColumn`         | `"sidebar" \| "content" \| "detail"`        |                                        | The column a compact view shows, controlled       |
-| `@defaultCompactColumn`  | the same                                    | `sidebar`, or `detail` with an overlay | The first compact column, uncontrolled            |
-| `@onCompactColumnChange` | `(column) => void`                          |                                        | Called with each new compact column               |
-| `@cookieName`            | `string \| false`                           | `split_view_state`                     | The cookie for the visibility and the widths      |
-| `@name`                  | `string`                                    |                                        | Its name, for `SplitViewHarness`                  |
+| Argument                 | Type                                        | Default                                | What it does                                        |
+| ------------------------ | ------------------------------------------- | -------------------------------------- | --------------------------------------------------- |
+| `@visibility`            | `"all" \| "double-column" \| "detail-only"` |                                        | The columns a wide view shows, controlled           |
+| `@defaultVisibility`     | the same                                    | `all`                                  | The first visibility, uncontrolled                  |
+| `@onVisibilityChange`    | `(visibility) => void`                      |                                        | Called with each new visibility                     |
+| `@mode`                  | `"tile" \| "overlay" \| "displace"`         | `tile`                                 | How the sidebar shows in a view too narrow for it   |
+| `@resizable`             | `boolean`                                   | `true`                                 | Whether the separators move                         |
+| `@compactBreakpoint`     | `number`                                    | `768`                                  | The width in pixels below which it is compact       |
+| `@expandedBreakpoint`    | `number`                                    | `@compactBreakpoint`                   | The width in pixels from which it is expanded       |
+| `@onLayoutChange`        | `(layout) => void`                          |                                        | Called with the first and each new layout           |
+| `@compactMode`           | `"stack" \| "overlay"`                      | `stack`                                | How a compact view shows the sidebar                |
+| `@compactColumn`         | `"sidebar" \| "content" \| "detail"`        |                                        | The column a compact view shows, controlled         |
+| `@defaultCompactColumn`  | the same                                    | `sidebar`, or `detail` with an overlay | The first compact column, uncontrolled              |
+| `@onCompactColumnChange` | `(column) => void`                          |                                        | Called with each new compact column                 |
+| `@cookieName`            | `string \| false`                           | `split_view_state`                     | The cookie for the visibility and the widths        |
+| `@name`                  | `string`                                    |                                        | Its name, for `SplitViewHarness`                    |
+| `@toolbar`               | `"auto" \| "on" \| "off"`                   | `off`                                  | When it renders the rail at the right (see Toolbar) |
 
 It yields:
 
@@ -185,6 +193,8 @@ It yields:
 | `isCompact`     | Whether the view is compact                                              |
 | `compactColumn` | The column a compact view shows                                          |
 | `showColumn`    | `(column) => void`: sets the compact column                              |
+| `Toolbar`       | Its block goes at the top of the shell rail; nothing without a rail      |
+| `hasToolbar`    | Whether the app has a rail                                               |
 | `back`          | Goes to the column before the compact column                             |
 
 ### Columns
@@ -275,6 +285,8 @@ await view.read('columnNames').should.eql(['content', 'detail'])
 | `sidebarLayout`                | `tiled`, `overlaid`, `displaced` or `hidden`; `null` in a compact stack |
 | `layout`                       | `compact`, `medium` or `expanded`                                       |
 | `isCompact`                    | Whether it is compact                                                   |
+| `hasShellToolbar`              | Whether it renders the rail                                             |
+| `shellToolbar`                 | The rail, a `ShellToolbarHarness`; throws when there is none            |
 | `compactMode`                  | Its `@compactMode`                                                      |
 | `compactColumn`                | The compact column                                                      |
 | `separators`                   | The separators between the shown columns                                |
