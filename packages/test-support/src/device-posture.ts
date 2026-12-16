@@ -16,7 +16,7 @@ export interface DevicePostureEmulationInput {
 export interface DevicePostureEmulation {
   /** The numbers each `devicePosture()` computes from now, or `undefined` for the real window. */
   readonly input: DevicePostureEmulationInput | undefined
-  /** Puts the app in another posture; `undefined` gives the real window back. Readers hear it. */
+  /** Puts the app in another posture; `undefined` gives the default posture or the real window back. Readers hear it. */
   set(input: DevicePostureEmulationInput | undefined): void
 }
 
@@ -100,10 +100,32 @@ export const POSTURE_INPUTS = {
 
 const FLAG = 'JOINERY_DEVICE_POSTURE'
 
+let fallback: DevicePostureEmulationInput | undefined
+
+/**
+ * The posture of each test that sets none, and of `set(undefined)`. Without it, such a test has
+ * the real window, and a browser with no mouse (a CI runner) is a phone there. Call it one time
+ * before the tests start, with `POSTURE_INPUTS.desktop`. `undefined` gives the real window back.
+ */
+export function setDefaultDevicePosture(input: DevicePostureEmulationInput | undefined): void {
+  fallback = input
+  apply(undefined)
+}
+
+/** Sets the flag that `devicePosture()` reads, and tells the readers. */
+function apply(next: DevicePostureEmulationInput | undefined): void {
+  const global = globalThis as Record<string, unknown>
+  const input = next ?? fallback
+  if (input) global[FLAG] = input
+  else delete global[FLAG]
+  window.dispatchEvent(new Event('resize'))
+}
+
 /**
  * Puts each test of a module in a device posture. `devicePosture()` computes from
  * `globalThis.JOINERY_DEVICE_POSTURE` when it is set; the emulation sets it and sends `resize`,
- * as a turn of the phone does. After each test it gives the real window back.
+ * as a turn of the phone does. After each test it gives the default posture back
+ * (`setDefaultDevicePosture`), or the real window when there is none.
  *
  *   module('posts on the closed Duo', function (hooks) {
  *     setupRenderingTest(hooks)
@@ -121,11 +143,7 @@ export function setupDevicePosture(
 ): DevicePostureEmulation {
   const global = globalThis as Record<string, unknown>
 
-  const set = (next: DevicePostureEmulationInput | undefined) => {
-    if (next) global[FLAG] = next
-    else delete global[FLAG]
-    window.dispatchEvent(new Event('resize'))
-  }
+  const set = apply
 
   hooks.beforeEach(() => set(input))
   hooks.afterEach(() => set(undefined))

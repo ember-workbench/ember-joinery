@@ -9,7 +9,11 @@ import {
   type DevicePostureInput,
   type PostureView,
 } from '@ember-joinery/primitives/device-posture'
-import { POSTURE_INPUTS as P, setupDevicePosture } from '@ember-joinery/test-support'
+import {
+  POSTURE_INPUTS as P,
+  setDefaultDevicePosture,
+  setupDevicePosture,
+} from '@ember-joinery/test-support'
 
 /** A window that a test changes by hand, with a clock that the test moves. */
 class FakeView implements PostureView {
@@ -103,6 +107,9 @@ class FakeView implements PostureView {
 
 module('Integration | primitives | device-posture', function (hooks) {
   setupTest(hooks)
+  // These tests give the reader a window of their own, so they have no default posture.
+  hooks.beforeEach(() => setDefaultDevicePosture(undefined))
+  hooks.afterEach(() => setDefaultDevicePosture(P.desktop))
 
   test('closed in portrait: the strip is at the right', function (assert) {
     assert.deepEqual(postureOf(P.closedPortrait), {
@@ -323,6 +330,16 @@ module('Integration | primitives | device-posture', function (hooks) {
 
       emulation.set(undefined)
       assert.strictEqual(reader.current.strip, 0, 'the test browser itself')
+    })
+
+    test('a default posture is the posture of a test that sets none', function (assert) {
+      const reader = devicePosture(this.owner)
+      setDefaultDevicePosture(P.phone)
+      emulation.set(undefined)
+      assert.strictEqual(reader.current.posture, 'phone')
+      assert.strictEqual(reader.current.chrome, 'floating')
+      setDefaultDevicePosture(P.desktop)
+      assert.strictEqual(reader.current.posture, 'desktop')
     })
   })
 })
