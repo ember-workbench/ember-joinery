@@ -177,7 +177,7 @@ export class MessageScrollerState {
   #pendingScrollToMessage: { messageId: string; options?: MessageScrollerScrollOptions } | null =
     null
   #prependRestore: { element: HTMLElement; viewportTop: number } | null = null
-  #spacerGap = 0
+  #spacerGap: number | undefined
   #spacerHeight = 0
   #handledScrollAnchors = new WeakSet<HTMLElement>()
   #messageElements = new Map<string, HTMLElement>()
@@ -292,7 +292,7 @@ export class MessageScrollerState {
   /** The tail spacer registers itself: it makes room below an anchored turn. */
   setSpacer = (element: HTMLElement | null): void => {
     this.spacer = element
-    this.#spacerGap = getFlexGap(element?.parentElement ?? null)
+    this.#spacerGap = undefined
   }
 
   /** A row with a `messageId` registers itself, and unregisters (`element` null) when it goes. */
@@ -705,10 +705,12 @@ export class MessageScrollerState {
     if (!spacer) return
     const next = Math.max(0, Math.ceil(height))
     if (this.#spacerHeight === next) return
+    // A hidden spacer does not need a gap. Reading it on mount can recalculate styles for all rows.
+    const gap = next > 0 ? (this.#spacerGap ??= getFlexGap(spacer.parentElement)) : 0
     this.#spacerHeight = next
     spacer.hidden = next === 0
     spacer.style.height = `${next}px`
-    spacer.style.marginTop = next > 0 ? `${-this.#spacerGap}px` : ''
+    spacer.style.marginTop = next > 0 ? `${-gap}px` : ''
   }
 
   #scrollToPosition(

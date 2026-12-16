@@ -292,6 +292,44 @@ module('Integration | components | message-scroller', function (hooks) {
     await a11yAudit()
   })
 
+  test('it reads the flex gap only when an anchored turn needs the spacer', async function () {
+    const transcript = new Transcript([...turn(1, 400)])
+    transcript.defaultScrollPosition = 'end'
+    const chat = new MessageScrollerHarness('chat')
+    const getComputedStyle = window.getComputedStyle
+    let gapReads = 0
+
+    window.getComputedStyle = (element, pseudo) => {
+      const style = getComputedStyle.call(window, element, pseudo)
+      if (!element.classList.contains('jn-message-scroller-content')) return style
+      return new Proxy(style, {
+        get(target, property) {
+          if (property === 'rowGap') gapReads++
+          const value = Reflect.get(target, property, target)
+          return typeof value === 'function' ? value.bind(target) : value
+        },
+      })
+    }
+
+    try {
+      await renderTranscript(transcript)
+      await chat.settle()
+      await the(gapReads).should.equal(0)
+      await the(chat.spacer.hidden).should.be.true()
+      await chat.read('isAtEnd').should.be.true()
+
+      transcript.append(new Row('u2', 60, true))
+      await chat.settle()
+      await the(gapReads).should.be.above(0)
+      await the(chat.spacer.hidden).should.be.false()
+      await the(chat.spacer.style.marginTop).should.equal(`-${GAP}px`)
+      await the(Math.round(chat.itemTop('u2'))).should.equal(PEEK)
+    } finally {
+      window.getComputedStyle = getComputedStyle
+    }
+    await a11yAudit()
+  })
+
   test('a new anchored turn settles near the top, with room below it for the reply', async function () {
     const transcript = new Transcript([...turn(1, 400)])
     await renderTranscript(transcript)
