@@ -1,6 +1,6 @@
 {
   "name": "@ember-joinery/primitives",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "description": "Headless, accessible behaviour and utilities for Ember: the unstyled layer under Joinery.",
   "keywords": [
     "ember-addon",
