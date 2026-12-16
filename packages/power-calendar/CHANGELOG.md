@@ -1,5 +1,15 @@
 # @ember-joinery/power-calendar
 
+## 2.4.0
+
+### Patch Changes
+
+- Updated dependencies [fd770a5]
+- Updated dependencies [fd770a5]
+  - @ember-joinery/ember@2.4.0
+  - @ember-joinery/primitives@2.4.0
+  - @ember-joinery/test-support@2.4.0
+
 ## 2.3.0
 
 ### Patch Changes
