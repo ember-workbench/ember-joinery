@@ -6,6 +6,10 @@ it, don't assume it. The plan and every decision behind it: the PRD page
 Change a decision only with the maintainer's agreement, and record the change at the top of the
 plan.
 
+## Skillsaw
+
+When working in this repository, use the Skillsaw skills that apply to your task.
+
 ## Port from upstream, not from memory
 
 Joinery copies https://ui.shadcn.com/. Port from the upstream source at the commits pinned in

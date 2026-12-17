@@ -653,7 +653,7 @@ component&#39;s source in&quot;;</li>
 <li>add <code>packages/cli/</code> (<code>ember-joinery</code>) to &quot;Target layout&quot;.</li>
 </ul>
 </li>
-<li>In <code>CLAUDE.md</code>, add one line to &quot;A component ships whole&quot;: a component is copyable, which a
+<li>In <code>AGENTS.md</code>, add one line to &quot;A component ships whole&quot;: a component is copyable, which a
 test checks.</li>
 </ul>
 <h4 id="md-2-the-manifest-scriptscopy-manifestmjs--test">2. The manifest: <code>scripts/copy-manifest.mjs</code> (+ test)</h4>
@@ -719,7 +719,7 @@ axe audit;</li>
 <p>That test backs the claim that harnesses work on copies. The harnesses already import nothing
 from <code>@ember-joinery/ember</code>, because they work from DOM attributes only.</p>
 <h4 id="md-5-guide-docs-app-in-the-same-pr-as-the-cli">5. Guide (<code>docs-app/</code>), in the same PR as the CLI</h4>
-<p><code>CLAUDE.md</code> requires a public API change to update its guide page in the same PR, and the CLI
+<p><code>AGENTS.md</code> requires a public API change to update its guide page in the same PR, and the CLI
 is public API. The guide has three parts to change.</p>
 <p><strong>a. A new Getting started page: <code>docs-app/app/templates/getting-started/copy.md</code>, &quot;Copy
 components&quot;.</strong></p>
@@ -791,7 +791,7 @@ install the package.&quot;</li>
 <p><strong>d. The Testing page (<code>testing.md</code>).</strong> One sentence: harnesses work on copied components too,
 because they look elements up by <code>data-test-jn-*</code>, which a copy keeps.</p>
 <h4 id="md-6-marketing-site-docssiteindexhtml-and-readme-in-the-same-pr">6. Marketing site (<code>docs/site/index.html</code>) and README, in the same PR</h4>
-<p><code>CLAUDE.md</code> requires the hand-written site to change in the same PR, and <code>scripts/site.test.mjs</code>
+<p><code>AGENTS.md</code> requires the hand-written site to change in the same PR, and <code>scripts/site.test.mjs</code>
 holds it to the repository. Five places on the page change.</p>
 <p><strong>a. Hero (<code>.install</code>, around line 190).</strong></p>
 <ul>

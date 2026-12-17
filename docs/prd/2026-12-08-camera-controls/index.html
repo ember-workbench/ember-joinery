@@ -447,7 +447,7 @@ ul.assumptions li::marker{color:var(--accent-strong)}
 
 <section id="problem">
   <h2>Problem and context</h2>
-  <p>Joinery ports each component of shadcn/ui (<code class="path">CLAUDE.md:1</code>). shadcn/ui has no camera component, so Joinery has none. The only "camera" in the repo is a lucide icon in a demo sidebar (<code class="path">docs-app/app/examples/dashboard-01/app-sidebar.gts:62</code>). The nearest parts are a file upload that takes <code>@accept</code> (<code class="path">packages/file-upload/src/components/file-upload/index.gts:57</code>) and pointer gestures inside the Slider and the Drawer. No support requests or usage numbers are known for this feature: Unknown.</p>
+  <p>Joinery ports each component of shadcn/ui (<code class="path">AGENTS.md:1</code>). shadcn/ui has no camera component, so Joinery has none. The only "camera" in the repo is a lucide icon in a demo sidebar (<code class="path">docs-app/app/examples/dashboard-01/app-sidebar.gts:62</code>). The nearest parts are a file upload that takes <code>@accept</code> (<code class="path">packages/file-upload/src/components/file-upload/index.gts:57</code>) and pointer gestures inside the Slider and the Drawer. No support requests or usage numbers are known for this feature: Unknown.</p>
   <p>The request came from the user in the interview of this PRD. The user asked for the PRD first. The feature one-pager was written after the build, and links back to this PRD.</p>
 </section>
 
@@ -911,7 +911,7 @@ ul.assumptions li::marker{color:var(--accent-strong)}
          "CameraCapture": {"title": "CameraCapture", "summary": "Device camera.", "body": "Photo and video.", "why": "Slices 4 and 5.", "reqs": ["FR-5", "FR-6"]},
          "CallControls": {"title": "CallControls", "summary": "Call bar.", "body": "Track and device controls.", "why": "Slice 5.", "reqs": ["FR-7"]},
          "ImageEditor": {"title": "ImageEditor", "summary": "Editor.", "body": "Edits on PanZoom.", "why": "Slice 6.", "reqs": ["FR-8"]},
-         "CameraHarnesses": {"title": "Camera harnesses", "summary": "Test support.", "body": "One harness class for each part in @ember-joinery/test-support.", "why": "A component ships with its harness (CLAUDE.md).", "reqs": ["NFR-3"]}}
+         "CameraHarnesses": {"title": "Camera harnesses", "summary": "Test support.", "body": "One harness class for each part in @ember-joinery/test-support.", "why": "A component ships with its harness (AGENTS.md).", "reqs": ["NFR-3"]}}
       </script>
     </figure>
   </div>
@@ -987,7 +987,7 @@ ul.assumptions li::marker{color:var(--accent-strong)}
   <h3>Product decisions</h3>
   <article class="decision" id="DEC-1" data-kind="product" data-reqs="FR-10">
     <h3><span class="decision-id">DEC-1</span>Do components with no shadcn/ui source go into core?</h3>
-    <p>The Joinery plan ports shadcn/ui only, and CLAUDE.md asks for a parity map for each component. These parts have no upstream source.</p>
+    <p>The Joinery plan ports shadcn/ui only, and AGENTS.md asks for a parity map for each component. These parts have no upstream source.</p>
     <div class="table-wrap"><table class="options">
       <thead><tr><th>Option</th><th>Cost</th><th>Verdict</th></tr></thead>
       <tbody>
