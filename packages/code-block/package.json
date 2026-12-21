@@ -14,11 +14,11 @@
   "author": "Joe Gaudet <joe@joegaudet.com>",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/joegaudet/ember-joinery.git",
+    "url": "git+https://github.com/ember-workbench/ember-joinery.git",
     "directory": "packages/code-block"
   },
   "homepage": "https://ember-workbench.dev/joinery/",
-  "bugs": "https://github.com/joegaudet/ember-joinery/issues",
+  "bugs": "https://github.com/ember-workbench/ember-joinery/issues",
   "exports": {
     ".": {
       "types": "./declarations/index.d.ts",

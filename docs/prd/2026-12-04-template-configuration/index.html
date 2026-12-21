@@ -418,7 +418,7 @@ ul.assumptions li::marker{color:var(--accent-strong)}
     <li>No removal of <code>createTable</code>, <code>FlexRender</code>, <code>flexComponent</code>, <code>@config</code> or <code>@toolbar</code>. They are the upstream shapes, and the shadcn guide uses them.</li>
     <li>No change to data functions: accessors, <code>@format</code>, the tick formatters, the calendar formatters, the filters and the accessible-name callbacks stay functions (DEC-2).</li>
     <li>No change to the imperative <code>toast()</code> API (<code class="path">packages/primitives/src/toast/state.ts:598</code>). It follows Sonner, and a toast can already show a component.</li>
-    <li>No change to the Formwright <code>Field</code> API in <code>joegaudet/ember-formwright</code>. The work uses <code>field.Control</code>, which takes a block today.</li>
+    <li>No change to the Formwright <code>Field</code> API in <code>ember-workbench/ember-formwright</code>. The work uses <code>field.Control</code>, which takes a block today.</li>
     <li>No move of the data table onto Lattice. The Lattice plan owns that question.</li>
   </ul>
 </section>
