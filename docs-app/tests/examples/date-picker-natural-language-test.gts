@@ -43,7 +43,9 @@ module('Example | date-picker-natural-language', function (hooks) {
     await picker.calendar.read('isSelected', inDays(1)).should.be.true()
     // month and year dropdowns
     await the(Boolean(picker.calendar.yearDropdown())).should.be.true()
-    const day = inDays(10)
+    // The year dropdown ends with this year, so near its end the test picks an earlier day.
+    const later = inDays(10)
+    const day = later.getFullYear() === new Date().getFullYear() ? later : inDays(-10)
     await picker.pick(day)
     await picker.read('isOpen').should.be.false()
     await input.read('value').should.equal(written(day))
