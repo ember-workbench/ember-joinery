@@ -244,7 +244,8 @@ export class InputOTP extends Component<InputOTPSignature> {
 
   /** Whether `code` is one the input may hold. */
   accepts(code: string): boolean {
-    return code.length === 0 || !this.regexp || this.regexp.test(code)
+    // `search`, as `test` starts from the last match when the pattern has the `g` flag.
+    return code.length === 0 || !this.regexp || code.search(this.regexp) !== -1
   }
 
   /** Puts the code in the input, unless it shows it already (which would move the caret). */

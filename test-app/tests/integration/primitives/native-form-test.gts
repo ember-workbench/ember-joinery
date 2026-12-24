@@ -1,6 +1,6 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
-import { render } from '@ember/test-helpers'
+import { click, render } from '@ember/test-helpers'
 import { on } from '@ember/modifier'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
@@ -95,6 +95,28 @@ module('Integration | primitives | native-form', function (hooks) {
     await new CheckboxHarness().check()
     await the(latest).should.eql({ terms: 'on' })
     await a11yAudit()
+  })
+
+  test('a disabled field is null, whatever its name', async function () {
+    let latest: NativeFormData = {}
+    const read = (event: Event) => {
+      event.preventDefault()
+      latest = dataFromEvent(event)
+    }
+    await render(
+      <template>
+        <form {{on "submit" read}}>
+          <input name="city" value="Berlin" aria-label="City" disabled />
+          <input name="constructor" value="Ada" aria-label="Constructor" disabled />
+          <button type="submit">Save</button>
+        </form>
+      </template>,
+    )
+    await click('button')
+    await the(Object.entries(latest)).should.eql([
+      ['city', null],
+      ['constructor', null],
+    ])
   })
 
   test('dataFromEvent() reads a form of your own', async function () {

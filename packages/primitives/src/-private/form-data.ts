@@ -67,7 +67,8 @@ export function dataFrom(event: {
       continue
     }
 
-    if (!(name in data)) data[name] = null
+    // Not `in`, which finds the names every object inherits, such as `constructor`.
+    if (!Object.hasOwn(data, name)) data[name] = null
 
     if (field instanceof HTMLSelectElement) {
       data[name] = getSelectValue(field)
