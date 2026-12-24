@@ -859,7 +859,7 @@ module('Integration | formwright | controls', function (hooks) {
     await settled()
     await the(input.value).should.equal('7')
     await fillIn(input, '')
-    await the(model.seats).should.equal(null)
+    await the(model.seats === null).should.be.true()
     await the(input.value).should.equal('')
   })
 
