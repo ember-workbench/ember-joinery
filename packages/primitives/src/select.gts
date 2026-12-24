@@ -223,6 +223,36 @@ interface ContentBehaviourSignature {
   Args: { Named: { content: SelectContent } }
 }
 
+const MOVE_KEYS = ['ArrowUp', 'ArrowDown', 'Home', 'End']
+
+/**
+ * The press that opened the select from its trigger: its release doesn't select unless the
+ * pointer moved, and a release outside closes it. Returns the function that stops listening.
+ */
+function trackOpeningPress(select: Select, element: HTMLElement): () => void {
+  let moved = { x: 0, y: 0 }
+  const start = select.triggerPointerDownPosition
+  if (!start) return () => {}
+  const onPointerMove = (event: PointerEvent) => {
+    moved = {
+      x: Math.abs(Math.round(event.pageX) - start.x),
+      y: Math.abs(Math.round(event.pageY) - start.y),
+    }
+  }
+  const onPointerUp = (event: PointerEvent) => {
+    if (moved.x <= 10 && moved.y <= 10) event.preventDefault()
+    else if (!element.contains(event.target as Node)) select.setOpen(false)
+    document.removeEventListener('pointermove', onPointerMove)
+    select.triggerPointerDownPosition = null
+  }
+  document.addEventListener('pointermove', onPointerMove)
+  document.addEventListener('pointerup', onPointerUp, { capture: true, once: true })
+  return () => {
+    document.removeEventListener('pointermove', onPointerMove)
+    document.removeEventListener('pointerup', onPointerUp, { capture: true })
+  }
+}
+
 /**
  * Everything the open content does that isn't anchoring or dismissal, as Radix's
  * `SelectContentImpl`: its inline layout, keyboard (arrows, Home, End, typeahead, no Tab), no
@@ -266,26 +296,7 @@ class ContentBehaviour extends Modifier<ContentBehaviourSignature> {
     element.addEventListener('keydown', onKeyDown)
     element.addEventListener('contextmenu', onContextMenu)
 
-    // The press that opened it from the trigger: its release doesn't select unless the pointer
-    // moved, and a release outside closes it.
-    let moved = { x: 0, y: 0 }
-    const start = select.triggerPointerDownPosition
-    const onPointerMove = (event: PointerEvent) => {
-      moved = {
-        x: Math.abs(Math.round(event.pageX) - (start?.x ?? 0)),
-        y: Math.abs(Math.round(event.pageY) - (start?.y ?? 0)),
-      }
-    }
-    const onPointerUp = (event: PointerEvent) => {
-      if (moved.x <= 10 && moved.y <= 10) event.preventDefault()
-      else if (!element.contains(event.target as Node)) select.setOpen(false)
-      document.removeEventListener('pointermove', onPointerMove)
-      select.triggerPointerDownPosition = null
-    }
-    if (start) {
-      document.addEventListener('pointermove', onPointerMove)
-      document.addEventListener('pointerup', onPointerUp, { capture: true, once: true })
-    }
+    const stopTracking = trackOpeningPress(select, element)
 
     const close = () => select.setOpen(false)
     window.addEventListener('blur', close)
@@ -304,8 +315,7 @@ class ContentBehaviour extends Modifier<ContentBehaviourSignature> {
     registerDestructor(this, () => {
       element.removeEventListener('keydown', onKeyDown)
       element.removeEventListener('contextmenu', onContextMenu)
-      document.removeEventListener('pointermove', onPointerMove)
-      document.removeEventListener('pointerup', onPointerUp, { capture: true })
+      stopTracking()
       window.removeEventListener('blur', close)
       window.removeEventListener('resize', close)
       // The page stops being inert first, so focus can go back to the trigger.
@@ -1190,23 +1200,26 @@ export class SelectContent extends Component<SelectContentSignature> {
     if (!state) return
     // A select isn't navigated with Tab.
     if (event.key === 'Tab') event.preventDefault()
-    if (isTypeaheadKey(event)) {
-      const items = this.select.items.filter(item => !item.isDisabled)
-      const current = items.find(item => item.element === document.activeElement)
-      const search = state.typeahead.type(event.key)
-      const next = getNextMatch(items, search, current, item => item.textValue)
-      if (next) next.element.focus()
-    }
-    if (['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) {
-      let candidates = this.select.items.filter(item => !item.isDisabled).map(item => item.element)
-      if (['ArrowUp', 'End'].includes(event.key)) candidates = candidates.slice().reverse()
-      if (['ArrowUp', 'ArrowDown'].includes(event.key)) {
-        const index = candidates.indexOf(event.target as HTMLElement)
-        candidates = candidates.slice(index + 1)
-      }
-      state.focusFirst(candidates)
+    if (isTypeaheadKey(event)) this.#typeAhead(event.key, state)
+    if (MOVE_KEYS.includes(event.key)) {
+      state.focusFirst(this.#candidates(event))
       event.preventDefault()
     }
+  }
+
+  #typeAhead(key: string, state: SelectContentState): void {
+    const items = this.select.items.filter(item => !item.isDisabled)
+    const current = items.find(item => item.element === document.activeElement)
+    const next = getNextMatch(items, state.typeahead.type(key), current, item => item.textValue)
+    if (next) next.element.focus()
+  }
+
+  /** The options that an arrow key, Home or End may go to, the first choice first. */
+  #candidates({ key, target }: KeyboardEvent): HTMLElement[] {
+    const enabled = this.select.items.filter(item => !item.isDisabled).map(item => item.element)
+    if (key === 'ArrowUp' || key === 'End') enabled.reverse()
+    if (key === 'Home' || key === 'End') return enabled
+    return enabled.slice(enabled.indexOf(target as HTMLElement) + 1)
   }
 
   onEscapeKeyDown = (event: KeyboardEvent): void => this.args.onEscapeKeyDown?.(event)

@@ -1530,15 +1530,13 @@ export class Combobox extends Component<ComboboxSignature> {
       )
       return true
     }
-    const rtl = getDirection(input) === 'rtl'
-    const previous = rtl ? 'ArrowRight' : 'ArrowLeft'
-    if (event.key === previous && (input.selectionStart ?? 0) === 0 && chips.length > 0) {
-      event.preventDefault()
-      this.highlightedChip = chips.length - 1
-      chips.at(-1)?.element.focus()
-      return true
-    }
-    return false
+    const isBack = chipStep(event.key, getDirection(input) === 'rtl') === -1
+    const lastChip = chips.at(-1)
+    if (!isBack || (input.selectionStart ?? 0) !== 0 || !lastChip) return false
+    event.preventDefault()
+    this.highlightedChip = chips.length - 1
+    lastChip.element.focus()
+    return true
   }
 
   onInput = (event: Event): void => {
