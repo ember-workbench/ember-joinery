@@ -52,32 +52,31 @@ async function place({ at = 'middle', rtl, arrow, ...options }: Case): Promise<s
     arrow: arrow ? tip : undefined,
     setData: next => (data = next),
   })
-  try {
-    await settled()
-    const rect = floating.getBoundingClientRect()
-    const style = (name: string) => floating.style.getPropertyValue(name)
-    const px = (name: string) => parseFloat(style(name))
-    const seen = [
-      `${floating.dataset['side']} ${floating.dataset['align']} at ${wide(rect.left)}, ${tall(rect.top)}`,
-      `room ${wide(px(ANCHOR_PROPERTIES.availableWidth))}, ${tall(px(ANCHOR_PROPERTIES.availableHeight))}`,
-      `from ${style(ANCHOR_PROPERTIES.transformOrigin)}`,
-      `data ${data!.mode} ${data!.initialPlacement} ${data!.placement} ${data!.strategy} ${wide(data!.x)}, ${tall(data!.y)}`,
-    ]
-    if (arrow) {
-      const { x, y, centerOffset } = data!.middlewareData.arrow ?? {}
-      seen.push(
-        `arrow ${x} ${y} ${centerOffset}`,
-        tip.style.cssText.replace(/;$/, '').split('; ').sort().join('; '),
-      )
-    }
-    const margins = ['top', 'right', 'bottom', 'left'].map(side => style(`margin-${side}`))
-    seen.push(`margins ${margins.join(' ')} ${style('visibility')}`)
-    return seen
-  } finally {
-    stop()
-    if (state() !== before) throw new Error(`not put back: ${state()}`)
-    stage.remove()
+  await settled()
+  const rect = floating.getBoundingClientRect()
+  const style = (name: string) => floating.style.getPropertyValue(name)
+  const px = (name: string) => parseFloat(style(name))
+  const seen = [
+    `${floating.dataset['side']} ${floating.dataset['align']} at ${wide(rect.left)}, ${tall(rect.top)}`,
+    `room ${wide(px(ANCHOR_PROPERTIES.availableWidth))}, ${tall(px(ANCHOR_PROPERTIES.availableHeight))}`,
+    `from ${style(ANCHOR_PROPERTIES.transformOrigin)}`,
+    `data ${data!.mode} ${data!.initialPlacement} ${data!.placement} ${data!.strategy} ${wide(data!.x)}, ${tall(data!.y)}`,
+  ]
+  if (arrow) {
+    const { x, y, centerOffset } = data!.middlewareData.arrow ?? {}
+    seen.push(
+      `arrow ${x} ${y} ${centerOffset}`,
+      tip.style.cssText.replace(/;$/, '').split('; ').sort().join('; '),
+    )
   }
+  const margins = ['top', 'right', 'bottom', 'left'].map(side => style(`margin-${side}`))
+  seen.push(`margins ${margins.join(' ')} ${style('visibility')}`)
+  stop()
+  const after = state()
+  stage.remove()
+  // It puts back all that it set.
+  await the(after).should.equal(before)
+  return seen
 }
 
 const CASES: Record<string, Case> = {

@@ -372,7 +372,7 @@ module('Integration | primitives | focus-scope', function (hooks) {
         <div data-test-empty tabindex="-1" role="group" aria-label="Empty">Nothing</div>
       </template>,
     )
-    const keydown = (id: string, init: KeyboardEventInit) => {
+    const keydown = (id: string, init: { key: string; shiftKey?: boolean }) => {
       const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init })
       fixture(id).element.dispatchEvent(event)
       return event.defaultPrevented
