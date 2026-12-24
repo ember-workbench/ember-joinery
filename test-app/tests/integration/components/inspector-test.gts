@@ -396,6 +396,8 @@ module('Integration | components | inspector', function (hooks) {
     document.cookie = 'format_pane=not%20json; path=/'
     // a bad cookie reads as nothing
     await the(inspectorStateFromCookie('format_pane')).should.eql({})
+    document.cookie = 'format_pane=null; path=/'
+    await the(inspectorStateFromCookie('format_pane')).should.eql({})
     clearCookie('inspector_state')
     clearCookie('format_pane')
   })
