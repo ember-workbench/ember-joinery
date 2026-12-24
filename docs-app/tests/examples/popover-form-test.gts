@@ -8,6 +8,7 @@ import {
   InputHarness,
   PopoverHarness,
   child,
+  the,
 } from '@ember-joinery/test-support'
 import PopoverForm from 'docs-app/examples/popover-form'
 
@@ -22,44 +23,48 @@ class DimensionsPopover extends PopoverHarness {
 module('Example | popover-form', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('the button opens a popover with a header and two horizontal fields', async function (assert) {
+  test('the button opens a popover with a header and two horizontal fields', async function () {
     await render(<template><PopoverForm /></template>)
     const popover = new DimensionsPopover()
     const button = new ButtonHarness()
-    assert.strictEqual(button.label, 'Open Popover')
-    assert.strictEqual(button.variant, 'outline')
-    assert.false(popover.isOpen)
+    await button.read('label').should.equal('Open Popover')
+    await button.read('variant').should.equal('outline')
+    await popover.read('isOpen').should.be.false()
 
     await button.click()
-    assert.true(popover.isOpen)
-    assert.true(popover.isShown, 'in the top layer')
-    assert.strictEqual(popover.title, 'Dimensions')
-    assert.strictEqual(popover.label, 'Dimensions', 'its Title names it')
-    assert.strictEqual(popover.description, 'Set the dimensions for the layer.')
-    assert.strictEqual(popover.align, 'start')
-    assert.strictEqual(getComputedStyle(popover.content!).width, '256px', 'w-64')
+    await popover.read('isOpen').should.be.true()
+    // in the top layer
+    await popover.read('isShown').should.be.true()
+    await popover.read('title').should.equal('Dimensions')
+    // its Title names it
+    await popover.read('label').should.equal('Dimensions')
+    await popover.read('description').should.equal('Set the dimensions for the layer.')
+    await popover.read('align').should.equal('start')
+    // w-64
+    await popover.styleOf('content', 'width').should.equal('256px')
 
-    assert.strictEqual(popover.widthField.orientation, 'horizontal')
-    assert.strictEqual(popover.heightField.orientation, 'horizontal')
-    assert.strictEqual(popover.width.label, 'Width', 'each label names its input')
-    assert.strictEqual(popover.width.value, '100%')
-    assert.strictEqual(popover.height.label, 'Height')
-    assert.strictEqual(popover.height.value, '25px')
-    const label = popover.widthField.labelElement!.getBoundingClientRect()
-    const input = popover.width.element.getBoundingClientRect()
-    assert.strictEqual(
-      Math.round(label.top + label.height / 2),
+    await popover.widthField.read('orientation').should.equal('horizontal')
+    await popover.heightField.read('orientation').should.equal('horizontal')
+    // each label names its input
+    await popover.width.read('label').should.equal('Width')
+    await popover.width.read('value').should.equal('100%')
+    await popover.height.read('label').should.equal('Height')
+    await popover.height.read('value').should.equal('25px')
+    const label = await popover.widthField.boxOf('labelElement')
+    const input = await popover.width.boxOf()
+    // side by side
+    await the(Math.round(label.top + label.height / 2)).should.equal(
       Math.round(input.top + input.height / 2),
-      'side by side',
     )
-    assert.ok(label.right <= input.left)
+    await the(label.right <= input.left).should.be.true()
     await a11yAudit()
 
     await popover.height.fillIn('40px')
-    assert.strictEqual(popover.height.value, '40px')
+    await popover.height.read('value').should.equal('40px')
     await popover.pressEscape()
-    assert.false(popover.isOpen)
-    assert.true(button.isFocused, 'focus is back on the button')
+    await popover.read('isOpen').should.be.false()
+    // focus is back on the button
+    await button.read('isFocused').should.be.true()
     await a11yAudit()
   })
 })

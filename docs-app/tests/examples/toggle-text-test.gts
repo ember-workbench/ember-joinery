@@ -8,13 +8,13 @@ import ToggleText from 'docs-app/examples/toggle-text'
 module('Example | toggle-text', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a toggle with an icon and text', async function (assert) {
+  test('a toggle with an icon and text', async function () {
     await render(<template><ToggleText /></template>)
     const toggle = new ToggleHarness()
-    assert.strictEqual(toggle.text, 'Italic')
-    assert.strictEqual(toggle.variant, 'default')
+    await toggle.read('text').should.equal('Italic')
+    await toggle.read('variant').should.equal('default')
     await toggle.toggle()
-    assert.strictEqual(toggle.state, 'on')
+    await toggle.read('state').should.equal('on')
     await a11yAudit()
   })
 })

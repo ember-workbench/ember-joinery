@@ -1,6 +1,6 @@
 {
   "name": "@ember-joinery/formwright",
-  "version": "1.0.1",
+  "version": "2.4.0",
   "description": "Joinery for Formwright: Joinery's inputs as Formwright controls, a field layout with shadcn/ui's Field anatomy, and harnesses built on Formwright's own.",
   "keywords": [
     "ember-addon",
@@ -14,11 +14,11 @@
   "author": "Joe Gaudet <joe@joegaudet.com>",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/joegaudet/ember-joinery.git",
+    "url": "git+https://github.com/ember-workbench/ember-joinery.git",
     "directory": "packages/formwright"
   },
-  "homepage": "https://joegaudet.com/ember-joinery/",
-  "bugs": "https://github.com/joegaudet/ember-joinery/issues",
+  "homepage": "https://ember-workbench.dev/joinery/",
+  "bugs": "https://github.com/ember-workbench/ember-joinery/issues",
   "exports": {
     ".": {
       "types": "./declarations/index.d.ts",
@@ -61,8 +61,8 @@
     "lucide": "^0.474.0"
   },
   "peerDependencies": {
-    "@ember-formwright/ember": "^1.3.0",
-    "@ember-formwright/test-support": "^1.3.0",
+    "@ember-formwright/ember": "^4.0.0",
+    "@ember-formwright/test-support": "^4.0.0",
     "@ember-joinery/ember": "workspace:^",
     "@ember-joinery/test-support": "workspace:^",
     "@ember/test-helpers": ">= 5.0.0",
@@ -84,8 +84,8 @@
     "@babel/core": "^7.29.7",
     "@babel/plugin-transform-typescript": "^7.29.7",
     "@babel/runtime": "^7.29.7",
-    "@ember-formwright/ember": "^1.3.0",
-    "@ember-formwright/test-support": "^1.3.0",
+    "@ember-formwright/ember": "^4.2.0",
+    "@ember-formwright/test-support": "^4.2.0",
     "@ember-joinery/ember": "workspace:*",
     "@ember-joinery/test-support": "workspace:*",
     "@ember/library-tsconfig": "^3.0.0",

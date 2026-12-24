@@ -1,9 +1,9 @@
 # Avatar
 
-An image with a fallback, for representing a user: ember-primitives' `Avatar` and Radix's. The
-image renders only once it has loaded; until then, and in its place if it fails, the fallback
-shows, after a delay if you give one. It has no styles; the styled
-[Avatar](/components/avatar.md) is built on it.
+An image with a fallback, to represent a user: ember-primitives' `Avatar` and Radix's. The image
+renders only after it has loaded. Until then, the fallback shows, after a delay if you give one.
+If the image fails, the fallback shows in its place. It has no styles. The styled
+[Avatar](/components/avatar.md) uses it.
 
 <Example @name="avatar-headless" @title="ember-primitives' avatars" />
 
@@ -27,12 +27,12 @@ import { Avatar } from '@ember-joinery/primitives/avatar'
 </template>
 ```
 
-The avatar yields where its image is (`status`, and `isLoading`, `isLoaded` and `isError`), so
-the block can show something of its own while it loads. The root is `data-loading` while the
-image loads and `data-error` if it failed, for CSS.
+The avatar yields the state of its image (`status`, and `isLoading`, `isLoaded` and `isError`).
+Thus the block can show its own content while the image loads. For CSS, the root has
+`data-loading` while the image loads, and `data-error` if the image failed.
 
-`ImageLoader` loads one image off the page, as Radix's `useImageLoadingStatus` does, for code of
-your own:
+`ImageLoader` loads one image off the page, as Radix's `useImageLoadingStatus` does. Use it in
+your own code:
 
 ```ts
 import { ImageLoader } from '@ember-joinery/primitives/avatar'
@@ -54,12 +54,12 @@ loader.destroy()
 | `@name`  | `string` |         | Its name, for `AvatarHarness` (`data-test-jn-name`) |
 
 It yields `Image`, `Fallback`, `status` (`"idle"`, `"loading"`, `"loaded"` or `"error"`),
-`isLoading`, `isLoaded` and `isError`, and takes attributes.
+`isLoading`, `isLoaded` and `isError`. It takes attributes.
 
 ### Image
 
-An `<img>`, rendered once its image has loaded, with `data-test-jn-part="image"` and the
-attributes you give it (`alt`, `class`).
+An `<img>` with `data-test-jn-part="image"` and the attributes that you give it (`alt`,
+`class`). It renders after its image has loaded.
 
 | Argument                 | Type               | What it does                                                     |
 | ------------------------ | ------------------ | ---------------------------------------------------------------- |
@@ -70,7 +70,7 @@ attributes you give it (`alt`, `class`).
 
 ### Fallback
 
-A `span` (or `@as`) with `data-test-jn-part="fallback"`, shown while the image isn't loaded.
+A `span` (or `@as`) with `data-test-jn-part="fallback"`. It shows while the image is not loaded.
 
 | Argument   | Type     | What it does                                                                                         |
 | ---------- | -------- | ---------------------------------------------------------------------------------------------------- |
@@ -79,13 +79,14 @@ A `span` (or `@as`) with `data-test-jn-part="fallback"`, shown while the image i
 
 ## Accessibility
 
-Give the image `alt`. Neither the avatar nor the image adds one: a missing `alt` fails your
-accessibility audit, as it should. The fallback is text, read while it shows.
+Give the image `alt`. Neither the avatar nor the image adds one. Thus a missing `alt` fails your
+accessibility audit, as it should. The fallback is text, and assistive technology reads it while
+it shows.
 
 ## Testing
 
-Tests wait for the image: once `render()` or `settled()` resolves, it has loaded or failed (and
-a fallback's `@delayMs` has passed). `AvatarHarness` reads it:
+Tests wait for the image. When `render()` or `settled()` resolves, the image has loaded or
+failed, and the `@delayMs` of a fallback has passed. `AvatarHarness` reads the avatar:
 
 ```ts
 import { AvatarHarness } from '@ember-joinery/test-support'
@@ -96,7 +97,7 @@ avatar.label // the image's alt, or the fallback's text
 ```
 
 The [Avatar](/components/avatar.md#testing) page lists its members. To see the loading state in
-a test, swap `window.Image` for a stand-in whose `load` event you fire yourself, as Joinery's own
+a test, replace `window.Image` with a stand-in. Fire its `load` event yourself, as Joinery's own
 tests do.
 
 ## Upstream

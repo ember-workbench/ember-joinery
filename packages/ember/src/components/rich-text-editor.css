@@ -27,8 +27,9 @@
   @apply cursor-default flex-wrap gap-1 border-b;
 }
 
+/* A group of tools (tb.Group): toggles one step apart, as a Toggle Group with @spacing={{1}}. */
 :where(.jn-rich-text-editor-group) {
-  @apply flex items-center;
+  @apply flex items-center gap-1;
 }
 
 /* Undo and redo with nothing to undo or redo: still focusable, so the toolbar keeps them. */

@@ -50,7 +50,12 @@ const formSchema = z.object({
  * form-next-complex is another form on the same fields: formwright-next-complex.
  */
 export default class FormwrightComplex extends Component {
-  model = { plan: 'basic', billingPeriod: '', addons: [] as string[], emailNotifications: false }
+  model = {
+    plan: 'basic',
+    billingPeriod: '' as string | null,
+    addons: [] as string[],
+    emailNotifications: false,
+  }
 
   <template>
     <Card class="w-full max-w-sm" as |c|>
@@ -76,12 +81,14 @@ export default class FormwrightComplex extends Component {
               @label="Subscription Plan"
               @hint="Choose your subscription plan."
               @options={{plans}}
-              @optionLabel="title"
               @storeKey={{true}}
               @layout={{component JoineryFieldLayout legend="label"}}
               as |field|
             >
-              <field.Control @variant="card" />
+              <field.Control @variant="card" as |option plan|>
+                <option.Title>{{plan.title}}</option.Title>
+                <option.Description>{{plan.description}}</option.Description>
+              </field.Control>
             </f.Field>
             <FieldSeparator />
             <f.Field
@@ -100,9 +107,14 @@ export default class FormwrightComplex extends Component {
               @label="Add-ons"
               @hint="Select additional features you'd like to include."
               @options={{addons}}
-              @optionLabel="title"
               @storeKey={{true}}
-            />
+              as |field|
+            >
+              <field.Control as |option addon|>
+                <option.Title>{{addon.title}}</option.Title>
+                <option.Description>{{addon.description}}</option.Description>
+              </field.Control>
+            </f.Field>
             <FieldSeparator />
             <f.Field
               @for="emailNotifications"

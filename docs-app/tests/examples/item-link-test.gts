@@ -8,23 +8,22 @@ import ItemLink from 'docs-app/examples/item-link'
 module('Example | item-link', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('two items that are links, one opening a new tab', async function (assert) {
+  test('two items that are links, one opening a new tab', async function () {
     await render(<template><ItemLink /></template>)
     const [docs, external] = ItemHarness.findAll()
-    assert.true(docs!.isLink)
-    assert.strictEqual(docs!.title, 'Visit our documentation')
-    assert.strictEqual(docs!.variant, 'default')
+    await docs!.read('isLink').should.be.true()
+    await docs!.read('title').should.equal('Visit our documentation')
+    await docs!.read('variant').should.equal('default')
 
-    assert.true(external!.isLink)
-    assert.strictEqual(external!.variant, 'outline')
-    assert
-      .dom(external!.element)
-      .hasAttribute('target', '_blank')
-      .hasAttribute('rel', 'noopener noreferrer')
+    await external!.read('isLink').should.be.true()
+    await external!.read('variant').should.equal('outline')
+    await external!.attributeOf('element', 'target').should.equal('_blank')
+    await external!.attributeOf('element', 'rel').should.equal('noopener noreferrer')
 
     await docs!.focus()
     await tab()
-    assert.true(external!.isFocused, 'Tab moves from one link to the next')
+    // Tab moves from one link to the next
+    await external!.read('isFocused').should.be.true()
     await a11yAudit()
   })
 })

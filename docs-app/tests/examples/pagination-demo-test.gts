@@ -8,21 +8,20 @@ import PaginationDemo from 'docs-app/examples/pagination-demo'
 module('Example | pagination-demo', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('three pages, the second current, more after, and previous and next', async function (assert) {
+  test('three pages, the second current, more after, and previous and next', async function () {
     await render(<template><PaginationDemo /></template>)
     const pagination = new PaginationHarness()
 
-    assert.strictEqual(pagination.label, 'pagination')
-    assert.deepEqual(pagination.pages, ['1', '2', '3'])
-    assert.strictEqual(pagination.current, '2')
-    assert.strictEqual(pagination.page('2').getAttribute('data-variant'), 'outline')
-    assert.strictEqual(pagination.page('1').getAttribute('data-variant'), 'ghost')
-    assert.true(pagination.hasEllipsis)
-    assert
-      .dom(pagination.previous)
-      .hasAttribute('aria-label', 'Go to previous page')
-      .hasText('Previous')
-    assert.dom(pagination.next).hasAttribute('aria-label', 'Go to next page').hasText('Next')
+    await pagination.read('label').should.equal('pagination')
+    await pagination.read('pages').should.eql(['1', '2', '3'])
+    await pagination.read('current').should.equal('2')
+    await pagination.attributeOf(pagination.page('2'), 'data-variant').should.equal('outline')
+    await pagination.attributeOf(pagination.page('1'), 'data-variant').should.equal('ghost')
+    await pagination.read('hasEllipsis').should.be.true()
+    await pagination.attributeOf('previous', 'aria-label').should.equal('Go to previous page')
+    await pagination.textOf('previous').should.equal('Previous')
+    await pagination.attributeOf('next', 'aria-label').should.equal('Go to next page')
+    await pagination.textOf('next').should.equal('Next')
     await a11yAudit()
   })
 })

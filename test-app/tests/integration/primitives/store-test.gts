@@ -1,6 +1,6 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
-import { click, render, settled } from '@ember/test-helpers'
+import { render, settled } from '@ember/test-helpers'
 import { on } from '@ember/modifier'
 import { destroy, isDestroyed, registerDestructor } from '@ember/destroyable'
 import { getOwner, setOwner } from '@ember/owner'
@@ -12,7 +12,8 @@ import type RouterService from '@ember/routing/router-service'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { createStore, findOwner, isOwner } from '@ember-joinery/primitives/store'
 import { service } from '@ember-joinery/primitives/service'
-import { Harness } from '@ember-joinery/test-support'
+import { the } from '@ember-joinery/test-support'
+import { CounterHarness } from 'test-app/tests/helpers/harnesses/primitives/store'
 
 /** A counter's own state: one per Counter component. */
 class Tally {
@@ -45,18 +46,6 @@ class Counter extends Component<{ Args: { name: string } }> {
   </template>
 }
 
-class CounterHarness extends Harness {
-  static override component = 'counter'
-
-  get count() {
-    return Number(this.part('count').textContent)
-  }
-
-  async add() {
-    await click(this.part('add'))
-  }
-}
-
 class Visibility {
   @tracked shown = true
 }
@@ -69,7 +58,7 @@ module('Integration | primitives | store', function (hooks) {
     Tally.destroyed = 0
   })
 
-  test('each context gets its own instance, and keeps it', async function (assert) {
+  test('each context gets its own instance, and keeps it', async function () {
     await render(
       <template>
         <Counter @name="first" />
@@ -82,13 +71,16 @@ module('Integration | primitives | store', function (hooks) {
     await first.add()
     await first.add()
     await second.add()
-    assert.strictEqual(first.count, 2, 'the first counter has its own tally')
-    assert.strictEqual(second.count, 1, 'and so does the second')
-    assert.strictEqual(Tally.made, 2, 'one per component, however often it is read')
+    // the first counter has its own tally
+    await first.read('count').should.equal(2)
+    // and so does the second
+    await second.read('count').should.equal(1)
+    // one per component, however often it is read
+    await the(Tally.made).should.equal(2)
     await a11yAudit()
   })
 
-  test('the instance is destroyed with its context', async function (assert) {
+  test('the instance is destroyed with its context', async function () {
     const visibility = new Visibility()
     await render(
       <template>
@@ -97,33 +89,38 @@ module('Integration | primitives | store', function (hooks) {
         {{/if}}
       </template>,
     )
-    assert.strictEqual(Tally.destroyed, 0)
+    await the(Tally.destroyed).should.equal(0)
     visibility.shown = false
     await settled()
-    assert.strictEqual(Tally.destroyed, 1, 'its destructor ran when the component went')
+    // its destructor ran when the component went
+    await the(Tally.destroyed).should.equal(1)
     await a11yAudit()
   })
 
-  test('the class is constructed with the owner, so services are injected', async function (assert) {
+  test('the class is constructed with the owner, so services are injected', async function () {
     const context = {}
     const owner = this.owner
     setOwner(context, owner) // any object can be a context once it has an owner
 
     const tally = createStore(context, Tally)
-    assert.strictEqual(tally.owner, owner)
-    assert.strictEqual(getOwner(tally), owner, 'the instance has the owner too')
-    assert.strictEqual(tally.router, owner.lookup('service:router'), '@service works in it')
-    assert.strictEqual(createStore(context, Tally), tally, 'the same instance, every time')
+    await the(tally.owner).should.equal(owner)
+    // the instance has the owner too
+    await the(getOwner(tally)).should.equal(owner)
+    // @service works in it
+    await the<unknown>(tally.router).should.equal(owner.lookup('service:router'))
+    // the same instance, every time
+    await the(createStore(context, Tally)).should.equal(tally)
     await a11yAudit()
   })
 
-  test('the owner itself is a context: what service() uses', async function (assert) {
+  test('the owner itself is a context: what service() uses', async function () {
     const fromStore = createStore(this.owner, Tally)
-    assert.strictEqual(service(this.owner, Tally), fromStore, 'one instance per owner')
+    // one instance per owner
+    await the(service(this.owner, Tally)).should.equal(fromStore)
     await a11yAudit()
   })
 
-  test('a function makes the instance itself, once per context', async function (assert) {
+  test('a function makes the instance itself, once per context', async function () {
     let calls = 0
     const make = () => {
       calls += 1
@@ -131,19 +128,21 @@ module('Integration | primitives | store', function (hooks) {
     }
     const a = { owner: this.owner }
     const b = { owner: this.owner }
-    assert.strictEqual(createStore(a, make).label, 'draft 1')
-    assert.strictEqual(createStore(a, make).label, 'draft 1', 'kept')
-    assert.strictEqual(createStore(b, make).label, 'draft 2', 'another context, another one')
-    assert.strictEqual(calls, 2)
+    await the(createStore(a, make).label).should.equal('draft 1')
+    // kept
+    await the(createStore(a, make).label).should.equal('draft 1')
+    // another context, another one
+    await the(createStore(b, make).label).should.equal('draft 2')
+    await the(calls).should.equal(2)
     await a11yAudit()
   })
 
-  test('destroying a plain context destroys what it holds', async function (assert) {
+  test('destroying a plain context destroys what it holds', async function () {
     const context = { owner: this.owner }
     createStore(context, Tally)
     destroy(context)
     await settled()
-    assert.strictEqual(Tally.destroyed, 1)
+    await the(Tally.destroyed).should.equal(1)
     await a11yAudit()
   })
 
@@ -165,16 +164,20 @@ module('Integration | primitives | store', function (hooks) {
 
     const host = new Host()
     assert.verifySteps([], 'nothing is made until it is asked for')
-    assert.strictEqual(host.foo.two, 2)
-    assert.strictEqual(host.foo, host.foo, 'the same instance each time')
+    await the(host.foo.two).should.equal(2)
+    // the same instance each time
+    await the(host.foo).should.equal(host.foo)
     assert.verifySteps(['created'])
-    assert.deepEqual(host.foo.made, [], 'constructed with nothing, as there is no owner')
-    assert.strictEqual(getOwner(host.foo), undefined, 'and given none')
+    // constructed with nothing, as there is no owner
+    await the(host.foo.made).should.eql([])
+    // and given none
+    await the(getOwner(host.foo)).should.be.undefined()
 
     const demo = host.foo
     destroy(host)
     await settled()
-    assert.true(isDestroyed(demo), 'destroyed with its context')
+    // destroyed with its context
+    await the(isDestroyed(demo)).should.be.true()
     await a11yAudit()
   })
 
@@ -186,17 +189,21 @@ module('Integration | primitives | store', function (hooks) {
     await a11yAudit()
   })
 
-  test('findOwner and isOwner', async function (assert) {
+  test('findOwner and isOwner', async function () {
     const owner = this.owner
-    assert.true(isOwner(owner))
-    assert.true(isOwner({ lookup() {} }), 'lookup() is all an owner needs')
-    assert.false(isOwner({}))
-    assert.false(isOwner(null))
-    assert.strictEqual(findOwner(owner), owner, 'an owner is its own')
-    assert.strictEqual(findOwner(this), owner, "the test context's owner")
-    assert.strictEqual(findOwner({ owner }), owner, 'an owner property')
-    assert.strictEqual(findOwner({}), undefined)
-    assert.strictEqual(findOwner('text'), undefined)
+    await the(isOwner(owner)).should.be.true()
+    // lookup() is all an owner needs
+    await the(isOwner({ lookup() {} })).should.be.true()
+    await the(isOwner({})).should.be.false()
+    await the(isOwner(null)).should.be.false()
+    // an owner is its own
+    await the(findOwner(owner)).should.equal(owner)
+    // the test context's owner
+    await the(findOwner(this)).should.equal(owner)
+    // an owner property
+    await the(findOwner({ owner })).should.equal(owner)
+    await the(findOwner({})).should.be.undefined()
+    await the(findOwner('text')).should.be.undefined()
     await a11yAudit()
   })
 })

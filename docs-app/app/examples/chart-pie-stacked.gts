@@ -1,10 +1,5 @@
 import { Card, Icon } from '@ember-joinery/ember'
-import {
-  ChartContainer,
-  ChartTooltipContent,
-  type ChartConfig,
-  type TooltipPayloadItem,
-} from '@ember-joinery/chart'
+import { ChartContainer, ChartTooltipContent, type TooltipPayloadItem } from '@ember-joinery/chart'
 import { TrendingUp } from 'lucide'
 
 const desktopData = [
@@ -23,40 +18,20 @@ const mobileData = [
   { month: 'may', mobile: 130, fill: 'var(--color-may)' },
 ]
 
-const chartConfig = {
-  visitors: {
-    label: 'Visitors',
-  },
-  desktop: {
-    label: 'Desktop',
-  },
-  mobile: {
-    label: 'Mobile',
-  },
-  january: {
-    label: 'January',
-    color: 'var(--chart-1)',
-  },
-  february: {
-    label: 'February',
-    color: 'var(--chart-2)',
-  },
-  march: {
-    label: 'March',
-    color: 'var(--chart-3)',
-  },
-  april: {
-    label: 'April',
-    color: 'var(--chart-4)',
-  },
-  may: {
-    label: 'May',
-    color: 'var(--chart-5)',
-  },
-} satisfies ChartConfig
+// The labels: the series declare them, and the label of the tooltip shows them.
+const labels = {
+  visitors: 'Visitors',
+  desktop: 'Desktop',
+  mobile: 'Mobile',
+  january: 'January',
+  february: 'February',
+  march: 'March',
+  april: 'April',
+  may: 'May',
+}
 
 const pieLabel = (_: unknown, payload: readonly TooltipPayloadItem[]) =>
-  chartConfig[payload?.[0]?.dataKey as keyof typeof chartConfig].label
+  labels[payload?.[0]?.dataKey as keyof typeof labels]
 
 <template>
   <Card class="flex flex-col" as |card|>
@@ -65,11 +40,15 @@ const pieLabel = (_: unknown, payload: readonly TooltipPayloadItem[]) =>
       <card.Description>January - June 2024</card.Description>
     </card.Header>
     <card.Content class="flex-1 pb-0">
-      <ChartContainer
-        @config={{chartConfig}}
-        class="mx-auto aspect-square max-h-[250px]"
-        as |chart|
-      >
+      <ChartContainer class="mx-auto aspect-square max-h-[250px]" as |chart|>
+        <chart.Series @key="visitors" @label={{labels.visitors}} />
+        <chart.Series @key="desktop" @label={{labels.desktop}} />
+        <chart.Series @key="mobile" @label={{labels.mobile}} />
+        <chart.Series @key="january" @label={{labels.january}} @color="var(--chart-1)" />
+        <chart.Series @key="february" @label={{labels.february}} @color="var(--chart-2)" />
+        <chart.Series @key="march" @label={{labels.march}} @color="var(--chart-3)" />
+        <chart.Series @key="april" @label={{labels.april}} @color="var(--chart-4)" />
+        <chart.Series @key="may" @label={{labels.may}} @color="var(--chart-5)" />
         <chart.PieChart as |c|>
           <c.ChartTooltip
             @content={{component

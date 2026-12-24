@@ -8,23 +8,25 @@ import AttachmentTriggerDemo from 'docs-app/examples/attachment-trigger'
 module('Example | attachment-trigger', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('the card opens a preview dialog, and its actions stay clickable above it', async function (assert) {
+  test('the card opens a preview dialog, and its actions stay clickable above it', async function () {
     await render(<template><AttachmentTriggerDemo /></template>)
     const attachment = new AttachmentHarness()
     const dialog = new DialogHarness()
-    assert.strictEqual(attachment.triggerLabel, 'Preview research-summary.pdf')
-    assert.deepEqual(attachment.actionLabels, ['Copy link', 'Remove research-summary.pdf'])
+    await attachment.read('triggerLabel').should.equal('Preview research-summary.pdf')
+    await attachment.read('actionLabels').should.eql(['Copy link', 'Remove research-summary.pdf'])
 
     await attachment.action('Copy link').click()
-    assert.false(dialog.isOpen, 'an action does not open the preview')
+    // an action does not open the preview
+    await dialog.read('isOpen').should.be.false()
 
     await attachment.open()
-    assert.true(dialog.isOpen)
-    assert.strictEqual(dialog.label, 'research-summary.pdf')
+    await dialog.read('isOpen').should.be.true()
+    await dialog.read('label').should.equal('research-summary.pdf')
     await a11yAudit()
     await dialog.pressEscape()
-    assert.false(dialog.isOpen)
-    assert.dom(attachment.trigger).isFocused('focus is back on the card')
+    await dialog.read('isOpen').should.be.false()
+    // focus is back on the card
+    await attachment.isFocusedAt('trigger').should.be.true()
     await a11yAudit()
   })
 })

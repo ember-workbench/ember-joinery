@@ -8,17 +8,19 @@ import DropdownMenuIcons from 'docs-app/examples/dropdown-menu-icons'
 module('Example | dropdown-menu-icons', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('an icon before each item’s text, and a destructive Log out', async function (assert) {
+  test('an icon before each item’s text, and a destructive Log out', async function () {
     await render(<template><DropdownMenuIcons /></template>)
     const menu = new DropdownMenuHarness()
     await menu.open()
-    assert.deepEqual(menu.items, ['Profile', 'Billing', 'Settings', 'Log out'])
+    await menu.read('items').should.eql(['Profile', 'Billing', 'Settings', 'Log out'])
     for (const label of menu.items) {
       const icon = new IconHarness({ within: menu.item(label) })
-      assert.true(icon.isDecorative, `${label}'s icon is decorative`)
-      assert.strictEqual(getComputedStyle(icon.element).width, '16px', 'size-4')
+      // `${label}'s icon is decorative`
+      await icon.read('isDecorative').should.be.true()
+      // size-4
+      await icon.styleOf('element', 'width').should.equal('16px')
     }
-    assert.strictEqual(menu.variant('Log out'), 'destructive')
+    await menu.read('variant', 'Log out').should.equal('destructive')
     await a11yAudit()
   })
 })

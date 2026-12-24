@@ -15,6 +15,8 @@ docs/site/guide/
 docs/site/stories/
 test-app/dist-jig/
 docs/site/404.html
+# The copy of the skillsaw pages (docs/prd/, docs/index.html) that pages.yml makes for the site.
+docs/site/docs/
 # Joinery's compiled CSS, copied in for the site by scripts/site-css.mjs (`pnpm site:css`).
 docs/site/joinery/
 # Upstream checkouts (scripts/upstream.mjs fetch), and the parity app's generated files and report.
@@ -38,3 +40,6 @@ packages/cli/registry/
 # The components test-app copies in with the CLI, for the copied-components tests.
 test-app/app/joinery/
 test-app/joinery.json
+# The guide's shells, copied into test-app for the demo and the stories (scripts/copy-shells.mjs).
+test-app/app/shells/
+test-app/app/stories/shells/

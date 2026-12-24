@@ -16,38 +16,45 @@ class DimensionsPopover extends PopoverHarness {
 module('Example | popover-demo', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('the button opens a wider popover of labelled fields for the dimensions', async function (assert) {
+  test('the button opens a wider popover of labelled fields for the dimensions', async function () {
     await render(<template><PopoverDemo /></template>)
     const popover = new DimensionsPopover()
     const button = new ButtonHarness()
-    assert.strictEqual(button.label, 'Open popover')
-    assert.strictEqual(button.variant, 'outline')
-    assert.false(popover.isOpen)
+    await button.read('label').should.equal('Open popover')
+    await button.read('variant').should.equal('outline')
+    await popover.read('isOpen').should.be.false()
 
     await button.click()
-    assert.true(popover.isOpen)
-    assert.true(popover.isShown, 'in the top layer')
-    assert.strictEqual(popover.label, 'Open popover', 'with no Title, its trigger names it')
-    assert.strictEqual(getComputedStyle(popover.content!).width, '320px', 'w-80')
-    assert.true(popover.width.isFocused, 'focus goes to the first field')
+    await popover.read('isOpen').should.be.true()
+    // in the top layer
+    await popover.read('isShown').should.be.true()
+    // with no Title, its trigger names it
+    await popover.read('label').should.equal('Open popover')
+    // w-80
+    await popover.styleOf('content', 'width').should.equal('320px')
+    // focus goes to the first field
+    await popover.width.read('isFocused').should.be.true()
 
-    assert.strictEqual(popover.width.label, 'Width', 'each label names its field')
-    assert.strictEqual(popover.width.value, '100%')
-    assert.strictEqual(popover.maxWidth.label, 'Max. width')
-    assert.strictEqual(popover.maxWidth.value, '300px')
-    assert.strictEqual(popover.height.label, 'Height')
-    assert.strictEqual(popover.height.value, '25px')
-    assert.strictEqual(popover.maxHeight.label, 'Max. height')
-    assert.strictEqual(popover.maxHeight.value, 'none')
+    // each label names its field
+    await popover.width.read('label').should.equal('Width')
+    await popover.width.read('value').should.equal('100%')
+    await popover.maxWidth.read('label').should.equal('Max. width')
+    await popover.maxWidth.read('value').should.equal('300px')
+    await popover.height.read('label').should.equal('Height')
+    await popover.height.read('value').should.equal('25px')
+    await popover.maxHeight.read('label').should.equal('Max. height')
+    await popover.maxHeight.read('value').should.equal('none')
     await a11yAudit()
 
     await popover.height.fillIn('40px')
-    assert.strictEqual(popover.height.value, '40px')
-    assert.true(popover.isOpen, 'typing keeps it open')
+    await popover.height.read('value').should.equal('40px')
+    // typing keeps it open
+    await popover.read('isOpen').should.be.true()
 
     await popover.pressEscape()
-    assert.false(popover.isOpen)
-    assert.true(button.isFocused, 'focus is back on the button')
+    await popover.read('isOpen').should.be.false()
+    // focus is back on the button
+    await button.read('isFocused').should.be.true()
     await a11yAudit()
   })
 })

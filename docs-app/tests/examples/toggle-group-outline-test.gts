@@ -8,13 +8,13 @@ import ToggleGroupOutline from 'docs-app/examples/toggle-group-outline'
 module('Example | toggle-group-outline', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('one of two, All to start', async function (assert) {
+  test('one of two, All to start', async function () {
     await render(<template><ToggleGroupOutline /></template>)
     const group = new ToggleGroupHarness()
-    assert.strictEqual(group.type, 'single')
-    assert.deepEqual(group.value, ['all'])
+    await group.read('type').should.equal('single')
+    await group.read('value').should.eql(['all'])
     await group.toggle('missed')
-    assert.deepEqual(group.value, ['missed'])
+    await group.read('value').should.eql(['missed'])
     await a11yAudit()
   })
 })

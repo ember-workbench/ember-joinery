@@ -8,13 +8,13 @@ import ButtonDestructive from 'docs-app/examples/button-destructive'
 module('Example | button-destructive', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a destructive button', async function (assert) {
+  test('a destructive button', async function () {
     await render(<template><ButtonDestructive /></template>)
     const button = new ButtonHarness()
-    assert.strictEqual(button.variant, 'destructive')
-    assert.strictEqual(button.size, 'default')
-    assert.strictEqual(button.label, 'Destructive')
-    assert.dom(button.element).hasTagName('button')
+    await button.read('variant').should.equal('destructive')
+    await button.read('size').should.equal('default')
+    await button.read('label').should.equal('Destructive')
+    await button.tagNameOf().should.equal('button')
     await a11yAudit()
   })
 })

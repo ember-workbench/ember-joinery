@@ -10,10 +10,10 @@ packages imports. Its installation is [Power Calendar's](/components/power-calen
 
 </div>
 
-`DateRangePicker` is shadcn's Range Picker (upstream's date-picker-range) made one component: a
-Joinery [Popover](/components/popover.md) holding a
-[Power Calendar Range](/components/power-calendar-range.md), opened from an outlined Button with a
-calendar icon, or from an input both dates can be typed into.
+`DateRangePicker` is shadcn's Range Picker (upstream's date-picker-range), made one component. It
+is a Joinery [Popover](/components/popover.md) that holds a
+[Power Calendar Range](/components/power-calendar-range.md). An outlined Button with a calendar
+icon opens it. Or an input that the user can type both dates into opens it.
 
 <Example @name="power-date-range-picker-demo" @title="Power Date Range Picker" />
 
@@ -25,35 +25,37 @@ import { DateRangePicker, type DateRange } from '@ember-joinery/power-calendar'
 <DateRangePicker @value={{this.stay}} @onValueChange={{this.setStay}} />
 ```
 
-The first day pressed starts the range and the second ends it, in either order: only then does
-the value change and the calendar close. Closing it in between (Escape, a press outside) keeps
-the range there was, as Formwright's date-range control does. The button writes the range with
+The first day pressed starts the range, and the second ends it, in either order. The value
+changes, and the calendar closes, only after the second day. If the calendar closes in between
+(Escape, a press outside), the old range stays, as in Formwright's date-range control. The button
+writes the range with
 `Intl`'s range format (`Jan 20 – Feb 9, 2026`; `@format` takes its options,
 `{ dateStyle: 'medium' }` by default).
 
-The value is `{ from, to }`, controlled or not. It takes every
+The value is `{ from, to }`. It works controlled or uncontrolled. It takes every
 [Power Date Picker](/components/power-date-picker.md#api-reference) argument, and
 [Power Calendar Range's](/components/power-calendar-range.md#api-reference) `@minRange` and
-`@maxRange`. Its button's icon is a calendar at the inline start, and its calendar button's name,
-with an input, `Select dates`.
+`@maxRange`. Its button's icon is a calendar at the inline start. With an input, its calendar
+button's name is `Select dates`.
 
 ## Input
 
-With `@trigger="input"`, both dates are typed, a dash (or "to") between them: `Mar 4, 2026 – Mar
-9, 2026`. Text that names two days, each with its year, becomes the range (in order); leaving the
-input writes both back in full.
+With `@trigger="input"`, the user types both dates, with a dash (or "to") between them:
+`Mar 4, 2026 – Mar
+9, 2026`. Text that names two days, each with its year, becomes the range (in order). When the
+input loses focus, it writes both dates back in full.
 
 <Example @name="power-date-range-picker-input" @title="Input" />
 
 ## Testing
 
-`DatePickerHarness` drives it, as it does a DatePicker: `selectRange(from, to)` opens the calendar
-and presses both ends, and `isRange` is `true`.
+`DatePickerHarness` drives it, as it does a DatePicker. `selectRange(from, to)` opens the
+calendar and presses both ends. `isRange` is `true`.
 
 ```ts
 const stay = new DatePickerHarness('stay')
 await stay.selectRange('2026-03-04', '2026-03-09')
-assert.strictEqual(stay.text, 'Mar 4 – 9, 2026')
+await stay.read('text').should.equal('Mar 4 – 9, 2026')
 ```
 
 See [Power Date Picker](/components/power-date-picker.md#testing) for its members, and its

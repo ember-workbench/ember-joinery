@@ -3,7 +3,7 @@ import { tracked } from '@glimmer/tracking'
 import { fn } from '@ember/helper'
 import { on } from '@ember/modifier'
 import { Card } from '@ember-joinery/ember'
-import { ChartContainer, ChartTooltipContent, type ChartConfig } from '@ember-joinery/chart'
+import { ChartContainer, ChartTooltipContent } from '@ember-joinery/chart'
 
 const chartData = [
   { date: '2024-04-01', desktop: 222, mobile: 150 },
@@ -99,19 +99,12 @@ const chartData = [
   { date: '2024-06-30', desktop: 446, mobile: 400 },
 ]
 
-const chartConfig = {
-  views: {
-    label: 'Page Views',
-  },
-  desktop: {
-    label: 'Desktop',
-    color: 'var(--chart-2)',
-  },
-  mobile: {
-    label: 'Mobile',
-    color: 'var(--chart-1)',
-  },
-} satisfies ChartConfig
+// The labels: the series declare them, and the buttons show them.
+const labels = {
+  views: 'Page Views',
+  desktop: 'Desktop',
+  mobile: 'Mobile',
+}
 
 type ChartKey = 'desktop' | 'mobile'
 
@@ -139,7 +132,7 @@ export default class ChartBarInteractive extends Component {
   }
 
   isActive = (key: ChartKey) => String(this.activeChart === key)
-  labelOf = (key: ChartKey) => chartConfig[key].label
+  labelOf = (key: ChartKey) => labels[key]
   totalOf = (key: ChartKey) => this.total[key].toLocaleString()
   colorOf = (key: ChartKey) => `var(--color-${key})`
   setActiveChart = (key: ChartKey) => (this.activeChart = key)
@@ -171,7 +164,10 @@ export default class ChartBarInteractive extends Component {
         </div>
       </card.Header>
       <card.Content class="px-2 sm:p-6">
-        <ChartContainer @config={{chartConfig}} class="aspect-auto h-[250px] w-full" as |chart|>
+        <ChartContainer class="aspect-auto h-[250px] w-full" as |chart|>
+          <chart.Series @key="views" @label={{labels.views}} />
+          <chart.Series @key="desktop" @label={{labels.desktop}} @color="var(--chart-2)" />
+          <chart.Series @key="mobile" @label={{labels.mobile}} @color="var(--chart-1)" />
           <chart.BarChart
             @accessibilityLayer={{true}}
             @data={{chartData}}

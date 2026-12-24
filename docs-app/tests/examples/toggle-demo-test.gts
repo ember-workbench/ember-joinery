@@ -8,21 +8,18 @@ import ToggleDemo from 'docs-app/examples/toggle-demo'
 module('Example | toggle-demo', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a small outline toggle whose bookmark fills when it is on', async function (assert) {
+  test('a small outline toggle whose bookmark fills when it is on', async function () {
     await render(<template><ToggleDemo /></template>)
     const toggle = new ToggleHarness()
-    assert.strictEqual(toggle.label, 'Toggle bookmark')
-    assert.strictEqual(toggle.variant, 'outline')
-    assert.strictEqual(toggle.size, 'sm')
-    const icon = toggle.find(IconHarness).element
-    const empty = getComputedStyle(icon).fill
+    await toggle.read('label').should.equal('Toggle bookmark')
+    await toggle.read('variant').should.equal('outline')
+    await toggle.read('size').should.equal('sm')
+    const icon = toggle.find(IconHarness)
+    const empty = await icon.styleOf('element', 'fill')
     await toggle.toggle()
-    assert.true(toggle.isPressed)
-    assert.notStrictEqual(
-      getComputedStyle(icon).fill,
-      empty,
-      'group-data-[state=on]/toggle:fill-foreground',
-    )
+    await toggle.read('isPressed').should.be.true()
+    // group-data-[state=on]/toggle:fill-foreground
+    await icon.styleOf('element', 'fill').should.not.equal(empty)
     await a11yAudit()
   })
 })

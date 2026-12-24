@@ -1,27 +1,5 @@
 import { Questionnaire, toast } from '@ember-joinery/ember'
 
-const items = [
-  {
-    choices: [{ value: 'tool-calls' }, { value: 'approvals' }, { value: 'handoffs' }],
-    name: 'direction',
-    required: true,
-  },
-  {
-    choices: [
-      { value: 'progress' },
-      { value: 'decisions' },
-      { value: 'risks' },
-      { value: 'next-step' },
-    ],
-    name: 'signals',
-  },
-  {
-    choices: [{ value: 'now' }, { value: 'next-cycle' }, { value: 'backlog' }],
-    name: 'timing',
-    required: true,
-  },
-]
-
 function handleSubmit(event: SubmitEvent) {
   event.preventDefault()
 
@@ -41,7 +19,6 @@ function handleSubmit(event: SubmitEvent) {
   <Questionnaire
     class="mx-auto max-w-md"
     @defaultItem="direction"
-    @items={{items}}
     @shortcuts="letters"
     @onSubmit={{handleSubmit}}
     as |q|

@@ -1,5 +1,5 @@
 import { Card, Icon } from '@ember-joinery/ember'
-import { ChartContainer, ChartTooltipContent, type ChartConfig } from '@ember-joinery/chart'
+import { ChartContainer, ChartTooltipContent } from '@ember-joinery/chart'
 import { TrendingUp } from 'lucide'
 
 const chartData = [
@@ -10,21 +10,6 @@ const chartData = [
   { month: 'May', desktop: 209, mobile: 130, other: 100 },
   { month: 'June', desktop: 214, mobile: 140, other: 160 },
 ]
-
-const chartConfig = {
-  desktop: {
-    label: 'Desktop',
-    color: 'var(--chart-1)',
-  },
-  mobile: {
-    label: 'Mobile',
-    color: 'var(--chart-2)',
-  },
-  other: {
-    label: 'Other',
-    color: 'var(--chart-3)',
-  },
-} satisfies ChartConfig
 
 const margin = { left: 12, right: 12, top: 12 }
 const monthAbbr = (value: string) => value.slice(0, 3)
@@ -38,7 +23,10 @@ const monthAbbr = (value: string) => value.slice(0, 3)
       </card.Description>
     </card.Header>
     <card.Content>
-      <ChartContainer @config={{chartConfig}} as |chart|>
+      <ChartContainer as |chart|>
+        <chart.Series @key="desktop" @label="Desktop" @color="var(--chart-1)" />
+        <chart.Series @key="mobile" @label="Mobile" @color="var(--chart-2)" />
+        <chart.Series @key="other" @label="Other" @color="var(--chart-3)" />
         <chart.AreaChart
           @accessibilityLayer={{true}}
           @data={{chartData}}

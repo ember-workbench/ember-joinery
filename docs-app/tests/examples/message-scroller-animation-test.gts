@@ -8,6 +8,7 @@ import {
   EmptyHarness,
   MessageScrollerHarness,
   SelectHarness,
+  the,
 } from '@ember-joinery/test-support'
 import { chatTiming } from 'docs-app/examples/chat/scripted-chat'
 import MessageScrollerAnimation from 'docs-app/examples/message-scroller-animation'
@@ -21,7 +22,7 @@ module('Example | message-scroller-animation', function (hooks) {
   hooks.beforeEach(() => void (chatTiming.scale = 0))
   hooks.afterEach(() => void (chatTiming.scale = 1))
 
-  test("a user's row plays the picked entrance; the reply streams in below without one", async function (assert) {
+  test("a user's row plays the picked entrance; the reply streams in below without one", async function () {
     const played: Keyframe[][] = []
     const animate = HTMLElement.prototype.animate
     HTMLElement.prototype.animate = function (this: HTMLElement, keyframes, options) {
@@ -30,22 +31,24 @@ module('Example | message-scroller-animation', function (hooks) {
     }
     try {
       await render(<template><MessageScrollerAnimation /></template>)
-      assert.true(new EmptyHarness().exists)
+      await new EmptyHarness().read('exists').should.be.true()
       const preset = new SelectHarness()
-      assert.strictEqual(preset.valueText, 'Fade')
+      await preset.read('valueText').should.equal('Fade')
 
       await button('Send Message').click()
       const chat = new MessageScrollerHarness()
       await chat.settle()
-      assert.strictEqual(chat.messageIds.length, 2)
-      assert.deepEqual(played, [[{ opacity: 0 }, { opacity: 1 }]], 'one entrance, the fade')
+      await chat.read('messageIds').should.have.length(2)
+      // one entrance, the fade
+      await the(played).should.eql([[{ opacity: 0 }, { opacity: 1 }]])
 
       await preset.select('pop')
-      assert.strictEqual(preset.valueText, 'Pop')
+      await preset.read('valueText').should.equal('Pop')
       await button('Send Message').click()
       await chat.settle()
-      assert.strictEqual(played.length, 2)
-      assert.strictEqual(played[1]![0]!.transform, 'translateY(6px) scale(0.94)', 'then the pop')
+      await the(played).should.have.length(2)
+      // then the pop
+      await the(played[1]![0]!.transform).should.equal('translateY(6px) scale(0.94)')
     } finally {
       HTMLElement.prototype.animate = animate
     }

@@ -10,17 +10,17 @@ A modal dialog that interrupts the user with important content and expects a res
 pnpm add @ember-joinery/ember lucide
 ```
 
-Or copy the source into your app, to change it as your own
+Or copy the source into your app, so that you can change it
 ([Copy components](/getting-started/copy.md)):
 
 ```bash
 npx ember-joinery add alert-dialog
 ```
 
-It copies the components it uses too: Button.
+It also copies the components that it uses: Button.
 
-Import Joinery's CSS once (see [Installation](/getting-started/installation.md)), then the
-component where you use it:
+Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). Then import
+the component where you use it:
 
 ```gts
 import { AlertDialog } from '@ember-joinery/ember'
@@ -48,12 +48,12 @@ import { AlertDialog } from '@ember-joinery/ember'
 ```
 
 Where upstream's trigger wraps your Button with `asChild`, give the Button the `trigger`
-modifier. Cancel and Action are Buttons, and both close the dialog; listen for the Action's
-click to act on it. Its state is its own, or yours with `@open` and `@onOpenChange`, as a
-[Dialog](/components/dialog.md)'s is.
+modifier. Cancel and Action are Buttons, and both close the dialog. To act on the Action, listen
+for its click. The dialog controls its own state, or you control it with `@open` and
+`@onOpenChange`, as with a [Dialog](/components/dialog.md).
 
-Name the block parameter something other than a tag you use inside it: with `as |a|`, an `<a>`
-link in the content would be a call to it.
+Give the block parameter a name that is not a tag that you use inside it. With `as |a|`, an
+`<a>` link in the content becomes a call to that parameter.
 
 ## Composition
 
@@ -92,7 +92,7 @@ Use the `Media` part to add a media element such as an icon or image to the aler
 
 ## Small with Media
 
-Use `@size="sm"` to make the alert dialog smaller and the `Media` part to add a media element
+Use `@size="sm"` to make the alert dialog smaller. Use the `Media` part to add a media element
 such as an icon or image to the alert dialog.
 
 <Example @name="alert-dialog-small-media" @title="Small with Media" />
@@ -106,9 +106,9 @@ alert dialog.
 
 ## RTL
 
-Joinery's styles use logical properties, so an alert dialog lays itself out right to left
-inside any element with `dir="rtl"` (see [Direction](/primitives/direction.md)): its text starts
-on the right, and Cancel comes first, on the right.
+Joinery's styles use logical properties. Inside an element with `dir="rtl"`, the alert dialog
+lays out from right to left (see [Direction](/primitives/direction.md)). Its text starts on the
+right, and Cancel comes first, on the right.
 
 <Example @name="alert-dialog-rtl" @title="RTL" @dir="rtl" />
 
@@ -124,10 +124,10 @@ on the right, and Cancel comes first, on the right.
 | `@onClose`      | `(returnValue: string) => void` |         | Called when it closes itself                             |
 | `@name`         | `string`                        |         | Its name, for `AlertDialogHarness` (`data-test-jn-name`) |
 
-It is always modal. It renders an element with `display: contents`, and yields `Trigger`,
-`Content`, `Header`, `Footer`, `Media`, `Title`, `Description`, `Action` and `Cancel`, the
-`trigger`, `action` and `cancel` modifiers for elements of your own, and `isOpen`, `open` and
-`setOpen`.
+It is always modal. It renders an element with `display: contents`. It yields the parts
+`Trigger`, `Content`, `Header`, `Footer`, `Media`, `Title`, `Description`, `Action` and `Cancel`.
+It also yields the `trigger`, `action` and `cancel` modifiers for elements of your own, and
+`isOpen`, `open` and `setOpen`.
 
 ### Content
 
@@ -136,7 +136,7 @@ It is always modal. It renders an element with `display: contents`, and yields `
 | `@size`  | `"default" \| "sm"` | `"default"` | `sm` is narrower, centres its header, and puts its buttons side by side |
 
 It takes the same focus and dismissal handlers as a [Dialog's Content](/components/dialog.md),
-`@forceMount` and `@as`. It has no close button: Cancel is the way out.
+`@forceMount` and `@as`. It has no close button. Cancel closes it.
 
 ### Action and Cancel
 
@@ -177,11 +177,12 @@ That is the [APG alert dialog pattern](https://www.w3.org/WAI/ARIA/apg/patterns/
 
 ## Accessibility
 
-- The content has the `alertdialog` role, named by its Title and described by its Description.
-  Give it both; in development, one without them says so.
-- Focus starts on Cancel, the choice that changes nothing, so Enter can't confirm by accident.
-- A press outside doesn't close it: it waits for an answer. Escape does, as Cancel would.
-- The page behind it is inert and doesn't scroll, as behind a modal [Dialog](/components/dialog.md).
+- The content has the `alertdialog` role. Its Title names it, and its Description describes it.
+  Give it both. In development, an alert dialog without them gives a warning.
+- Focus starts on Cancel, the choice that changes nothing, so Enter cannot confirm by accident.
+- A press outside does not close it: it waits for an answer. Escape closes it, as Cancel does.
+- The page behind it is inert and does not scroll, as behind a modal
+  [Dialog](/components/dialog.md).
 
 ## Testing
 
@@ -193,9 +194,9 @@ import { AlertDialogHarness } from '@ember-joinery/test-support'
 
 const alert = new AlertDialogHarness('delete-account')
 await alert.open()
-assert.dom(alert.cancelButton).isFocused()
+await alert.isFocusedAt('cancelButton').should.be.true()
 await alert.confirm()
-assert.false(alert.isOpen)
+await alert.read('isOpen').should.be.false()
 ```
 
 | Member         | What it is                                   |

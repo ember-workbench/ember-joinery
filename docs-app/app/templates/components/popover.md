@@ -1,6 +1,6 @@
 # Popover
 
-Displays rich content in a portal, triggered by a button.
+Shows rich content in a portal. A button opens it.
 
 <Example @name="popover-demo" @title="Popover" />
 
@@ -10,15 +10,15 @@ Displays rich content in a portal, triggered by a button.
 pnpm add @ember-joinery/ember
 ```
 
-Or copy the source into your app, to change it as your own
+Or copy the source into your app, so that you can change it
 ([Copy components](/getting-started/copy.md)):
 
 ```bash
 npx ember-joinery add popover
 ```
 
-Import Joinery's CSS once (see [Installation](/getting-started/installation.md)), then the
-component where you use it:
+Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). Then import
+the component where you use it:
 
 ```gts
 import { Popover } from '@ember-joinery/ember'
@@ -45,7 +45,7 @@ import { Button, Popover } from '@ember-joinery/ember'
 </template>
 ```
 
-Its state is its own, or yours: pass `@open` with `@onOpenChange` to control it, or
+Its state is its own, or yours. Pass `@open` with `@onOpenChange` to control it, or
 `@defaultOpen` to start it open.
 
 ## Composition
@@ -60,7 +60,7 @@ Popover
 
 ## Basic
 
-A simple popover with a header, title, and description.
+A popover with a header, title, and description.
 
 <Example @name="popover-basic" @title="Basic" />
 
@@ -78,9 +78,9 @@ A popover with form fields inside.
 
 ## RTL
 
-Joinery's components take their direction from the nearest `dir` (see
-[Direction](/primitives/direction.md)). `@side` is a physical side, as Radix's: `left` is on
-the left in both directions, while `@align="start"` follows the text.
+Joinery's components get their direction from the nearest `dir` (see
+[Direction](/primitives/direction.md)). `@side` is a physical side, as in Radix. `left` is on the
+left in both directions. `@align="start"` follows the text.
 
 <Example @name="popover-rtl" @title="RTL" @dir="rtl" />
 
@@ -111,7 +111,7 @@ also takes ember-primitives' positioning arguments, which every Content of it us
 | `@alignOffset`                                                   | `number`                                 | `0`        | Its shift from the start or end, in pixels            |
 | `@avoidCollisions`                                               | `boolean`                                | `true`     | Flip and shift to stay in view                        |
 | `@collisionPadding`                                              | `number` or per side                     | `0`        | How far from the viewport's edges to stay             |
-| `@sticky`                                                        | `"partial" \| "always"`                  | `partial`  | Whether it may shift off its trigger                  |
+| `@sticky`                                                        | `"partial" \| "always"`                  | `partial`  | Whether it can shift off its trigger                  |
 | `@hideWhenDetached`                                              | `boolean`                                | `false`    | Hide it while its trigger is scrolled out of view     |
 | `@forceMount`                                                    | `boolean`                                | `false`    | Keep it rendered while closed, to animate it yourself |
 | `@onOpenAutoFocus`                                               | `(event) => void`                        |            | Before focus moves in; `preventDefault()` to stop it  |
@@ -120,10 +120,10 @@ also takes ember-primitives' positioning arguments, which every Content of it us
 | `@onPointerDownOutside`, `@onFocusOutside`, `@onInteractOutside` | `(event) => void`                        |            | `preventDefault()` keeps it open                      |
 | `@as`                                                            | tag name                                 | `div`      | The tag to render                                     |
 
-`p.Header` is a `<div>`, `p.Title` a `<div>` that names the content (its `aria-labelledby`) and
-`p.Description` a `<p>` that describes it (its `aria-describedby`). `p.Trigger` is a `<button>`,
-`p.Anchor` places the content against itself instead of the trigger, and `p.Close` (Radix's,
-unstyled) closes it. Each takes `@as`.
+`p.Header` is a `<div>`, and `p.Trigger` is a `<button>`. `p.Title` is a `<div>` that names the
+content (its `aria-labelledby`). `p.Description` is a `<p>` that describes it (its
+`aria-describedby`). `p.Anchor` places the content against itself instead of the trigger.
+`p.Close` (Radix's, unstyled) closes the popover. Each takes `@as`.
 
 ### Data attributes
 
@@ -134,7 +134,7 @@ unstyled) closes it. Each takes `@as`.
 | content                    | `class="jn-popover-content"`, `data-slot="popover-content"`, `role="dialog"`, `data-state`, `data-side`, `data-align`, `data-test-jn-part="content"`, `data-test-jn-owner` |
 | header, title, description | `class="jn-popover-header"` (`-title`, `-description`), `data-slot="popover-header"` (…)                                                                                   |
 
-A Button of your own keeps its own `data-slot="button"`, as upstream's `asChild` does; the
+A Button of your own keeps its own `data-slot="button"`, as upstream's `asChild` does. The
 Trigger part renders `data-slot="popover-trigger"`.
 
 ## Keyboard interactions
@@ -148,14 +148,14 @@ Trigger part renders `data-slot="popover-trigger"`.
 
 ## Accessibility
 
-- The content has the `dialog` role, and is named by its Title, or else by its trigger; give it
-  `aria-label` to name it yourself.
-- Opening it moves focus to its first focusable element that isn't a link (or to the content),
-  and closing it brings focus back to the trigger, unless the user pressed elsewhere.
+- The content has the `dialog` role. Its Title names it, or else its trigger names it. To name it
+  yourself, give it `aria-label`.
+- When it opens, focus moves to its first focusable element that is not a link (or to the
+  content). When it closes, focus goes back to the trigger, unless the user pressed elsewhere.
 - It is in the browser's top layer while open, so no ancestor's `overflow` clips it.
-- A modal one (`@modal`) keeps focus in and the pointer off the rest of the page, and, as
-  Radix's does, hides the rest of the page from screen readers and stops it scrolling until it
-  closes.
+- A modal one (`@modal`) keeps focus inside, and the pointer off the rest of the page. As
+  Radix's does, it also hides the rest of the page from screen readers, and stops it scrolling.
+  Both effects end when the popover closes.
 
 ## Testing
 
@@ -166,9 +166,9 @@ import { PopoverHarness } from '@ember-joinery/test-support'
 
 const popover = new PopoverHarness()
 await popover.open()
-assert.strictEqual(popover.label, 'Dimensions')
+await popover.read('label').should.equal('Dimensions')
 await popover.pressEscape()
-assert.false(popover.isOpen)
+await popover.read('isOpen').should.be.false()
 ```
 
 | Member                            | What it is                                            |

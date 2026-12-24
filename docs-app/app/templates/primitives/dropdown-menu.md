@@ -1,11 +1,13 @@
 # Dropdown Menu
 
-A menu opened by a button, as Radix's `DropdownMenu`: its content is a `role="menu"` in the
-browser's top layer, placed against its trigger, with the arrow keys, Home, End and typeahead
-between its items, submenus that open on hover or the arrow pointing into them, and Escape or a
-press outside closing it. It covers ember-primitives' `Menu`, which it is also exported as. It
-has no styles; the styled [Dropdown Menu](/components/dropdown-menu.md) is built on it, and
-[Context Menu](/primitives/context-menu.md) shares its content and items.
+A menu that a button opens, as Radix's `DropdownMenu`. Its content is a `role="menu"` in the
+browser's top layer, against its trigger. The arrow keys, Home, End and typeahead move between
+its items. Submenus open on hover, or on the arrow key that points into them. Escape or a press
+outside closes it.
+
+It covers ember-primitives' `Menu`, and the module also exports it with that name. It has no
+styles. The styled [Dropdown Menu](/components/dropdown-menu.md) uses it, and [Context
+Menu](/primitives/context-menu.md) shares its content and items.
 
 <Example @name="dropdown-menu-headless" @title="ember-primitives' Menu" />
 
@@ -40,49 +42,52 @@ import { DropdownMenu } from '@ember-joinery/primitives/dropdown-menu'
 
 - **State.** Pass `@open` with `@onOpenChange` to control it, or start it with `@defaultOpen`.
   It yields `isOpen`, `open`, `close`, `toggle` and `setOpen`. A submenu's state works the same
-  way, and as Radix's, a submenu closes (`@onOpenChange(false)`) when the menu it is in closes and
-  when it goes away, so one your state holds open isn't open again the next time its menu opens.
-  A checkbox item's (`@checked`, `@onCheckedChange`) and a radio group's (`@value`,
-  `@onValueChange`) are yours, as Radix's are.
-- **Items.** Selecting one (a click, Enter or Space, or a press on the trigger let go over it)
-  calls `@onSelect` with a cancelable event, then closes the menu unless you prevented it. A
-  disabled item can't be focused and the keys and typeahead pass over it; `@textValue` is the
-  text typeahead matches. An item belongs to the menu content it is rendered in, so `m.Item`
-  works in a submenu too.
-- **Your own elements.** `{{m.trigger}}`, `{{m.item}}`, `{{m.checkboxItem}}`, `{{m.group}}`,
-  `{{m.label}}`, `{{m.separator}}` and `{{m.arrow}}`; a radio group yields `{{g.item value=…}}`
-  and a submenu `{{s.trigger}}`. Each part also takes `@as`.
+  way. As in Radix, a submenu closes (`@onOpenChange(false)`) when its menu closes and when it
+  goes away. Thus a submenu that your state holds open does not open again the next time its
+  menu opens. As in Radix, you own the state of a checkbox item (`@checked`, `@onCheckedChange`)
+  and a radio group (`@value`, `@onValueChange`).
+- **Items.** To select an item, click it, press Enter or Space, or press the trigger and let go
+  over the item. This calls `@onSelect` with a cancelable event. Then the menu closes, unless
+  you prevented it. A disabled item cannot take focus, and the keys and typeahead skip it.
+  `@textValue` is the text that typeahead matches. An item belongs to the menu content that it
+  renders in, so `m.Item` works in a submenu too.
+- **Your own elements.** Use `{{m.trigger}}`, `{{m.item}}`, `{{m.checkboxItem}}`, `{{m.group}}`,
+  `{{m.label}}`, `{{m.separator}}` and `{{m.arrow}}`. A radio group yields `{{g.item value=…}}`,
+  and a submenu yields `{{s.trigger}}`. Each part also takes `@as`.
 - **Placement.** The content takes Radix's Popper arguments, with Radix's defaults: below the
-  trigger, centred, touching it. A submenu goes beside its trigger on the side the text reads
-  towards, aligned with its top. CSS anchor positioning places them where the browser has it,
-  and Floating UI otherwise (see [Anchor](/primitives/anchor.md)).
-- **Focus.** Opened from the keyboard, focus goes to the first item; by the pointer, to the
-  content. Tab stays in the menu, and closing it brings focus back to the trigger.
+  trigger, centred, touching it. A submenu goes beside its trigger, on the side that the text
+  reads towards, aligned with its top. Where the browser has CSS anchor positioning, it places
+  them. Elsewhere, Floating UI does (see [Anchor](/primitives/anchor.md)).
+- **Focus.** When the keyboard opens the menu, focus goes to the first item. When the pointer
+  opens it, focus goes to the content. Tab keeps focus in the menu. When the menu closes, focus
+  goes back to the trigger.
 - **The pointer.** An item takes focus when the pointer rests on it. A submenu opens 100ms after
-  the pointer reaches its trigger, and on its way there the pointer may cross other items without
-  closing it: Radix's grace area, the triangle from where it left the trigger to the submenu.
-- **Modal.** By default, as Radix's, the menu is modal: the rest of the page ignores the pointer,
-  is inert (see [`inertOthers`](/primitives/hide-others.md)) and doesn't scroll
-  ([`scrollLock`](/primitives/scroll-lock.md)). `@modal={{false}}` leaves the page alone, and
-  focus going outside then closes the menu.
+  the pointer reaches its trigger. On its way to the submenu, the pointer can cross other items,
+  and the submenu stays open. This is Radix's grace area: the triangle from where the pointer
+  left the trigger to the submenu.
+- **Modal.** By default, as in Radix, the menu is modal. The rest of the page ignores the
+  pointer, is inert (see [`inertOthers`](/primitives/hide-others.md)) and does not scroll
+  ([`scrollLock`](/primitives/scroll-lock.md)). `@modal={{false}}` leaves the page alone. Then,
+  when focus goes outside, the menu closes.
 - **Styles.** The contents are popovers in the top layer, so the browser's own popover styles
-  apply: style over them. They get Radix's custom properties,
-  `--radix-dropdown-menu-content-transform-origin`, `-available-width`, `-available-height`,
-  and `--radix-dropdown-menu-trigger-width` and `-height`. Items get `data-highlighted` while
-  focused, and `data-disabled`; checkbox and radio items, `data-state`.
+  apply. Style over them. They get Radix's custom properties:
+  `--radix-dropdown-menu-content-transform-origin`, `-available-width`, `-available-height`, and
+  `--radix-dropdown-menu-trigger-width` and `-height`. Items get `data-highlighted` while
+  focused, and `data-disabled`. Checkbox and radio items also get `data-state`.
 
 ## From ember-primitives
 
 ember-primitives' `Menu` is this component: `import { Menu } from
 '@ember-joinery/primitives/dropdown-menu'`. Its `Trigger` and `trigger` modifier take
-`@stopPropagation` and `@preventDefault` for the click; its `Content` yields `Item` (with
+`@stopPropagation` and `@preventDefault` for the click. Its `Content` yields `Item` (with
 `@onSelect`), `LinkItem` (with `@href`, `@includeActiveQueryParams` and `@activeOnSubPaths`) and
-`Separator`; its root takes `@placement`, `@offsetOptions`, `@flipOptions`, `@shiftOptions`,
-`@middleware` and `@strategy`; and it yields `arrow` and `isOpen`. Joinery's opens on a press
-(the pointer going down) rather than a click, as Radix's does, moves between items with
-ArrowUp and ArrowDown only (a vertical menu, where ember-primitives' tabster mover takes all four
-arrows), and adds what Radix's has: checkbox and radio items, labels, groups, submenus and
-typeahead.
+`Separator`. Its root takes `@placement`, `@offsetOptions`, `@flipOptions`, `@shiftOptions`,
+`@middleware` and `@strategy`, and it yields `arrow` and `isOpen`.
+
+As Radix's menu does, Joinery's menu opens on a press (when the pointer goes down), not on a
+click. It moves between items with ArrowUp and ArrowDown only, as a vertical menu does.
+ember-primitives' tabster mover takes all four arrows. Joinery's menu also adds what Radix's
+has: checkbox and radio items, labels, groups, submenus and typeahead.
 
 ## API
 
@@ -110,7 +115,7 @@ import { DropdownMenuHarness } from '@ember-joinery/test-support'
 
 const menu = new DropdownMenuHarness()
 await menu.openWithKeyboard()
-assert.strictEqual(menu.highlighted, 'Item 1')
+await menu.read('highlighted').should.equal('Item 1')
 ```
 
 The [Dropdown Menu](/components/dropdown-menu.md#testing) page lists its members.

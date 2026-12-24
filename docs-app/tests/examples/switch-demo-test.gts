@@ -8,19 +8,21 @@ import SwitchDemo from 'docs-app/examples/switch-demo'
 module('Example | switch-demo', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('an airplane mode switch, which its label toggles', async function (assert) {
+  test('an airplane mode switch, which its label toggles', async function () {
     await render(<template><SwitchDemo /></template>)
     const airplane = new SwitchHarness()
     const label = new LabelHarness()
 
-    assert.strictEqual(airplane.label, 'Airplane Mode')
-    assert.strictEqual(label.control, airplane.element, 'the Label names the switch')
-    assert.strictEqual(airplane.size, 'default')
-    assert.false(airplane.isChecked)
+    await airplane.read('label').should.equal('Airplane Mode')
+    // the Label names the switch
+    await label.read('control').should.equal(airplane.element)
+    await airplane.read('size').should.equal('default')
+    await airplane.read('isChecked').should.be.false()
     await airplane.toggle()
-    assert.true(airplane.isChecked)
+    await airplane.read('isChecked').should.be.true()
     await label.click()
-    assert.false(airplane.isChecked, 'a click on the label toggles it')
+    // a click on the label toggles it
+    await airplane.read('isChecked').should.be.false()
     await a11yAudit()
   })
 })

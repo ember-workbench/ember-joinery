@@ -16,12 +16,11 @@ class EmbedNoticeHarness extends Harness {
 module('Example | iframe-embedded', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('the tests run in the top window, so it says the page is on its own', async function (assert) {
+  test('the tests run in the top window, so it says the page is on its own', async function () {
     await render(<template><IframeEmbedded /></template>)
-    assert.strictEqual(
-      new EmbedNoticeHarness().text,
-      'This page is open on its own, not in a frame.',
-    )
+    await new EmbedNoticeHarness()
+      .read('text')
+      .should.equal('This page is open on its own, not in a frame.')
     await a11yAudit()
   })
 })

@@ -4,7 +4,7 @@ import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { FormHarness, field } from '@ember-formwright/test-support'
 import { Toaster } from '@ember-joinery/ember'
-import { ToasterHarness, setupToaster } from '@ember-joinery/test-support'
+import { ToasterHarness, setupToaster, the } from '@ember-joinery/test-support'
 import { SwitchFieldHarness } from '@ember-joinery/formwright/test-support'
 import FormwrightSwitch from 'docs-app/examples/formwright-switch'
 
@@ -17,7 +17,7 @@ module('Example | formwright-switch', function (hooks) {
   setupRenderingTest(hooks)
   setupToaster(hooks)
 
-  test('multi-factor authentication must be on to save', async function (assert) {
+  test('multi-factor authentication must be on to save', async function () {
     await render(
       <template>
         <FormwrightSwitch />
@@ -25,17 +25,19 @@ module('Example | formwright-switch', function (hooks) {
       </template>,
     )
     const security = new SecurityForm()
-    assert.false(security.twoFactor.value)
+    await the(security.twoFactor.value).should.be.false()
     await security.submit()
-    assert.deepEqual(security.twoFactor.errors, [
+    await the(security.twoFactor.errors).should.eql([
       'It is highly recommended to enable two-factor authentication.',
     ])
     await a11yAudit()
 
     await security.twoFactor.check()
-    assert.false(security.twoFactor.isInvalid)
+    await the(security.twoFactor.isInvalid).should.be.false()
     await security.submit()
-    assert.deepEqual(JSON.parse(new ToasterHarness().toast().description!), { twoFactor: true })
+    await the(JSON.parse(new ToasterHarness().toast().description!)).should.eql({
+      twoFactor: true,
+    })
     await a11yAudit()
   })
 })

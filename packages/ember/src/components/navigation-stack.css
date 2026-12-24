@@ -1,0 +1,95 @@
+/*
+ * Joinery's own: shadcn/ui has no navigation stack, so nothing here is ported from upstream's
+ * style sheets, and it is the same in every style. The stack wraps the app's screens, so its
+ * elements are styled by `data-jn-navigation-stack-*` attributes, not `data-slot`.
+ */
+:where([data-jn-navigation-stack]) {
+  position: relative;
+  min-width: 0;
+}
+
+/* The swipe is horizontal: the browser keeps the vertical scroll, and sends the rest. */
+:where([data-jn-navigation-stack][data-edge-swipe]) {
+  touch-action: pan-y pinch-zoom;
+}
+
+/*
+ * The view transition: the content is one named group, which the browser draws as the old
+ * screen and the new screen. The stack sets `data-transitioning` on its root only while its own
+ * view transition runs. Thus a page has the name one time, and a view transition that the app
+ * starts (or a different stack) does not slide this stack. A browser without View Transitions
+ * ignores all of this.
+ */
+:where([data-jn-navigation-stack][data-transitioning] > [data-jn-navigation-stack-content]) {
+  view-transition-name: jn-navigation-stack;
+}
+
+/* The screens stay inside the stack while they slide. */
+::view-transition-group(jn-navigation-stack) {
+  overflow: clip;
+}
+
+/* Right to left, each screen moves the other way. */
+:where(
+  :root:has([data-jn-navigation-stack][data-transitioning]:dir(rtl))
+)::view-transition-image-pair(jn-navigation-stack) {
+  --jn-navigation-stack-sign: -1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Push: the new screen comes from the inline end, over the old screen. */
+  :where(
+    :root:has([data-jn-navigation-stack][data-transitioning][data-direction='push'])
+  )::view-transition-old(jn-navigation-stack) {
+    mix-blend-mode: normal;
+    animation: 350ms cubic-bezier(0.32, 0.72, 0, 1) both jn-navigation-stack-under-out;
+  }
+
+  :where(
+    :root:has([data-jn-navigation-stack][data-transitioning][data-direction='push'])
+  )::view-transition-new(jn-navigation-stack) {
+    mix-blend-mode: normal;
+    animation: 350ms cubic-bezier(0.32, 0.72, 0, 1) both jn-navigation-stack-over-in;
+  }
+
+  /* Pop: the old screen goes to the inline end, and uncovers the new screen. */
+  :where(
+    :root:has([data-jn-navigation-stack][data-transitioning][data-direction='pop'])
+  )::view-transition-old(jn-navigation-stack) {
+    z-index: 1;
+    mix-blend-mode: normal;
+    animation: 350ms cubic-bezier(0.32, 0.72, 0, 1) both jn-navigation-stack-over-out;
+  }
+
+  :where(
+    :root:has([data-jn-navigation-stack][data-transitioning][data-direction='pop'])
+  )::view-transition-new(jn-navigation-stack) {
+    mix-blend-mode: normal;
+    animation: 350ms cubic-bezier(0.32, 0.72, 0, 1) both jn-navigation-stack-under-in;
+  }
+}
+
+/* The screen on top moves its full width. The screen below moves a third, as on iOS. */
+@keyframes jn-navigation-stack-over-in {
+  from {
+    transform: translateX(calc(100% * var(--jn-navigation-stack-sign, 1)));
+  }
+}
+
+@keyframes jn-navigation-stack-over-out {
+  to {
+    transform: translateX(calc(100% * var(--jn-navigation-stack-sign, 1)));
+  }
+}
+
+@keyframes jn-navigation-stack-under-in {
+  from {
+    transform: translateX(calc(-30% * var(--jn-navigation-stack-sign, 1)));
+  }
+}
+
+@keyframes jn-navigation-stack-under-out {
+  to {
+    transform: translateX(calc(-30% * var(--jn-navigation-stack-sign, 1)));
+  }
+}

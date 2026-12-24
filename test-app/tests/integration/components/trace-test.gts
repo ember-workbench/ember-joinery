@@ -1,5 +1,6 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
 import { render, settled } from '@ember/test-helpers'
 import { tracked } from '@glimmer/tracking'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
@@ -27,17 +28,22 @@ import {
   TraceHarness,
   TraceLineHarness,
   tab,
+  the,
 } from '@ember-joinery/test-support'
+import { Line, Row } from 'test-app/tests/helpers/harnesses/components/trace'
 
 const STATUSES: TraceLineStatus[] = ['error', 'running', 'pending']
 
 /** A rendered length in pixels. */
 const px = (value: string) => Number.parseFloat(value)
 
+/** The colour of the test's own body text, `[data-test-text]`. */
+const bodyColor = () => new FixtureHarness('text').styleOf('element', 'color')
+
 module('Integration | components | trace', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it renders upstream classes and data attributes on every part', async function (assert) {
+  test('it renders upstream classes and data attributes on every part', async function () {
     await render(
       <template>
         <Trace @name="steps">
@@ -50,51 +56,44 @@ module('Integration | components | trace', function (hooks) {
       </template>,
     )
     const trace = new TraceHarness('steps')
-    assert
-      .dom(trace.element)
-      .hasTagName('div')
-      .hasClass('jn-trace')
-      .hasAttribute('data-slot', 'trace')
-      .doesNotHaveAttribute(
-        'role',
-        'it adds no role: each line takes its semantics from its wrapper',
-      )
+    await trace.tagNameOf().should.equal('div')
+    await trace.classesOf().should.include('jn-trace')
+    await trace.attributeOf('element', 'data-slot').should.equal('trace')
+    // it adds no role: each line takes its semantics from its wrapper
+    await trace.attributeOf('element', 'role').should.be.null()
     const line = new TraceLineHarness('search')
-    assert
-      .dom(line.element)
-      .hasTagName('span', 'a span: not a button, not a tab stop')
-      .hasClass('jn-trace-line')
-      .hasAttribute('data-slot', 'trace-line')
-      .doesNotHaveAttribute('data-status', 'none for work that is done')
-      .doesNotHaveAttribute('tabindex')
+    // a span: not a button, not a tab stop
+    await line.tagNameOf().should.equal('span')
+    await line.classesOf().should.include('jn-trace-line')
+    await line.attributeOf('element', 'data-slot').should.equal('trace-line')
+    // none for work that is done
+    await line.attributeOf('element', 'data-status').should.be.null()
+    await line.attributeOf('element', 'tabindex').should.be.null()
     const [icon] = line.icons
-    assert
-      .dom(icon)
-      .hasTagName('span')
-      .hasClass('jn-trace-icon')
-      .hasAttribute('data-slot', 'trace-icon')
-      .hasAttribute('aria-hidden', 'true', 'decoration: the title is the name')
-    assert
-      .dom(line.titleElement)
-      .hasTagName('span')
-      .hasClass('jn-trace-title')
-      .hasAttribute('data-slot', 'trace-title')
-    assert
-      .dom(line.part('description'))
-      .hasTagName('span')
-      .hasClass('jn-trace-description')
-      .hasAttribute('data-slot', 'trace-description')
-    assert.strictEqual(line.title, 'Searched for useChat')
-    assert.strictEqual(line.description, '8 results')
-    assert.true(line.hasDescription)
-    assert.strictEqual(line.text, 'Searched for useChat 8 results')
-    assert.strictEqual(line.status, null)
-    assert.strictEqual(line.control, null, 'a line on its own reads as text')
-    assert.deepEqual(trace.titles, ['Searched for useChat'])
+    await line.tagNameOf(icon!).should.equal('span')
+    await line.classesOf(icon!).should.include('jn-trace-icon')
+    await line.attributeOf(icon!, 'data-slot').should.equal('trace-icon')
+    // decoration: the title is the name
+    await line.attributeOf(icon!, 'aria-hidden').should.equal('true')
+    await line.tagNameOf('titleElement').should.equal('span')
+    await line.classesOf('titleElement').should.include('jn-trace-title')
+    await line.attributeOf('titleElement', 'data-slot').should.equal('trace-title')
+    const description = line.part('description')
+    await line.tagNameOf(description).should.equal('span')
+    await line.classesOf(description).should.include('jn-trace-description')
+    await line.attributeOf(description, 'data-slot').should.equal('trace-description')
+    await line.read('title').should.equal('Searched for useChat')
+    await line.read('description').should.equal('8 results')
+    await line.read('hasDescription').should.be.true()
+    await line.read('text').should.equal('Searched for useChat 8 results')
+    await line.read('status').should.be.null()
+    // a line on its own reads as text
+    await line.read('control').should.be.null()
+    await trace.read('titles').should.eql(['Searched for useChat'])
     await a11yAudit()
   })
 
-  test('the style sheet styles it: a muted row, its icon at 16px, a title that truncates', async function (assert) {
+  test('the style sheet styles it: a muted row, its icon at 16px, a title that truncates', async function () {
     await render(
       <template>
         <p data-test-text>Body text</p>
@@ -110,46 +109,42 @@ module('Integration | components | trace', function (hooks) {
       </template>,
     )
     const trace = new TraceHarness()
-    const list = getComputedStyle(trace.element)
-    assert.strictEqual(list.display, 'flex')
-    assert.strictEqual(list.flexDirection, 'column')
-    assert.strictEqual(list.rowGap, '8px', 'gap-2')
+    await trace.styleOf('element', 'display').should.equal('flex')
+    await trace.styleOf('element', 'flex-direction').should.equal('column')
+    // gap-2
+    await trace.styleOf('element', 'row-gap').should.equal('8px')
 
-    const line = new TraceLineHarness('edit')
-    const style = getComputedStyle(line.element)
-    assert.strictEqual(style.display, 'flex')
-    assert.strictEqual(style.alignItems, 'center')
-    assert.strictEqual(style.columnGap, '8px', 'gap-2')
-    assert.strictEqual(style.fontSize, '14px', 'text-sm')
-    assert.notStrictEqual(
-      style.color,
-      getComputedStyle(document.querySelector('[data-test-text]')!).color,
-      'text-muted-foreground',
-    )
-    const icon = getComputedStyle(line.icons[0]!)
-    assert.strictEqual(px(icon.width), 16, 'size-4')
-    assert.strictEqual(icon.flexShrink, '0')
-    assert.strictEqual(getComputedStyle(line.icons[0]!.querySelector('svg')!).width, '16px')
+    const line = new Line('edit')
+    await line.styleOf('element', 'display').should.equal('flex')
+    await line.styleOf('element', 'align-items').should.equal('center')
+    // gap-2
+    await line.styleOf('element', 'column-gap').should.equal('8px')
+    // text-sm
+    await line.styleOf('element', 'font-size').should.equal('14px')
+    // text-muted-foreground
+    await line.styleOf('element', 'color').should.not.equal(await bodyColor())
+    const icon = line.icons[0]!
+    // size-4
+    await the(px(await line.styleOf(icon, 'width'))).should.equal(16)
+    await line.styleOf(icon, 'flex-shrink').should.equal('0')
+    await line.styleOf('iconSvg', 'width').should.equal('16px')
 
-    const title = getComputedStyle(line.titleElement)
-    assert.strictEqual(title.overflow, 'hidden', 'truncate')
-    assert.strictEqual(title.textOverflow, 'ellipsis')
-    assert.strictEqual(title.whiteSpace, 'nowrap')
-    assert.ok(
-      line.titleElement.scrollWidth > line.titleElement.clientWidth,
-      'a long title is cut off',
-    )
-    const description = getComputedStyle(line.part('description'))
-    assert.strictEqual(description.flexShrink, '0', "the description doesn't truncate")
-    assert.strictEqual(description.fontVariantNumeric, 'tabular-nums')
-    assert.ok(
-      line.element.getBoundingClientRect().width <= 240,
-      'the line fits its container (max-w-full)',
-    )
+    // truncate
+    await line.styleOf('titleElement', 'overflow').should.equal('hidden')
+    await line.styleOf('titleElement', 'text-overflow').should.equal('ellipsis')
+    await line.styleOf('titleElement', 'white-space').should.equal('nowrap')
+    // a long title is cut off
+    await the(line.titleElement.scrollWidth).should.be.above(line.titleElement.clientWidth)
+    const description = line.part('description')
+    // the description doesn't truncate
+    await line.styleOf(description, 'flex-shrink').should.equal('0')
+    await line.styleOf(description, 'font-variant-numeric').should.equal('tabular-nums')
+    // the line fits its container (max-w-full)
+    await the((await line.boxOf()).width).should.not.be.above(240)
     await a11yAudit()
   })
 
-  test('each status colours or dims the line, and a running title shimmers', async function (assert) {
+  test('each status colours or dims the line, and a running title shimmers', async function () {
     await render(
       <template>
         <Trace>
@@ -166,27 +161,25 @@ module('Integration | components | trace', function (hooks) {
     const error = new TraceLineHarness('error')
     const running = new TraceLineHarness('running')
     const pending = new TraceLineHarness('pending')
-    assert.true(error.isError)
-    assert.true(running.isRunning)
-    assert.true(pending.isPending)
-    assert.dom(error.element).hasAttribute('data-status', 'error')
+    await error.read('isError').should.be.true()
+    await running.read('isRunning').should.be.true()
+    await pending.read('isPending').should.be.true()
+    await error.attributeOf('element', 'data-status').should.equal('error')
 
-    assert.notStrictEqual(
-      getComputedStyle(error.element).color,
-      getComputedStyle(done.element).color,
-      'error: text-destructive',
-    )
-    assert.strictEqual(getComputedStyle(pending.element).opacity, '0.6', 'pending: opacity-60')
-    assert.strictEqual(getComputedStyle(done.element).opacity, '1')
+    // error: text-destructive
+    await error.styleOf('element', 'color').should.not.equal(await done.styleOf('element', 'color'))
+    // pending: opacity-60
+    await pending.styleOf('element', 'opacity').should.equal('0.6')
+    await done.styleOf('element', 'opacity').should.equal('1')
 
-    const shimmer = getComputedStyle(running.titleElement)
-    assert.notStrictEqual(shimmer.backgroundImage, 'none', 'running: the title shimmers')
-    assert.strictEqual(shimmer.backgroundClip, 'text')
-    assert.strictEqual(getComputedStyle(done.titleElement).backgroundImage, 'none')
+    // running: the title shimmers
+    await running.styleOf('titleElement', 'background-image').should.not.equal('none')
+    await running.styleOf('titleElement', 'background-clip').should.equal('text')
+    await done.styleOf('titleElement', 'background-image').should.equal('none')
     await a11yAudit()
   })
 
-  test('the parts render alone, and as modifiers on your own elements', async function (assert) {
+  test('the parts render alone, and as modifiers on your own elements', async function () {
     await render(
       <template>
         <TraceLine @name="own" as |l|>
@@ -198,15 +191,17 @@ module('Integration | components | trace', function (hooks) {
       </template>,
     )
     const line = new TraceLineHarness('own')
-    assert.strictEqual(line.parts('title').length, 2)
-    assert.dom(line.parts('title')[1]).hasTagName('em').hasClass('jn-trace-title')
-    assert.dom(line.parts('title')[1]).hasAttribute('data-slot', 'trace-title')
-    assert.strictEqual(line.description, '2 results')
-    assert.dom(line.icons[0]).hasAttribute('aria-hidden', 'true')
+    await the(line.parts('title')).should.have.length(2)
+    const own = line.parts('title')[1]!
+    await line.tagNameOf(own).should.equal('em')
+    await line.classesOf(own).should.include('jn-trace-title')
+    await line.attributeOf(own, 'data-slot').should.equal('trace-title')
+    await line.read('description').should.equal('2 results')
+    await line.attributeOf(line.icons[0]!, 'aria-hidden').should.equal('true')
     await a11yAudit()
   })
 
-  test('a link or a trigger around a line is styled by the trace, and is the tab stop', async function (assert) {
+  test('a link or a trigger around a line is styled by the trace, and is the tab stop', async function () {
     await render(
       <template>
         <Trace>
@@ -231,37 +226,36 @@ module('Integration | components | trace', function (hooks) {
     )
     const docs = new TraceLineHarness('docs')
     const astro = new TraceLineHarness('astro')
-    assert.true(docs.isLink)
-    assert.strictEqual(docs.href, '#docs')
-    assert.false(docs.opensInNewTab)
-    assert.true(astro.opensInNewTab)
-    assert.strictEqual(astro.title, 'Install Astro (opens in a new tab)')
+    await docs.read('isLink').should.be.true()
+    await docs.read('href').should.equal('#docs')
+    await docs.read('opensInNewTab').should.be.false()
+    await astro.read('opensInNewTab').should.be.true()
+    await astro.read('title').should.equal('Install Astro (opens in a new tab)')
 
-    const link = getComputedStyle(docs.control!)
-    assert.strictEqual(link.display, 'flex', 'the trace lays out what wraps a line')
-    assert.strictEqual(link.borderRadius, '8px', 'rounded-md, for the focus ring')
-    assert.strictEqual(link.textDecorationLine, 'none', 'no underline, as under preflight')
-    assert.ok(docs.control!.getBoundingClientRect().width < 300, 'w-fit: as wide as its line')
-    assert.strictEqual(getComputedStyle(docs.element).cursor, 'pointer', 'in a link: a pointer')
+    // the trace lays out what wraps a line
+    await docs.styleOf('control', 'display').should.equal('flex')
+    // rounded-md, for the focus ring
+    await docs.styleOf('control', 'border-radius').should.equal('8px')
+    // no underline, as under preflight
+    await docs.styleOf('control', 'text-decoration-line').should.equal('none')
+    // w-fit: as wide as its line
+    await the((await docs.boxOf('control')).width).should.be.below(300)
+    // in a link: a pointer
+    await docs.styleOf('element', 'cursor').should.equal('pointer')
 
     const indicator = docs.icons[1]!
-    assert.strictEqual(
-      px(getComputedStyle(indicator).marginInlineStart),
-      -4,
-      'an icon after the title sits closer: -ms-1',
-    )
+    // an icon after the title sits closer: -ms-1
+    await the(px(await docs.styleOf(indicator, 'margin-inline-start'))).should.equal(-4)
 
     await tab()
-    assert.dom(docs.control).isFocused('Tab reaches the link, not the line')
-    assert.notStrictEqual(
-      getComputedStyle(docs.control!).boxShadow,
-      'none',
-      'with a focus ring (focus-visible:ring-3)',
-    )
+    // Tab reaches the link, not the line
+    await docs.isFocusedAt('control').should.be.true()
+    // with a focus ring (focus-visible:ring-3)
+    await docs.styleOf('control', 'box-shadow').should.not.equal('none')
     await a11yAudit()
   })
 
-  test("an overlay's trigger around a line is styled by the trace, through the overlay's root", async function (assert) {
+  test("an overlay's trigger around a line is styled by the trace, through the overlay's root", async function () {
     // Radix's roots render no element, so upstream's trigger is the trace's own child. Joinery's
     // are an element with display: contents in between, which trace.css looks through.
     await render(
@@ -331,39 +325,32 @@ module('Integration | components | trace', function (hooks) {
     )
     for (const name of ['dialog', 'sheet', 'drawer', 'popover', 'tooltip']) {
       const line = new TraceLineHarness(name)
-      const trigger = line.control!
-      assert.dom(trigger).hasTagName('button', `${name}: its trigger wraps the line`)
-      const style = getComputedStyle(trigger)
-      assert.strictEqual(style.display, 'flex', `${name}: flex, as the trace's own child is`)
-      assert.strictEqual(
-        trigger.getBoundingClientRect().width,
-        line.element.getBoundingClientRect().width,
-        `${name}: w-fit, as wide as its line, not the trace`,
-      )
-      assert.strictEqual(style.borderRadius, '8px', `${name}: rounded-md, for the focus ring`)
-      assert.strictEqual(style.textAlign, 'start', `${name}: text-start`)
+      // its trigger wraps the line
+      await line.tagNameOf('control').should.equal('button')
+      // flex, as the trace's own child is
+      await line.styleOf('control', 'display').should.equal('flex')
+      // w-fit, as wide as its line, not the trace
+      await the((await line.boxOf('control')).width).should.equal((await line.boxOf()).width)
+      // rounded-md, for the focus ring
+      await line.styleOf('control', 'border-radius').should.equal('8px')
+      // text-start
+      await line.styleOf('control', 'text-align').should.equal('start')
 
       await tab()
-      assert.dom(trigger).isFocused(`${name}: Tab reaches its trigger`)
-      const focused = getComputedStyle(trigger)
-      assert.strictEqual(focused.outlineStyle, 'none', `${name}: no browser outline`)
-      assert.notStrictEqual(
-        focused.boxShadow,
-        'none',
-        `${name}: the trace's focus ring (focus-visible:ring-3) instead`,
-      )
+      // Tab reaches its trigger
+      await line.isFocusedAt('control').should.be.true()
+      // no browser outline
+      await line.styleOf('control', 'outline-style').should.equal('none')
+      // the trace's focus ring (focus-visible:ring-3) instead
+      await line.styleOf('control', 'box-shadow').should.not.equal('none')
     }
 
-    const nested = new TraceLineHarness('nested').control!
-    assert.notStrictEqual(
-      getComputedStyle(nested).display,
-      'flex',
-      'a trigger in a box of its own is not the trace’s to style',
-    )
+    // a trigger in a box of its own is not the trace’s to style
+    await new TraceLineHarness('nested').styleOf('control', 'display').should.not.equal('flex')
     await a11yAudit()
   })
 
-  test('a collapsible row: closed by default, opened and closed by its trigger', async function (assert) {
+  test('a collapsible row: closed by default, opened and closed by its trigger', async function () {
     await render(
       <template>
         <TraceCollapsible @name="node" as |c|>
@@ -377,49 +364,46 @@ module('Integration | components | trace', function (hooks) {
         </TraceCollapsible>
       </template>,
     )
-    const row = new TraceCollapsibleHarness('node')
-    assert
-      .dom(row.element)
-      .hasClass('jn-trace-collapsible')
-      .hasAttribute('data-slot', 'trace-collapsible')
-      .hasAttribute('data-state', 'closed')
-    assert
-      .dom(row.trigger)
-      .hasTagName('button')
-      .hasAttribute('type', 'button')
-      .hasClass('jn-trace-collapsible-trigger')
-      .hasClass('group/trace-collapsible-trigger')
-      .hasAttribute('data-slot', 'trace-collapsible-trigger')
-      .hasAttribute('aria-expanded', 'false')
-    assert
-      .dom(row.indicator)
-      .hasClass('jn-trace-icon')
-      .hasAttribute('data-slot', 'trace-icon')
-      .hasAttribute('aria-hidden', 'true')
-    assert.dom(row.content).hasClass('jn-trace-collapsible-content').hasAttribute('hidden')
-    assert.dom(row.content).hasAttribute('data-slot', 'trace-collapsible-content')
-    assert.true(row.controlsContent)
-    assert.strictEqual(row.label, 'Ran node --version', 'named by its line')
-    assert.strictEqual(row.line.title, 'Ran node --version')
-    assert.strictEqual(row.text, '')
-    assert.false(row.isOpen)
+    const row = new Row('node')
+    await row.classesOf().should.include('jn-trace-collapsible')
+    await row.attributeOf('element', 'data-slot').should.equal('trace-collapsible')
+    await row.attributeOf('element', 'data-state').should.equal('closed')
+    await row.tagNameOf('trigger').should.equal('button')
+    await row.attributeOf('trigger', 'type').should.equal('button')
+    await row.classesOf('trigger').should.include('jn-trace-collapsible-trigger')
+    await row.classesOf('trigger').should.include('group/trace-collapsible-trigger')
+    await row.attributeOf('trigger', 'data-slot').should.equal('trace-collapsible-trigger')
+    await row.attributeOf('trigger', 'aria-expanded').should.equal('false')
+    await row.classesOf('indicator').should.include('jn-trace-icon')
+    await row.attributeOf('indicator', 'data-slot').should.equal('trace-icon')
+    await row.attributeOf('indicator', 'aria-hidden').should.equal('true')
+    await row.classesOf('content').should.include('jn-trace-collapsible-content')
+    await row.attributeOf('content', 'hidden').should.not.be.null()
+    await row.attributeOf('content', 'data-slot').should.equal('trace-collapsible-content')
+    await row.read('controlsContent').should.be.true()
+    // named by its line
+    await row.read('label').should.equal('Ran node --version')
+    await row.line.read('title').should.equal('Ran node --version')
+    await row.read('text').should.equal('')
+    await row.read('isOpen').should.be.false()
 
     await row.open()
-    assert.true(row.isOpen)
-    assert.strictEqual(row.text, 'v24.18.0')
-    assert.dom(row.element).hasAttribute('data-state', 'open')
-    const inner = row.content.querySelector('[data-slot="trace-collapsible-content-inner"]')!
-    assert.dom(inner).hasClass('jn-trace-collapsible-content-inner')
-    assert.true(row.line.control === row.trigger, "the line's control is the trigger")
+    await row.read('isOpen').should.be.true()
+    await row.read('text').should.equal('v24.18.0')
+    await row.attributeOf('element', 'data-state').should.equal('open')
+    await row.classesOf('inner').should.include('jn-trace-collapsible-content-inner')
+    // the line's control is the trigger
+    await the(row.line.control === row.trigger).should.be.true()
 
     await row.close()
-    assert.false(row.isOpen)
+    await row.read('isOpen').should.be.false()
     await settled()
-    assert.false(row.isShown, 'hidden again once its exit is done')
+    // hidden again once its exit is done
+    await row.read('isShown').should.be.false()
     await a11yAudit()
   })
 
-  test('the row follows the disclosure pattern from the keyboard', async function (assert) {
+  test('the row follows the disclosure pattern from the keyboard', async function () {
     // The trigger is a native <button>: Tab reaches it, and Enter and Space press it, as the
     // browser does for any button (a test presses it with a click, which is what they send).
     await render(
@@ -434,19 +418,25 @@ module('Integration | components | trace', function (hooks) {
     )
     const row = new TraceCollapsibleHarness('node')
     await tab()
-    assert.dom(row.trigger).isFocused('Tab reaches the trigger')
-    assert.strictEqual(row.trigger.localName, 'button', 'a native button')
+    // Tab reaches the trigger
+    await row.isFocusedAt('trigger').should.be.true()
+    // a native button
+    await row.tagNameOf('trigger').should.equal('button')
     await row.toggle()
-    assert.true(row.isOpen, 'pressing it opens the row')
-    assert.dom(row.trigger).isFocused('focus stays on the trigger')
+    // pressing it opens the row
+    await row.read('isOpen').should.be.true()
+    // focus stays on the trigger
+    await row.isFocusedAt('trigger').should.be.true()
     await row.toggle()
-    assert.false(row.isOpen, 'and pressing it again closes it')
+    // and pressing it again closes it
+    await row.read('isOpen').should.be.false()
     await tab()
-    assert.dom(row.trigger).isNotFocused('the closed content holds no tab stop')
+    // the closed content holds no tab stop
+    await row.isFocusedAt('trigger').should.be.false()
     await a11yAudit()
   })
 
-  test('the style sheet styles the row: a muted trigger, a turning chevron, indented content', async function (assert) {
+  test('the style sheet styles the row: a muted trigger, a turning chevron, indented content', async function () {
     await render(
       <template>
         <p data-test-text>Body text</p>
@@ -461,39 +451,43 @@ module('Integration | components | trace', function (hooks) {
     const row = new TraceCollapsibleHarness('node')
     // The chevron turns with a transition; read where it ends up.
     row.indicator.style.transitionDuration = '0s'
-    const trigger = getComputedStyle(row.trigger)
-    assert.strictEqual(trigger.display, 'flex')
-    assert.strictEqual(trigger.columnGap, '4px', 'gap-1')
-    assert.strictEqual(trigger.borderRadius, '8px', 'rounded-md')
-    assert.strictEqual(trigger.cursor, 'pointer')
-    assert.strictEqual(trigger.backgroundColor, 'rgba(0, 0, 0, 0)', 'no button background')
-    assert.strictEqual(trigger.borderTopWidth, '0px', 'no button border')
-    assert.strictEqual(trigger.paddingTop, '0px', 'no button padding')
-    assert.notStrictEqual(
-      trigger.color,
-      getComputedStyle(document.querySelector('[data-test-text]')!).color,
-      'text-muted-foreground',
-    )
-    assert.true(row.isOpen, '@defaultOpen starts it open')
-    assert.strictEqual(
-      getComputedStyle(row.indicator).rotate,
-      '90deg',
-      'the chevron turns a quarter while open',
-    )
-    const inner = getComputedStyle(row.content.firstElementChild!)
-    assert.strictEqual(inner.borderInlineStartWidth, '1px', 'border-s')
-    assert.strictEqual(inner.paddingInlineStart, '16px', 'ps-4')
-    assert.strictEqual(inner.marginInlineStart, '7px', 'ms-[calc(--spacing(2)-1px)]')
-    assert.strictEqual(inner.marginTop, '8px', 'mt-2')
-    assert.strictEqual(getComputedStyle(row.content).overflow, 'hidden')
+    await row.styleOf('trigger', 'display').should.equal('flex')
+    // gap-1
+    await row.styleOf('trigger', 'column-gap').should.equal('4px')
+    // rounded-md
+    await row.styleOf('trigger', 'border-radius').should.equal('8px')
+    await row.styleOf('trigger', 'cursor').should.equal('pointer')
+    // no button background
+    await row.styleOf('trigger', 'background-color').should.equal('rgba(0, 0, 0, 0)')
+    // no button border
+    await row.styleOf('trigger', 'border-top-width').should.equal('0px')
+    // no button padding
+    await row.styleOf('trigger', 'padding-top').should.equal('0px')
+    // text-muted-foreground
+    await row.styleOf('trigger', 'color').should.not.equal(await bodyColor())
+    // @defaultOpen starts it open
+    await row.read('isOpen').should.be.true()
+    // the chevron turns a quarter while open
+    await row.styleOf('indicator', 'rotate').should.equal('90deg')
+    const inner = row.content.firstElementChild
+    // border-s
+    await row.styleOf(inner, 'border-inline-start-width').should.equal('1px')
+    // ps-4
+    await row.styleOf(inner, 'padding-inline-start').should.equal('16px')
+    // ms-[calc(--spacing(2)-1px)]
+    await row.styleOf(inner, 'margin-inline-start').should.equal('7px')
+    // mt-2
+    await row.styleOf(inner, 'margin-top').should.equal('8px')
+    await row.styleOf('content', 'overflow').should.equal('hidden')
 
     await row.close()
     await settled()
-    assert.strictEqual(getComputedStyle(row.indicator).rotate, 'none', 'and back')
+    // and back
+    await row.styleOf('indicator', 'rotate').should.equal('none')
     await a11yAudit()
   })
 
-  test('controlled: @open and @onOpenChange, and a row that errors colours its trigger', async function (assert) {
+  test('controlled: @open and @onOpenChange, and a row that errors colours its trigger', async function () {
     class State {
       @tracked open = false
       changes: boolean[] = []
@@ -520,23 +514,22 @@ module('Integration | components | trace', function (hooks) {
       </template>,
     )
     const row = new TraceCollapsibleHarness('lint')
-    assert.false(row.isOpen)
+    await row.read('isOpen').should.be.false()
     state.open = true
     await settled()
-    assert.true(row.isOpen, 'the caller opens it')
+    // the caller opens it
+    await row.read('isOpen').should.be.true()
     await row.toggle()
-    assert.deepEqual(state.changes, [false], 'the trigger asks to close it')
-    assert.false(row.isOpen)
-    assert.true(row.line.isError)
-    assert.notStrictEqual(
-      getComputedStyle(row.trigger).color,
-      getComputedStyle(document.querySelector('[data-test-text]')!).color,
-      'has-[[data-status=error]]:text-destructive',
-    )
+    // the trigger asks to close it
+    await the(state.changes).should.eql([false])
+    await row.read('isOpen').should.be.false()
+    await row.line.read('isError').should.be.true()
+    // has-[[data-status=error]]:text-destructive
+    await row.styleOf('trigger', 'color').should.not.equal(await bodyColor())
     await a11yAudit()
   })
 
-  test('the chevron can be replaced', async function (assert) {
+  test('the chevron can be replaced', async function () {
     await render(
       <template>
         <TraceCollapsible @name="row" as |c|>
@@ -547,13 +540,14 @@ module('Integration | components | trace', function (hooks) {
         </TraceCollapsible>
       </template>,
     )
-    const row = new TraceCollapsibleHarness('row')
-    assert.dom(row.indicator.querySelector('svg')).hasClass('lucide')
-    assert.strictEqual(row.indicator.querySelectorAll('svg path').length, 2, 'chevrons-down')
+    const row = new Row('row')
+    await row.classesOf('chevron').should.include('lucide')
+    // chevrons-down
+    await row.read('chevronPaths').should.equal(2)
     await a11yAudit()
   })
 
-  test('nested rows: the harness finds every line and row, in order', async function (assert) {
+  test('nested rows: the harness finds every line and row, in order', async function () {
     await render(
       <template>
         <TraceCollapsible @name="turn" @defaultOpen={{true}} as |c|>
@@ -577,23 +571,22 @@ module('Integration | components | trace', function (hooks) {
       </template>,
     )
     const steps = new TraceHarness('steps')
-    assert.deepEqual(steps.titles, ['Searched for the build log', 'Read the last twelve deploys'])
-    assert.strictEqual(steps.collapsibles.length, 1)
-    assert.strictEqual(steps.collapsible('search').line.title, 'Searched for the build log')
-    assert.true(steps.line({ index: 1 }).isLink)
+    await steps
+      .read('titles')
+      .should.eql(['Searched for the build log', 'Read the last twelve deploys'])
+    await steps.read('collapsibles').should.have.length(1)
+    await steps.collapsible('search').line.read('title').should.equal('Searched for the build log')
+    await steps.line({ index: 1 }).read('isLink').should.be.true()
     const turn = new TraceCollapsibleHarness('turn')
-    assert.true(turn.line.isRunning)
-    assert.strictEqual(
-      turn.line.title,
-      'Looking into the slow deploy',
-      'its own line, not a nested one',
-    )
+    await turn.line.read('isRunning').should.be.true()
+    // its own line, not a nested one
+    await turn.line.read('title').should.equal('Looking into the slow deploy')
     await steps.collapsible('search').open()
-    assert.strictEqual(steps.collapsible('search').text, 'vercel.com')
+    await steps.collapsible('search').read('text').should.equal('vercel.com')
     await a11yAudit()
   })
 
-  test('right to left, the content indents from the right', async function (assert) {
+  test('right to left, the content indents from the right', async function () {
     await render(
       <template>
         <DirectionProvider @dir="rtl">
@@ -612,18 +605,20 @@ module('Integration | components | trace', function (hooks) {
       </template>,
     )
     const row = new TraceCollapsibleHarness('row')
-    const inner = getComputedStyle(row.content.firstElementChild!)
-    assert.strictEqual(inner.borderRightWidth, '1px', 'the border on the right')
-    assert.strictEqual(inner.borderLeftWidth, '0px')
-    assert.strictEqual(inner.paddingRight, '16px')
-    const icon = row.line.icons[0]!.getBoundingClientRect()
-    const title = row.line.titleElement.getBoundingClientRect()
-    assert.ok(icon.left > title.left, 'the icon starts the line, on the right')
-    assert.strictEqual(getComputedStyle(row.trigger).textAlign, 'start')
+    const inner = row.content.firstElementChild
+    // the border on the right
+    await row.styleOf(inner, 'border-right-width').should.equal('1px')
+    await row.styleOf(inner, 'border-left-width').should.equal('0px')
+    await row.styleOf(inner, 'padding-right').should.equal('16px')
+    const icon = await row.line.boxOf(row.line.icons[0]!)
+    const title = await row.line.boxOf('titleElement')
+    // the icon starts the line, on the right
+    await the(icon.left).should.be.above(title.left)
+    await row.styleOf('trigger', 'text-align').should.equal('start')
     await a11yAudit()
   })
 
-  test('a running title stays still when the reader prefers less motion', async function (assert) {
+  test('a running title stays still when the reader prefers less motion', async function () {
     // `motion-reduce:shimmer-none` can't be toggled from a test, so check the rule is there.
     await render(
       <template>
@@ -632,9 +627,11 @@ module('Integration | components | trace', function (hooks) {
     )
     const line = new TraceLineHarness('build')
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const animation = getComputedStyle(line.titleElement).animationName
-    assert.strictEqual(animation === 'none', reduce, 'it animates unless motion is reduced')
-    assert.strictEqual(line.title, 'Running pnpm build', 'the title still says what is happening')
+    const animation = await line.styleOf('titleElement', 'animation-name')
+    // it animates unless motion is reduced
+    await the(animation === 'none').should.equal(reduce)
+    // the title still says what is happening
+    await line.read('title').should.equal('Running pnpm build')
     await a11yAudit()
   })
 })

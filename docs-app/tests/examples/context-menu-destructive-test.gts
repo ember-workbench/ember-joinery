@@ -8,13 +8,13 @@ import ContextMenuDestructive from 'docs-app/examples/context-menu-destructive'
 module('Example | context-menu-destructive', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('Delete is destructive, after a separator', async function (assert) {
+  test('Delete is destructive, after a separator', async function () {
     await render(<template><ContextMenuDestructive /></template>)
     const menu = new ContextMenuHarness()
     await menu.open()
-    assert.deepEqual(menu.items, ['Edit', 'Share', 'Delete'])
-    assert.strictEqual(menu.separators, 1)
-    assert.strictEqual(menu.variant('Delete'), 'destructive')
+    await menu.read('items').should.eql(['Edit', 'Share', 'Delete'])
+    await menu.read('separators').should.equal(1)
+    await menu.read('variant', 'Delete').should.equal('destructive')
     await a11yAudit()
   })
 })

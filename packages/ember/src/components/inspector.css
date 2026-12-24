@@ -1,0 +1,103 @@
+/*
+ * Joinery's own: shadcn/ui has no inspector, so nothing here is ported from upstream's style
+ * sheets, and it is the same in every style. The inspector wraps the app, so its elements are
+ * styled by `data-jn-inspector-*` attributes, not `data-slot` (base.css resets every
+ * `[data-slot]` and all it holds).
+ *
+ * A row: the content, then the pane at the inline end, `--inspector-width` wide.
+ */
+:where([data-jn-inspector]) {
+  box-sizing: border-box;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+}
+
+:where([data-jn-inspector-content]) {
+  box-sizing: border-box;
+  flex: 1 1 0%;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+:where([data-jn-inspector-pane]) {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+:where([data-jn-inspector-pane='inline']) {
+  flex: none;
+  width: var(--inspector-width, 18rem);
+  max-width: 100%;
+  overflow: auto;
+  border-inline-start: 1px solid var(--border);
+}
+
+/* The resize handle is the line before a resizable pane. Its hit area is wider than the line. */
+:where([data-jn-inspector-separator]) {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: 1px;
+  background-color: var(--border);
+  cursor: col-resize;
+  touch-action: none;
+  outline: none;
+}
+
+:where([data-jn-inspector-separator])::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline: -3px;
+}
+
+:where([data-jn-inspector-separator]:focus-visible) {
+  background-color: var(--ring);
+  box-shadow: 0 0 0 1px var(--ring);
+}
+
+:where([data-jn-inspector-separator] + [data-jn-inspector-pane='inline']) {
+  border-inline-start-width: 0;
+}
+
+:where([data-jn-inspector-header]) {
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding: 0.5rem 1rem;
+  border-block-end: 1px solid var(--border);
+}
+
+/* In the sheet, the header leaves room for the close button. */
+:where([data-jn-inspector-pane='sheet'] > [data-jn-inspector-header]) {
+  padding-inline-end: 3rem;
+}
+
+:where([data-jn-inspector-title]) {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+}
+
+:where([data-jn-inspector-body]) {
+  box-sizing: border-box;
+  flex: 1 1 0%;
+  min-height: 0;
+  padding: 1rem;
+  overflow: auto;
+}
+
+:where([data-jn-inspector-pane='sheet'][data-side='bottom']) {
+  max-height: 85vh;
+  max-height: 85dvh;
+}

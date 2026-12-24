@@ -1,17 +1,17 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
-import { render, settled } from '@ember/test-helpers'
+import { getRootElement, render, settled } from '@ember/test-helpers'
 import { tracked } from '@glimmer/tracking'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
 import { Progress } from '@ember-joinery/ember'
-import { ProgressHarness } from '@ember-joinery/test-support'
+import { ProgressHarness, the } from '@ember-joinery/test-support'
 
 /** The colour a token resolves to here, as the browser computes it. */
 function background(name: string): string {
   const probe = document.createElement('span')
   probe.style.backgroundColor = `var(${name})`
-  document.querySelector('#ember-testing')!.append(probe)
+  getRootElement().append(probe)
   const value = getComputedStyle(probe).backgroundColor
   probe.remove()
   return value
@@ -40,32 +40,29 @@ const round = (value: number) => Math.round(value * 100) / 100
 module('Integration | components | progress', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it renders upstream anatomy, with the value in its ARIA', async function (assert) {
+  test('it renders upstream anatomy, with the value in its ARIA', async function () {
     await render(<template><Progress @value={{66}} aria-label="Upload" class="mine" /></template>)
     const progress = new ProgressHarness()
-    assert
-      .dom(progress.element)
-      .hasTagName('div')
-      .hasClass('jn-progress')
-      .hasClass('mine')
-      .hasAttribute('data-slot', 'progress')
-      .hasAttribute('role', 'progressbar')
-    assert
-      .dom(progress.indicator)
-      .hasClass('jn-progress-indicator')
-      .hasAttribute('data-slot', 'progress-indicator')
-      .hasAttribute('style', 'transform: translateX(-34%)', "upstream's transform")
-      .hasAttribute('data-state', 'loading')
+    await progress.tagNameOf('element').should.equal('div')
+    await progress.classesOf('element').should.include('jn-progress')
+    await progress.classesOf('element').should.include('mine')
+    await progress.attributeOf('element', 'data-slot').should.equal('progress')
+    await progress.attributeOf('element', 'role').should.equal('progressbar')
+    await progress.classesOf('indicator').should.include('jn-progress-indicator')
+    await progress.attributeOf('indicator', 'data-slot').should.equal('progress-indicator')
+    // upstream's transform
+    await progress.attributeOf('indicator', 'style').should.equal('transform: translateX(-34%)')
+    await progress.attributeOf('indicator', 'data-state').should.equal('loading')
     // Upstream's leaves its value off the Radix root, which then always reads as indeterminate;
     // Joinery's announces it.
-    assert.strictEqual(progress.value, 66)
-    assert.strictEqual(progress.valueText, '66%')
-    assert.strictEqual(progress.state, 'loading')
-    assert.strictEqual(progress.label, 'Upload')
+    await progress.read('value').should.equal(66)
+    await progress.read('valueText').should.equal('66%')
+    await progress.read('state').should.equal('loading')
+    await progress.read('label').should.equal('Upload')
     await a11yAudit()
   })
 
-  test('its style sheet draws a thin track and fills it, without Tailwind', async function (assert) {
+  test('its style sheet draws a thin track and fills it, without Tailwind', async function () {
     await render(
       <template>
         <div style="width: 300px">
@@ -75,31 +72,36 @@ module('Integration | components | progress', function (hooks) {
     )
     const progress = new ProgressHarness()
     const track = getComputedStyle(progress.element)
-    assert.strictEqual(track.height, '4px', 'h-1')
-    assert.strictEqual(track.width, '300px', 'w-full')
-    assert.strictEqual(track.display, 'flex')
-    assert.strictEqual(track.position, 'relative')
-    assert.strictEqual(
-      track.overflowX,
-      'hidden',
-      'overflow-x-hidden: the rest of the bar is clipped',
-    )
-    assert.ok(px(track.borderTopLeftRadius) > 1e6, 'rounded-full: an infinite radius')
-    assert.strictEqual(track.backgroundColor, background('--muted'), 'bg-muted')
+    // h-1
+    await the(track.height).should.equal('4px')
+    // w-full
+    await the(track.width).should.equal('300px')
+    await the(track.display).should.equal('flex')
+    await the(track.position).should.equal('relative')
+    // overflow-x-hidden: the rest of the bar is clipped
+    await the(track.overflowX).should.equal('hidden')
+    // rounded-full: an infinite radius
+    await the(px(track.borderTopLeftRadius)).should.be.above(1e6)
+    // bg-muted
+    await the(track.backgroundColor).should.equal(background('--muted'))
 
     const bar = getComputedStyle(progress.indicator)
-    assert.strictEqual(bar.backgroundColor, background('--primary'), 'bg-primary')
-    assert.strictEqual(bar.height, '4px', 'size-full')
-    assert.strictEqual(bar.width, '300px')
-    assert.ok(bar.transitionProperty === 'all', 'transition-all')
+    // bg-primary
+    await the(bar.backgroundColor).should.equal(background('--primary'))
+    // size-full
+    await the(bar.height).should.equal('4px')
+    await the(bar.width).should.equal('300px')
+    // transition-all
+    await the(bar.transitionProperty).should.equal('all')
 
     const { amount, from } = fill(progress)
-    assert.strictEqual(round(amount), 0.66, 'it fills two thirds')
-    assert.strictEqual(from, 'left')
+    // it fills two thirds
+    await the(round(amount)).should.equal(0.66)
+    await the(from).should.equal('left')
     await a11yAudit()
   })
 
-  test('it follows its value, and @max scales it', async function (assert) {
+  test('it follows its value, and @max scales it', async function () {
     class State {
       @tracked value: number | null = 13
     }
@@ -111,40 +113,38 @@ module('Integration | components | progress', function (hooks) {
       </template>,
     )
     const upload = new ProgressHarness('upload')
-    assert.dom(upload.indicator).hasAttribute('style', 'transform: translateX(-87%)')
+    await upload.attributeOf('indicator', 'style').should.equal('transform: translateX(-87%)')
 
     state.value = 66
     await settled()
-    assert.strictEqual(upload.value, 66)
-    assert.dom(upload.indicator).hasAttribute('style', 'transform: translateX(-34%)')
+    await upload.read('value').should.equal(66)
+    await upload.attributeOf('indicator', 'style').should.equal('transform: translateX(-34%)')
 
     state.value = null
     await settled()
-    assert.true(upload.isIndeterminate)
-    assert
-      .dom(upload.indicator)
-      .hasAttribute('style', 'transform: translateX(-100%)', 'it shows empty')
-    assert.strictEqual(fill(upload).from, 'none')
+    await upload.read('isIndeterminate').should.be.true()
+    // it shows empty
+    await upload.attributeOf('indicator', 'style').should.equal('transform: translateX(-100%)')
+    await the(fill(upload).from).should.equal('none')
 
     const files = new ProgressHarness('files')
-    assert.strictEqual(files.valueText, '25%')
-    assert
-      .dom(files.indicator)
-      .hasAttribute('style', 'transform: translateX(-75%)', 'a quarter of the way')
-    assert.strictEqual(round(fill(files).amount), 0.25)
+    await files.read('valueText').should.equal('25%')
+    // a quarter of the way
+    await files.attributeOf('indicator', 'style').should.equal('transform: translateX(-75%)')
+    await the(round(fill(files).amount)).should.equal(0.25)
     await a11yAudit()
   })
 
-  test('it is complete at its max, and full', async function (assert) {
+  test('it is complete at its max, and full', async function () {
     await render(<template><Progress @value={{100}} aria-label="Done" /></template>)
     const progress = new ProgressHarness()
-    assert.true(progress.isComplete)
-    assert.strictEqual(progress.state, 'complete')
-    assert.strictEqual(round(fill(progress).amount), 1)
+    await progress.read('isComplete').should.be.true()
+    await progress.read('state').should.equal('complete')
+    await the(round(fill(progress).amount)).should.equal(1)
     await a11yAudit()
   })
 
-  test('RTL: as upstream’s, it fills from the left; rotated, it mirrors', async function (assert) {
+  test('RTL: as upstream’s, it fills from the left; rotated, it mirrors', async function () {
     await render(
       <template>
         <DirectionProvider @dir="rtl">
@@ -156,11 +156,11 @@ module('Integration | components | progress', function (hooks) {
     // Upstream's right-to-left copy of the component moves the bar the same way (its transform
     // isn't a class its build can mirror), and its example adds rtl:rotate-180.
     const plain = fill(new ProgressHarness('plain'))
-    assert.strictEqual(round(plain.amount), 0.25)
-    assert.strictEqual(plain.from, 'left')
+    await the(round(plain.amount)).should.equal(0.25)
+    await the(plain.from).should.equal('left')
     const mirrored = fill(new ProgressHarness('mirrored'))
-    assert.strictEqual(round(mirrored.amount), 0.25)
-    assert.strictEqual(mirrored.from, 'right')
+    await the(round(mirrored.amount)).should.equal(0.25)
+    await the(mirrored.from).should.equal('right')
     await a11yAudit()
   })
 })

@@ -1,15 +1,15 @@
 # Typography
 
-Styles for headings, paragraphs, lists, etc.
+Styles for headings, paragraphs, lists and other text elements.
 
-We do not ship any typography styles by default. This page is an example of how you can use
-utility classes to style your text.
+We do not ship any typography styles by default. This page shows how you can use utility classes
+to style your text.
 
 They are Tailwind's classes, so they need a Tailwind app (see
-[Installation](/getting-started/installation.md)), whose preflight resets these elements first:
-no margins, borders or list bullets but what a class gives them. The previews here give these
-examples that reset too, as ui.shadcn.com's do. Without Tailwind, write the same rules in your
-own CSS.
+[Installation](/getting-started/installation.md)). Tailwind's preflight first resets these elements.
+They get no margins, borders or list bullets except what a class gives them. The previews here also
+give these examples that reset, as ui.shadcn.com's do. Without Tailwind, write the same rules in
+your own CSS.
 
 <Example @name="typography-demo" @title="Typography" />
 
@@ -68,15 +68,16 @@ own CSS.
 ## RTL
 
 Upstream's right-to-left example writes its sides with logical classes (`border-s-2`, `ps-6`,
-`ms-6`, `text-start`), so the same markup lays itself out right to left inside any element with
-`dir="rtl"` (see [Direction](/primitives/direction.md)).
+`ms-6`, `text-start`). So inside an element with `dir="rtl"`, the same markup lays out from right to
+left (see [Direction](/primitives/direction.md)).
 
 <Example @name="typography-rtl" @title="RTL" @dir="rtl" />
 
 ## Testing
 
-There is no component, so there is no harness: test your own text with qunit-dom, as each
-example's Test tab does (`assert.dom('h1').hasText(…)`), and end with an axe audit.
+There is no component, so there is no Joinery harness. Give your page a harness of its own, as each
+example's Test tab does (`await page.textOf('heading').should.equal(…)`). End the test with an axe
+audit.
 
 ## Upstream
 

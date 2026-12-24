@@ -15,7 +15,7 @@
 //   pnpm site:screenshots                     every image
 //   pnpm site:screenshots --only card,social  just these (a shot's name, `guide` or `social`)
 //
-// It serves docs/ as GitHub Pages does (the guide at /ember-joinery/guide/) and drives
+// It serves docs/ as GitHub Pages does (the guide at /joinery/guide/) and drives
 // playwright-core's Chromium, as `pnpm parity` does. The guide and the card load their fonts
 // (Geist, Inter) from Google Fonts, so it needs the network.
 
@@ -59,6 +59,29 @@ export const SHOTS = [
     name: 'rich-text-editor',
     example: 'rich-text-editor-demo',
     page: 'components/rich-text-editor',
+  },
+  // Joinery's own, for application shells (the shells themselves are live on the page).
+  { name: 'toolbar', example: 'toolbar-demo', page: 'components/toolbar' },
+  {
+    name: 'window-frame',
+    example: 'window-frame-demo',
+    page: 'components/window-frame',
+    width: 800,
+  },
+  { name: 'split-view', example: 'split-view-demo', page: 'components/split-view', width: 800 },
+  {
+    name: 'navigation-bar',
+    example: 'navigation-bar-demo',
+    page: 'components/navigation-bar',
+    width: 480,
+  },
+  { name: 'tab-bar', example: 'tab-bar-demo', page: 'components/tab-bar', width: 480 },
+  {
+    name: 'materials',
+    example: 'materials-demo',
+    page: 'getting-started/materials',
+    width: 800,
+    fullWidth: true,
   },
 ]
 
@@ -159,7 +182,7 @@ export async function siteScreenshots({ only, log = console.log } = {}) {
   const guide = join(site, 'guide')
   const server = await staticServer([
     { prefix: GUIDE_BASE, dir: guide, fallback: join(guide, 'index.html') },
-    { prefix: '/ember-joinery/', dir: site },
+    { prefix: '/joinery/', dir: site },
     // The social card's source sits beside docs/site, and loads the site's files from it.
     { prefix: '/docs/', dir: join(repoRoot, 'docs') },
   ])

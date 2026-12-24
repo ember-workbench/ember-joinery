@@ -1,7 +1,6 @@
 # Radio Group
 
-A set of checkable buttons—known as radio buttons—where no more than one of the buttons can be
-checked at a time.
+A set of checkable buttons, called radio buttons. The user can check only one button at a time.
 
 <Example @name="radio-group-demo" @title="Radio Group" />
 
@@ -11,15 +10,15 @@ checked at a time.
 pnpm add @ember-joinery/ember
 ```
 
-Or copy the source into your app, to change it as your own
+Or copy the source into your app, so that you can change it
 ([Copy components](/getting-started/copy.md)):
 
 ```bash
 npx ember-joinery add radio-group
 ```
 
-Import Joinery's CSS once (see [Installation](/getting-started/installation.md)), then the
-component where you use it:
+Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). Then import
+the component where you use it:
 
 ```gts
 import { RadioGroup } from '@ember-joinery/ember'
@@ -78,7 +77,7 @@ Use `FieldSet` and `FieldLegend` to group radio items with a label and descripti
 ## Disabled
 
 Use `@disabled` on `group.Item` to disable individual items, or on the group to disable them
-all. The arrow keys pass over a disabled item.
+all. The arrow keys skip a disabled item.
 
 <Example @name="radio-group-disabled" @title="Disabled" />
 
@@ -91,9 +90,8 @@ Use `aria-invalid="true"` on `group.Item` and `@invalid={{true}}` on `Field` (up
 
 ## RTL
 
-The group lays itself out right to left inside any element with `dir="rtl"` (see
-[Direction](/primitives/direction.md)), or with `@dir="rtl"`, and its left and right arrow
-keys swap.
+Inside an element with `dir="rtl"`, or with `@dir="rtl"`, the group lays out from right to left
+(see [Direction](/primitives/direction.md)). Its left and right arrow keys swap.
 
 <Example @name="radio-group-rtl" @title="RTL" @dir="rtl" />
 
@@ -117,7 +115,7 @@ keys swap.
 
 It yields `{ Item, value }`, and takes attributes on its `role="radiogroup"` element, such as
 `aria-label` or `aria-labelledby` to name the group. In a form, each item renders a hidden
-native radio beside it under `@formName`, as Radix's does, so the form submits the choice and
+native radio beside it under `@formName`, as Radix's does. So the form submits the choice and
 checks `@required`. It is the primitives' [Radio Group](/primitives/radio-group.md) with
 Joinery's styles.
 
@@ -126,7 +124,7 @@ Joinery's styles.
 | Argument    | Type      | Default  | What it does                               |
 | ----------- | --------- | -------- | ------------------------------------------ |
 | `@value`    | `string`  |          | What choosing it sets the group's value to |
-| `@disabled` | `boolean` | `false`  | Whether it can't be chosen                 |
+| `@disabled` | `boolean` | `false`  | Whether it cannot be chosen                |
 | `@as`       | tag name  | `button` | The tag to render                          |
 
 It takes attributes on its `<button role="radio">`: `id`, `aria-invalid`, `aria-label`.
@@ -163,30 +161,30 @@ data-slot="radio-group-indicator">` (`data-test-jn-part="indicator"`), holding a
 | `Home`, `End`             | Moves focus to the first or last item, without choosing it          |
 
 That is the [APG radio group pattern](https://www.w3.org/WAI/ARIA/apg/patterns/radio/), as
-Radix's RadioGroup does it: the items share one tab stop, right to left the left and right
-arrows swap, and Enter does nothing.
+Radix's RadioGroup does it. The items share one tab stop. Right to left, the left and right
+arrows swap. Enter does nothing.
 
 ## Accessibility
 
-- The group has the `radiogroup` role; name it with `aria-label` or `aria-labelledby` (or a
+- The group has the `radiogroup` role. Name it with `aria-label` or `aria-labelledby` (or a
   `FieldSet`'s legend, as the Fieldset example does).
-- Each item has the `radio` role and `aria-checked`; name it with a label, as the examples do.
-- `aria-invalid="true"` on an item marks an error; `@required` sets `aria-required` on the
+- Each item has the `radio` role and `aria-checked`. Name it with a label, as the examples do.
+- `aria-invalid="true"` on an item marks an error. `@required` sets `aria-required` on the
   group.
 
 ## Testing
 
 `RadioGroupHarness` from `@ember-joinery/test-support` drives a radio group
-(`data-test-jn="radio-group"`), styled or headless, finding its items by `@value`:
+(`data-test-jn="radio-group"`), styled or headless. It finds the items by `@value`:
 
 ```ts
 import { RadioGroupHarness } from '@ember-joinery/test-support'
 
 const spacing = new RadioGroupHarness('spacing') // <RadioGroup @name="spacing">
 await spacing.choose('compact')
-assert.strictEqual(spacing.value, 'compact')
+await spacing.read('value').should.equal('compact')
 await spacing.press('ArrowUp')
-assert.strictEqual(spacing.value, 'comfortable')
+await spacing.read('value').should.equal('comfortable')
 ```
 
 | Member                  | What it is                                           |
@@ -196,7 +194,7 @@ assert.strictEqual(spacing.value, 'comfortable')
 | `items`                 | Each item's element                                  |
 | `item(value)`           | The item with that value                             |
 | `isChecked(value)`      | Whether that item is chosen                          |
-| `isItemDisabled(value)` | Whether that item can't be chosen                    |
+| `isItemDisabled(value)` | Whether that item cannot be chosen                   |
 | `isItemInvalid(value)`  | Whether that item has `aria-invalid`                 |
 | `labelOf(value)`        | That item's accessible name                          |
 | `label`                 | The group's accessible name                          |

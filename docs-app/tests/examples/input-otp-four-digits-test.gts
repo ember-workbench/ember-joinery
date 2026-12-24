@@ -8,17 +8,20 @@ import InputOTPFourDigits from 'docs-app/examples/input-otp-four-digits'
 module('Example | input-otp-four-digits', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a four-digit PIN, digits only', async function (assert) {
+  test('a four-digit PIN, digits only', async function () {
     await render(<template><InputOTPFourDigits /></template>)
     const pin = new InputOTPHarness()
-    assert.strictEqual(pin.maxLength, 4)
-    assert.dom(pin.input).hasAttribute('pattern', '^\\d+$').hasAttribute('inputmode', 'numeric')
+    await pin.read('maxLength').should.equal(4)
+    await pin.attributeOf('input', 'pattern').should.equal('^\\d+$')
+    await pin.attributeOf('input', 'inputmode').should.equal('numeric')
 
     await pin.typeIn('1a2')
-    assert.strictEqual(pin.value, '12', 'a letter is refused')
+    // a letter is refused
+    await pin.read('value').should.equal('12')
     await pin.paste('3456')
-    assert.strictEqual(pin.value, '1234', 'a paste is cut to four')
-    assert.true(pin.isComplete)
+    // a paste is cut to four
+    await pin.read('value').should.equal('1234')
+    await pin.read('isComplete').should.be.true()
     await a11yAudit()
   })
 })

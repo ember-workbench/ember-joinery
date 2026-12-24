@@ -8,16 +8,16 @@ import TextareaField from 'docs-app/examples/textarea-field'
 module('Example | textarea-field', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a labelled textarea with its description above it', async function (assert) {
+  test('a labelled textarea with its description above it', async function () {
     await render(<template><TextareaField /></template>)
     const field = new FieldHarness()
     const message = field.find(TextareaHarness)
 
-    assert.strictEqual(message.label, 'Message')
-    assert.strictEqual(field.description, 'Enter your message below.')
-    assert.strictEqual(message.placeholder, 'Type your message here.')
+    await message.read('label').should.equal('Message')
+    await field.read('description').should.equal('Enter your message below.')
+    await message.read('placeholder').should.equal('Type your message here.')
     await message.fillIn('Hello')
-    assert.strictEqual(message.value, 'Hello')
+    await message.read('value').should.equal('Hello')
     await a11yAudit()
   })
 })

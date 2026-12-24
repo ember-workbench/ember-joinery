@@ -26,31 +26,33 @@ import { Dialog } from '@ember-joinery/primitives/dialog'
 
 While it is open:
 
-- **The content is in the top layer** ([`topLayer`](/primitives/top-layer.md)), above
-  everything else, with the overlay under it, and no portal: it stays where you render it, so
-  its ancestors' direction, theme and forms reach it.
-- **Escape closes it**, and so does a press outside the content: on the overlay, for a modal
-  one ([`dismissable`](/primitives/dismiss.md)). A right click doesn't.
-- **Focus moves in** to its first focusable element that isn't a link, or the content itself,
-  and **goes back** to the trigger when it closes ([`focusScope`](/primitives/focus-scope.md)).
-- **A modal dialog** (the default) also keeps focus inside, makes the rest of the page inert
-  ([`inertOthers`](/primitives/hide-others.md)), as a modal `<dialog>` does, and its overlay
-  stops the page scrolling ([`scrollLock`](/primitives/scroll-lock.md)).
-- **A non-modal one** (`@modal={{false}}`) has no overlay and leaves the page usable: a press or
-  focus outside closes it, and a press on the trigger toggles it.
+- **The content is in the top layer** ([`topLayer`](/primitives/top-layer.md)), above everything
+  else, with the overlay under it. It uses no portal. It stays where you render it, so its
+  ancestors' direction, theme and forms reach it.
+- **Escape closes it**, and so does a press outside the content. For a modal dialog, that is a
+  press on the overlay ([`dismissable`](/primitives/dismiss.md)). A right click does not close
+  it.
+- **Focus moves in** to its first focusable element that is not a link, or to the content
+  itself. Focus **goes back** to the trigger when it closes
+  ([`focusScope`](/primitives/focus-scope.md)).
+- **A modal dialog** (the default) also keeps focus inside. It makes the rest of the page inert
+  ([`inertOthers`](/primitives/hide-others.md)), as a modal `<dialog>` does. Its overlay locks
+  the scroll of the page ([`scrollLock`](/primitives/scroll-lock.md)).
+- **A non-modal one** (`@modal={{false}}`) has no overlay and leaves the page usable. A press or
+  focus outside closes it. A press on the trigger toggles it.
 
-The content and overlay animate out ([`Presence`](/primitives/presence.md)): when it closes,
-they stay until an animation that `data-state="closed"` starts has ended.
+The content and overlay animate out ([`Presence`](/primitives/presence.md)). When the dialog
+closes, they stay until the animation that `data-state="closed"` starts has ended.
 
-The parts are popovers in the browser's top layer, and start from its popover styles (centred,
-sized to fit, with a border and padding). Joinery's CSS resets those on its parts; style yours
-over them, as the example does with utility classes.
+The parts are popovers in the browser's top layer. They start from its popover styles: centred,
+sized to fit, with a border and padding. Joinery's CSS resets those styles on its parts. Style
+your parts over them, as the example does with utility classes.
 
 ### Your own elements
 
-Each part takes `@as` for another tag, and the trigger, close, title and description have a
-modifier for an element or component of your own, as Radix's `asChild` does. A `<button>` of
-yours with no `type` gets `type="button"`:
+Each part takes `@as` for another tag. The trigger, close, title and description have a
+modifier, as Radix's `asChild` does. Put it on an element or component of your own. A `<button>`
+of yours with no `type` gets `type="button"`:
 
 ```gts
 <Dialog as |d|>
@@ -64,10 +66,10 @@ yours with no `type` gets `type="button"`:
 
 ### State
 
-Its state is its own, starting from `@defaultOpen`, or yours with `@open` and `@onOpenChange`
-([controllable state](/primitives/controllable-state.md)). It yields `isOpen`, and `open`,
-`toggle` and `setOpen` for your own code: a dialog with no trigger at all, opened by a keyboard
-shortcut, works too.
+The dialog owns its state, which starts from `@defaultOpen`. Or you own it, with `@open` and
+`@onOpenChange` ([controllable state](/primitives/controllable-state.md)). It yields `isOpen`,
+and `open`, `toggle` and `setOpen` for your own code. Thus a dialog with no trigger works too,
+for example one that a keyboard shortcut opens.
 
 ### ember-primitives' Dialog and Modal
 
@@ -81,13 +83,13 @@ shortcut, works too.
 | Escape, `closedby`              | Escape and presses outside; `@onEscapeKeyDown` and `@onPointerDownOutside` can keep it open |
 | The simple `<Dialog as \|d\|>`  | `<Dialog>` with no Trigger, opened with `d.open`                                            |
 
-A `<form method="dialog">` in the content closes the dialog when it is submitted, and
+A `<form method="dialog">` in the content closes the dialog when the user submits it.
 `d.returnValue` (and `@onClose`) is the `value` of the button that submitted it.
 
 ## AlertDialog
 
-`@ember-joinery/primitives/alert-dialog` is Radix's AlertDialog: always modal, with the
-`alertdialog` role, focus on its Cancel when it opens, and no closing on a press outside.
+`@ember-joinery/primitives/alert-dialog` is Radix's AlertDialog. It is always modal, with the
+`alertdialog` role. When it opens, focus goes to its Cancel. A press outside does not close it.
 Escape, Cancel and Action close it.
 
 <Example @name="alert-dialog-headless" @title="A headless alert dialog" />
@@ -109,8 +111,8 @@ import { AlertDialog } from '@ember-joinery/primitives/alert-dialog'
 </template>
 ```
 
-It yields a Dialog's parts but Close, with `Action` and `Cancel` (and the `action` and `cancel`
-modifiers) in its place.
+It yields a Dialog's parts except Close. In its place, it yields `Action` and `Cancel`, and the
+`action` and `cancel` modifiers.
 
 ## API
 
@@ -126,9 +128,9 @@ modifiers) in its place.
 | `@slot`         | `string`                        | `"dialog"` | What its parts' `data-slot`s start with, and its `data-test-jn`      |
 | `@name`         | `string`                        |            | Its name, for `DialogHarness`                                        |
 
-It renders an element with `display: contents` and yields `Trigger`, `Overlay`, `Content`,
-`Title`, `Description` and `Close`, the `trigger`, `close`, `title` and `description`
-modifiers, and `isOpen`, `isModal`, `open`, `toggle`, `setOpen` and `returnValue`.
+It renders an element with `display: contents`. It yields `Trigger`, `Overlay`, `Content`,
+`Title`, `Description` and `Close`, and the `trigger`, `close`, `title` and `description`
+modifiers. It also yields `isOpen`, `isModal`, `open`, `toggle`, `setOpen` and `returnValue`.
 
 ### Content
 
@@ -143,7 +145,7 @@ modifiers, and `isOpen`, `isModal`, `open`, `toggle`, `setOpen` and `returnValue
 | `@forceMount`           | `boolean`                        | Keep it rendered while closed                                   |
 | `@as`                   | tag name                         | The tag to render (`div`)                                       |
 
-The overlay takes `@forceMount` and `@as`; Trigger and Close render a `<button>`, Title an
+The overlay takes `@forceMount` and `@as`. Trigger and Close render a `<button>`, Title an
 `<h2>` and Description a `<p>`, each with `@as`.
 
 ### Attributes
@@ -169,13 +171,13 @@ Each has `data-slot="<slot>-<part>"` (`dialog-content`) and `data-test-jn-part`.
 ## Testing
 
 `DialogHarness` and `AlertDialogHarness` from `@ember-joinery/test-support` drive the headless
-parts as they do the styled ones: see [Dialog](/components/dialog.md) and
-[Alert Dialog](/components/alert-dialog.md).
+parts as they do the styled ones. See [Dialog](/components/dialog.md) and [Alert
+Dialog](/components/alert-dialog.md).
 
 ```ts
 const dialog = new DialogHarness()
 await dialog.open()
-assert.true(dialog.isInTopLayer)
+await dialog.read('isInTopLayer').should.be.true()
 await dialog.pressEscape()
-assert.dom(dialog.trigger).isFocused()
+await dialog.isFocusedAt('trigger').should.be.true()
 ```

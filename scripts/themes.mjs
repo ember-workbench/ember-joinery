@@ -2,7 +2,7 @@
 // commit pinned in upstream.json) into packages/ember/src/themes/<name>.css, one theme each: the
 // light tokens on `:root` and the dark ones on `.dark`, under shadcn's own names, so a theme
 // copied from ui.shadcn.com pastes in unchanged. port-styles.mjs runs it (and `--check`s it)
-// along with the style sheets. See "Styling pipeline" in JOINERY_PLAN.md.
+// along with the style sheets. See "Styling pipeline" in docs/prd/2026-11-11-joinery-plan/index.html.
 //
 // The TypeScript files are read as data: their object literals are parsed with the TypeScript
 // compiler, and nothing upstream is run.

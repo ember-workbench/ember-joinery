@@ -2,8 +2,8 @@
 
 The radar charts of shadcn's [charts gallery](https://ui.shadcn.com/charts/radar), from
 `apps/v4/registry/new-york-v4/charts` at shadcn-ui/ui@8ab2771. Each is a `RadarChart` from
-`@ember-joinery/chart` in a [Card](/components/card.md); see [Chart](/components/chart.md) for
-the container, config, tooltip and legend they share with every chart.
+`@ember-joinery/chart` in a [Card](/components/card.md). See [Chart](/components/chart.md) for
+the container, config, tooltip and legend that they share with every chart.
 
 ## Radar Chart
 
@@ -22,9 +22,9 @@ as a line's does.
 
 ## Radar Chart - Custom Label
 
-A `PolarAngleAxis`'s `@tick` takes a component that draws each label, handed where Recharts
-puts it (`@x`, `@y`, `@textAnchor`), its `@index`, its `@payload` and its text (`@value`), as
-upstream's `tick` function is.
+A `PolarAngleAxis`'s `@tick` takes a component that draws each label. The component gets the
+position where Recharts puts the label (`@x`, `@y`, `@textAnchor`), as upstream's `tick` function
+does. It also gets the label's `@index`, its `@payload` and its text (`@value`).
 
 <Example @name="chart-radar-label-custom" @title="Radar Chart - Custom Label" />
 
@@ -38,9 +38,8 @@ upstream's `tick` function is.
 
 ## Radar Chart - Grid Filled
 
-A `PolarGrid`'s `@class` goes on each of its rings and spokes, as Recharts puts a grid's
-`className` on each, so `fill-(--color-desktop) opacity-20` fills every ring, deepest at the
-centre.
+A `PolarGrid`'s `@class` goes on each of its rings and spokes. Recharts does the same with a grid's
+`className`. Thus, `fill-(--color-desktop) opacity-20` fills every ring, deepest at the centre.
 
 <Example @name="chart-radar-grid-fill" @title="Radar Chart - Grid Filled" />
 
@@ -66,7 +65,7 @@ centre.
 
 ## Radar Chart - Legend
 
-Upstream's `ChartLegend` passes its `className` (`mt-8`) to its content; here the content takes
+Upstream's `ChartLegend` passes its `className` (`mt-8`) to its content. Here, the content takes
 it as `class`, curried in: `@content={{component ChartLegendContent class="mt-8"}}`.
 
 <Example @name="chart-radar-legend" @title="Radar Chart - Legend" />
@@ -97,9 +96,9 @@ and follows its size, or draws at `@width` and `@height` when given both.
 
 ### The polar parts
 
-A `RadarChart` and a [`RadialBarChart`](/charts/radial.md) yield the same parts, with Recharts'
-arguments and defaults, besides `ChartTooltip` and `ChartLegend` (see
-[Chart](/components/chart.md#api-reference)):
+A `RadarChart` and a [`RadialBarChart`](/charts/radial.md) yield `ChartTooltip` and
+`ChartLegend` (see [Chart](/components/chart.md#api-reference)). They also yield the same polar
+parts, with Recharts' arguments and defaults:
 
 | Part                | What it draws                                                                                                                                                                                                       |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -124,8 +123,8 @@ A `Radar` whose values are `[low, high]` pairs draws the ring between them. A ra
 | the axes                        | `data-test-jn-part`       | `angle-axis`, `radius-axis`                                             |
 | a radar                         | `data-test-jn-part`       | `series`, with `data-test-jn-value` its data key and `data-series-type` |
 
-What a chart draws carries Recharts' class names (`recharts-polar-grid`, `recharts-radar`,
-`recharts-polar-angle-axis-tick-value`…), which the chart's CSS styles.
+The parts that a chart draws carry Recharts' class names (`recharts-polar-grid`, `recharts-radar`,
+`recharts-polar-angle-axis-tick-value`…). The chart's CSS styles these classes.
 
 ## Keyboard interactions
 
@@ -137,31 +136,31 @@ With the accessibility layer, the chart takes focus.
 | `ArrowRight` / `ArrowLeft` | Moves the tooltip to the next or previous row             |
 | `Enter`                    | Hides the tooltip, or shows it again                      |
 
-The rows run in the order of `@data`, clockwise round a radar from the top. A tooltip the
-keyboard (or `@defaultIndex`) opens points at the first radar's point on the row; Recharts 3
-places it with arithmetic meant for a cartesian chart, which lands off the row.
+The rows run in the order of `@data`, clockwise round a radar from the top. A tooltip that the
+keyboard (or `@defaultIndex`) opens points at the first radar's point on the row. Recharts 3
+places it with arithmetic for a cartesian chart, which puts it off the row.
 
 ## Accessibility
 
-The chart's `<svg>` has the `application` role and takes focus; give it a `@title` (its
-`<title>`) to name it. Everything it shows is also in its tooltip, which the keyboard moves
-through. Right to left, a polar chart draws as in left to right, as Recharts does, and its
+The chart's `<svg>` has the `application` role and takes focus. To name it, give it a `@title`
+(its `<title>`). Everything that it shows is also in its tooltip, which the keyboard moves
+through. Right to left, a polar chart draws as it does left to right, as Recharts does. Its
 tooltip and legend take the page's direction.
 
 ## Testing
 
 `PolarChartHarness` from `@ember-joinery/chart/test-support` drives a radar or radial bar chart.
-It is a `ChartHarness`, so it also reads the tooltip, legend, dots and labels, and
+It is a `ChartHarness`, so it also reads the tooltip, legend, dots and labels.
 `hover(index)` points at a row on its spoke (or its ring).
 
 ```ts
 import { PolarChartHarness } from '@ember-joinery/chart/test-support'
 
 const chart = new PolarChartHarness('visitors') // <ChartContainer @name="visitors">
-assert.deepEqual(chart.angleTicks, ['January', 'February', 'March', 'April', 'May', 'June'])
-assert.dom(chart.polygon('desktop')).hasAttribute('fill', 'var(--color-desktop)')
+await chart.read('angleTicks').should.eql(['January', 'February', 'March', 'April', 'May', 'June'])
+await chart.attributeOf(chart.polygon('desktop'), 'fill').should.equal('var(--color-desktop)')
 await chart.hover(1)
-assert.strictEqual(chart.tooltip?.label, 'February')
+await chart.tooltip!.read('label').should.equal('February')
 ```
 
 | Member                      | What it is                                                                    |

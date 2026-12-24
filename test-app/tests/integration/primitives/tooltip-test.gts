@@ -11,9 +11,11 @@ import {
   press,
   pressOutside,
   setupAnchorFallback,
+  the,
   unhover,
   type TestHooks,
 } from '@ember-joinery/test-support'
+import { ProviderPageHarness } from 'test-app/tests/helpers/harnesses/primitives/tooltip'
 
 /** Fixed sizes, and none of the browser's popover border or padding, so edges line up. */
 const Styles = <template>
@@ -50,12 +52,11 @@ class State {
   }
 }
 
-type Assert = Parameters<Parameters<typeof test>[1]>[0]
-
 const rect = (element: Element) => element.getBoundingClientRect()
 
-function near(assert: Assert, actual: number, expected: number, message: string) {
-  assert.true(Math.abs(actual - expected) <= 1, `${message} (${actual} ≈ ${expected})`)
+/** Checks that two lengths are the same to within a pixel. */
+async function near(actual: number, expected: number) {
+  await the(Math.abs(actual - expected) <= 1).should.be.true()
 }
 
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
@@ -63,7 +64,7 @@ const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 function placementTests(hooks: TestHooks) {
   void hooks
 
-  test('it goes above its trigger by default, and flips when there is no room', async function (assert) {
+  test('it goes above its trigger by default, and flips when there is no room', async function () {
     await render(
       <template>
         <Styles />
@@ -76,8 +77,9 @@ function placementTests(hooks: TestHooks) {
       </template>,
     )
     const top = new TooltipHarness('top')
-    near(assert, rect(top.content!).bottom, rect(top.trigger).top, 'above, touching it')
-    assert.deepEqual(placementOf(top.content!), { side: 'top', align: 'center' })
+    // above, touching it
+    await near(rect(top.content!).bottom, rect(top.trigger).top)
+    await the(placementOf(top.content!)).should.eql({ side: 'top', align: 'center' })
 
     await render(
       <template>
@@ -91,12 +93,14 @@ function placementTests(hooks: TestHooks) {
       </template>,
     )
     const flipped = new TooltipHarness()
-    assert.strictEqual(flipped.side, 'top', 'no room below, so above')
-    near(assert, rect(flipped.content!).bottom, rect(flipped.trigger).top - 4, 'above, 4px off')
+    // no room below, so above
+    await flipped.read('side').should.equal('top')
+    // above, 4px off
+    await near(rect(flipped.content!).bottom, rect(flipped.trigger).top - 4)
     await a11yAudit()
   })
 
-  test('each side, and an arrow that points at the trigger', async function (assert) {
+  test('each side, and an arrow that points at the trigger', async function () {
     await render(
       <template>
         <Styles />
@@ -112,15 +116,10 @@ function placementTests(hooks: TestHooks) {
       </template>,
     )
     const tooltip = new TooltipHarness()
-    assert.strictEqual(tooltip.side, 'left')
-    near(
-      assert,
-      rect(tooltip.content!).right,
-      rect(tooltip.trigger).left - 5,
-      'to the left, the arrow’s height off',
-    )
-    assert.strictEqual(
-      tooltip.arrow!.style.transform,
+    await tooltip.read('side').should.equal('left')
+    // to the left, the arrow’s height off
+    await near(rect(tooltip.content!).right, rect(tooltip.trigger).left - 5)
+    await the(tooltip.arrow!.style.transform).should.equal(
       'translateY(50%) rotate(-90deg) translateX(50%)',
     )
     await a11yAudit()
@@ -130,7 +129,7 @@ function placementTests(hooks: TestHooks) {
 module('Integration | primitives | tooltip', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('resting the pointer on the trigger opens it after its delay; moving away closes it', async function (assert) {
+  test('resting the pointer on the trigger opens it after its delay; moving away closes it', async function () {
     await render(
       <template>
         <Tooltip @delayDuration={{50}} as |t|>
@@ -140,35 +139,37 @@ module('Integration | primitives | tooltip', function (hooks) {
       </template>,
     )
     const tooltip = new TooltipHarness()
-    assert.dom(tooltip.trigger).hasTagName('button').hasAttribute('type', 'button')
-    assert.strictEqual(tooltip.state, 'closed')
-    assert.strictEqual(tooltip.description, '')
+    await tooltip.tagNameOf('trigger').should.equal('button')
+    await tooltip.attributeOf('trigger', 'type').should.equal('button')
+    await tooltip.read('state').should.equal('closed')
+    await tooltip.read('description').should.equal('')
 
     const started = performance.now()
     await tooltip.hover()
-    assert.true(performance.now() - started >= 45, 'it waited for the delay')
-    assert.true(tooltip.isOpen)
-    assert.strictEqual(tooltip.state, 'delayed-open')
-    assert.true(tooltip.isShown, 'in the top layer')
-    assert
-      .dom(tooltip.content)
-      .hasAttribute('role', 'tooltip')
-      .hasAttribute('data-state', 'delayed-open')
-    assert.strictEqual(tooltip.description, 'Add to library', 'the trigger is described by it')
-    assert.ok(
-      tooltip.content!.style.getPropertyValue('--radix-tooltip-content-transform-origin'),
-      'Radix’s custom properties, for upstream’s classes',
-    )
+    // it waited for the delay
+    await the(performance.now() - started >= 45).should.be.true()
+    await tooltip.read('isOpen').should.be.true()
+    await tooltip.read('state').should.equal('delayed-open')
+    // in the top layer
+    await tooltip.read('isShown').should.be.true()
+    await tooltip.attributeOf('content', 'role').should.equal('tooltip')
+    await tooltip.attributeOf('content', 'data-state').should.equal('delayed-open')
+    // the trigger is described by it
+    await tooltip.read('description').should.equal('Add to library')
+    // Radix’s custom properties, for upstream’s classes
+    await the(
+      Boolean(tooltip.content!.style.getPropertyValue('--radix-tooltip-content-transform-origin')),
+    ).should.be.true()
     await a11yAudit()
 
     await tooltip.unhover()
-    assert.false(tooltip.isOpen)
-    assert.strictEqual(tooltip.content, null)
-    assert.dom(tooltip.trigger).doesNotHaveAttribute('aria-describedby')
+    await tooltip.read('isOpen').should.be.false()
+    await tooltip.read('content').should.be.null()
+    await tooltip.attributeOf('trigger', 'aria-describedby').should.be.null()
     await a11yAudit()
   })
 
-  test('focus opens it at once and blur closes it; a press on the trigger closes it', async function (assert) {
+  test('focus opens it at once and blur closes it; a press on the trigger closes it', async function () {
     await render(
       <template>
         <Tooltip as |t|>
@@ -179,17 +180,19 @@ module('Integration | primitives | tooltip', function (hooks) {
     )
     const tooltip = new TooltipHarness()
     await tooltip.focus()
-    assert.strictEqual(tooltip.state, 'instant-open', 'no delay for the keyboard')
+    // no delay for the keyboard
+    await tooltip.read('state').should.equal('instant-open')
     await tooltip.blur()
-    assert.false(tooltip.isOpen)
+    await tooltip.read('isOpen').should.be.false()
 
     await tooltip.focus()
     await press(tooltip.trigger)
-    assert.false(tooltip.isOpen, 'a press closes it, and the focus it brings doesn’t reopen it')
+    // a press closes it, and the focus it brings doesn’t reopen it
+    await tooltip.read('isOpen').should.be.false()
     await a11yAudit()
   })
 
-  test('Escape and a press outside close it', async function (assert) {
+  test('Escape and a press outside close it', async function () {
     await render(
       <template>
         <Tooltip as |t|>
@@ -201,16 +204,18 @@ module('Integration | primitives | tooltip', function (hooks) {
     const tooltip = new TooltipHarness()
     await tooltip.focus()
     await tooltip.pressEscape()
-    assert.false(tooltip.isOpen, 'Escape')
+    // Escape
+    await tooltip.read('isOpen').should.be.false()
 
     await tooltip.hover()
-    assert.true(tooltip.isOpen)
+    await tooltip.read('isOpen').should.be.true()
     await pressOutside()
-    assert.false(tooltip.isOpen, 'a press outside')
+    // a press outside
+    await tooltip.read('isOpen').should.be.false()
     await a11yAudit()
   })
 
-  test('the pointer can move from the trigger onto it, and leaving it closes it', async function (assert) {
+  test('the pointer can move from the trigger onto it, and leaving it closes it', async function () {
     await render(
       <template>
         <Styles />
@@ -225,14 +230,16 @@ module('Integration | primitives | tooltip', function (hooks) {
     const tooltip = new TooltipHarness()
     await tooltip.hover()
     await tooltip.hoverContent()
-    assert.true(tooltip.isOpen, 'crossing the gap keeps it open')
+    // crossing the gap keeps it open
+    await tooltip.read('isOpen').should.be.true()
 
     await unhover(tooltip.content!, { away: tooltip.trigger })
-    assert.false(tooltip.isOpen, 'leaving it for elsewhere closes it')
+    // leaving it for elsewhere closes it
+    await tooltip.read('isOpen').should.be.false()
     await a11yAudit()
   })
 
-  test('with @disableHoverableContent, leaving the trigger closes it at once', async function (assert) {
+  test('with @disableHoverableContent, leaving the trigger closes it at once', async function () {
     await render(
       <template>
         <Styles />
@@ -246,13 +253,14 @@ module('Integration | primitives | tooltip', function (hooks) {
     )
     const tooltip = new TooltipHarness()
     await tooltip.hover()
-    assert.true(tooltip.isOpen)
+    await tooltip.read('isOpen').should.be.true()
     await unhover(tooltip.trigger, { side: 'top', distance: 1 })
-    assert.false(tooltip.isOpen, 'even towards the tooltip')
+    // even towards the tooltip
+    await tooltip.read('isOpen').should.be.false()
     await a11yAudit()
   })
 
-  test('a touch doesn’t open it', async function (assert) {
+  test('a touch doesn’t open it', async function () {
     await render(
       <template>
         <Tooltip @delayDuration={{0}} as |t|>
@@ -263,11 +271,11 @@ module('Integration | primitives | tooltip', function (hooks) {
     )
     const tooltip = new TooltipHarness()
     await tooltip.hover({ pointerType: 'touch' })
-    assert.false(tooltip.isOpen)
+    await tooltip.read('isOpen').should.be.false()
     await a11yAudit()
   })
 
-  test('only one is open at a time', async function (assert) {
+  test('only one is open at a time', async function () {
     await render(
       <template>
         <Tooltip @name="one" as |t|>
@@ -283,15 +291,16 @@ module('Integration | primitives | tooltip', function (hooks) {
     const one = new TooltipHarness('one')
     const two = new TooltipHarness('two')
     await one.focus()
-    assert.true(one.isOpen)
+    await one.read('isOpen').should.be.true()
     // Just after the first opened, the second opens at once, and the first closes.
     await hover(two.trigger)
     await waitUntil(() => two.isOpen)
-    assert.false(one.isOpen, 'opening one closes the other')
+    // opening one closes the other
+    await one.read('isOpen').should.be.false()
     await a11yAudit()
   })
 
-  test('a provider’s tooltips share their delays: just after one closes, the next opens at once', async function (assert) {
+  test('a provider’s tooltips share their delays: just after one closes, the next opens at once', async function () {
     await render(
       <template>
         <TooltipProvider @delayDuration={{60}} @skipDelayDuration={{200}}>
@@ -312,27 +321,30 @@ module('Integration | primitives | tooltip', function (hooks) {
     )
     const bold = new TooltipHarness('bold')
     const italic = new TooltipHarness('italic')
-    assert.dom('[data-jn-tooltip-provider]').exists()
+    await new ProviderPageHarness().locate('provider').should.not.be.absent()
 
     const started = performance.now()
     await bold.hover()
-    assert.true(performance.now() - started >= 55, 'the provider’s delay')
-    assert.strictEqual(bold.state, 'delayed-open')
+    // the provider’s delay
+    await the(performance.now() - started >= 55).should.be.true()
+    await bold.read('state').should.equal('delayed-open')
     await bold.unhover()
-    assert.false(bold.isOpen)
+    await bold.read('isOpen').should.be.false()
 
     await italic.hover()
-    assert.strictEqual(italic.state, 'instant-open', 'within the skip delay, at once')
+    // within the skip delay, at once
+    await italic.read('state').should.equal('instant-open')
     await italic.unhover()
 
     await sleep(250)
     await bold.hover()
-    assert.strictEqual(bold.state, 'delayed-open', 'after it, with the delay again')
+    // after it, with the delay again
+    await bold.read('state').should.equal('delayed-open')
     await bold.unhover()
     await a11yAudit()
   })
 
-  test('a controlled tooltip whose open is refused doesn’t skip the next one’s delay', async function (assert) {
+  test('a controlled tooltip whose open is refused doesn’t skip the next one’s delay', async function () {
     const refuse = () => {}
     await render(
       <template>
@@ -351,15 +363,17 @@ module('Integration | primitives | tooltip', function (hooks) {
     const refused = new TooltipHarness('refused')
     const next = new TooltipHarness('next')
     await refused.focus()
-    assert.false(refused.isOpen, 'its parent kept it closed')
+    // its parent kept it closed
+    await refused.read('isOpen').should.be.false()
     await refused.blur()
     await next.hover()
-    assert.strictEqual(next.state, 'delayed-open', 'nothing opened, so the delay still applies')
+    // nothing opened, so the delay still applies
+    await next.read('state').should.equal('delayed-open')
     await next.unhover()
     await a11yAudit()
   })
 
-  test('its state can be controlled', async function (assert) {
+  test('its state can be controlled', async function () {
     const state = new State()
     await render(
       <template>
@@ -371,15 +385,15 @@ module('Integration | primitives | tooltip', function (hooks) {
     )
     const tooltip = new TooltipHarness()
     await tooltip.focus()
-    assert.deepEqual(state.changes, [true])
-    assert.true(tooltip.isOpen)
+    await the(state.changes).should.eql([true])
+    await tooltip.read('isOpen').should.be.true()
     state.open = false
     await settled()
-    assert.false(tooltip.isOpen)
+    await tooltip.read('isOpen').should.be.false()
     await a11yAudit()
   })
 
-  test('the trigger can be your own element', async function (assert) {
+  test('the trigger can be your own element', async function () {
     await render(
       <template>
         <Tooltip @delayDuration={{0}} as |t|>
@@ -391,10 +405,10 @@ module('Integration | primitives | tooltip', function (hooks) {
       </template>,
     )
     const tooltip = new TooltipHarness()
-    assert.dom(tooltip.trigger).hasTagName('span')
+    await tooltip.tagNameOf('trigger').should.equal('span')
     await tooltip.hover()
-    assert.true(tooltip.isOpen)
-    assert.strictEqual(tooltip.text, 'This feature is currently unavailable')
+    await tooltip.read('isOpen').should.be.true()
+    await tooltip.read('text').should.equal('This feature is currently unavailable')
     await a11yAudit()
   })
 })

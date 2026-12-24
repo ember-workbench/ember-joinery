@@ -2,8 +2,8 @@
 
 The area charts of shadcn's [charts gallery](https://ui.shadcn.com/charts/area), from
 `apps/v4/registry/new-york-v4/charts` at shadcn-ui/ui@8ab2771. Each is an `AreaChart` from
-`@ember-joinery/chart` in a [Card](/components/card.md); see [Chart](/components/chart.md) for
-the parts they use.
+`@ember-joinery/chart` in a [Card](/components/card.md). See [Chart](/components/chart.md) for
+the parts that they use.
 
 ## Area Chart - Interactive
 

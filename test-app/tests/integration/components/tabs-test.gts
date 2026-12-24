@@ -6,7 +6,8 @@ import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { AppWindow, Code } from 'lucide'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
 import { Icon, Tabs, tabsListAttributes, tabsListClasses } from '@ember-joinery/ember'
-import { TabsHarness, tab } from '@ember-joinery/test-support'
+import { tab, the } from '@ember-joinery/test-support'
+import { TabsView } from 'test-app/tests/helpers/harnesses/components/tabs'
 
 const px = (value: string) => Number.parseFloat(value)
 
@@ -39,7 +40,7 @@ function rendering(element: Element): Rendering {
 module('Integration | components | tabs', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it renders upstream classes and data attributes on every part', async function (assert) {
+  test('it renders upstream classes and data attributes on every part', async function () {
     await render(
       <template>
         <Tabs @name="settings" @defaultValue="account" as |t|>
@@ -52,43 +53,37 @@ module('Integration | components | tabs', function (hooks) {
         </Tabs>
       </template>,
     )
-    const settings = new TabsHarness('settings')
-    assert
-      .dom(settings.element)
-      .hasClass('jn-tabs')
-      .hasClass('group/tabs')
-      .hasAttribute('data-slot', 'tabs')
-      .hasAttribute('data-orientation', 'horizontal')
-    assert
-      .dom(settings.list)
-      .hasClass('jn-tabs-list')
-      .hasClass('group/tabs-list')
-      .hasClass('jn-tabs-list-variant-default')
-      .hasAttribute('data-slot', 'tabs-list')
-      .hasAttribute('data-variant', 'default')
-      .hasAttribute('role', 'tablist')
-    assert.strictEqual(settings.variant, 'default')
+    const settings = new TabsView('settings')
+    await settings.classesOf().should.include('jn-tabs')
+    await settings.classesOf().should.include('group/tabs')
+    await settings.attributeOf('element', 'data-slot').should.equal('tabs')
+    await settings.attributeOf('element', 'data-orientation').should.equal('horizontal')
+    await settings.classesOf('list').should.include('jn-tabs-list')
+    await settings.classesOf('list').should.include('group/tabs-list')
+    await settings.classesOf('list').should.include('jn-tabs-list-variant-default')
+    await settings.attributeOf('list', 'data-slot').should.equal('tabs-list')
+    await settings.attributeOf('list', 'data-variant').should.equal('default')
+    await settings.attributeOf('list', 'role').should.equal('tablist')
+    await settings.read('variant').should.equal('default')
     for (const trigger of settings.triggers) {
-      assert
-        .dom(trigger)
-        .hasClass('jn-tabs-trigger')
-        .hasAttribute('data-slot', 'tabs-trigger')
-        .hasAttribute('role', 'tab')
-        .hasAttribute('type', 'button')
+      await settings.classesOf(trigger).should.include('jn-tabs-trigger')
+      await settings.attributeOf(trigger, 'data-slot').should.equal('tabs-trigger')
+      await settings.attributeOf(trigger, 'role').should.equal('tab')
+      await settings.attributeOf(trigger, 'type').should.equal('button')
     }
-    assert
-      .dom(settings.content('account'))
-      .hasClass('jn-tabs-content')
-      .hasAttribute('data-slot', 'tabs-content')
-      .hasAttribute('role', 'tabpanel')
-    assert.strictEqual(settings.selected, 'account')
-    assert.strictEqual(settings.panelText, 'Make changes to your account here.')
+    await settings.classesOf(settings.content('account')).should.include('jn-tabs-content')
+    await settings
+      .attributeOf(settings.content('account'), 'data-slot')
+      .should.equal('tabs-content')
+    await settings.attributeOf(settings.content('account'), 'role').should.equal('tabpanel')
+    await settings.read('selected').should.equal('account')
+    await settings.read('panelText').should.equal('Make changes to your account here.')
     await settings.select('password')
-    assert.strictEqual(settings.panelText, 'Change your password here.')
+    await settings.read('panelText').should.equal('Change your password here.')
     await a11yAudit()
   })
 
-  test('its style sheet lays it out and raises the selected tab, without Tailwind', async function (assert) {
+  test('its style sheet lays it out and raises the selected tab, without Tailwind', async function () {
     await render(
       <template>
         {{! The colours ease in (transition-all); read where they end. }}
@@ -106,46 +101,56 @@ module('Integration | components | tabs', function (hooks) {
         </Tabs>
       </template>,
     )
-    const tabs = new TabsHarness()
+    const tabs = new TabsView()
     const root = getComputedStyle(tabs.element)
-    assert.strictEqual(root.display, 'flex')
-    assert.strictEqual(root.flexDirection, 'column', 'data-horizontal:flex-col')
-    assert.strictEqual(root.rowGap, '8px', 'gap-2')
+    await the(root.display).should.equal('flex')
+    // data-horizontal:flex-col
+    await the(root.flexDirection).should.equal('column')
+    // gap-2
+    await the(root.rowGap).should.equal('8px')
 
     const list = getComputedStyle(tabs.list)
     // inline-flex, which a flex item computes as flex; w-fit keeps it to its tabs.
-    assert.strictEqual(list.display, 'flex')
-    assert.ok(
-      tabs.list.getBoundingClientRect().width < tabs.element.getBoundingClientRect().width,
-      'w-fit',
-    )
-    assert.strictEqual(list.height, '32px', 'group-data-horizontal/tabs:h-8')
-    assert.strictEqual(list.paddingTop, '3px', 'p-[3px]')
-    assert.strictEqual(list.borderTopLeftRadius, '10px', 'rounded-lg')
-    assert.strictEqual(list.backgroundColor, colour('var(--muted)'), 'bg-muted')
-    assert.strictEqual(list.color, colour('var(--muted-foreground)'))
+    await the(list.display).should.equal('flex')
+    // w-fit
+    await the(
+      Boolean(tabs.list.getBoundingClientRect().width < tabs.element.getBoundingClientRect().width),
+    ).should.be.true()
+    // group-data-horizontal/tabs:h-8
+    await the(list.height).should.equal('32px')
+    // p-[3px]
+    await the(list.paddingTop).should.equal('3px')
+    // rounded-lg
+    await the(list.borderTopLeftRadius).should.equal('10px')
+    // bg-muted
+    await the(list.backgroundColor).should.equal(colour('var(--muted)'))
+    await the(list.color).should.equal(colour('var(--muted-foreground)'))
 
     const active = getComputedStyle(tabs.trigger('overview'))
     const inactive = getComputedStyle(tabs.trigger('analytics'))
-    assert.strictEqual(active.height, '25px', 'h-[calc(100%-1px)] of the list inside its padding')
-    assert.strictEqual(active.fontSize, '14px', 'text-sm')
-    assert.strictEqual(active.fontWeight, '500', 'font-medium')
-    assert.strictEqual(active.paddingLeft, '6px', 'px-1.5')
-    assert.strictEqual(active.borderTopLeftRadius, '8px', 'rounded-md')
-    assert.strictEqual(
-      active.backgroundColor,
-      colour('var(--background)'),
-      'data-active:bg-background',
-    )
-    assert.notStrictEqual(active.boxShadow, 'none', 'data-active:shadow-sm')
-    assert.strictEqual(active.color, colour('var(--foreground)'))
-    assert.strictEqual(inactive.backgroundColor, colour('transparent'))
-    assert.true(noShadow(inactive.boxShadow))
-    assert.strictEqual(getComputedStyle(tabs.content('overview')).fontSize, '14px', 'text-sm')
+    // h-[calc(100%-1px)] of the list inside its padding
+    await the(active.height).should.equal('25px')
+    // text-sm
+    await the(active.fontSize).should.equal('14px')
+    // font-medium
+    await the(active.fontWeight).should.equal('500')
+    // px-1.5
+    await the(active.paddingLeft).should.equal('6px')
+    // rounded-md
+    await the(active.borderTopLeftRadius).should.equal('8px')
+    // data-active:bg-background
+    await the(active.backgroundColor).should.equal(colour('var(--background)'))
+    // data-active:shadow-sm
+    await the(active.boxShadow).should.not.equal('none')
+    await the(active.color).should.equal(colour('var(--foreground)'))
+    await the(inactive.backgroundColor).should.equal(colour('transparent'))
+    await the(noShadow(inactive.boxShadow)).should.be.true()
+    // text-sm
+    await the(getComputedStyle(tabs.content('overview')).fontSize).should.equal('14px')
     await a11yAudit()
   })
 
-  test('@variant="line" on the list: no bar, and a line under the selected tab', async function (assert) {
+  test('@variant="line" on the list: no bar, and a line under the selected tab', async function () {
     await render(
       <template>
         <style>
@@ -162,27 +167,33 @@ module('Integration | components | tabs', function (hooks) {
         </Tabs>
       </template>,
     )
-    const tabs = new TabsHarness()
-    assert.strictEqual(tabs.variant, 'line')
-    assert.dom(tabs.list).hasClass('jn-tabs-list-variant-line')
+    const tabs = new TabsView()
+    await tabs.read('variant').should.equal('line')
+    await tabs.classesOf('list').should.include('jn-tabs-list-variant-line')
     const list = getComputedStyle(tabs.list)
-    assert.strictEqual(list.backgroundColor, colour('transparent'), 'bg-transparent')
-    assert.strictEqual(list.borderTopLeftRadius, '0px', 'data-[variant=line]:rounded-none')
-    assert.strictEqual(list.columnGap, '4px', 'gap-1')
+    // bg-transparent
+    await the(list.backgroundColor).should.equal(colour('transparent'))
+    // data-[variant=line]:rounded-none
+    await the(list.borderTopLeftRadius).should.equal('0px')
+    // gap-1
+    await the(list.columnGap).should.equal('4px')
 
     const active = tabs.trigger('overview')
-    assert.strictEqual(getComputedStyle(active).backgroundColor, colour('transparent'))
-    assert.true(noShadow(getComputedStyle(active).boxShadow), 'no shadow on a line')
+    await the(getComputedStyle(active).backgroundColor).should.equal(colour('transparent'))
+    // no shadow on a line
+    await the(noShadow(getComputedStyle(active).boxShadow)).should.be.true()
     const line = getComputedStyle(active, '::after')
-    assert.strictEqual(line.opacity, '1', 'the line shows under the selected tab')
-    assert.strictEqual(line.height, '2px', 'h-0.5')
-    assert.strictEqual(line.bottom, '-5px')
-    assert.strictEqual(line.backgroundColor, colour('var(--foreground)'))
-    assert.strictEqual(getComputedStyle(tabs.trigger('analytics'), '::after').opacity, '0')
+    // the line shows under the selected tab
+    await the(line.opacity).should.equal('1')
+    // h-0.5
+    await the(line.height).should.equal('2px')
+    await the(line.bottom).should.equal('-5px')
+    await the(line.backgroundColor).should.equal(colour('var(--foreground)'))
+    await the(getComputedStyle(tabs.trigger('analytics'), '::after').opacity).should.equal('0')
     await a11yAudit()
   })
 
-  test('vertical: the list stacks beside the panels, and up and down move between tabs', async function (assert) {
+  test('vertical: the list stacks beside the panels, and up and down move between tabs', async function () {
     await render(
       <template>
         <style>
@@ -207,36 +218,36 @@ module('Integration | components | tabs', function (hooks) {
         </DirectionProvider>
       </template>,
     )
-    const ltr = new TabsHarness('ltr')
-    assert.strictEqual(ltr.orientation, 'vertical')
-    assert.strictEqual(getComputedStyle(ltr.element).flexDirection, 'row', 'no flex-col')
+    const ltr = new TabsView('ltr')
+    await ltr.read('orientation').should.equal('vertical')
+    // no flex-col
+    await ltr.styleOf('element', 'flex-direction').should.equal('row')
     const list = getComputedStyle(ltr.list)
-    assert.strictEqual(list.flexDirection, 'column', 'group-data-vertical/tabs:flex-col')
+    // group-data-vertical/tabs:flex-col
+    await the(list.flexDirection).should.equal('column')
     const [account, notifications] = ltr.triggers
-    assert.strictEqual(
-      account!.getBoundingClientRect().width,
+    // w-full: every tab as wide as the list
+    await the(account!.getBoundingClientRect().width).should.equal(
       notifications!.getBoundingClientRect().width,
-      'w-full: every tab as wide as the list',
     )
-    assert.strictEqual(flexAlignment(getComputedStyle(account!).justifyContent), 'flex-start')
+    await the(flexAlignment(getComputedStyle(account!).justifyContent)).should.equal('flex-start')
     const line = getComputedStyle(account!, '::after')
-    assert.strictEqual(line.width, '2px', 'w-0.5: the line runs down the side')
-    assert.strictEqual(line.right, '-4px', '-end-1: on the inline end')
+    // w-0.5: the line runs down the side
+    await the(line.width).should.equal('2px')
+    // -end-1: on the inline end
+    await the(line.right).should.equal('-4px')
 
-    const rtl = new TabsHarness('rtl')
-    assert.strictEqual(
-      getComputedStyle(rtl.trigger('account'), '::after').left,
-      '-4px',
-      'right to left, the inline end is on the left',
-    )
+    const rtl = new TabsView('rtl')
+    // right to left, the inline end is on the left
+    await the(getComputedStyle(rtl.trigger('account'), '::after').left).should.equal('-4px')
 
     await ltr.focus('account')
     await ltr.press('ArrowDown')
-    assert.strictEqual(ltr.selected, 'notifications')
+    await ltr.read('selected').should.equal('notifications')
     await a11yAudit()
   })
 
-  test('disabled and icons: a disabled tab is dimmed, and an icon sizes itself', async function (assert) {
+  test('disabled and icons: a disabled tab is dimmed, and an icon sizes itself', async function () {
     await render(
       <template>
         <Tabs @defaultValue="preview" as |t|>
@@ -248,18 +259,20 @@ module('Integration | components | tabs', function (hooks) {
         </Tabs>
       </template>,
     )
-    const tabs = new TabsHarness()
-    assert.true(tabs.isDisabled('off'))
-    assert.strictEqual(getComputedStyle(tabs.trigger('off')).opacity, '0.5', 'disabled:opacity-50')
-    assert.strictEqual(getComputedStyle(tabs.trigger('off')).pointerEvents, 'none')
-    const icon = tabs.trigger('preview').querySelector('svg')!
-    assert.strictEqual(getComputedStyle(icon).width, '16px', 'size-4')
-    assert.strictEqual(getComputedStyle(tabs.trigger('preview')).columnGap, '6px', 'gap-1.5')
-    assert.strictEqual(tabs.label('code'), 'Code')
+    const tabs = new TabsView()
+    await tabs.read('isDisabled', 'off').should.be.true()
+    // disabled:opacity-50
+    await the(getComputedStyle(tabs.trigger('off')).opacity).should.equal('0.5')
+    await the(getComputedStyle(tabs.trigger('off')).pointerEvents).should.equal('none')
+    // size-4
+    await tabs.styleOf(tabs.iconIn('preview'), 'width').should.equal('16px')
+    // gap-1.5
+    await the(getComputedStyle(tabs.trigger('preview')).columnGap).should.equal('6px')
+    await tabs.read('label', 'code').should.equal('Code')
     await a11yAudit()
   })
 
-  test('the modifiers render what the components do, on your own elements', async function (assert) {
+  test('the modifiers render what the components do, on your own elements', async function () {
     await render(
       <template>
         <Tabs @defaultValue="a" as |t|>
@@ -274,41 +287,37 @@ module('Integration | components | tabs', function (hooks) {
         </Tabs>
       </template>,
     )
-    const tabs = new TabsHarness()
+    const tabs = new TabsView()
     const [componentList, modifierList] = tabs.parts('list')
-    assert.deepEqual(
-      rendering(modifierList!).classes,
-      rendering(componentList!).classes,
-      'the same list classes',
-    )
+    // the same list classes
+    await the(rendering(modifierList!).classes).should.eql(rendering(componentList!).classes)
     const listAttributes = (element: Element) => {
       const { attributes } = rendering(element)
       delete attributes['aria-label']
       return attributes
     }
-    assert.deepEqual(listAttributes(modifierList!), listAttributes(componentList!))
-    assert.deepEqual(rendering(tabs.trigger('b')).classes, rendering(tabs.trigger('a')).classes)
+    await the(listAttributes(modifierList!)).should.eql(listAttributes(componentList!))
+    await the(rendering(tabs.trigger('b')).classes).should.eql(rendering(tabs.trigger('a')).classes)
     const triggerAttributes = (value: string) => {
       const { attributes } = rendering(tabs.trigger(value))
       delete attributes['aria-selected']
       delete attributes['data-state']
       return attributes
     }
-    assert.deepEqual(triggerAttributes('b'), triggerAttributes('a'))
-    assert.deepEqual(rendering(tabs.content('b')).classes, rendering(tabs.content('a')).classes)
-    assert.deepEqual(
-      tabsListClasses({ variant: 'line' }).split(' ').sort(),
+    await the(triggerAttributes('b')).should.eql(triggerAttributes('a'))
+    await the(rendering(tabs.content('b')).classes).should.eql(rendering(tabs.content('a')).classes)
+    // tabsListClasses() is what the list renders
+    await the(tabsListClasses({ variant: 'line' }).split(' ').sort()).should.eql(
       rendering(componentList!).classes,
-      'tabsListClasses() is what the list renders',
     )
-    assert.deepEqual(tabsListAttributes({ variant: 'line' }), {
+    await the(tabsListAttributes({ variant: 'line' })).should.eql({
       'data-slot': 'tabs-list',
       'data-variant': 'line',
     })
     await a11yAudit()
   })
 
-  test('link tabs look like the others', async function (assert) {
+  test('link tabs look like the others', async function () {
     const stay = (event: Event) => event.preventDefault()
     document.addEventListener('click', stay)
     try {
@@ -322,22 +331,24 @@ module('Integration | components | tabs', function (hooks) {
           </Tabs>
         </template>,
       )
-      const tabs = new TabsHarness()
-      assert.true(tabs.isLink('overview'))
-      assert.dom(tabs.trigger('overview')).hasClass('jn-tabs-trigger').doesNotHaveAttribute('type')
+      const tabs = new TabsView()
+      await tabs.read('isLink', 'overview').should.be.true()
+      await tabs.classesOf(tabs.trigger('overview')).should.include('jn-tabs-trigger')
+      await tabs.attributeOf(tabs.trigger('overview'), 'type').should.be.null()
       const style = getComputedStyle(tabs.trigger('overview'))
-      assert.strictEqual(style.display, 'flex', 'inline-flex, in the flex list')
-      assert.strictEqual(style.textDecorationLine, 'none')
-      assert.strictEqual(style.height, '25px')
+      // inline-flex, in the flex list
+      await the(style.display).should.equal('flex')
+      await the(style.textDecorationLine).should.equal('none')
+      await the(style.height).should.equal('25px')
       await tabs.select('reports')
-      assert.strictEqual(tabs.selected, 'reports')
+      await tabs.read('selected').should.equal('reports')
       await a11yAudit()
     } finally {
       document.removeEventListener('click', stay)
     }
   })
 
-  test('RTL: the tabs run right to left, and the left arrow moves forward', async function (assert) {
+  test('RTL: the tabs run right to left, and the left arrow moves forward', async function () {
     await render(
       <template>
         <DirectionProvider @dir="rtl">
@@ -350,17 +361,19 @@ module('Integration | components | tabs', function (hooks) {
         </DirectionProvider>
       </template>,
     )
-    const tabs = new TabsHarness()
+    const tabs = new TabsView()
     const [overview, analytics] = tabs.triggers
-    assert.ok(
-      px(String(overview!.getBoundingClientRect().left)) >
+    // the first tab is on the right
+    await the(
+      Boolean(
+        px(String(overview!.getBoundingClientRect().left)) >
         px(String(analytics!.getBoundingClientRect().left)),
-      'the first tab is on the right',
-    )
+      ),
+    ).should.be.true()
     await tab()
-    assert.strictEqual(tabs.focused, 'overview')
+    await tabs.read('focused').should.equal('overview')
     await tabs.press('ArrowLeft')
-    assert.strictEqual(tabs.selected, 'analytics')
+    await tabs.read('selected').should.equal('analytics')
     await a11yAudit()
   })
 })

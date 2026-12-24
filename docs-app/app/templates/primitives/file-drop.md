@@ -1,8 +1,8 @@
 # File Drop
 
-A zone to drop files on, or to click to pick them, and a way to take files dropped anywhere on
-the page, as ember-primitives' FileDrop and DocumentFileDrop. They have no styles; the styled
-[File Drop](/components/file-drop.md) is built on them.
+A zone to drop files on, or to click to pick them, as ember-primitives' FileDrop. A way to take
+files that the user drops anywhere on the page, as ember-primitives' DocumentFileDrop. They have
+no styles. The styled [File Drop](/components/file-drop.md) uses them.
 
 <Example @name="file-drop-headless" @title="A drop zone of your own" />
 
@@ -22,30 +22,30 @@ import { DocumentFileDrop, FileDrop } from '@ember-joinery/primitives/file-drop'
 </template>
 ```
 
-- `FileDrop` is a `<label>` for a visually hidden `<input type="file">`, with `data-dragging`
-  while files are dragged over it. Show its focus with `:focus-within`, because the focused
+- `FileDrop` is a `<label>` for a visually hidden `<input type="file">`. It has `data-dragging`
+  while the user drags files over it. Show its focus with `:focus-within`, because the focused
   input is hidden.
 - `@accept` filters drops as the file picker does: extensions (`.mkv`), wildcards (`video/*`)
-  and exact types. Without `@multiple`, only the first file that matches.
-- `isDragging` doesn't flicker as the pointer crosses children, and a drag of text or links
-  isn't a file drag.
-- `DocumentFileDrop` renders nothing of its own. It keeps a dropped file from opening in the
-  tab, and leaves a drop on a `FileDrop` to that `FileDrop`.
+  and exact types. Without `@multiple`, it takes only the first file that matches.
+- `isDragging` does not flicker as the pointer crosses children. A drag of text or links is not
+  a file drag.
+- `DocumentFileDrop` renders nothing of its own. It stops a dropped file from opening in the
+  tab. It leaves a drop on a `FileDrop` to that `FileDrop`.
 
 ## Drop anywhere on the page
 
-Drag a file over any part of this page, then drop it anywhere. `DocumentFileDrop` renders only
-its block, which gets `page.isDragging`; here a paragraph of the block's own shows it with
+Drag a file over any part of this page. Then drop it anywhere. `DocumentFileDrop` renders only
+its block, which gets `page.isDragging`. Here, a paragraph in the block shows it with
 `data-dragging`.
 
 <Example @name="file-drop-document-headless" @title="Drop anywhere on the page" />
 
 ## API
 
-`FileDrop` takes `@onFiles`, `@accept`, `@multiple`, `@disabled` and `@name`;
-`DocumentFileDrop` takes `@onFiles`, `@accept` and `@multiple`. Both yield `{ isDragging }`.
-`accepts(file, accept)`, `filesFrom(files, accept, multiple)`, `hasFiles(event)` and
-`DragState` are exported, for a drop target of your own.
+`FileDrop` takes `@onFiles`, `@accept`, `@multiple`, `@disabled` and `@name`. `DocumentFileDrop`
+takes `@onFiles`, `@accept` and `@multiple`. Both yield `{ isDragging }`. For a drop target of
+your own, the module exports `accepts(file, accept)`, `filesFrom(files, accept, multiple)`,
+`hasFiles(event)` and `DragState`.
 
 ## Keyboard interactions
 
@@ -55,18 +55,19 @@ its block, which gets `page.isDragging`; here a paragraph of the block's own sho
 | `Enter` | Opens the file picker (the browser's, for the input) |
 | `Space` | Opens the file picker                                |
 
-Drag and drop has no keyboard equivalent, so the file picker is always there as the way to pick
-files. `DocumentFileDrop` takes only drops, so give the page a `FileDrop` (or a file input) too.
+Drag and drop has no keyboard equivalent. Thus the file picker is always there as a way to pick
+files. `DocumentFileDrop` takes only drops, so also give the page a `FileDrop` (or a file
+input).
 
 ## Accessibility
 
 - `FileDrop` is a `<label>` for a visually hidden `<input type="file">`. The input stays in the
-  tab order, and the text in the zone is its accessible name, so write it as an instruction
-  ("Drop images here, or click to choose").
+  tab order. The text in the zone is its accessible name. Write it as an instruction ("Drop
+  images here, or click to choose").
 - Show focus on the zone with `:focus-within`, because the focused input is hidden.
 - `@disabled` disables the input, so the zone leaves the tab order.
-- `DocumentFileDrop` renders no element and takes no focus. What its block shows while files
-  are dragged is for sighted users; the files it takes are the caller's to announce.
+- `DocumentFileDrop` renders no element and takes no focus. Its block shows content during a
+  drag for sighted users only. The caller must announce the files that it takes.
 
 ## Testing
 

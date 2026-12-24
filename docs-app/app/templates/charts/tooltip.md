@@ -1,12 +1,12 @@
 # Tooltips
 
 The tooltip charts of shadcn's [charts gallery](https://ui.shadcn.com/charts/tooltip), from
-`apps/v4/registry/new-york-v4/charts` at shadcn-ui/ui@8ab2771: one stacked `BarChart` with each
-of `ChartTooltipContent`'s options. Each starts with its tooltip on the second day
-(`@defaultIndex={{1}}`); move the pointer over the chart, or focus it and use the arrow keys, to
-move it. See [Chart](/components/chart.md#tooltip) for the tooltip's arguments.
+`apps/v4/registry/new-york-v4/charts` at shadcn-ui/ui@8ab2771. They show one stacked `BarChart`,
+once with each of `ChartTooltipContent`'s options. Each starts with its tooltip on the second day
+(`@defaultIndex={{1}}`). To move the tooltip, move the pointer over the chart. Or focus the chart
+and use the arrow keys. See [Chart](/components/chart.md#tooltip) for the tooltip's arguments.
 
-The gallery shows each in a cell as wide as its column; here each fills the preview.
+The gallery shows each chart in a cell as wide as its column. Here, each chart fills the preview.
 
 ## Tooltip - Default
 
@@ -36,7 +36,7 @@ The gallery shows each in a cell as wide as its column; here each fills the prev
 
 ## Tooltip - Formatter
 
-Upstream's `formatter` returns markup; here `formatter` is a component, handed the same
+Upstream's `formatter` returns markup. Here, `formatter` is a component. It gets the same
 arguments (`@value`, `@name`, `@item`, `@index`, `@payload`) and the chart's `@config`.
 
 <Example @name="chart-tooltip-formatter" @title="Tooltip - Formatter" @fullWidth={{true}} />

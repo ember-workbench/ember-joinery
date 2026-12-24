@@ -6,15 +6,15 @@ A simple signup form.
 
 ## Installation
 
-Blocks aren't exported from a package: copy the block's files into your app (its Template
-tab shows every one, and Copy takes them all). It uses
+Blocks are not in a package. Copy the block's files into your app. Its Template tab shows every
+file, and Copy takes them all. The block uses
 `@ember-joinery/ember`:
 
 ```bash
 pnpm add @ember-joinery/ember
 ```
 
-and Tailwind's utilities for its layout, as upstream's does: see
+It also uses Tailwind's utilities for its layout, as upstream's does. See
 [Installation](/getting-started/installation.md) for a Tailwind app.
 
 ## Files
@@ -28,8 +28,8 @@ and Tailwind's utilities for its layout, as upstream's does: see
 
 ## Accessibility
 
-- Each [Input](/components/input.md) is named by its `FieldLabel` and described by the
-  `FieldDescription` under it, and every one is `required`.
+- Each [Input](/components/input.md) gets its name from its `FieldLabel`, and its description
+  from the `FieldDescription` under it. Every input is `required`.
 
 ## Testing
 

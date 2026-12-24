@@ -8,31 +8,33 @@ import BubbleTooltip from 'docs-app/examples/bubble-tooltip'
 module('Example | bubble-tooltip', function (hooks) {
   setupRenderingTest(hooks)
 
-  test("a check in the bubble's reactions shows when the message was read", async function (assert) {
+  test("a check in the bubble's reactions shows when the message was read", async function () {
     await render(<template><BubbleTooltip /></template>)
     const [question, answer] = BubbleHarness.findAll()
-    assert.strictEqual(question!.variant, 'secondary')
-    assert.strictEqual(answer!.text, 'Yes, removed it from the registry.')
-    assert.strictEqual(getComputedStyle(answer!.reactions).paddingTop, '0px', 'p-0')
+    await question!.read('variant').should.equal('secondary')
+    await answer!.read('text').should.equal('Yes, removed it from the registry.')
+    // p-0
+    await answer!.styleOf('reactions', 'padding-top').should.equal('0px')
 
     const read = answer!.find(ButtonHarness)
-    assert.strictEqual(read.label, 'Read')
-    assert.strictEqual(read.size, 'icon-xs')
+    await read.read('label').should.equal('Read')
+    await read.read('size').should.equal('icon-xs')
     const tooltip = new TooltipHarness()
-    assert.strictEqual(tooltip.trigger, read.element)
+    await tooltip.read('trigger').should.equal(read.element)
 
     await tooltip.hover()
-    assert.true(tooltip.isOpen)
-    assert.strictEqual(tooltip.text, 'Read on Jan 5, 2026 at 4:32 PM')
-    assert.strictEqual(tooltip.description, 'Read on Jan 5, 2026 at 4:32 PM')
+    await tooltip.read('isOpen').should.be.true()
+    await tooltip.read('text').should.equal('Read on Jan 5, 2026 at 4:32 PM')
+    await tooltip.read('description').should.equal('Read on Jan 5, 2026 at 4:32 PM')
     await a11yAudit()
 
     await tooltip.unhover()
-    assert.false(tooltip.isOpen)
+    await tooltip.read('isOpen').should.be.false()
     await tooltip.focus()
-    assert.true(tooltip.isOpen, 'focus shows it too')
+    // focus shows it too
+    await tooltip.read('isOpen').should.be.true()
     await tooltip.pressEscape()
-    assert.false(tooltip.isOpen)
+    await tooltip.read('isOpen').should.be.false()
     await a11yAudit()
   })
 })

@@ -6,31 +6,19 @@ import {
   ButtonHarness,
   DropdownMenuHarness,
   EmptyHarness,
-  InputGroupHarness,
   MessageHarness,
   MessageScrollerHarness,
+  the,
 } from '@ember-joinery/test-support'
 import { chatTiming } from 'docs-app/examples/chat/scripted-chat'
 import MessageScrollerDemo from 'docs-app/examples/message-scroller-demo'
+import { Composer } from 'docs-app/tests/helpers/harnesses/examples/message-scroller-demo'
 
 /** Two positions within a pixel: the test container's scale rounds a scroll to its pixels. */
 const near = (actual: number, expected: number) => Math.abs(actual - expected) <= 1
 
 /** The button with this accessible name. */
 const button = (label: string) => ButtonHarness.findAll().find(button => button.label === label)!
-
-/**
- * Whether the composer stacks its block-end addon below its 56px text (a column, as upstream's
- * does), rather than squeezing both into one row.
- */
-function composerStacks(): boolean {
-  const composer = new InputGroupHarness()
-  const addon = composer.addon('block-end')
-  return (
-    getComputedStyle(composer.element).flexDirection === 'column' &&
-    composer.element.offsetHeight >= 56 + addon.offsetHeight
-  )
-}
 
 /**
  * The composer's menu. Its trigger, the "Add files" button, sits inside the InputGroup (the
@@ -50,46 +38,47 @@ module('Example | message-scroller-demo', function (hooks) {
   hooks.beforeEach(() => void (chatTiming.scale = 0))
   hooks.afterEach(() => void (chatTiming.scale = 1))
 
-  test('a new chat: send streams a scripted reply, and the next turn settles near the top', async function (assert) {
+  test('a new chat: send streams a scripted reply, and the next turn settles near the top', async function () {
     await render(<template><MessageScrollerDemo /></template>)
-    assert.true(composerStacks(), 'the composer lays its buttons out below its text')
-    assert.true(new EmptyHarness().exists, 'it opens empty')
-    assert.dom('[data-status]').includesText("I'm building a chat for our app")
+    // the composer lays its buttons out below its text
+    const composer = new Composer()
+    await composer.read('stacks').should.be.true()
+    // it opens empty
+    await new EmptyHarness().read('exists').should.be.true()
+    await composer.textOf('nextMessage').should.include("I'm building a chat for our app")
 
     await button('Send').click()
     const chat = new MessageScrollerHarness()
     await chat.settle()
     const [question, answer] = MessageHarness.findAll()
-    assert.strictEqual(question!.align, 'end')
-    assert.strictEqual(answer!.align, 'start')
-    assert.true(
-      answer!.bubbles[0]!.text.startsWith("That's the classic streaming scroll problem."),
-      'the whole reply streamed in',
+    await question!.read('align').should.equal('end')
+    await answer!.read('align').should.equal('start')
+    // the whole reply streamed in
+    await answer!.bubbles[0]!.read('text').should.match(
+      /^That's the classic streaming scroll problem\./,
     )
-    assert.deepEqual(chat.anchorIds, [chat.messageIds[0]], "the user's turn is the anchor")
-    assert.dom(chat.content).hasAttribute('aria-busy', 'false', 'done streaming')
+    // the user's turn is the anchor
+    await chat.read('anchorIds').should.eql([chat.messageIds[0]!])
+    // done streaming
+    await chat.attributeOf('content', 'aria-busy').should.equal('false')
 
     await button('Send').click()
     await chat.settle()
     const turn = chat.anchorIds[1]!
-    const padding = parseFloat(getComputedStyle(chat.content).paddingTop)
-    assert.true(
-      near(chat.itemTop(turn), padding + 64),
-      'the new turn, with the previous reply peeking above it',
-    )
+    const padding = parseFloat(await chat.styleOf('content', 'padding-top'))
+    // the new turn, with the previous reply peeking above it
+    await the(near(chat.itemTop(turn), padding + 64)).should.be.true()
 
     const menu = new ComposerMenu()
     await menu.open()
-    assert.deepEqual(menu.items, [
-      'Add Photos & Files',
-      'Create Image',
-      'Deep Research',
-      'Web Search',
-    ])
+    await menu
+      .read('items')
+      .should.eql(['Add Photos & Files', 'Create Image', 'Deep Research', 'Web Search'])
     await menu.close()
 
     await button('Reset conversation').click()
-    assert.true(new EmptyHarness().exists, 'Reset clears the conversation')
+    // Reset clears the conversation
+    await new EmptyHarness().read('exists').should.be.true()
     await a11yAudit()
   })
 })

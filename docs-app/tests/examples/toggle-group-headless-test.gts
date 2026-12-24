@@ -8,13 +8,13 @@ import ToggleGroupHeadless from 'docs-app/examples/toggle-group-headless'
 module('Example | toggle-group-headless', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('one alignment at a time', async function (assert) {
+  test('one alignment at a time', async function () {
     await render(<template><ToggleGroupHeadless /></template>)
     const group = new ToggleGroupHarness()
-    assert.dom(group.element).hasAttribute('aria-label', 'Text alignment')
-    assert.deepEqual(group.value, ['left'])
+    await group.attributeOf('element', 'aria-label').should.equal('Text alignment')
+    await group.read('value').should.eql(['left'])
     await group.toggle('center')
-    assert.deepEqual(group.value, ['center'])
+    await group.read('value').should.eql(['center'])
     await a11yAudit()
   })
 })

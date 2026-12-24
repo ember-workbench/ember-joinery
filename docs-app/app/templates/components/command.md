@@ -7,9 +7,9 @@ Command menu for search and quick actions.
 ## About
 
 Upstream's `<Command />` uses the [`cmdk`](https://github.com/dip/cmdk) component by
-[Dip](https://www.dip.org/). Joinery's is built on its own headless
-[Command](/primitives/command.md), which does what cmdk does: it filters and ranks the items as
-you type, with cmdk's own scoring, and moves the selection with the keys.
+[Dip](https://www.dip.org/). Joinery's version uses its own headless
+[Command](/primitives/command.md), which does what cmdk does. It filters and ranks the items as you
+type, with cmdk's own scoring. It moves the selection with the keys.
 
 ## Installation
 
@@ -17,17 +17,17 @@ you type, with cmdk's own scoring, and moves the selection with the keys.
 pnpm add @ember-joinery/ember lucide
 ```
 
-Or copy the source into your app, to change it as your own
+Or copy the source into your app, so that you can change it
 ([Copy components](/getting-started/copy.md)):
 
 ```bash
 npx ember-joinery add command
 ```
 
-It copies the components it uses too: Button, Dialog and Icon.
+It also copies the components that it uses: Button, Dialog and Icon.
 
-Import Joinery's CSS once (see [Installation](/getting-started/installation.md)), then the
-component where you use it:
+Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). Then import
+the component where you use it:
 
 ```gts
 import { Command, CommandDialog } from '@ember-joinery/ember'
@@ -55,11 +55,11 @@ import { Command, CommandDialog } from '@ember-joinery/ember'
 </Command>
 ```
 
-An item's value is its text (each run of spaces one space), or its `@value`. Typing filters the
-items by it, and its `@keywords` too, and shows the best matches first: in each group, and the
-groups by their best item. A group with nothing left hides, the separators hide while there is
-a search, and Empty shows when nothing matches. Choose an item with a click or Enter: its
-`@onSelect` hears its value, and so does the command's.
+An item's value is its text (with each run of spaces as one space), or its `@value`. As you type,
+the command filters the items by their values and their `@keywords`. It shows the best matches
+first: in each group, and the groups by their best item. A group with no items left hides. The
+separators hide while there is a search, and Empty shows when nothing matches. Choose an item with a
+click or Enter: its `@onSelect` gets its value, and so does the command's.
 
 ## Composition
 
@@ -88,8 +88,8 @@ A simple command menu in a dialog.
 
 <Example @name="command-basic" @title="Basic" />
 
-Upstream's button sets the dialog's `open`; here it calls `setOpen` with `{{on "click"}}`, and
-`@onOpenChange` hears the dialog close itself (Escape, a press outside).
+Upstream's button sets the dialog's `open`. Here, the button calls `setOpen` with `{{on "click"}}`.
+`@onOpenChange` runs when the dialog closes itself (Escape, a press outside).
 
 ## Shortcuts
 
@@ -110,14 +110,15 @@ Scrollable command menu with multiple items.
 
 <Example @name="command-scrollable" @title="Scrollable" />
 
-The selection scrolls into view as the keys move it, its group's heading with it at the top
-of a group.
+The selection scrolls into view as the keys move it. At the top of a group, the group's heading
+scrolls into view with it.
 
 ## RTL
 
-Joinery's styles use logical properties, so a command lays itself out right to left inside any
-element with `dir="rtl"` (see [Direction](/primitives/direction.md)): the search icon starts
-the input on the right, and the shortcuts end the items on the left. The keys are the same.
+Joinery's styles use logical properties. Inside an element with `dir="rtl"`, the command lays out
+from right to left (see [Direction](/primitives/direction.md)). The search icon is at the start of
+the input, on the right. The shortcuts are at the end of the items, on the left. The keys are the
+same.
 
 <Example @name="command-rtl" @title="RTL" @dir="rtl" @align="start" />
 
@@ -146,9 +147,9 @@ the input on the right, and the shortcuts end the items on the left. The keys ar
 | `@as`                      | tag name                                | `div`                   | The tag to render                                                   |
 | `@name`                    | `string`                                |                         | Its name, for `CommandHarness` (`data-test-jn-name`)                |
 
-It yields its parts (`Input`, `List`, `Empty`, `Group`, `Item`, `Separator`, `Shortcut`), the
-`input` modifier for an `<input>` of your own, and `search`, `setSearch`, `value`, `setValue`
-and `count`, the number of results.
+It yields its parts (`Input`, `List`, `Empty`, `Group`, `Item`, `Separator`, `Shortcut`). It yields
+the `input` modifier for an `<input>` of your own. It also yields `search`, `setSearch`, `value`,
+`setValue` and `count` (the number of results).
 
 ### Input
 
@@ -179,7 +180,7 @@ Its attributes, such as `placeholder`, go on the `<input>`.
 | ------------- | ------------------------- | ---------------- | ------------------------------------------------------ |
 | `@value`      | `string`                  | its text         | What the search matches and `@onSelect` hears          |
 | `@keywords`   | `string[]`                |                  | More words to match it by                              |
-| `@disabled`   | `boolean`                 | `false`          | It shows, but can't be selected or chosen              |
+| `@disabled`   | `boolean`                 | `false`          | It shows, but the user cannot select or choose it      |
 | `@onSelect`   | `(value: string) => void` |                  | Called when it is chosen                               |
 | `@forceMount` | `boolean`                 | `false`          | Show it whatever the search                            |
 | `@checkIcon`  | a `lucide` icon           | lucide's `check` | The check at its end, shown with `data-checked="true"` |
@@ -241,37 +242,36 @@ items, each has `aria-posinset` and `aria-setsize` for the order they show in.
 | `Enter`                                  | Chooses the selected item, with a click                       |
 | `Esc`                                    | In a CommandDialog: closes it, and focus goes back            |
 
-Focus stays in the input throughout; the selection is what moves, as the
-[APG combobox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/) has it for a list
-that autocompletes. The other keys type.
+Focus always stays in the input. Only the selection moves, as the
+[APG combobox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/) has it for a list that
+autocompletes. The other keys type.
 
 ## Accessibility
 
-- The input is a combobox over the list (`aria-controls`), and names the selected item in
-  `aria-activedescendant`, so a screen reader reads it as the selection moves. Name the input:
+- The input is a combobox over the list (`aria-controls`). It names the selected item in
+  `aria-activedescendant`, so a screen reader reads the item as the selection moves. Name the input
   with `@label`, an `aria-label`, or at least a `placeholder`.
-- A `role="status"`, visually hidden, says how many results there are as you type (`3
-results`), as ember-primitives' CommandPalette does. Give `@resultsText` in the page's
-  language.
-- Groups are `role="group"`, named by their headings. A listbox holds only options and
-  groups, so the separators are hidden from screen readers (upstream's are
-  `role="separator"`), and while nothing matches the list is a plain element around Empty.
-- CommandDialog names itself with its visually hidden `@title`; Joinery puts the title and
-  description inside the dialog, where upstream renders them beside it.
+- As you type, a visually hidden `role="status"` says the number of results (`3 results`). It
+  works as ember-primitives' CommandPalette does. Give `@resultsText` in the page's language.
+- Groups are `role="group"`, and their headings name them. A listbox holds only options and groups,
+  so Joinery hides the separators from screen readers. Upstream's separators are `role="separator"`.
+  While nothing matches, the list is a plain element around Empty.
+- CommandDialog gets its name from its visually hidden `@title`. Joinery puts the title and
+  description inside the dialog. Upstream renders them beside the dialog.
 
 ## Testing
 
-`CommandHarness` from `@ember-joinery/test-support` drives a `<Command>`, and
-`CommandDialogHarness` a `<CommandDialog>`, with the command inside as `command`:
+`CommandHarness` from `@ember-joinery/test-support` drives a `<Command>`. `CommandDialogHarness`
+drives a `<CommandDialog>`, with the command inside as `command`:
 
 ```ts
 import { CommandDialogHarness, CommandHarness } from '@ember-joinery/test-support'
 
 const command = new CommandHarness()
 await command.search('cal')
-assert.deepEqual(command.itemValues, ['Calendar', 'Calculator'])
+await command.read('itemValues').should.eql(['Calendar', 'Calculator'])
 await command.press('ArrowDown')
-assert.strictEqual(command.selected, 'Calculator')
+await command.read('selected').should.equal('Calculator')
 await command.press('Enter')
 
 const palette = new CommandDialogHarness()
@@ -314,12 +314,12 @@ cmdk 1.1.1. The headless part is [Command](/primitives/command.md) in
 
 Where Joinery's differs, and why:
 
-- **Ranking.** cmdk moves the ranked items' elements; Glimmer owns them, so they keep their
-  place in the DOM and show in order through CSS `order` (their container a column of flex
-  items), and the keys follow the order they show in. When the search clears, they go back to
-  their own order; cmdk leaves them where the last search put them.
-- **The input group's border.** Upstream passes `cn-command-input-group` to its InputGroup's
-  `cn()`, after the group's own classes, so the Command's rule wins: in the Nova and Vega styles
-  a fainter border (`border-input/30`), and in Lyra none. Joinery's style sheets keep upstream's
-  rules in upstream's order, which in those three styles puts the InputGroup's rule after the
-  Command's, so there the group keeps InputGroup's border.
+- **Ranking.** cmdk moves the elements of the ranked items. In Joinery, Glimmer owns the elements,
+  so they keep their place in the DOM. They show in order through CSS `order` (their container is a
+  column of flex items). The keys follow the order in which the items show. When the search clears,
+  the items go back to their own order. But cmdk leaves them where the last search put them.
+- **The input group's border.** Upstream passes `cn-command-input-group` to its InputGroup's `cn()`,
+  after the group's own classes. So the Command's rule wins. In the Nova and Vega styles, that rule
+  gives a fainter border (`border-input/30`), and in Lyra, no border. Joinery's style sheets keep
+  upstream's rules in upstream's order. In those three styles, that order puts the InputGroup's rule
+  after the Command's. So there, the group keeps InputGroup's border.

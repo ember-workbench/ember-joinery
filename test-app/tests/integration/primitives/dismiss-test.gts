@@ -1,23 +1,20 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
-import { focus, render, settled, triggerEvent } from '@ember/test-helpers'
+import { render, settled } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { dismissableBranch, dismissableLayers } from '@ember-joinery/primitives/dismiss'
 import type { DismissReason } from '@ember-joinery/primitives/dismiss'
 import { Portal } from '@ember-joinery/primitives/portal'
-import { press, pressEscape, pressOutside } from '@ember-joinery/test-support'
+import { press, pressEscape, pressOutside, the } from '@ember-joinery/test-support'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
 import {
   FxLayeredPopover,
   FxLayeredPopoverHarness,
 } from 'test-app/tests/fixtures/primitives/layered-popover'
+import { Page, Outer, Inner } from 'test-app/tests/helpers/harnesses/primitives/dismiss'
 
-class Outer extends FxLayeredPopoverHarness {
-  static override named = 'outer'
-}
-
-class Inner extends FxLayeredPopoverHarness {
-  static override named = 'inner'
-}
+/** The test's own element with `data-test-<id>`. */
+const fixture = (id: string) => new FixtureHarness(id)
 
 /** Two popovers, the inner one opened from inside the outer one's content. */
 const Nested = <template>
@@ -36,7 +33,7 @@ const Nested = <template>
 module('Integration | primitives | dismiss', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('Escape closes the top layer and cancels the keydown', async function (assert) {
+  test('Escape closes the top layer and cancels the keydown', async function () {
     const reasons: DismissReason[] = []
     const onDismiss = (reason: DismissReason) => reasons.push(reason)
     await render(
@@ -49,7 +46,7 @@ module('Integration | primitives | dismiss', function (hooks) {
     )
     const popover = new FxLayeredPopoverHarness()
     await popover.open()
-    assert.true(popover.isOpen)
+    await popover.read('isOpen').should.be.true()
 
     let prevented: boolean | undefined
     const listen = (event: KeyboardEvent) => (prevented = event.defaultPrevented)
@@ -57,32 +54,40 @@ module('Integration | primitives | dismiss', function (hooks) {
     await pressEscape(popover.trigger)
     document.removeEventListener('keydown', listen)
 
-    assert.false(popover.isOpen)
-    assert.strictEqual(popover.content, null)
-    assert.deepEqual(reasons, ['escape-key'])
-    assert.true(prevented, 'so a <dialog> or popover underneath stays open')
-    assert.deepEqual(dismissableLayers(), [], 'the stack is empty again')
+    await popover.read('isOpen').should.be.false()
+    await popover.read('content').should.be.null()
+    await the(reasons).should.eql(['escape-key'])
+    // so a <dialog> or popover underneath stays open
+    await the(prevented).should.be.true()
+    // the stack is empty again
+    await the(dismissableLayers()).should.eql([])
     await a11yAudit()
   })
 
-  test('Escape closes only the top layer, one at a time', async function (assert) {
+  test('Escape closes only the top layer, one at a time', async function () {
     await render(Nested)
     const outer = new Outer()
     const inner = new Inner()
     await outer.open()
     await inner.open()
-    assert.deepEqual(dismissableLayers(), [outer.content!, inner.content!], 'inner on top')
+    const layers = dismissableLayers()
+    // inner on top
+    await the(layers).should.have.length(2)
+    await the(layers[0]).should.equal(outer.content!)
+    await the(layers[1]).should.equal(inner.content!)
 
     await pressEscape(inner.trigger)
-    assert.false(inner.isOpen, 'the inner layer closed')
-    assert.true(outer.isOpen, 'the outer one stayed')
+    // the inner layer closed
+    await inner.read('isOpen').should.be.false()
+    // the outer one stayed
+    await outer.read('isOpen').should.be.true()
 
     await pressEscape(outer.trigger)
-    assert.false(outer.isOpen)
+    await outer.read('isOpen').should.be.false()
     await a11yAudit()
   })
 
-  test('the stack orders layers that open together by nesting', async function (assert) {
+  test('the stack orders layers that open together by nesting', async function () {
     // A nested element's modifiers install before its parent's.
     await render(
       <template>
@@ -99,15 +104,18 @@ module('Integration | primitives | dismiss', function (hooks) {
     )
     const outer = new Outer()
     const inner = new Inner()
-    assert.deepEqual(dismissableLayers(), [outer.content!, inner.content!])
+    const layers = dismissableLayers()
+    await the(layers).should.have.length(2)
+    await the(layers[0]).should.equal(outer.content!)
+    await the(layers[1]).should.equal(inner.content!)
 
     await pressEscape(inner.content!)
-    assert.false(inner.isOpen)
-    assert.true(outer.isOpen)
+    await inner.read('isOpen').should.be.false()
+    await outer.read('isOpen').should.be.true()
     await a11yAudit()
   })
 
-  test('onEscapeKeyDown can keep the layer, and nothing under it closes', async function (assert) {
+  test('onEscapeKeyDown can keep the layer, and nothing under it closes', async function () {
     const keep = (event: KeyboardEvent) => event.preventDefault()
     await render(
       <template>
@@ -128,12 +136,14 @@ module('Integration | primitives | dismiss', function (hooks) {
     await inner.open()
 
     await pressEscape(inner.trigger)
-    assert.true(inner.isOpen, 'kept')
-    assert.true(outer.isOpen, 'the layer below never heard it')
+    // kept
+    await inner.read('isOpen').should.be.true()
+    // the layer below never heard it
+    await outer.read('isOpen').should.be.true()
     await a11yAudit()
   })
 
-  test('a press outside closes it; a press inside or on the trigger does not', async function (assert) {
+  test('a press outside closes it; a press inside or on the trigger does not', async function () {
     const reasons: DismissReason[] = []
     const onDismiss = (reason: DismissReason) => reasons.push(reason)
     await render(
@@ -148,44 +158,52 @@ module('Integration | primitives | dismiss', function (hooks) {
     const popover = new FxLayeredPopoverHarness()
     await popover.open()
 
-    await press(popover.content!.querySelector('[data-test-inside]')!)
-    assert.true(popover.isOpen, 'a press inside keeps it')
+    await press(fixture('inside').element)
+    // a press inside keeps it
+    await popover.read('isOpen').should.be.true()
 
     // The trigger counts as inside, so the press toggles it closed, and nothing reopens it.
     await press(popover.trigger)
-    assert.false(popover.isOpen, 'the trigger closes it')
-    assert.deepEqual(reasons, [], 'by toggling, not by dismissing')
+    // the trigger closes it
+    await popover.read('isOpen').should.be.false()
+    // by toggling, not by dismissing
+    await the(reasons).should.eql([])
 
     await popover.open()
-    await pressOutside(document.querySelector('[data-test-elsewhere]')!)
-    assert.false(popover.isOpen, 'a press outside closes it')
-    assert.deepEqual(reasons, ['pointer-outside'])
+    await pressOutside(fixture('elsewhere').element)
+    // a press outside closes it
+    await popover.read('isOpen').should.be.false()
+    await the(reasons).should.eql(['pointer-outside'])
     await a11yAudit()
   })
 
-  test('a nested layer counts as inside the one it is in', async function (assert) {
+  test('a nested layer counts as inside the one it is in', async function () {
     await render(Nested)
     const outer = new Outer()
     const inner = new Inner()
     await outer.open()
     await inner.open()
 
-    await press(inner.content!.querySelector('[data-test-inner-text]')!)
-    assert.true(inner.isOpen)
-    assert.true(outer.isOpen, 'a press in the inner layer is inside the outer one')
+    await press(fixture('inner-text').element)
+    await inner.read('isOpen').should.be.true()
+    // a press in the inner layer is inside the outer one
+    await outer.read('isOpen').should.be.true()
 
-    await press(outer.content!.querySelector('[data-test-outer-text]')!)
-    assert.false(inner.isOpen, 'a press in the outer layer closes the inner one')
-    assert.true(outer.isOpen)
+    await press(fixture('outer-text').element)
+    // a press in the outer layer closes the inner one
+    await inner.read('isOpen').should.be.false()
+    await outer.read('isOpen').should.be.true()
 
     await inner.open()
     await pressOutside()
-    assert.false(outer.isOpen, 'a press outside both closes both')
-    assert.false(inner.exists, 'the inner one with it')
+    // a press outside both closes both
+    await outer.read('isOpen').should.be.false()
+    // the inner one with it
+    await inner.read('exists').should.be.false()
     await a11yAudit()
   })
 
-  test('a nested layer rendered elsewhere still counts, through its trigger', async function (assert) {
+  test('a nested layer rendered elsewhere still counts, through its trigger', async function () {
     await render(
       <template>
         <FxLayeredPopover @name="outer" as |outer|>
@@ -205,19 +223,21 @@ module('Integration | primitives | dismiss', function (hooks) {
     const inner = new Inner()
     await outer.open()
     await inner.open()
-    assert.strictEqual(inner.content!.parentElement, document.body, 'rendered at the end of body')
+    // rendered at the end of body
+    await the(inner.content!.parentElement).should.equal(document.body)
 
-    await press(inner.content!.querySelector('[data-test-inner-text]')!)
-    assert.true(outer.isOpen, 'still inside the outer layer')
-    assert.true(inner.isOpen)
+    await press(fixture('inner-text').element)
+    // still inside the outer layer
+    await outer.read('isOpen').should.be.true()
+    await inner.read('isOpen').should.be.true()
 
     await pressEscape(inner.content!)
-    assert.false(inner.isOpen)
-    assert.true(outer.isOpen)
+    await inner.read('isOpen').should.be.false()
+    await outer.read('isOpen').should.be.true()
     await a11yAudit()
   })
 
-  test('onPointerDownOutside can keep the layer', async function (assert) {
+  test('onPointerDownOutside can keep the layer', async function () {
     const keep = (event: Event) => event.preventDefault()
     await render(
       <template>
@@ -230,11 +250,11 @@ module('Integration | primitives | dismiss', function (hooks) {
     const popover = new FxLayeredPopoverHarness()
     await popover.open()
     await pressOutside()
-    assert.true(popover.isOpen)
+    await popover.read('isOpen').should.be.true()
     await a11yAudit()
   })
 
-  test('focus moving outside closes it; into a nested layer does not', async function (assert) {
+  test('focus moving outside closes it; into a nested layer does not', async function () {
     const reasons: DismissReason[] = []
     const onDismiss = (reason: DismissReason) => reasons.push(reason)
     await render(
@@ -256,17 +276,19 @@ module('Integration | primitives | dismiss', function (hooks) {
     await outer.open()
     await inner.open()
 
-    await focus(inner.content!.querySelector('[data-test-deep]')!)
-    assert.true(outer.isOpen, 'focus in a nested layer is inside')
+    await fixture('deep').locate().focus()
+    // focus in a nested layer is inside
+    await outer.read('isOpen').should.be.true()
 
-    await focus(document.querySelector('[data-test-elsewhere]')!)
-    assert.false(outer.isOpen)
-    assert.false(inner.exists, 'the inner one closed with it')
-    assert.deepEqual(reasons, ['focus-outside'])
+    await fixture('elsewhere').locate().focus()
+    await outer.read('isOpen').should.be.false()
+    // the inner one closed with it
+    await inner.read('exists').should.be.false()
+    await the(reasons).should.eql(['focus-outside'])
     await a11yAudit()
   })
 
-  test('a modal layer turns pointers outside it off', async function (assert) {
+  test('a modal layer turns pointers outside it off', async function () {
     await render(
       <template>
         <FxLayeredPopover @name="outer" as |outer|>
@@ -287,19 +309,26 @@ module('Integration | primitives | dismiss', function (hooks) {
     await outer.open()
     await inner.open()
 
-    assert.strictEqual(document.body.style.pointerEvents, 'none', 'the page ignores the pointer')
-    assert.strictEqual(inner.content!.style.pointerEvents, 'auto', 'the modal layer takes it')
-    assert.strictEqual(outer.content!.style.pointerEvents, 'none', 'the layer below does not')
+    // the page ignores the pointer
+    await the(document.body.style.pointerEvents).should.equal('none')
+    // the modal layer takes it
+    await the(inner.content!.style.pointerEvents).should.equal('auto')
+    // the layer below does not
+    await the(outer.content!.style.pointerEvents).should.equal('none')
 
     await pressOutside()
-    assert.false(inner.isOpen, 'the modal layer closes')
-    assert.true(outer.isOpen, 'the layer below it never heard the press')
-    assert.strictEqual(document.body.style.pointerEvents, before, 'put back')
-    assert.strictEqual(outer.content!.style.pointerEvents, '', 'put back')
+    // the modal layer closes
+    await inner.read('isOpen').should.be.false()
+    // the layer below it never heard the press
+    await outer.read('isOpen').should.be.true()
+    // put back
+    await the(document.body.style.pointerEvents).should.equal(before)
+    // put back
+    await the(outer.content!.style.pointerEvents).should.equal('')
     await a11yAudit()
   })
 
-  test('events from before the layer opened are ignored', async function (assert) {
+  test('events from before the layer opened are ignored', async function () {
     await render(
       <template>
         <FxLayeredPopover as |p|>
@@ -314,11 +343,11 @@ module('Integration | primitives | dismiss', function (hooks) {
     await popover.open()
     document.body.dispatchEvent(early)
     await settled()
-    assert.true(popover.isOpen)
+    await popover.read('isOpen').should.be.true()
     await a11yAudit()
   })
 
-  test('a touch outside waits for its click', async function (assert) {
+  test('a touch outside waits for its click', async function () {
     await render(
       <template>
         <FxLayeredPopover as |p|>
@@ -330,15 +359,17 @@ module('Integration | primitives | dismiss', function (hooks) {
     const popover = new FxLayeredPopoverHarness()
     await popover.open()
 
-    await triggerEvent(document.body, 'pointerdown', { pointerType: 'touch' })
-    assert.true(popover.isOpen, 'a finger going down to scroll closes nothing')
+    await new Page().touchDown()
+    // a finger going down to scroll closes nothing
+    await popover.read('isOpen').should.be.true()
 
     await pressOutside(undefined, { pointerType: 'touch' })
-    assert.false(popover.isOpen, 'a tap does')
+    // a tap does
+    await popover.read('isOpen').should.be.false()
     await a11yAudit()
   })
 
-  test('a branch counts as inside every layer', async function (assert) {
+  test('a branch counts as inside every layer', async function () {
     await render(
       <template>
         <ol {{dismissableBranch}}><li data-test-toast>A toast</li></ol>
@@ -350,8 +381,8 @@ module('Integration | primitives | dismiss', function (hooks) {
     )
     const popover = new FxLayeredPopoverHarness()
     await popover.open()
-    await press(document.querySelector('[data-test-toast]')!)
-    assert.true(popover.isOpen)
+    await press(fixture('toast').element)
+    await popover.read('isOpen').should.be.true()
     await a11yAudit()
   })
 })

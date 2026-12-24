@@ -8,15 +8,15 @@ import FileUploadDisabled from 'docs-app/examples/file-upload-disabled'
 module('Example | file-upload-disabled', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('takes no files and removes none', async function (assert) {
+  test('takes no files and removes none', async function () {
     await render(<template><FileUploadDisabled /></template>)
     const contract = new FileUploadHarness('contract')
 
-    assert.true(contract.isDisabled)
-    assert.strictEqual(contract.text, 'Uploads are closed The contract has been signed')
-    assert.false(contract.file('signed-contract.pdf').canRemove)
+    await contract.read('isDisabled').should.be.true()
+    await contract.read('text').should.equal('Uploads are closed The contract has been signed')
+    await contract.file('signed-contract.pdf').read('canRemove').should.be.false()
     await contract.drop(new File(['…'], 'draft.pdf', { type: 'application/pdf' }))
-    assert.deepEqual(contract.files, ['signed-contract.pdf'])
+    await contract.read('files').should.eql(['signed-contract.pdf'])
     await a11yAudit()
   })
 })

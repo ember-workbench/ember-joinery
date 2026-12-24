@@ -139,21 +139,26 @@ export class DrawerHarness extends DialogHarness {
     }
 
     // The pointer is captured where it went down, so every event goes there.
+    // A duration of 0 sends every event at once, with no timer between them.
+    const pause = () => (duration > 0 ? wait(duration / (steps + 1)) : Promise.resolve())
     pointer(from, 'pointerdown', x, y, pointerType)
     for (let step = 1; step <= steps; step++) {
-      await wait(duration / (steps + 1))
+      await pause()
       const [px, py] = at(step / steps)
       pointer(from, 'pointermove', px, py, pointerType)
     }
-    await wait(duration / (steps + 1))
+    await pause()
     const [ex, ey] = at(1)
     pointer(from, 'pointerup', ex, ey, pointerType)
     await settled()
   }
 
-  /** A quick flick toward closed: `distance` pixels in 40ms. */
+  /**
+   * A quick flick toward closed: `distance` pixels with no wait between the pointer events. The
+   * drawer measures the speed with the wall clock, so a wait could make a slow machine miss it.
+   */
   async swipe(distance = 80, options: Omit<DragOptions, 'duration'> = {}): Promise<void> {
-    await this.drag(distance, { ...options, duration: 40, steps: 3 })
+    await this.drag(distance, { ...options, duration: 0, steps: 3 })
   }
 
   /** Taps its handle (vaul's Handle): the next snap point, or closed after the last. */

@@ -5,6 +5,7 @@ import {
   DropdownMenuHarness,
   Harness,
   TableHarness,
+  scrollIntoView,
 } from '@ember-joinery/test-support'
 
 const collapse = (value: string | null | undefined): string =>
@@ -23,8 +24,10 @@ export type DataTableColumn = string | number
 export type DataTableSort = 'ascending' | 'descending' | 'none'
 
 /**
- * Drives a data table: the parts inside a `<DataTable>` from `@ember-joinery/data-table`, which
- * its modifiers mark. It reads the rows and columns the table shows, each column's sort (from
+ * Drives a data table: the parts inside a `<DataTable>` from `@ember-joinery/data-table`, in both
+ * forms. In the template form (`@data`), the data table renders and marks each part. In the
+ * upstream shape (`@table`), its modifiers mark the parts that you write. It reads the rows and
+ * columns the table shows, each column's sort (from
  * the header cell's `aria-sort`), which rows are selected (from each row's checkbox), and the
  * filter and pages, and works them as a user does: with the sort buttons in the headers, the
  * filter input, the row checkboxes, the page buttons and the column menu.
@@ -127,6 +130,21 @@ export class DataTableHarness extends Harness {
   get emptyText(): string | null {
     if (!this.isEmpty) return null
     return collapse([...this.table.table.tBodies].map(body => body.textContent).join(' '))
+  }
+
+  /**
+   * Scrolls the last row of the body into view, as a user who scrolls down does, and waits for
+   * the observers. It scrolls again while the table gets more rows, so a sentinel in
+   * `<:bodyEnd>` that appends the next page to `@data` loads each page.
+   */
+  async scrollToEnd(): Promise<void> {
+    let count = -1
+    while (count !== this.rowCount) {
+      count = this.rowCount
+      const last = [...this.table.table.tBodies].at(-1)?.lastElementChild
+      if (!last) return
+      await scrollIntoView(last)
+    }
   }
 
   /** The row at `index`, counting from 0. Throws when there is none. */

@@ -1,8 +1,8 @@
 # Label
 
-A label for a control, as Radix's `Label`: a native `<label>`, which names its control and
-passes it a click, and whose text a double click doesn't select. It has no styles; the styled
-[Label](/components/label.md) is built on it.
+A label for a control, as Radix's `Label`. It is a native `<label>`, which names its control and
+passes it a click. A double click does not select its text. It has no styles. The styled
+[Label](/components/label.md) uses it.
 
 <Example @name="label-headless" @title="A label for an input" />
 
@@ -21,11 +21,11 @@ import { Label, preventLabelSelection } from '@ember-joinery/primitives/label'
 </template>
 ```
 
-`preventLabelSelection` is Radix Label's one behaviour, as a `mousedown` listener: the second
-press of a double click on the label's text is prevented, so the text isn't selected, while a
-press on a control inside the label (`button`, `input`, `select`, `textarea`) is left alone.
-Your own `mousedown` listeners on a `Label` run first, and one that calls `preventDefault()`
-has already done its work.
+`preventLabelSelection` is Radix Label's one behaviour, as a `mousedown` listener. It prevents
+the second press of a double click on the label's text, so the text is not selected. It leaves
+alone a press on a control inside the label (`button`, `input`, `select`, `textarea`). Your own
+`mousedown` listeners on a `Label` run first. A listener that calls `preventDefault()` has
+already done its work.
 
 ## API
 
@@ -38,8 +38,8 @@ It yields its block and takes attributes, `for` among them.
 
 ## Accessibility
 
-Tie the label to its control with `for`, or put the control inside it, and the control is named
-by the label's text. With `@as` (anything but a `<label>`), name the control with
+Tie the label to its control with `for`, or put the control inside it. Then the label's text
+names the control. With `@as` (anything but a `<label>`), name the control with
 `aria-labelledby` instead.
 
 ## Testing

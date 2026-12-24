@@ -4,7 +4,8 @@ import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
 import { Button, Tooltip, TooltipProvider } from '@ember-joinery/ember'
-import { TooltipHarness } from '@ember-joinery/test-support'
+import { the } from '@ember-joinery/test-support'
+import { ArrowTooltipHarness } from 'test-app/tests/helpers/harnesses/components/tooltip'
 
 const rect = (element: Element) => element.getBoundingClientRect()
 
@@ -25,7 +26,7 @@ function finishAnimations(element: Element) {
 module('Integration | components | tooltip', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it opens at once on hover, with upstream’s classes, slots and arrow', async function (assert) {
+  test('it opens at once on hover, with upstream’s classes, slots and arrow', async function () {
     await render(
       <template>
         <Tooltip as |t|>
@@ -34,34 +35,31 @@ module('Integration | components | tooltip', function (hooks) {
         </Tooltip>
       </template>,
     )
-    const tooltip = new TooltipHarness()
-    assert
-      .dom(tooltip.trigger)
-      .hasAttribute('data-slot', 'button')
-      .hasAttribute('data-state', 'closed')
+    const tooltip = new ArrowTooltipHarness()
+    await tooltip.attributeOf('trigger', 'data-slot').should.equal('button')
+    await tooltip.attributeOf('trigger', 'data-state').should.equal('closed')
 
     const started = performance.now()
     await tooltip.hover()
-    assert.true(performance.now() - started < 300, 'no delay, as upstream’s provider')
-    assert.true(tooltip.isOpen)
-    assert.strictEqual(tooltip.state, 'delayed-open', 'its delay was 0')
-    assert.strictEqual(tooltip.description, 'Add to library')
-    const content = tooltip.content!
-    assert
-      .dom(content)
-      .hasClass('jn-tooltip-content')
-      .hasAttribute('data-slot', 'tooltip-content')
-      .hasAttribute('data-side', 'top')
-      .hasAttribute('role', 'tooltip')
-    assert.dom('svg', tooltip.arrow!).hasClass('jn-tooltip-arrow')
+    // no delay, as upstream’s provider
+    await the(performance.now() - started < 300).should.be.true()
+    await tooltip.read('isOpen').should.be.true()
+    // its delay was 0
+    await tooltip.read('state').should.equal('delayed-open')
+    await tooltip.read('description').should.equal('Add to library')
+    await tooltip.classesOf('content').should.include('jn-tooltip-content')
+    await tooltip.attributeOf('content', 'data-slot').should.equal('tooltip-content')
+    await tooltip.attributeOf('content', 'data-side').should.equal('top')
+    await tooltip.attributeOf('content', 'role').should.equal('tooltip')
+    await tooltip.classesOf('arrowSvg').should.include('jn-tooltip-arrow')
     await a11yAudit()
 
     await tooltip.unhover()
-    assert.false(tooltip.isOpen)
+    await tooltip.read('isOpen').should.be.false()
     await a11yAudit()
   })
 
-  test('its style sheet colours and places it, and its arrow, without Tailwind', async function (assert) {
+  test('its style sheet colours and places it, and its arrow, without Tailwind', async function () {
     await render(
       <template>
         <div style="position: fixed; top: 300px; left: 400px">
@@ -72,33 +70,37 @@ module('Integration | components | tooltip', function (hooks) {
         </div>
       </template>,
     )
-    const tooltip = new TooltipHarness()
+    const tooltip = new ArrowTooltipHarness()
     const content = tooltip.content!
     finishAnimations(content)
-    const style = getComputedStyle(content)
-    assert.strictEqual(style.backgroundColor, token('--foreground'), 'bg-foreground')
-    assert.strictEqual(style.color, token('--background'), 'text-background')
-    assert.strictEqual(style.fontSize, '12px', 'text-xs')
-    assert.strictEqual(style.paddingLeft, '12px', 'px-3')
-    assert.strictEqual(style.borderTopLeftRadius, getComputedStyle(content).borderTopRightRadius)
-    assert.strictEqual(style.overflow, 'visible', 'so the arrow shows')
+    // bg-foreground
+    await tooltip.styleOf('content', 'background-color').should.equal(token('--foreground'))
+    // text-background
+    await tooltip.styleOf('content', 'color').should.equal(token('--background'))
+    // text-xs
+    await tooltip.styleOf('content', 'font-size').should.equal('12px')
+    // px-3
+    await tooltip.styleOf('content', 'padding-left').should.equal('12px')
+    await tooltip
+      .styleOf('content', 'border-top-left-radius')
+      .should.equal(await tooltip.styleOf('content', 'border-top-right-radius'))
+    // so the arrow shows
+    await tooltip.styleOf('content', 'overflow').should.equal('visible')
 
-    const svg = tooltip.arrow!.querySelector('svg')!
-    const arrow = getComputedStyle(svg)
-    assert.strictEqual(arrow.width, '10px', 'size-2.5')
-    assert.strictEqual(arrow.rotate, '45deg', 'a square turned to a point')
-    assert.strictEqual(arrow.backgroundColor, token('--foreground'))
+    // size-2.5
+    await tooltip.styleOf('arrowSvg', 'width').should.equal('10px')
+    // a square turned to a point
+    await tooltip.styleOf('arrowSvg', 'rotate').should.equal('45deg')
+    await tooltip.styleOf('arrowSvg', 'background-color').should.equal(token('--foreground'))
 
     const t = rect(tooltip.trigger)
     const c = rect(content)
-    assert.true(
-      Math.abs(c.bottom - (t.top - 10)) <= 1,
-      `above, the arrow’s height off (${c.bottom} vs ${t.top})`,
-    )
+    // above, the arrow’s height off
+    await the(Math.abs(c.bottom - (t.top - 10)) <= 1).should.be.true()
     await a11yAudit()
   })
 
-  test('keyboard: focus opens it, Escape and blur close it', async function (assert) {
+  test('keyboard: focus opens it, Escape and blur close it', async function () {
     await render(
       <template>
         <Tooltip as |t|>
@@ -107,20 +109,22 @@ module('Integration | components | tooltip', function (hooks) {
         </Tooltip>
       </template>,
     )
-    const tooltip = new TooltipHarness()
+    const tooltip = new ArrowTooltipHarness()
     await tooltip.focus()
-    assert.strictEqual(tooltip.state, 'instant-open')
+    await tooltip.read('state').should.equal('instant-open')
     await tooltip.pressEscape()
-    assert.false(tooltip.isOpen, 'Escape')
+    // Escape
+    await tooltip.read('isOpen').should.be.false()
     await tooltip.blur()
     await tooltip.focus()
-    assert.true(tooltip.isOpen)
+    await tooltip.read('isOpen').should.be.true()
     await tooltip.blur()
-    assert.false(tooltip.isOpen, 'blur')
+    // blur
+    await tooltip.read('isOpen').should.be.false()
     await a11yAudit()
   })
 
-  test('a provider sets a delay for the tooltips inside it', async function (assert) {
+  test('a provider sets a delay for the tooltips inside it', async function () {
     await render(
       <template>
         <TooltipProvider @delayDuration={{80}}>
@@ -131,16 +135,17 @@ module('Integration | components | tooltip', function (hooks) {
         </TooltipProvider>
       </template>,
     )
-    const tooltip = new TooltipHarness()
-    assert.dom(tooltip.trigger).hasAttribute('data-slot', 'tooltip-trigger')
+    const tooltip = new ArrowTooltipHarness()
+    await tooltip.attributeOf('trigger', 'data-slot').should.equal('tooltip-trigger')
     const started = performance.now()
     await tooltip.hover()
-    assert.true(performance.now() - started >= 75, 'the provider’s delay')
-    assert.true(tooltip.isOpen)
+    // the provider’s delay
+    await the(performance.now() - started >= 75).should.be.true()
+    await tooltip.read('isOpen').should.be.true()
     await a11yAudit()
   })
 
-  test('each side, right to left too', async function (assert) {
+  test('each side, right to left too', async function () {
     await render(
       <template>
         <div style="position: fixed; top: 300px; left: 400px">
@@ -153,10 +158,12 @@ module('Integration | components | tooltip', function (hooks) {
         </div>
       </template>,
     )
-    const tooltip = new TooltipHarness()
+    const tooltip = new ArrowTooltipHarness()
     finishAnimations(tooltip.content!)
-    assert.strictEqual(tooltip.side, 'left', 'a physical side, as Radix’s')
-    assert.true(rect(tooltip.content!).right <= rect(tooltip.trigger).left, 'on the left')
+    // a physical side, as Radix’s
+    await tooltip.read('side').should.equal('left')
+    // on the left
+    await the(rect(tooltip.content!).right <= rect(tooltip.trigger).left).should.be.true()
     await a11yAudit()
   })
 })

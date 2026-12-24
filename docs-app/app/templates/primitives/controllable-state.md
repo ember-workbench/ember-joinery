@@ -1,8 +1,9 @@
 # Controllable State
 
-Every Joinery component with state lets you choose who owns it, as Radix's components do. Leave
-it to the component, with an optional starting value, or own it yourself and let the component
-ask you to change it. `controllable-state` is the helper that gives a component both.
+With every Joinery component that has state, you can choose who owns the state, as with Radix's
+components. Leave it to the component, with an optional starting value. Or own it yourself, and
+let the component ask you to change it. `controllable-state` is the helper that gives a
+component both.
 
 <Example @name="controllable-state-disclosure" @title="Uncontrolled and controlled" />
 
@@ -13,12 +14,13 @@ A state named `open` reads three arguments:
 | Argument        | What it does                                                                 |
 | --------------- | ---------------------------------------------------------------------------- |
 | `@open`         | Controls the state. While you pass anything but `undefined`, it is the state |
-| `@defaultOpen`  | The starting value when you don't control it                                 |
+| `@defaultOpen`  | The starting value when you do not control it                                |
 | `@onOpenChange` | Called with each new value, controlled or not                                |
 
-The same goes for `@value`, `@defaultValue` and `@onValueChange`, or `@checked`,
-`@defaultChecked` and `@onCheckedChange`. Controlled, a change only happens when you pass the
-new value back, so you can refuse one. The callback never fires for a value that didn't change.
+The same is true for `@value`, `@defaultValue` and `@onValueChange`, or `@checked`,
+`@defaultChecked` and `@onCheckedChange`. When you control the state, a change happens only when
+you pass the new value back. Thus you can refuse a change. The callback never fires for a value
+that did not change.
 
 ## Usage
 
@@ -45,7 +47,7 @@ class Disclosure extends Component<{ Args: ControllableArgs<'open', boolean> }> 
 }
 ```
 
-For state that isn't a component's arguments, build a `ControllableState` from functions:
+For state that is not a component's arguments, build a `ControllableState` from functions:
 
 ```ts
 import { ControllableState } from '@ember-joinery/primitives/controllable-state'
@@ -67,14 +69,14 @@ const selected = new ControllableState({
 | `isControlled` | Whether the caller passes a value now                                               |
 | `controllable` | `controllable(component, name, fallback)`: a `ControllableState` from its arguments |
 
-The default is read once, the first time the state is read. A component that switches between
-controlled and uncontrolled during its life gets a warning, as in React.
+The state reads its default only once, when something first reads the state. A component that
+switches between controlled and uncontrolled during its life gets a warning, as in React.
 
-`controllable`'s name must be one of the component's arguments, and the state takes that
-argument's type: `controllable(this, 'opn', false)` doesn't compile.
+The name that you give `controllable` must be one of the component's arguments. The state takes
+the type of that argument, so `controllable(this, 'opn', false)` does not compile.
 
 ## Testing
 
-A component's harness drives it the same way whichever owns the state. Test both: leave the
-state to the component and check it changes; control it and check the callback, and that a
-refused change doesn't happen.
+A component's harness drives it the same way, whoever owns the state. Test both ways. Leave the
+state to the component, and check that it changes. Then control it, and check the callback. Also
+check that a refused change does not happen.

@@ -166,29 +166,33 @@ export function focusElement(
   element: Element | null | undefined,
   { select = false, preventScroll = false }: FocusOptions = {},
 ): boolean {
-  if (!(element instanceof HTMLElement || element instanceof SVGElement)) return false
-  const previous = document.activeElement
-  element.focus({ preventScroll })
-  if (element !== previous && select && element instanceof HTMLInputElement) element.select()
-  return document.activeElement === element
+  // Not `instanceof`: an element in a frame is of the frame's classes, not this window's.
+  if (!element || !('focus' in element)) return false
+  const target = element as HTMLElement | SVGElement
+  const previous = target.ownerDocument.activeElement
+  target.focus({ preventScroll })
+  if (target !== previous && select && target.tagName === 'INPUT') {
+    ;(target as HTMLInputElement).select()
+  }
+  return target.ownerDocument.activeElement === target
 }
 
 /**
  * Focuses the first of `candidates` that takes focus, as Radix's `focusFirst` does: each is
  * tried in turn until focus moves. It stops at the element that already has focus, so a list of
  * "the items after this one" never moves focus past where it started. Returns whether focus
- * moved.
+ * moved. Focus is each candidate's own document's, so it works in a frame too.
  */
 export function focusFirst(
   candidates: Iterable<Element | null | undefined>,
   options: FocusOptions = {},
 ): boolean {
-  const previous = document.activeElement
   for (const candidate of candidates) {
     if (!candidate) continue
+    const previous = candidate.ownerDocument.activeElement
     if (candidate === previous) return false
     focusElement(candidate, options)
-    if (document.activeElement !== previous) return true
+    if (candidate.ownerDocument.activeElement !== previous) return true
   }
   return false
 }

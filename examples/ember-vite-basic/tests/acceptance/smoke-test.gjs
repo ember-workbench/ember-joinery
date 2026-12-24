@@ -4,14 +4,16 @@ import { setupApplicationTest } from 'ember-qunit'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import * as ember from '@ember-joinery/ember'
 import * as testSupport from '@ember-joinery/test-support'
-import { ButtonHarness, IconHarness } from '@ember-joinery/test-support'
+import { ButtonHarness, CameraControlsHarness, IconHarness, the } from '@ember-joinery/test-support'
 import { CarouselHarness } from '@ember-joinery/carousel/test-support'
+import { SceneHarness } from '@ember-joinery/scene/test-support'
 import { DataTableHarness } from '@ember-joinery/data-table/test-support'
 import { CodeBlockHarness, setupClipboard } from '@ember-joinery/code-block/test-support'
 import { FileUploadHarness } from '@ember-joinery/file-upload/test-support'
 import { RichTextEditorHarness } from '@ember-joinery/tiptap/test-support'
 import { DatePickerHarness } from '@ember-joinery/power-calendar/test-support'
 import { MaskedInputHarness, PhoneInputHarness } from '@ember-joinery/maskito/test-support'
+import { PageHarness } from '../helpers/harnesses'
 
 /** Every cascade layer the page's style sheets declare, in order. */
 function declaredLayers() {
@@ -41,162 +43,172 @@ function declaredLayers() {
 module('Acceptance | smoke', function (hooks) {
   setupApplicationTest(hooks)
 
-  test('Joinery loads in a Vite (Embroider) app', async function (assert) {
+  test('Joinery loads in a Vite (Embroider) app', async function () {
     await visit('/')
 
-    assert.dom('h1').hasText('Joinery in a Vite app')
-    assert.strictEqual(typeof ember, 'object', '@ember-joinery/ember imports')
-    assert.strictEqual(typeof testSupport, 'object', '@ember-joinery/test-support imports')
-    assert.true(declaredLayers().includes('joinery'), 'joinery.css is loaded')
+    await new PageHarness().textOf('heading').should.equal('Joinery in a Vite app')
+    // @ember-joinery/ember imports
+    await the(typeof ember).should.equal('object')
+    // @ember-joinery/test-support imports
+    await the(typeof testSupport).should.equal('object')
+    // joinery.css is loaded
+    await the(declaredLayers()).should.include('joinery')
 
     await a11yAudit()
   })
 
-  test('a Joinery Button renders and works here, styled by joinery.css', async function (assert) {
+  test('a Joinery Button renders and works here, styled by joinery.css', async function () {
     await visit('/')
     const save = new ButtonHarness('save')
-    assert.dom(save.element).hasTagName('button').hasClass('jn-button')
-    assert.strictEqual(save.variant, 'outline')
-    assert.strictEqual(getComputedStyle(save.element).height, '32px', "Nova's h-8")
-    assert.strictEqual(
-      getComputedStyle(save.element).borderTopLeftRadius,
-      '10px',
-      "tokens.css's --radius",
-    )
+    await save.tagNameOf().should.equal('button')
+    await save.classesOf().should.include('jn-button')
+    await save.read('variant').should.equal('outline')
+    // Nova's h-8
+    await save.styleOf('element', 'height').should.equal('32px')
+    // tokens.css's --radius
+    await save.styleOf('element', 'border-top-left-radius').should.equal('10px')
     let clicked = false
     save.element.addEventListener('click', () => (clicked = true), { once: true })
     await save.click()
-    assert.true(clicked)
+    await the(clicked).should.be.true()
 
     const up = new ButtonHarness('up')
-    assert.strictEqual(up.label, 'Back to top')
-    assert.true(up.find(IconHarness).isDecorative, 'its lucide icon')
-    assert.strictEqual(up.find(IconHarness).element.namespaceURI, 'http://www.w3.org/2000/svg')
+    await up.read('label').should.equal('Back to top')
+    // its lucide icon
+    await up.find(IconHarness).read('isDecorative').should.be.true()
+    await the(up.find(IconHarness).element.namespaceURI).should.equal('http://www.w3.org/2000/svg')
     await a11yAudit()
   })
 
   module('an add-on', function (hooks) {
     const clipboard = setupClipboard(hooks)
 
-    test('a Code Block from @ember-joinery/code-block, highlighted by Shiki loaded on demand', async function (assert) {
+    test('a Code Block from @ember-joinery/code-block, highlighted by Shiki loaded on demand', async function () {
       await visit('/')
       const block = new CodeBlockHarness('install')
-      assert.strictEqual(block.title, 'Terminal')
-      assert.strictEqual(block.code, 'pnpm add @ember-joinery/code-block')
-      assert.true(block.isHighlighted, "Shiki and the bash grammar loaded through the app's build")
-      assert.strictEqual(
-        getComputedStyle(block.element).borderTopLeftRadius,
-        '10px',
-        "joinery.css styles the add-on's parts",
-      )
+      await block.read('title').should.equal('Terminal')
+      await block.read('code').should.equal('pnpm add @ember-joinery/code-block')
+      // Shiki and the bash grammar loaded through the app's build
+      await block.read('isHighlighted').should.be.true()
+      // joinery.css styles the add-on's parts
+      await block.styleOf('element', 'border-top-left-radius').should.equal('10px')
       await block.copy()
-      assert.strictEqual(clipboard.text, 'pnpm add @ember-joinery/code-block')
+      await the(clipboard.text).should.equal('pnpm add @ember-joinery/code-block')
       await a11yAudit()
     })
   })
 
-  test('a Joinery Carousel, on Embla, moves between its slides here', async function (assert) {
+  test('a Joinery Carousel, on Embla, moves between its slides here', async function () {
     await visit('/')
     const carousel = new CarouselHarness('slides')
-    assert.strictEqual(
-      getComputedStyle(carousel.content).overflow,
-      'hidden',
-      'joinery.css styles it',
-    )
-    assert.deepEqual(carousel.slideTexts, ['One', 'Two', 'Three'])
-    assert.deepEqual(carousel.slidesInView, [0])
+    // joinery.css styles it
+    await carousel.styleOf('content', 'overflow').should.equal('hidden')
+    await carousel.read('slideTexts').should.eql(['One', 'Two', 'Three'])
+    await carousel.read('slidesInView').should.eql([0])
     await carousel.scrollNext()
-    assert.deepEqual(carousel.slidesInView, [1], 'Embla moved it')
+    // Embla moved it
+    await carousel.read('slidesInView').should.eql([1])
     await carousel.press('ArrowRight')
-    assert.deepEqual(carousel.slidesInView, [2])
-    assert.false(carousel.canScrollNext)
+    await carousel.read('slidesInView').should.eql([2])
+    await carousel.read('canScrollNext').should.be.false()
     await a11yAudit()
   })
 
-  test('a Joinery FileUpload, on ember-file-upload, takes and lists files here', async function (assert) {
+  test('a Joinery Scene, on Three.js, follows its CameraControls here', async function () {
+    await visit('/')
+    const camera = new CameraControlsHarness('model')
+    const scene = new SceneHarness('model')
+    // it draws, or it says it cannot
+    await the(scene.isAvailable || scene.hasFallback).should.be.true()
+    await camera.press('ArrowRight')
+    await the(camera.state.azimuth).should.equal(45)
+    await camera.choosePreset('top')
+    await the(camera.state.elevation).should.equal(90)
+    await a11yAudit()
+  })
+
+  test('a Joinery FileUpload, on ember-file-upload, takes and lists files here', async function () {
     await visit('/')
     const attachments = new FileUploadHarness('attachments')
-    assert.strictEqual(
-      getComputedStyle(attachments.dropzone).borderTopStyle,
-      'dashed',
-      'joinery.css styles it',
-    )
+    // joinery.css styles it
+    await attachments.styleOf('dropzone', 'border-top-style').should.equal('dashed')
     await attachments.select(new File(['%PDF'], 'cv.pdf', { type: 'application/pdf' }))
     await attachments.drop(new File(['…'], 'notes.txt', { type: 'text/plain' }))
-    assert.deepEqual(
-      attachments.files,
-      ['cv.pdf', 'notes.txt'],
-      "ember-file-upload's queue took them",
-    )
+    // ember-file-upload's queue took them
+    await attachments.read('files').should.eql(['cv.pdf', 'notes.txt'])
     await attachments.remove('cv.pdf')
-    assert.deepEqual(attachments.files, ['notes.txt'])
+    await attachments.read('files').should.eql(['notes.txt'])
     await a11yAudit()
   })
 
-  test('a Joinery data table, on TanStack Table, sorts its rows here', async function (assert) {
+  test('a Joinery data table, on TanStack Table, sorts its rows here', async function () {
     await visit('/')
     const fruit = new DataTableHarness('fruit')
-    assert.deepEqual(fruit.column('name'), ['Cherry', 'Apple', 'Banana'])
-    assert.true(fruit.table.element.classList.contains('jn-table'), "it is Joinery's Table")
+    await fruit.read('column', 'name').should.eql(['Cherry', 'Apple', 'Banana'])
+    // it is Joinery's Table
+    await fruit.table.classesOf().should.include('jn-table')
     await fruit.sort('name')
-    assert.strictEqual(fruit.sortOf('name'), 'ascending', 'aria-sort says so')
-    assert.deepEqual(fruit.column('name'), ['Apple', 'Banana', 'Cherry'], 'table-core sorted it')
+    // aria-sort says so
+    await fruit.read('sortOf', 'name').should.equal('ascending')
+    // table-core sorted it
+    await fruit.read('column', 'name').should.eql(['Apple', 'Banana', 'Cherry'])
     await fruit.sort('name')
-    assert.deepEqual(fruit.column('name'), ['Cherry', 'Banana', 'Apple'])
+    await fruit.read('column', 'name').should.eql(['Cherry', 'Banana', 'Apple'])
     await a11yAudit()
   })
 
-  test('a Joinery RichTextEditor, on Tiptap, formats its document here', async function (assert) {
+  test('a Joinery RichTextEditor, on Tiptap, formats its document here', async function () {
     await visit('/')
     const notes = new RichTextEditorHarness('notes')
-    assert.strictEqual(
-      getComputedStyle(notes.toolbar).borderBottomWidth,
-      '1px',
-      'joinery.css styles it',
-    )
-    assert.strictEqual(notes.html, '<p>Shipping today</p>', "Tiptap's StarterKit read it")
+    // joinery.css styles it
+    await notes.styleOf('toolbar', 'border-bottom-width').should.equal('1px')
+    // Tiptap's StarterKit read it
+    await notes.read('html').should.equal('<p>Shipping today</p>')
     await notes.selectAll()
     await notes.press('bold')
-    assert.true(notes.isActive('bold'))
-    assert.strictEqual(notes.html, '<p><strong>Shipping today</strong></p>')
+    await notes.read('isActive', 'bold').should.be.true()
+    await notes.read('html').should.equal('<p><strong>Shipping today</strong></p>')
     await notes.setBlockType('Heading 2')
-    assert.strictEqual(notes.blockType, 'Heading 2', 'its text style menu works')
+    // its text style menu works
+    await notes.read('blockType').should.equal('Heading 2')
     await a11yAudit()
   })
 
-  test('a Joinery DatePicker, on ember-power-calendar, opens and chooses a day here', async function (assert) {
+  test('a Joinery DatePicker, on ember-power-calendar, opens and chooses a day here', async function () {
     await visit('/')
     const due = new DatePickerHarness('due')
-    assert.strictEqual(due.text, 'March 4, 2026')
-    assert.strictEqual(
-      getComputedStyle(due.trigger).borderTopStyle,
-      'solid',
-      'joinery.css styles it',
-    )
+    await due.read('text').should.equal('March 4, 2026')
+    // joinery.css styles it
+    await due.styleOf('trigger', 'border-top-style').should.equal('solid')
     await due.open()
-    assert.strictEqual(due.calendar.month, 'March 2026', "ember-power-calendar's calendar")
-    assert.strictEqual(due.calendar.focusedDay, '2026-03-04')
+    // ember-power-calendar's calendar
+    await due.calendar.read('month').should.equal('March 2026')
+    await due.calendar.read('focusedDay').should.equal('2026-03-04')
     await due.calendar.pressKey('ArrowRight')
-    assert.strictEqual(due.calendar.focusedDay, '2026-03-05')
+    await due.calendar.read('focusedDay').should.equal('2026-03-05')
     await due.select('2026-04-10')
-    assert.strictEqual(due.text, 'April 10, 2026')
-    assert.false(due.isOpen)
+    await due.read('text').should.equal('April 10, 2026')
+    await due.read('isOpen').should.be.false()
     await a11yAudit()
   })
 
-  test('a Joinery MaskedInput and PhoneInput, on Maskito, mask what is typed here', async function (assert) {
+  test('a Joinery MaskedInput and PhoneInput, on Maskito, mask what is typed here', async function () {
     await visit('/')
     const date = new MaskedInputHarness('date')
-    assert.strictEqual(getComputedStyle(date.control).height, '32px', 'joinery.css styles it')
+    // joinery.css styles it
+    await date.styleOf('control', 'height').should.equal('32px')
     await date.typeText('31122024')
-    assert.strictEqual(date.value, '31/12/2024', "@maskito/kit's date mask shaped it")
+    // @maskito/kit's date mask shaped it
+    await date.read('value').should.equal('31/12/2024')
 
     const phone = new PhoneInputHarness('phone')
-    assert.strictEqual(phone.country, 'GB')
+    await phone.read('country').should.equal('GB')
     await phone.typeText('7400123456')
-    assert.strictEqual(phone.value, '+44 7400 123456', "@maskito/phone's mask shaped it")
+    // @maskito/phone's mask shaped it
+    await phone.read('value').should.equal('+44 7400 123456')
     await phone.selectCountry('FR')
-    assert.strictEqual(phone.country, 'FR', 'and its country picker, a Select, chose another')
+    // and its country picker, a Select, chose another
+    await phone.read('country').should.equal('FR')
     await a11yAudit()
   })
 })

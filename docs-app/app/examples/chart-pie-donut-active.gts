@@ -4,7 +4,6 @@ import {
   ChartContainer,
   ChartTooltipContent,
   Sector,
-  type ChartConfig,
   type PieShapeSignature,
 } from '@ember-joinery/chart'
 import { TrendingUp } from 'lucide'
@@ -16,32 +15,6 @@ const chartData = [
   { browser: 'edge', visitors: 173, fill: 'var(--color-edge)' },
   { browser: 'other', visitors: 90, fill: 'var(--color-other)' },
 ]
-
-const chartConfig = {
-  visitors: {
-    label: 'Visitors',
-  },
-  chrome: {
-    label: 'Chrome',
-    color: 'var(--chart-1)',
-  },
-  safari: {
-    label: 'Safari',
-    color: 'var(--chart-2)',
-  },
-  firefox: {
-    label: 'Firefox',
-    color: 'var(--chart-3)',
-  },
-  edge: {
-    label: 'Edge',
-    color: 'var(--chart-4)',
-  },
-  other: {
-    label: 'Other',
-    color: 'var(--chart-5)',
-  },
-} satisfies ChartConfig
 
 const ACTIVE_INDEX = 0
 
@@ -61,11 +34,13 @@ const SectorShape: TOC<PieShapeSignature> = <template>
       <card.Description>January - June 2024</card.Description>
     </card.Header>
     <card.Content class="flex-1 pb-0">
-      <ChartContainer
-        @config={{chartConfig}}
-        class="mx-auto aspect-square max-h-[250px]"
-        as |chart|
-      >
+      <ChartContainer class="mx-auto aspect-square max-h-[250px]" as |chart|>
+        <chart.Series @key="visitors" @label="Visitors" />
+        <chart.Series @key="chrome" @label="Chrome" @color="var(--chart-1)" />
+        <chart.Series @key="safari" @label="Safari" @color="var(--chart-2)" />
+        <chart.Series @key="firefox" @label="Firefox" @color="var(--chart-3)" />
+        <chart.Series @key="edge" @label="Edge" @color="var(--chart-4)" />
+        <chart.Series @key="other" @label="Other" @color="var(--chart-5)" />
         <chart.PieChart as |c|>
           <c.ChartTooltip
             @cursor={{false}}

@@ -24,17 +24,18 @@ class MeasuredHarness extends Harness {
 module('Example | on-resize-measure', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it shows its size, and follows each resize', async function (assert) {
+  test('it shows its size, and follows each resize', async function () {
     await render(<template><OnResizeMeasure /></template>)
     const box = new MeasuredHarness()
-    assert.notStrictEqual(box.size, '', 'measured at the start')
+    // measured at the start
+    await box.read('size').should.not.equal('')
 
     // The content box: the size less 2px borders and 0.5rem (8px) of padding on each side.
     await box.resizeTo(300, 120)
-    assert.strictEqual(box.size, '280 × 100')
+    await box.read('size').should.equal('280 × 100')
 
     await box.resizeTo(200, 100)
-    assert.strictEqual(box.size, '180 × 80')
+    await box.read('size').should.equal('180 × 80')
     await a11yAudit()
   })
 })

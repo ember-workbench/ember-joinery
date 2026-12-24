@@ -8,17 +8,18 @@ import CheckboxDisabled from 'docs-app/examples/checkbox-disabled'
 module('Example | checkbox-disabled', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a disabled checkbox, its field dimmed', async function (assert) {
+  test('a disabled checkbox, its field dimmed', async function () {
     await render(<template><CheckboxDisabled /></template>)
     const field = new FieldHarness()
     const notifications = field.find(CheckboxHarness)
 
-    assert.true(field.isDisabled)
-    assert.true(notifications.isDisabled)
-    assert.strictEqual(getComputedStyle(field.labelElement!).opacity, '0.5')
-    assert.strictEqual(getComputedStyle(notifications.element).opacity, '0.5')
+    await field.read('isDisabled').should.be.true()
+    await notifications.read('isDisabled').should.be.true()
+    await field.styleOf('labelElement', 'opacity').should.equal('0.5')
+    await notifications.styleOf('element', 'opacity').should.equal('0.5')
     await field.find(LabelHarness).click()
-    assert.false(notifications.isChecked, 'a press on its label changes nothing')
+    // a press on its label changes nothing
+    await notifications.read('isChecked').should.be.false()
     await a11yAudit()
   })
 })

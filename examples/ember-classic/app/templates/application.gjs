@@ -4,8 +4,9 @@ import { array, fn } from '@ember/helper'
 import { on } from '@ember/modifier'
 import { modifier } from 'ember-modifier'
 import { ArrowUp } from 'lucide'
-import { Button, Icon, Table } from '@ember-joinery/ember'
+import { Button, CameraControls, Icon, Table } from '@ember-joinery/ember'
 import { Carousel } from '@ember-joinery/carousel'
+import { Scene } from '@ember-joinery/scene'
 import { CodeBlock, highlightedCode } from '@ember-joinery/code-block'
 import { FileUpload } from '@ember-joinery/file-upload'
 import {
@@ -180,6 +181,12 @@ class Fruit extends Component {
       <c.Previous />
       <c.Next />
     </Carousel>
+    {{! The scene add-on, so this build covers Three.js. A browser with no WebGL shows its
+        fallback, and the camera controls stay. }}
+    <CameraControls @name="model" @label="Model" style="width: 480px" as |cc|>
+      <cc.View style="height: 240px"><Scene @name="model" @state={{cc.state}} /></cc.View>
+      <cc.Toolbar />
+    </CameraControls>
     {{! The file-upload add-on, so this build covers ember-file-upload, a v2 addon of its own. }}
     <FileUpload @name="attachments" @multiple={{true}} @label="Attachments" />
     {{! The data-table add-on, so this build covers TanStack Table's core. }}

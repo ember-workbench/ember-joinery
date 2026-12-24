@@ -1,11 +1,14 @@
 import Component from '@glimmer/component'
+import { cached } from '@glimmer/tracking'
 import type { TOC } from '@ember/component/template-only'
 import { hash } from '@ember/helper'
 import type { WithBoundArgs } from '@glint/template'
+import { isUndefined } from '@sindresorhus/is'
 import { Check } from 'lucide'
 import { As, type TagName } from '@ember-joinery/primitives/as'
 import { nativeValue } from '@ember-joinery/primitives/native-value'
 import { part, type PartModifier, type PartSpec } from '@ember-joinery/primitives/part'
+import { PartRegistry } from '@ember-joinery/primitives/part-registry'
 import {
   QuestionnaireChoiceState,
   QuestionnaireInputState,
@@ -24,6 +27,12 @@ import {
   type StaticPartSignature,
 } from '../-private/static-part.gts'
 import { taggedPart, type TaggedPartSignature } from '../-private/tagged-part.gts'
+import {
+  Inert,
+  ItemDeclaration,
+  declaredItems,
+  inertModifier,
+} from '../-private/questionnaire-declarations.gts'
 import { t, translate, type Message } from '@ember-joinery/primitives/i18n'
 import { messages as primitiveMessages } from '@ember-joinery/primitives/messages'
 
@@ -626,9 +635,9 @@ export interface QuestionnaireSignature {
   Args: {
     /**
      * The items, in order: their names, whether each is required or disabled, and their fixed
-     * answers' values (for the shortcuts). Pass it so progress, the actions and the shortcuts
-     * are right from the first render; without it, the rendered items are stepped through in
-     * document order.
+     * answers' values (for the shortcuts). Optional: without it, the questionnaire reads the
+     * same definitions from the `q.Item`s and `i.Choice`s of its block, in template order. When
+     * you give it, it is the source (shadcn's shape).
      */
     items?: readonly QuestionnaireItemDefinition[]
     /** The active item's name, when you control it. Pass `@onItemChange` too. */
@@ -654,12 +663,21 @@ export interface QuestionnaireSignature {
   Element: HTMLFormElement
 }
 
+/** The parts of the block while it declares its items: the same names, so the same block. */
+const declaring = (parts: unknown) => parts as QuestionnaireYield
+
+/** Whether the block declares its items: not with `@items`, and not in a server render. */
+const declares = (
+  items: readonly QuestionnaireItemDefinition[] | undefined,
+  scratch: HTMLElement | undefined,
+): scratch is HTMLElement => isUndefined(items) && !isUndefined(scratch)
+
 /**
  * A multi-step questionnaire with single-choice, multiple-choice, freeform and skippable
  * questions: shadcn's Questionnaire, on the primitives' `QuestionnaireState`. It is a native
  * `<form>`, so answers are read with `FormData`:
  *
- *   <Questionnaire @items={{items}} @onSubmit={{this.submit}} as |q|>
+ *   <Questionnaire @onSubmit={{this.submit}} as |q|>
  *     <q.Progress />
  *     <q.Item @name="detail" @required={{true}} as |i|>
  *       <i.Title>How much detail should it include?</i.Title>
@@ -675,11 +693,31 @@ export interface QuestionnaireSignature {
  *   </Questionnaire>
  *
  * It owns the ordered items, the active one, answer state, validation, progress and
- * navigation; the page, card or dialog around it owns closing, saving and branching.
+ * navigation; the page, card or dialog around it owns closing, saving and branching. The
+ * items register themselves, so progress, the actions and the shortcuts are right from the
+ * first render (see questionnaire-declarations.gts). `@items` replaces them, as upstream's.
  */
 export default class Questionnaire extends Component<QuestionnaireSignature> {
+  /** The items of the block, declared in an element outside the page. */
+  readonly declared = new PartRegistry<ItemDeclaration>()
+  /**
+   * Where the block declares its items. A server render (FastBoot) has no `document`, so there
+   * the questionnaire steps through the rendered items, as without `@items` before: pass
+   * `@items` for a server render.
+   */
+  readonly scratch: HTMLElement | undefined = isUndefined(globalThis.document)
+    ? undefined
+    : globalThis.document.createElement('div')
+
+  /** `@items`, or the definitions of the items in the block. Read it only after the block. */
+  @cached
+  get items(): readonly QuestionnaireItemDefinition[] | undefined {
+    const { scratch } = this
+    return this.args.items ?? (scratch && declaredItems(scratch, this.declared.items))
+  }
+
   questionnaire = new QuestionnaireState(this, {
-    items: () => this.args.items,
+    items: () => this.items,
     item: () => this.args.item,
     defaultItem: () => this.args.defaultItem,
     onItemChange: () => this.args.onItemChange,
@@ -704,6 +742,34 @@ export default class Questionnaire extends Component<QuestionnaireSignature> {
   }
 
   <template>
+    {{! The items declare themselves first, before anything reads them: even the form's modifiers. }}
+    {{~#if (declares @items this.scratch)~}}
+      {{~#in-element this.scratch insertBefore=null~}}
+        {{yield
+          (declaring
+            (hash
+              Progress=Inert
+              Item=(component ItemDeclaration registry=this.declared)
+              Actions=Inert
+              Previous=Inert
+              Skip=Inert
+              Next=Inert
+              Submit=Inert
+              actions=inertModifier
+              previous=inertModifier
+              skip=inertModifier
+              next=inertModifier
+              submit=inertModifier
+              activeItem=null
+              current=0
+              total=0
+              first=false
+              last=false
+            )
+          )
+        }}
+      {{~/in-element~}}
+    {{~/if~}}
     <As
       @as={{@as}}
       @tag="form"

@@ -3,16 +3,13 @@ import { setupRenderingTest } from 'test-app/tests/helpers'
 import { getRootElement, render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { Hero } from '@ember-joinery/primitives/hero'
-import { Harness, HeroHarness } from '@ember-joinery/test-support'
-
-class PageHarness extends Harness {
-  static override component = 'page'
-}
+import { HeroHarness, the } from '@ember-joinery/test-support'
+import { DetachedHero, PageHarness } from 'test-app/tests/helpers/harnesses/primitives/hero'
 
 module('Integration | primitives | hero', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it renders a positioned element the size of the viewport', async function (assert) {
+  test('it renders a positioned element the size of the viewport', async function () {
     await render(
       <template>
         <Hero @name="landing" class="landing">
@@ -21,18 +18,20 @@ module('Integration | primitives | hero', function (hooks) {
       </template>,
     )
     const hero = new HeroHarness('landing')
-    assert.dom(hero.element).hasTagName('div').hasClass('landing').hasText('Joinery')
-    assert.dom(hero.element).hasAttribute('data-jn-hero')
+    await hero.tagNameOf('element').should.equal('div')
+    await hero.classesOf('element').should.include('landing')
+    await hero.textOf('element').should.equal('Joinery')
+    await hero.attributeOf('element', 'data-jn-hero').should.not.be.null()
 
-    const style = getComputedStyle(hero.element)
-    assert.strictEqual(style.position, 'relative', 'so what is inside can sit along its edges')
+    // so what is inside can sit along its edges
+    await hero.styleOf('element', 'position').should.equal('relative')
     // The test's container is scaled down, so compare its own CSS size with the viewport's.
-    assert.strictEqual(hero.element.offsetWidth, document.documentElement.clientWidth)
-    assert.strictEqual(hero.element.offsetHeight, window.innerHeight)
+    await the(hero.element.offsetWidth).should.equal(document.documentElement.clientWidth)
+    await the(hero.element.offsetHeight).should.equal(window.innerHeight)
     await a11yAudit()
   })
 
-  test('it uses the dynamic viewport units', async function (assert) {
+  test('it uses the dynamic viewport units', async function () {
     await render(
       <template>
         <Hero>Content</Hero>
@@ -42,12 +41,14 @@ module('Integration | primitives | hero', function (hooks) {
       .flatMap(sheet => [...sheet.cssRules])
       .map(rule => rule.cssText)
       .join('\n')
-    assert.true(rule.includes('100dvw') && rule.includes('100dvh'), 'width and height')
-    assert.true(rule.includes('@layer joinery'), 'in the joinery layer')
+    // width and height
+    await the(rule.includes('100dvw') && rule.includes('100dvh')).should.be.true()
+    // in the joinery layer
+    await the(rule.includes('@layer joinery')).should.be.true()
     await a11yAudit()
   })
 
-  test('app CSS wins over its size', async function (assert) {
+  test('app CSS wins over its size', async function () {
     await render(
       <template>
         <style>
@@ -60,13 +61,13 @@ module('Integration | primitives | hero', function (hooks) {
       </template>,
     )
     const hero = new HeroHarness()
-    assert.strictEqual(hero.element.offsetWidth, 300)
-    assert.strictEqual(hero.element.offsetHeight, 120)
-    assert.false(hero.fillsViewport)
+    await the(hero.element.offsetWidth).should.equal(300)
+    await the(hero.element.offsetHeight).should.equal(120)
+    await hero.read('fillsViewport').should.be.false()
     await a11yAudit()
   })
 
-  test('a layered class of yours wins too, once your CSS names the joinery layer first', async function (assert) {
+  test('a layered class of yours wins too, once your CSS names the joinery layer first', async function () {
     // A page of its own, without joinery.css: an app on the primitives alone, with Tailwind's
     // layers, named as the guide's Primitives page says.
     const frame = document.createElement('iframe')
@@ -90,17 +91,20 @@ module('Integration | primitives | hero', function (hooks) {
           {{/in-element}}
         </template>,
       )
-      // Harnesses look in the test's own document, so read the frame's directly.
-      const [sized, unsized] = [...body.querySelectorAll<HTMLElement>('[data-jn-hero]')]
-      assert.strictEqual(unsized!.offsetHeight, 600, 'the rules are the frame’s')
-      assert.strictEqual(sized!.offsetHeight, 320, 'the utility wins')
+      // A harness given the frame's body looks in the frame's document.
+      const sized = new HeroHarness({ name: 'sized', within: body })
+      const unsized = new HeroHarness({ name: 'unsized', within: body })
+      // the rules are the frame’s
+      await the(unsized.element.offsetHeight).should.equal(600)
+      // the utility wins
+      await the(sized.element.offsetHeight).should.equal(320)
     } finally {
       frame.remove()
     }
     await a11yAudit()
   })
 
-  test('rendered into an element not in a document yet, it gets its rules once that is', async function (assert) {
+  test('rendered into an element not in a document yet, it gets its rules once that is', async function () {
     // A shadow root of its own, so no earlier test has brought the rules in.
     const host = document.createElement('div')
     const shadow = host.attachShadow({ mode: 'open' })
@@ -112,17 +116,18 @@ module('Integration | primitives | hero', function (hooks) {
       </template>,
     )
     // Harnesses look in the document, which the element isn't in.
-    const hero = detached.querySelector('[data-jn-hero]')!
-    assert.strictEqual(shadow.adoptedStyleSheets.length, 0)
+    const hero = new DetachedHero(detached)
+    await the(shadow.adoptedStyleSheets.length).should.equal(0)
 
     shadow.append(detached)
     await new Promise(requestAnimationFrame)
-    assert.strictEqual(shadow.adoptedStyleSheets.length, 1, 'adopted where it landed')
-    assert.strictEqual(getComputedStyle(hero).position, 'relative')
+    // adopted where it landed
+    await the(shadow.adoptedStyleSheets.length).should.equal(1)
+    await hero.styleOf('element', 'position').should.equal('relative')
     await a11yAudit()
   })
 
-  test('the harness reads its size; it is a wrapper, so parts inside belong to the page', async function (assert) {
+  test('the harness reads its size; it is a wrapper, so parts inside belong to the page', async function () {
     await render(
       <template>
         <div data-test-jn="page">
@@ -134,10 +139,10 @@ module('Integration | primitives | hero', function (hooks) {
     )
     const page = new PageHarness()
     const hero = page.find(HeroHarness)
-    assert.dom(page.part('headline')).hasText('Big news')
-    assert.true(hero.exists)
+    await page.textOf(page.part('headline')).should.equal('Big news')
+    await hero.read('exists').should.be.true()
     const { width, height } = hero.size
-    assert.true(width > 0 && height > 0)
+    await the(width > 0 && height > 0).should.be.true()
     await a11yAudit()
   })
 })

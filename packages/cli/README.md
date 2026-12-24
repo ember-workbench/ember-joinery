@@ -1,6 +1,6 @@
 # ember-joinery
 
-Copy [Joinery](https://joegaudet.com/ember-joinery/)'s components into your Ember app, and
+Copy [Joinery](https://ember-workbench.dev/joinery/)'s components into your Ember app, and
 update them: shadcn/ui's `add`, for Ember.
 
 ```bash
@@ -50,5 +50,5 @@ npx ember-joinery@latest add dialog --diff dialog.gts   # what changed in one
 npx ember-joinery@latest add dialog --overwrite         # take the new version
 ```
 
-The guide's [Copy components](https://joegaudet.com/ember-joinery/guide/getting-started/copy.md)
+The guide's [Copy components](https://ember-workbench.dev/joinery/guide/getting-started/copy.md)
 page has the details.

@@ -1,13 +1,21 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
-import { find, render } from '@ember/test-helpers'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
+import { the } from '@ember-joinery/test-support'
 import { hideOthers, inertOthers } from '@ember-joinery/primitives/hide-others'
+
+/** The test's own element with `data-test-<id>`. */
+const fixture = (id: string) => new FixtureHarness(id)
+
+/** An attribute of the test's own element with `data-test-<id>`, or `null`. */
+const attribute = (id: string, name: string) => fixture(id).attributeOf('element', name)
 
 module('Integration | primitives | hide-others', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('hideOthers hides everything but the target, its ancestors and live regions', async function (assert) {
+  test('hideOthers hides everything but the target, its ancestors and live regions', async function () {
     await render(
       <template>
         <header data-test-header>Header</header>
@@ -20,27 +28,32 @@ module('Integration | primitives | hide-others', function (hooks) {
         <div aria-live="polite" data-test-live>Saved</div>
       </template>,
     )
-    const undo = hideOthers(find('[data-test-target]')!)
+    const undo = hideOthers(fixture('target').element)
 
-    assert.dom('[data-test-header]').hasAttribute('aria-hidden', 'true')
-    assert.dom('[data-test-header]').hasAttribute('data-aria-hidden', 'true')
-    assert.dom('[data-test-nav]').hasAttribute('aria-hidden', 'true', 'siblings at every level')
-    assert.dom('[data-test-main]').doesNotHaveAttribute('aria-hidden', 'not its ancestors')
-    assert.dom('[data-test-target]').doesNotHaveAttribute('aria-hidden')
-    assert.dom('[data-test-inside]').doesNotHaveAttribute('aria-hidden', 'nor what it holds')
-    assert.dom('[data-test-live]').doesNotHaveAttribute('aria-hidden', 'a live region is heard')
+    await attribute('header', 'aria-hidden').should.equal('true')
+    await attribute('header', 'data-aria-hidden').should.equal('true')
+    // siblings at every level
+    await attribute('nav', 'aria-hidden').should.equal('true')
+    // not its ancestors
+    await attribute('main', 'aria-hidden').should.be.null()
+    await attribute('target', 'aria-hidden').should.be.null()
+    // nor what it holds
+    await attribute('inside', 'aria-hidden').should.be.null()
+    // a live region is heard
+    await attribute('live', 'aria-hidden').should.be.null()
     const runner = document.getElementById('qunit')
-    if (runner) assert.dom(runner).hasAttribute('aria-hidden', 'true', 'up to <body>')
+    // up to <body>
+    if (runner) await the(runner.getAttribute('aria-hidden')).should.equal('true')
 
     undo()
-    assert.dom('[data-test-header]').doesNotHaveAttribute('aria-hidden')
-    assert.dom('[data-test-header]').doesNotHaveAttribute('data-aria-hidden')
-    assert.dom('[data-test-nav]').doesNotHaveAttribute('aria-hidden')
-    if (runner) assert.dom(runner).doesNotHaveAttribute('aria-hidden')
+    await attribute('header', 'aria-hidden').should.be.null()
+    await attribute('header', 'data-aria-hidden').should.be.null()
+    await attribute('nav', 'aria-hidden').should.be.null()
+    if (runner) await the(runner.getAttribute('aria-hidden')).should.be.null()
     await a11yAudit()
   })
 
-  test('calls stack, and an element hidden before stays hidden', async function (assert) {
+  test('calls stack, and an element hidden before stays hidden', async function () {
     await render(
       <template>
         <div data-test-hidden aria-hidden="true">Hidden already</div>
@@ -49,24 +62,25 @@ module('Integration | primitives | hide-others', function (hooks) {
         <section data-test-b>B</section>
       </template>,
     )
-    const first = hideOthers(find('[data-test-a]')!)
-    const second = hideOthers([find('[data-test-a]'), find('[data-test-b]')])
-    assert.dom('[data-test-other]').hasAttribute('aria-hidden', 'true')
+    const first = hideOthers(fixture('a').element)
+    const second = hideOthers([fixture('a').element, fixture('b').element])
+    await attribute('other', 'aria-hidden').should.equal('true')
 
     first()
-    assert.dom('[data-test-other]').hasAttribute('aria-hidden', 'true', 'the second still hides it')
-    assert.dom('[data-test-b]').doesNotHaveAttribute('aria-hidden')
+    // the second still hides it
+    await attribute('other', 'aria-hidden').should.equal('true')
+    await attribute('b', 'aria-hidden').should.be.null()
     second()
-    assert.dom('[data-test-other]').doesNotHaveAttribute('aria-hidden')
-    assert.dom('[data-test-hidden]').hasAttribute('aria-hidden', 'true', 'its own stays')
+    await attribute('other', 'aria-hidden').should.be.null()
+    // its own stays
+    await attribute('hidden', 'aria-hidden').should.equal('true')
     second()
-    assert
-      .dom('[data-test-hidden]')
-      .hasAttribute('aria-hidden', 'true', 'undoing twice does nothing')
+    // undoing twice does nothing
+    await attribute('hidden', 'aria-hidden').should.equal('true')
     await a11yAudit()
   })
 
-  test('inertOthers makes the rest inert, as a modal <dialog> does', async function (assert) {
+  test('inertOthers makes the rest inert, as a modal <dialog> does', async function () {
     await render(
       <template>
         <button type="button" data-test-outside>Outside</button>
@@ -77,25 +91,28 @@ module('Integration | primitives | hide-others', function (hooks) {
         </section>
       </template>,
     )
-    const undo = inertOthers([find('[data-test-target]'), null])
-    const outside = find('[data-test-outside]') as HTMLButtonElement
+    const undo = inertOthers([fixture('target').element, null])
+    const outside = fixture('outside')
 
-    assert.dom(outside).hasAttribute('inert', '').hasAttribute('data-inert-ed', 'true')
-    outside.focus()
-    assert.dom(outside).isNotFocused('an inert element takes no focus')
-    assert.dom('[data-test-inside]').doesNotHaveAttribute('inert')
-    assert.dom('[data-test-live]').doesNotHaveAttribute('inert')
+    await outside.attributeOf('element', 'inert').should.equal('')
+    await outside.attributeOf('element', 'data-inert-ed').should.equal('true')
+    outside.element.focus()
+    // an inert element takes no focus
+    await outside.isFocusedAt().should.be.false()
+    await attribute('inside', 'inert').should.be.null()
+    await attribute('live', 'inert').should.be.null()
 
     undo()
-    assert.dom(outside).doesNotHaveAttribute('inert')
-    assert.dom(outside).doesNotHaveAttribute('data-inert-ed')
-    assert.dom('[data-test-already]').hasAttribute('inert', '', 'its own stays')
-    outside.focus()
-    assert.dom(outside).isFocused()
+    await outside.attributeOf('element', 'inert').should.be.null()
+    await outside.attributeOf('element', 'data-inert-ed').should.be.null()
+    // its own stays
+    await attribute('already', 'inert').should.equal('')
+    outside.element.focus()
+    await outside.isFocusedAt().should.be.true()
     await a11yAudit()
   })
 
-  test('a parent limits what is hidden', async function (assert) {
+  test('a parent limits what is hidden', async function () {
     await render(
       <template>
         <div data-test-outside>Outside</div>
@@ -105,11 +122,10 @@ module('Integration | primitives | hide-others', function (hooks) {
         </div>
       </template>,
     )
-    const undo = hideOthers(find('[data-test-target]')!, { parent: find('[data-test-parent]')! })
-    assert.dom('[data-test-sibling]').hasAttribute('aria-hidden', 'true')
-    assert
-      .dom('[data-test-outside]')
-      .doesNotHaveAttribute('aria-hidden', 'outside the parent: left')
+    const undo = hideOthers(fixture('target').element, { parent: fixture('parent').element })
+    await attribute('sibling', 'aria-hidden').should.equal('true')
+    // outside the parent: left
+    await attribute('outside', 'aria-hidden').should.be.null()
     undo()
     await a11yAudit()
   })

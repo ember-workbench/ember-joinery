@@ -1,0 +1,113 @@
+/*
+ * Joinery's own: shadcn/ui has no navigation bar, so nothing here is ported from upstream's
+ * style sheets, and it is the same in every style. A bar 2.75rem tall, sticky at the top of
+ * what scrolls: leading, a title in the centre, and trailing.
+ */
+
+/* How much of the bar shows: 1, or 0 to 1 as a large title scrolls under the bar. */
+@property --jn-navigation-bar-reveal {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+
+/* The sides share the room that the title leaves, so a short title stays in the centre. */
+:where(.jn-navigation-bar) {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 20;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 1fr minmax(0, auto) 1fr;
+  align-items: center;
+  gap: 0.5rem;
+  height: calc(2.75rem + var(--jn-safe-top));
+  padding-top: var(--jn-safe-top);
+  padding-left: calc(var(--jn-safe-left) + 0.5rem);
+  padding-right: calc(var(--jn-safe-right) + 0.5rem);
+  color: var(--foreground);
+}
+
+:where(.jn-navigation-bar-leading, .jn-navigation-bar-trailing) {
+  grid-row: 1;
+  grid-column: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  justify-self: start;
+}
+
+:where(.jn-navigation-bar-trailing) {
+  grid-column: 3;
+  justify-self: end;
+}
+
+:where(.jn-navigation-bar-title) {
+  grid-row: 1;
+  grid-column: 2;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.375rem;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The large title: the first thing in the content, which scrolls away under the bar. */
+:where(.jn-navigation-bar-large-title) {
+  padding-block: 0.1875rem 0.5rem;
+  padding-left: calc(var(--jn-safe-left) + 1rem);
+  padding-right: calc(var(--jn-safe-right) + 1rem);
+  font-size: 2.125rem;
+  font-weight: 700;
+  line-height: 2.5625rem;
+  overflow-wrap: anywhere;
+}
+
+/*
+ * With a large title, the bar starts clear: its title, its fill and its edge show as the large
+ * title scrolls under it. A browser without scroll-driven animations, and a user who asked for
+ * reduced motion, always get the full bar.
+ */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    :where(.jn-navigation-bar[data-large-title]) {
+      /*
+       * Where the content does not overflow, the scroll timeline is inactive and the animation
+       * sets nothing: the bar then stays clear, and the large title is the one title on show.
+       */
+      --jn-navigation-bar-reveal: 0;
+      background-color: color-mix(
+        in oklab,
+        var(--jn-material-color) calc(var(--jn-navigation-bar-reveal) * 100%),
+        transparent
+      );
+      border-block-end-color: color-mix(
+        in oklab,
+        var(--border) calc(var(--jn-navigation-bar-reveal) * 100%),
+        transparent
+      );
+      animation: jn-navigation-bar-reveal 1ms linear both;
+      animation-timeline: scroll(nearest block);
+      animation-range: 1.5rem 3.25rem;
+    }
+
+    :where(.jn-navigation-bar[data-large-title])::before,
+    :where(.jn-navigation-bar[data-large-title])::after,
+    :where(.jn-navigation-bar[data-large-title] .jn-navigation-bar-title) {
+      opacity: var(--jn-navigation-bar-reveal);
+    }
+  }
+}
+
+@keyframes jn-navigation-bar-reveal {
+  from {
+    --jn-navigation-bar-reveal: 0;
+  }
+
+  to {
+    --jn-navigation-bar-reveal: 1;
+  }
+}

@@ -1,24 +1,11 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
-import { findAll, render, settled } from '@ember/test-helpers'
+import { render, settled } from '@ember/test-helpers'
 import { renderSettled } from '@ember/renderer'
 import { tracked } from '@glimmer/tracking'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { IncrementalEach } from '@ember-joinery/primitives/incremental-each'
-import { Harness } from '@ember-joinery/test-support'
-
-/** The list the tests render into: a `<ul>` whose rows are its `row` parts. */
-class ListHarness extends Harness {
-  static override component = 'list'
-
-  get rows(): string[] {
-    return this.parts('row').map(row => row.textContent!.trim())
-  }
-
-  get count(): number {
-    return this.parts('row').length
-  }
-}
+import { ListHarness } from 'test-app/tests/helpers/harnesses/primitives/incremental-each'
 
 const range = (count: number, prefix = 'item') =>
   Array.from({ length: count }, (_, i) => `${prefix}-${i}`)
@@ -26,7 +13,7 @@ const range = (count: number, prefix = 'item') =>
 module('Integration | primitives | incremental-each', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('every item is rendered across the batches by the time the test settles', async function (assert) {
+  test('every item is rendered across the batches by the time the test settles', async function () {
     const items = range(25)
     await render(
       <template>
@@ -38,13 +25,15 @@ module('Integration | primitives | incremental-each', function (hooks) {
       </template>,
     )
     const list = new ListHarness()
-    assert.strictEqual(list.count, 25)
-    assert.deepEqual(list.rows, items, 'in order')
-    assert.strictEqual(findAll('ul > *').length, 25, 'and nothing of its own around them')
+    await list.read('count').should.equal(25)
+    // in order
+    await list.read('rows').should.eql(items)
+    // and nothing of its own around them
+    await list.read('childCount').should.equal(25)
     await a11yAudit()
   })
 
-  test('batches are 50 items by default', async function (assert) {
+  test('batches are 50 items by default', async function () {
     const items = range(60)
     render(
       <template>
@@ -58,13 +47,14 @@ module('Integration | primitives | incremental-each', function (hooks) {
     )
     await renderSettled()
     const list = new ListHarness()
-    assert.strictEqual(list.count, 50, 'the first batch')
+    // the first batch
+    await list.read('count').should.equal(50)
     await settled()
-    assert.strictEqual(list.count, 60)
+    await list.read('count').should.equal(60)
     await a11yAudit()
   })
 
-  test('it yields each item and its index', async function (assert) {
+  test('it yields each item and its index', async function () {
     const items = ['a', 'b', 'c']
     await render(
       <template>
@@ -75,11 +65,11 @@ module('Integration | primitives | incremental-each', function (hooks) {
         </ul>
       </template>,
     )
-    assert.deepEqual(new ListHarness().rows, ['0: a', '1: b', '2: c'])
+    await new ListHarness().read('rows').should.eql(['0: a', '1: b', '2: c'])
     await a11yAudit()
   })
 
-  test('an empty collection renders nothing', async function (assert) {
+  test('an empty collection renders nothing', async function () {
     const items: string[] = []
     await render(
       <template>
@@ -90,11 +80,11 @@ module('Integration | primitives | incremental-each', function (hooks) {
         </div>
       </template>,
     )
-    assert.strictEqual(new ListHarness().count, 0)
+    await new ListHarness().read('count').should.equal(0)
     await a11yAudit()
   })
 
-  test('@initial="sync" (the default) puts the first batch in the first paint', async function (assert) {
+  test('@initial="sync" (the default) puts the first batch in the first paint', async function () {
     const items = range(25)
     render(
       <template>
@@ -107,13 +97,15 @@ module('Integration | primitives | incremental-each', function (hooks) {
     )
     await renderSettled()
     const list = new ListHarness()
-    assert.strictEqual(list.count, 10, 'the first batch, at once')
+    // the first batch, at once
+    await list.read('count').should.equal(10)
     await settled()
-    assert.strictEqual(list.count, 25, 'the rest fill in')
+    // the rest fill in
+    await list.read('count').should.equal(25)
     await a11yAudit()
   })
 
-  test('@initial="lazy" leaves the first paint empty', async function (assert) {
+  test('@initial="lazy" leaves the first paint empty', async function () {
     const items = range(25)
     render(
       <template>
@@ -126,13 +118,14 @@ module('Integration | primitives | incremental-each', function (hooks) {
     )
     await renderSettled()
     const list = new ListHarness()
-    assert.strictEqual(list.count, 0, 'nothing in the first paint')
+    // nothing in the first paint
+    await list.read('count').should.equal(0)
     await settled()
-    assert.strictEqual(list.count, 25)
+    await list.read('count').should.equal(25)
     await a11yAudit()
   })
 
-  test('new @items start again from the first batch', async function (assert) {
+  test('new @items start again from the first batch', async function () {
     class State {
       @tracked items = range(3, 'a')
     }
@@ -147,17 +140,18 @@ module('Integration | primitives | incremental-each', function (hooks) {
       </template>,
     )
     const list = new ListHarness()
-    assert.strictEqual(list.count, 3)
+    await list.read('count').should.equal(3)
 
     state.items = range(5, 'b')
     await renderSettled()
-    assert.deepEqual(list.rows, ['b-0', 'b-1'], 'the new first batch at once, and nothing old')
+    // the new first batch at once, and nothing old
+    await list.read('rows').should.eql(['b-0', 'b-1'])
     await settled()
-    assert.deepEqual(list.rows, range(5, 'b'))
+    await list.read('rows').should.eql(range(5, 'b'))
     await a11yAudit()
   })
 
-  test('replacing @items again before a batch lands ends on the last collection', async function (assert) {
+  test('replacing @items again before a batch lands ends on the last collection', async function () {
     class State {
       @tracked items = range(5, 'a')
     }
@@ -175,7 +169,7 @@ module('Integration | primitives | incremental-each', function (hooks) {
     await renderSettled()
     state.items = range(4, 'c')
     await settled()
-    assert.deepEqual(new ListHarness().rows, range(4, 'c'))
+    await new ListHarness().read('rows').should.eql(range(4, 'c'))
     await a11yAudit()
   })
 
@@ -202,7 +196,7 @@ module('Integration | primitives | incremental-each', function (hooks) {
     rows[1]!.label = 'B-changed'
     await settled()
     assert.verifySteps(['render:B-changed'])
-    assert.deepEqual(new ListHarness().rows, ['A', 'B-changed', 'C'])
+    await new ListHarness().read('rows').should.eql(['A', 'B-changed', 'C'])
     await a11yAudit()
   })
 
@@ -254,7 +248,7 @@ module('Integration | primitives | incremental-each', function (hooks) {
     await a11yAudit()
   })
 
-  test('the parts it renders belong to the component around it', async function (assert) {
+  test('the parts it renders belong to the component around it', async function () {
     const items = range(3)
     await render(
       <template>
@@ -265,7 +259,7 @@ module('Integration | primitives | incremental-each', function (hooks) {
         </ul>
       </template>,
     )
-    assert.deepEqual(new ListHarness('outer').rows, items)
+    await new ListHarness('outer').read('rows').should.eql(items)
     await a11yAudit()
   })
 })

@@ -1,18 +1,18 @@
 # Code Block
 
-Displays code, terminal output and diffs with an optional header, line numbers and a copy button.
+Shows code, terminal output and diffs with an optional header, line numbers and a copy button.
 
 <Example @name="code-block-demo" @title="Code Block" />
 
-`CodeBlock` displays code, terminal output, logs and diffs. It has a header with a title and
-actions, line numbers, wrapping, diff and highlighted lines, and a small size for tool output in
+`CodeBlock` shows code, terminal output, logs and diffs. It has a header with a title and actions,
+line numbers, line wrap, and diff and highlighted lines. It also has a small size for tool output in
 a Trace.
 
-Syntax highlighting is optional and lives in a separate helper, `highlightedCode`, so a block
-that only shows plain output stays small: Shiki loads the first time something is highlighted.
+Syntax highlighting is optional. It is in a separate helper, `highlightedCode`, so a block that
+shows only plain output stays small. Shiki loads the first time that you highlight code.
 
-ui.shadcn.com shows these examples in the Rhea style (all but RTL, in Nova); pick Rhea in an
-example's style switcher to see them as there.
+ui.shadcn.com shows these examples in the Rhea style (all but RTL, in Nova). To see an example as
+ui.shadcn.com shows it, pick Rhea in its style switcher.
 
 ## Installation
 
@@ -23,12 +23,12 @@ dependency:
 pnpm add @ember-joinery/code-block @ember-joinery/ember
 ```
 
-Copying the source in with `npx ember-joinery add` isn't available for add-on packages
-yet ([Copy components](/getting-started/copy.md)): install the package.
+`npx ember-joinery add` cannot copy the source of an add-on package yet
+([Copy components](/getting-started/copy.md)). Install the package.
 
-It ships no CSS of its own: Joinery's `joinery.css` (or any of its styles) styles its parts, as
-it does every component. Import that once (see
-[Installation](/getting-started/installation.md)), then the component where you use it:
+It ships no CSS of its own. Joinery's `joinery.css` (or any of its styles) styles its parts, as it
+does for every component. Import that once (see [Installation](/getting-started/installation.md)).
+Then import the component where you use it:
 
 ```gts
 import { CodeBlock, highlightedCode } from '@ember-joinery/code-block'
@@ -67,16 +67,16 @@ its block. Use lines when you need line variants or highlighted tokens.
 
 ## Features
 
-- **It streams cheaply.** A `@code` string renders as one text node, and `highlightedCode`
-  tokenizes only the new lines as code arrives.
-- **It copies cleanly.** Line numbers and diff markers are left out of a selection, and blank
-  lines survive the copy.
+- **It streams cheaply.** A `@code` string renders as one text node. `highlightedCode` tokenizes
+  only the new lines as code arrives.
+- **It copies cleanly.** A selection does not include line numbers and diff markers. Blank lines
+  stay in the copy.
 - **It reads left to right.** The content is always `dir="ltr"`. The header follows the page
   direction.
-- **It highlights without WASM.** `highlightedCode` uses Shiki's JavaScript engine, loads each
-  language on first use and renders ANSI colors in terminal output. `highlightCode` highlights
-  ahead of time, outside a template.
-- **It fits where code shows up.** Use it in a message, a Markdown fence, a Trace line, Tabs, a
+- **It highlights without WASM.** `highlightedCode` uses Shiki's JavaScript engine and loads each
+  language on first use. It renders ANSI colors in terminal output. `highlightCode` highlights ahead
+  of time, outside a template.
+- **It fits where code appears.** Use it in a message, a Markdown fence, a Trace line, Tabs, a
   Dialog or a `typeset` container.
 - **It scrolls by keyboard.** The content is focusable, and floating actions show on focus as
   well as on hover.
@@ -105,7 +105,7 @@ modifier:
 
 ## Actions
 
-`b.Actions` holds any number of buttons. For a wrap toggle, keep the state yourself and pass it
+`b.Actions` holds any number of buttons. For a wrap toggle, keep the state yourself. Pass the state
 to `@wrap`.
 
 <Example @name="code-block-actions" @title="Actions" />
@@ -131,15 +131,15 @@ toggleWrap = () => (this.wrap = !this.wrap)
 
 ## Floating Actions
 
-Without a header, put `b.Actions` directly inside `CodeBlock`. The actions float at the top end
-and stay hidden until the block is hovered or focused. They always show on touch screens.
+Without a header, put `b.Actions` directly inside `CodeBlock`. The actions float at the top end.
+They stay hidden until you hover over the block or focus it. They always show on touch screens.
 
 <Example @name="code-block-floating-actions" @title="Floating Actions" />
 
 ## Line Numbers
 
-Add `@lineNumbers` to `b.Content`. A `@code` string is split into lines, and the numbers are not
-copied with a selection.
+Add `@lineNumbers` to `b.Content`. The block splits a `@code` string into lines. A selection does
+not copy the numbers.
 
 <Example @name="code-block-line-numbers" @title="Line Numbers" />
 
@@ -152,8 +152,8 @@ gutter grows to fit the widest number.
 
 ## Wrap
 
-Long lines scroll by default. Add `@wrap` to wrap them, which suits tool output and error
-messages. To let the reader toggle it, see [Actions](#actions).
+Long lines scroll by default. Add `@wrap` to wrap them, which suits tool output and error messages.
+For a toggle that the reader can use, see [Actions](#actions).
 
 <Example @name="code-block-wrap" @title="Wrap" />
 
@@ -176,14 +176,15 @@ Tailwind). The content scrolls inside the block.
 
 <Example @name="code-block-height" @title="Height" />
 
-`b.Content` fades its edges with shadcn's `scroll-fade` as it scrolls: left and right by default,
-top and bottom when it wraps. Add `scroll-fade-y` to a capped block that does not wrap. In a
-Tailwind app, `scroll-fade-*` comes from shadcn's own `shadcn/tailwind.css`, as on ui.shadcn.com.
+`b.Content` fades its edges with shadcn's `scroll-fade` as it scrolls. By default it fades the left
+and right edges. When it wraps, it fades the top and bottom edges. Add `scroll-fade-y` to a capped
+block that does not wrap. In a Tailwind app, `scroll-fade-*` comes from shadcn's own
+`shadcn/tailwind.css`, as on ui.shadcn.com.
 
 ## Show More
 
-`b.Footer` is a slot below the content. For Show More, cap the content while it is collapsed and
-put a ghost `xs` `Button` in the footer.
+`b.Footer` is a slot below the content. For Show More, cap the content while it is collapsed. Put a
+ghost `xs` `Button` in the footer.
 
 <Example @name="code-block-show-more" @title="Show More" />
 
@@ -211,8 +212,8 @@ id = uniqueId()
 
 ### Max Height
 
-To keep a long block from taking over the page, raise the cap instead of removing it. The
-expanded content scrolls, and the edges fade as you scroll.
+So that a long block does not fill the page, raise the cap. Do not remove it. The expanded content
+scrolls, and the edges fade as you scroll.
 
 <Example @name="code-block-show-more-scroll" @title="Max Height" />
 
@@ -243,6 +244,16 @@ Show several files with [Tabs](/components/tabs.md), one `CodeBlock` in each tab
 
 <Example @name="code-block-tabs" @title="Tabs" />
 
+## Variants
+
+Show one example in named variants, such as stock Ember and Veneer, with `@variants`. The block
+shows a toggle, the note and the code of the chosen variant, and a copy button. The choice is in
+`localStorage` under `CODE_VARIANT_KEY` (`workbench:code-variant`), so every block on the page
+switches together. A choice in another tab switches them too. Without a saved choice, the block
+shows the first variant.
+
+<Example @name="code-block-variants" @title="Variants" />
+
 ## Message
 
 Put a `CodeBlock` between paragraphs inside a [Message](/components/message.md).
@@ -256,15 +267,15 @@ a paragraph.
 
 <Example @name="code-block-typeset" @title="Typeset" />
 
-`typeset` is ui.shadcn.com's prose style sheet (its `typeset.css`), not part of any component,
-and Joinery doesn't ship it: here the headings and paragraphs around the block take the page's
-own styles.
+`typeset` is ui.shadcn.com's prose style sheet (its `typeset.css`). It is not part of any component,
+and Joinery does not ship it. Here, the headings and paragraphs around the block use the page's own
+styles.
 
 ## RTL
 
-Joinery's styles use logical properties, so the header lays itself out right to left inside any
-element with `dir="rtl"` (see [Direction](/primitives/direction.md)). Code always reads left to
-right. The header follows the page direction.
+Joinery's styles use logical properties. Inside an element with `dir="rtl"`, the header lays out
+from right to left (see [Direction](/primitives/direction.md)). Code always reads left to right. The
+header follows the page direction.
 
 <Example @name="code-block-rtl" @title="RTL" @dir="rtl" />
 
@@ -290,13 +301,13 @@ import { CodeBlock, highlightedCode } from '@ember-joinery/code-block'
 ```
 
 Shiki uses its JavaScript regex engine, so there is no WASM to load. Each place that uses
-`highlightedCode` keeps its own progress, as upstream's `useHighlightedCode` hook does, and
-`await render()` in a test waits for it.
+`highlightedCode` keeps its own progress, as upstream's `useHighlightedCode` hook does. In a test,
+`await render()` waits for it.
 
-Tokens are colored with GitHub's high-contrast themes, light and dark (`.dark` picks the dark
-one). Upstream uses `github-light` and `github-dark`, but some of their colors fall below the
-4.5:1 contrast WCAG AA asks for (github-light's orange, for parameters, is 3.5:1 on white), so
-Joinery's default differs. To use those, or any Shiki themes:
+The tokens get their colors from GitHub's high-contrast themes, light and dark (`.dark` picks the
+dark one). Upstream uses `github-light` and `github-dark`. Some of their colors are below the 4.5:1
+contrast that WCAG AA asks for. For example, github-light's orange, for parameters, is 3.5:1 on
+white. So Joinery's default is different. To use those themes, or any Shiki themes:
 
 ```ts
 import { configureHighlighter } from '@ember-joinery/code-block'
@@ -311,15 +322,14 @@ configureHighlighter({
 
 ### Languages
 
-Each language loads the first time it is used. A language that is not in the list renders as
-plain text.
+Each language loads on first use. A language that is not in the list renders as plain text.
 
 <Example @name="code-block-languages" @title="Languages" />
 
 The list ships with `bash`, `css`, `diff`, `html`, `javascript`, `json`, `jsx`, `markdown`,
-`python`, `sql`, `tsx`, `typescript` and `yaml`, plus aliases such as `ts`, `js`, `sh` and
-`yml`. Upstream's list lives in a file you edit; Joinery's is in the package, so add a language
-with `registerLanguage`:
+`python`, `sql`, `tsx`, `typescript` and `yaml`. It also has aliases such as `ts`, `js`, `sh` and
+`yml`. Upstream's list is in a file that you edit. Joinery's list is in the package, so add a
+language with `registerLanguage`:
 
 ```ts
 import { registerLanguage } from '@ember-joinery/code-block'
@@ -339,8 +349,8 @@ ANSI colors do not carry from one line to the next.
 ### Ahead of Time
 
 Upstream's `highlightCode` runs in a React Server Component, so Shiki stays out of the client
-bundle. Joinery's `highlightCode` is the same async function: call it wherever you load data,
-and render its lines.
+bundle. Joinery's `highlightCode` is the same async function. Call it where you load data. Then
+render its lines.
 
 ```ts
 import { highlightCode, plainLines } from '@ember-joinery/code-block'
@@ -356,37 +366,36 @@ const lines = (await highlightCode(code, 'tsx')) ?? plainLines(code)
 
 ### Streaming
 
-While the code streams, the helper tokenizes only the new lines, starting where the last line
-left off. Lines that did not change keep the same objects, so Glimmer leaves their elements
-alone.
+While the code streams, the helper tokenizes only the new lines. It starts where the last line
+ended. Lines that did not change keep the same objects, so Glimmer does not change their elements.
 
 <Example @name="code-block-streaming" @title="Streaming" />
 
 ### Markdown
 
-Upstream renders a chat message with Streamdown and routes its fenced code to a `CodeBlock`,
-disabling the copy button until the closing fence arrives. Ember has no Streamdown, so the example
-parses the message with [marked](https://marked.js.org/)'s lexer and renders its blocks as
-Streamdown does: paragraphs, inline code, and each fenced block as a `CodeBlock`, whose copy
-button waits for the closing fence while the reply streams.
+Upstream renders a chat message with Streamdown and sends its fenced code to a `CodeBlock`. The copy
+button stays disabled until the closing fence arrives. Ember has no Streamdown, so the example
+parses the message with [marked](https://marked.js.org/)'s lexer. It renders the blocks as
+Streamdown does: paragraphs, inline code, and each fenced block as a `CodeBlock`. While the reply
+streams, the copy button of a block waits for the closing fence.
 
 <Example @name="code-block-markdown" @title="Markdown" @previewClass="h-auto" />
 
 ## Accessibility
 
-- `b.Content` is a `pre` with a `code` element and always sets `dir="ltr"`, so code reads left to
+- `b.Content` is a `pre` with a `code` element. It always sets `dir="ltr"`, so code reads left to
   right on an RTL page.
 - `b.Content` has `tabindex="0"`, so keyboard users can focus it and scroll it. Pass
   `tabindex="-1"` to remove the tab stop.
 - Floating actions show when focus is inside the block, not only on hover, so keyboard users can
   reach them.
-- Line numbers are hidden from screen readers.
-- Diff lines carry a `+` or `−` marker as well as a tint, so the change does not rely on color.
-- `b.CopyButton` is labelled "Copy", and a polite live region announces "Copied" after a
-  successful copy. Give `@copyLabel` and `@copiedLabel` in your page's language.
+- Screen readers do not read the line numbers.
+- Diff lines have a `+` or `−` marker as well as a tint. The change does not rely on color.
+- The label of `b.CopyButton` is "Copy". After a successful copy, a polite live region announces
+  "Copied". Give `@copyLabel` and `@copiedLabel` in your page's language.
 - Highlighted tokens meet WCAG AA contrast on the block's backgrounds with the default themes.
-- Give a wrap toggle `aria-pressed` so its state is announced.
-- Give a Show More button `aria-expanded` and point `aria-controls` at the `id` of `b.Content`.
+- Give a wrap toggle `aria-pressed` so that screen readers announce its state.
+- Give a Show More button `aria-expanded`. Point its `aria-controls` at the `id` of `b.Content`.
 
 ## API Reference
 
@@ -394,28 +403,33 @@ button waits for the closing fence while the reply streams.
 
 The surface that holds the header, the content and the footer.
 
-| Argument   | Type                         | Default     | What it does                                                   |
-| ---------- | ---------------------------- | ----------- | -------------------------------------------------------------- |
-| `@variant` | `"default" \| "destructive"` | `"default"` | The tone of the block                                          |
-| `@size`    | `"default" \| "sm"`          | `"default"` | `"sm"` has tighter padding and `text-xs` code, for tool output |
-| `@as`      | tag name                     | `div`       | The tag to render                                              |
-| `@name`    | `string`                     |             | Its name, for `CodeBlockHarness` (`data-test-jn-name`)         |
+| Argument         | Type                         | Default          | What it does                                                   |
+| ---------------- | ---------------------------- | ---------------- | -------------------------------------------------------------- |
+| `@variant`       | `"default" \| "destructive"` | `"default"`      | The tone of the block                                          |
+| `@size`          | `"default" \| "sm"`          | `"default"`      | `"sm"` has tighter padding and `text-xs` code, for tool output |
+| `@as`            | tag name                     | `div`            | The tag to render                                              |
+| `@name`          | `string`                     |                  | Its name, for `CodeBlockHarness` (`data-test-jn-name`)         |
+| `@variants`      | `CodeVariant[]`              |                  | The variants of one example; the block yields nothing then     |
+| `@variantsLabel` | `string`                     | `"Code variant"` | The accessible name of the variants' toggle                    |
 
-It yields its parts: `Header`, `Title`, `Actions`, `CopyButton`, `Content`, `Line` and
-`Footer`, and the modifiers `header`, `title`, `actions` and `footer`, which make an element of
+A `CodeVariant` is `{ name, label, code, lang?, note? }`: its name (which `localStorage` keeps), the
+text of its toggle item, its code, the language for `highlightedCode`, and a line above the code.
+
+It yields its parts: `Header`, `Title`, `Actions`, `CopyButton`, `Content`, `Line` and `Footer`. It
+also yields the modifiers `header`, `title`, `actions` and `footer`. A modifier makes an element of
 your own that part (`<a href="…" {{b.title}}>`).
 
 ### Header, Title, Actions and Footer
 
-A row above the content for a title and actions; a filename or a label, with an optional icon,
-which truncates; buttons at the end of the header (as a direct child of `CodeBlock`, they float);
-and a row below the content, such as for a Show More button. Each takes `@as` (default `div`) and
-attributes on its element.
+The header is a row above the content, for a title and actions. The title is a filename or a label,
+with an optional icon, and it truncates. The actions are buttons at the end of the header. As a
+direct child of `CodeBlock`, they float. The footer is a row below the content, for example for a
+Show More button. Each takes `@as` (default `div`) and attributes on its element.
 
 ### CopyButton
 
 A ghost icon button that copies `@value` to the clipboard. It is a
-[`Button`](/components/button.md), and takes attributes such as `disabled` and listeners of your
+[`Button`](/components/button.md). It takes attributes such as `disabled`, and listeners of your
 own, which run before it copies.
 
 | Argument       | Type            | Default          | What it does                                        |
@@ -440,8 +454,8 @@ The `pre` that scrolls or wraps.
 | `@lineNumbers` | `boolean` | `false` | Number each line. A `@code` string is split into lines           |
 | `@startLine`   | `number`  | `1`     | The number of the first line, with `@lineNumbers`                |
 
-It takes attributes on its `pre`: `tabindex="-1"` removes the tab stop, and a class such as
-`max-h-72` caps its height.
+It takes attributes on its `pre`. For example, `tabindex="-1"` removes the tab stop, and a class
+such as `max-h-72` caps its height.
 
 ### Line
 
@@ -463,7 +477,7 @@ language that is not in the list.
 
 | Argument   | Type     | What it does                                         |
 | ---------- | -------- | ---------------------------------------------------- |
-| `code`     | `string` | The code to highlight. A trailing newline is ignored |
+| `code`     | `string` | The code to highlight. It ignores a trailing newline |
 | `language` | `string` | A language or alias from the list, or `"ansi"`       |
 
 ### The highlighter
@@ -500,15 +514,16 @@ A `CodeLine` is a list of `{ content, style? }` tokens: `style` holds Shiki's
 | `Tab`            | Moves focus to the actions' buttons, then to the content, and past it |
 | Arrow keys       | With the content focused, scroll it                                   |
 | `Enter`, `Space` | Activate the focused button, such as Copy                             |
+| Arrow keys       | With `@variants`, move between the variants' toggle items             |
 
-There is no APG pattern for a code block: the content is a scrollable region that takes focus,
-and the actions are [buttons](/components/button.md).
+There is no APG pattern for a code block. The content is a scrollable region that takes focus. The
+actions are [buttons](/components/button.md).
 
 ## Testing
 
-`CodeBlockHarness` from `@ember-joinery/code-block/test-support` drives a `CodeBlock`, and
-`setupClipboard(hooks)` gives each test a clipboard of its own, which records what is copied (a
-test browser's own needs focus and a permission):
+`CodeBlockHarness` from `@ember-joinery/code-block/test-support` drives a `CodeBlock`. A test
+browser's own clipboard needs focus and a permission. Instead, `setupClipboard(hooks)` gives each
+test a clipboard of its own, which records each copy:
 
 ```ts
 import { CodeBlockHarness, setupClipboard } from '@ember-joinery/code-block/test-support'
@@ -517,30 +532,33 @@ module('copying', function (hooks) {
   setupRenderingTest(hooks)
   const clipboard = setupClipboard(hooks)
 
-  test('it copies the route', async function (assert) {
+  test('it copies the route', async function () {
     await render(<template><Route /></template>)
     const block = new CodeBlockHarness()
     await block.copy()
-    assert.strictEqual(clipboard.text, block.code)
-    assert.strictEqual(block.copyLabel, 'Copied')
+    await clipboard.read('text').should.equal(block.code)
+    await block.read('copyLabel').should.equal('Copied')
   })
 })
 ```
 
-| Member                                                     | What it is                                                                                        |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `variant`, `size`                                          | Its `@variant` and `@size`                                                                        |
-| `title`                                                    | The title's text, or `null`                                                                       |
-| `header`, `actions`, `footer`, `content`                   | Its parts' elements (`null` when absent; `content` always)                                        |
-| `hasFloatingActions`                                       | Whether the actions float (no header)                                                             |
-| `isWrapped`, `isNumbered`, `startLine`                     | `@wrap`, `@lineNumbers` and `@startLine`                                                          |
-| `lines`                                                    | Each line's `text`, `variant` and `number`                                                        |
-| `code`                                                     | The lines' text, joined with newlines, as a copy of it all would be                               |
-| `highlightedLines`, `addedLines`, `removedLines`           | The indices of the lines with each variant                                                        |
-| `isHighlighted`, `tokens(index)`                           | Whether Shiki has run, and a line's tokens with their colors                                      |
-| `copyButton`, `copyLabel`, `isCopied`, `canCopy`, `status` | The copy button, its label, whether it just copied, whether it can, and what its live region says |
-| `copy()`                                                   | Clicks the copy button, and waits for the clipboard                                               |
-| `focusContent()`                                           | Focuses the content, as tabbing to it would                                                       |
+| Member                                                     | What it is                                                                                            |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `variant`, `size`                                          | Its `@variant` and `@size`                                                                            |
+| `title`                                                    | The title's text, or `null`                                                                           |
+| `header`, `actions`, `footer`, `content`                   | Its parts' elements (`null` when absent; `content` always)                                            |
+| `hasFloatingActions`                                       | Whether the actions float (no header)                                                                 |
+| `isWrapped`, `isNumbered`, `startLine`                     | `@wrap`, `@lineNumbers` and `@startLine`                                                              |
+| `lines`                                                    | Each line's `text`, `variant` and `number`                                                            |
+| `code`                                                     | The lines' text, joined with newlines, as a copy of it all would be                                   |
+| `highlightedLines`, `addedLines`, `removedLines`           | The indices of the lines with each variant                                                            |
+| `isHighlighted`, `tokens(index)`                           | Whether Shiki has run, and a line's tokens with their colors                                          |
+| `copyButton`, `copyLabel`, `isCopied`, `canCopy`, `status` | The copy button, its label, whether it copied recently, whether it can, and what its live region says |
+| `copy()`                                                   | Clicks the copy button, and waits for the clipboard                                                   |
+| `focusContent()`                                           | Focuses the content, as tabbing to it would                                                           |
+| `variantToggle`, `variantNames`, `variantLabels`           | With `@variants`: the toggle's `ToggleGroupHarness`, and each variant's name and label                |
+| `selectedVariant`, `variantNote`, `variantToggleLabel`     | The chosen variant's name and note, and the toggle's accessible name                                  |
+| `selectVariant(name)`                                      | Clicks a variant's toggle item                                                                        |
 
 `setupClipboard(hooks)` returns `{ text, writes, refuse(), allow() }`: the last copy, every copy,
 and a way to make copies fail.

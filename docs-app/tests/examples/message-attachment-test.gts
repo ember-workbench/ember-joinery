@@ -8,27 +8,27 @@ import MessageAttachment from 'docs-app/examples/message-attachment'
 module('Example | message-attachment', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('an image sent with a message, and a file sent back', async function (assert) {
+  test('an image sent with a message, and a file sent back', async function () {
     await render(<template><MessageAttachment /></template>)
     const [sent, reply, thanks] = MessageHarness.findAll()
-    assert.strictEqual(sent!.align, 'end')
+    await sent!.read('align').should.equal('end')
     const image = sent!.find(AttachmentHarness)
-    assert.strictEqual(image.orientation, 'vertical')
-    assert.strictEqual(image.imageAlt, 'Workspace')
-    assert.strictEqual(
-      sent!.bubbles[0]!.text,
+    await image.read('orientation').should.equal('vertical')
+    await image.read('imageAlt').should.equal('Workspace')
+    await sent!.bubbles[0]!.read('text').should.equal(
       "Here's the image. Can you add it to the PDF? Use it for the cover page.",
     )
 
-    assert.strictEqual(reply!.align, 'start')
+    await reply!.read('align').should.equal('start')
     const file = reply!.find(AttachmentHarness)
-    assert.strictEqual(file.title, 'sales-dashboard.pdf')
-    assert.strictEqual(file.description, 'PDF · 2.4 MB')
+    await file.read('title').should.equal('sales-dashboard.pdf')
+    await file.read('description').should.equal('PDF · 2.4 MB')
     const download = file.action('Download')
-    assert.strictEqual(download.variant, 'secondary')
-    assert.strictEqual(download.size, 'icon-sm')
-    assert.dom(download.element).hasAttribute('title', 'Download').hasAttribute('type', 'button')
-    assert.strictEqual(thanks!.bubbles[0]!.text, 'Thanks. Looks good.')
+    await download.read('variant').should.equal('secondary')
+    await download.read('size').should.equal('icon-sm')
+    await download.attributeOf('element', 'title').should.equal('Download')
+    await download.attributeOf('element', 'type').should.equal('button')
+    await thanks!.bubbles[0]!.read('text').should.equal('Thanks. Looks good.')
     await a11yAudit()
   })
 })

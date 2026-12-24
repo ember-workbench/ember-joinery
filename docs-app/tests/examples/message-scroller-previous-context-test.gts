@@ -7,6 +7,7 @@ import {
   InputGroupHarness,
   MessageScrollerHarness,
   SliderHarness,
+  the,
 } from '@ember-joinery/test-support'
 import { chatTiming } from 'docs-app/examples/chat/scripted-chat'
 import MessageScrollerPreviousContext from 'docs-app/examples/message-scroller-previous-context'
@@ -17,17 +18,26 @@ const near = (actual: number, expected: number) => Math.abs(actual - expected) <
 /** The button with this accessible name. */
 const button = (label: string) => ButtonHarness.findAll().find(button => button.label === label)!
 
-/**
- * Whether the composer stacks its block-end addon below its 56px text (a column, as upstream's
- * does), rather than squeezing both into one row.
- */
-function composerStacks(): boolean {
-  const composer = new InputGroupHarness()
-  const addon = composer.addon('block-end')
-  return (
-    getComputedStyle(composer.element).flexDirection === 'column' &&
-    composer.element.offsetHeight >= 56 + addon.offsetHeight
-  )
+/** The composer: an input group with an addon at its block end. */
+class Composer extends InputGroupHarness {
+  /**
+   * Whether the composer stacks its block-end addon below its 56px text (a column, as upstream's
+   * does), rather than squeezing both into one row.
+   */
+  get stacks(): boolean {
+    const addon = this.addon('block-end')
+    return (
+      getComputedStyle(this.element).flexDirection === 'column' &&
+      this.element.offsetHeight >= 56 + addon.offsetHeight
+    )
+  }
+}
+
+/** The peek slider, with the element around it that shows its value. */
+class Peek extends SliderHarness {
+  get container(): HTMLElement | null {
+    return this.element.parentElement
+  }
 }
 
 module('Example | message-scroller-previous-context', function (hooks) {
@@ -36,35 +46,38 @@ module('Example | message-scroller-previous-context', function (hooks) {
   hooks.beforeEach(() => void (chatTiming.scale = 0))
   hooks.afterEach(() => void (chatTiming.scale = 1))
 
-  test('the slider sets how much of the previous reply peeks above a new turn', async function (assert) {
+  test('the slider sets how much of the previous reply peeks above a new turn', async function () {
     await render(<template><MessageScrollerPreviousContext /></template>)
-    assert.true(composerStacks(), 'the composer lays its buttons out below its text')
+    // the composer lays its buttons out below its text
+    await new Composer().read('stacks').should.be.true()
     const chat = new MessageScrollerHarness()
     await chat.settle()
-    assert.strictEqual(chat.messageIds.length, 2, 'it opens on the first exchange')
-    const peek = new SliderHarness()
-    assert.deepEqual(peek.value, [64])
-    assert.deepEqual([peek.min, peek.max], [64, 128])
+    // it opens on the first exchange
+    await chat.read('messageIds').should.have.length(2)
+    const peek = new Peek()
+    await peek.read('value').should.eql([64])
+    await the([peek.min, peek.max]).should.eql([64, 128])
 
-    const padding = parseFloat(getComputedStyle(chat.content).paddingTop)
+    const padding = parseFloat(await chat.styleOf('content', 'padding-top'))
     await button('Send').click()
     await chat.settle()
     const [, second] = chat.anchorIds
     // scrollMargin 24, plus the 64px peek.
-    assert.true(near(chat.itemTop(second!), padding + 24 + 64))
+    await the(near(chat.itemTop(second!), padding + 24 + 64)).should.be.true()
 
     await peek.press('End')
-    assert.deepEqual(peek.value, [128])
-    assert.dom(peek.element.parentElement!).includesText('128px')
+    await peek.read('value').should.eql([128])
+    await peek.textOf('container').should.include('128px')
     await button('Send').click()
     await chat.settle()
     const third = chat.anchorIds[2]!
-    assert.true(near(chat.itemTop(third), padding + 24 + 128))
+    await the(near(chat.itemTop(third), padding + 24 + 128)).should.be.true()
 
     await button('Reset context example').click()
     await chat.settle()
-    assert.strictEqual(chat.messageIds.length, 2)
-    assert.deepEqual(new SliderHarness().value, [64], 'the peek goes back too')
+    await chat.read('messageIds').should.have.length(2)
+    // the peek goes back too
+    await new SliderHarness().read('value').should.eql([64])
     await a11yAudit()
   })
 })

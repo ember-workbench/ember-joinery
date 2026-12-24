@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body{margin:0;background:var(--background);color:var(--foreground);font:14px/1.5 ui-sans-serif,system-ui,sans-serif}
+  .demo{max-width:880px;margin:0 auto;padding:24px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;min-width:32px;padding:0 10px;border:1px solid var(--border);border-radius:calc(var(--radius) - 2px);background:var(--background);color:var(--foreground);font:inherit;cursor:pointer}
+  .btn.primary{background:var(--primary);color:var(--primary-foreground);border-color:var(--primary)}
+  .btn.destructive{background:var(--destructive);color:#fff;border-color:var(--destructive)}
+  .card{border:1px solid var(--border);border-radius:var(--radius);background:var(--card);color:var(--card-foreground);overflow:hidden}
+  .toolbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px;border-top:1px solid var(--border);background:var(--muted)}
+  .muted{color:var(--muted-foreground)}
+  .stage{position:relative;height:320px;background:var(--muted);display:grid;place-items:center}
+  .badge{display:inline-block;padding:0 8px;border-radius:999px;border:1px solid var(--border);font-size:12px}
+  .alert{border:1px solid var(--destructive);color:var(--destructive);border-radius:var(--radius);padding:12px;margin:12px}
+</style>
+<!-- skillsaw:design -->
+<meta name="skillsaw:design" content="Joinery (Nova style, Neutral base colour)">
+<title>3D scene viewer</title>
+<style>
+/*
+ * The Neutral base colour, ported from shadcn-ui/ui@8ab2771
+ * apps/v4/registry/themes.ts by scripts/port-styles.mjs. Do not edit it: change the script, or
+ * move upstream.json forward and run it again.
+ */
+
+:root {
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --radius: 0.625rem;
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
+}
+
+.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.556 0 0);
+}
+</style>
+<!-- /skillsaw:design -->
+</head>
+<body>
+<div class="demo">
+<!-- skillsaw:content -->
+<h2>Chair model</h2>
+<div class="card" role="group" aria-roledescription="3D view" aria-label="Chair model">
+  <div class="stage" tabindex="0" aria-describedby="sc-state" style="background:linear-gradient(#e8e8e8,#cfcfcf)">
+    <svg width="160" height="160" viewBox="0 0 160 160" aria-hidden="true"><path d="M40 40h80v50H40zM40 90l-10 50M120 90l10 50M50 90v50M110 90v50" fill="none" stroke="#333" stroke-width="3"/></svg>
+  </div>
+  <div class="toolbar" role="toolbar" aria-label="Camera controls">
+    <button class="btn" aria-label="Orbit left">&#8630;</button><button class="btn" aria-label="Orbit right">&#8631;</button>
+    <button class="btn" aria-label="Orbit up">&uarr;</button><button class="btn" aria-label="Orbit down">&darr;</button>
+    <button class="btn" aria-label="Zoom in">+</button><button class="btn" aria-label="Zoom out">&minus;</button>
+    <button class="btn">Front</button><button class="btn">Top</button><button class="btn">Side</button><button class="btn">Reset</button>
+    <output id="sc-state" class="badge" aria-live="polite">Azimuth 30&deg;, elevation 20&deg;, distance 3 m</output>
+  </div>
+</div>
+<div role="alert" class="alert">Fallback state: "3D view is not available: this browser has no WebGL." The toolbar stays, and the view shows a still image.</div>
+<!-- /skillsaw:content -->
+</div>
+</body>
+</html>

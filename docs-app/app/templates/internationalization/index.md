@@ -2,24 +2,23 @@
 
 Joinery's own strings in your app's language.
 
-A component shows a few strings of its own: a dialog's "Close", a calendar's "Go to the Next
-Month", a slider thumb's "Minimum". They are English until your app registers a translator, and
-then they are the translator's. Whatever i18n library the app already uses can be that
-translator: gettext, [ember-intl](https://ember-intl.github.io/ember-intl/), i18next, Lingui
-or one of your own, through msgid's adapters.
+A component shows a few strings of its own. Examples are a dialog's "Close", a calendar's "Go to the
+Next Month" and a slider thumb's "Minimum". These strings are in English until your app registers a
+translator. Then the translator gives them. Your app's i18n library can be that translator, through
+msgid's adapters. The library can be gettext,
+[ember-intl](https://ember-intl.github.io/ember-intl/), i18next, Lingui or one of your own.
 
 <Example @name="i18n-translator" @title="A slider's thumbs, named by the app's translator (see the Test tab)." />
 
-An argument still wins over the translator: `@closeLabel`, `@label`, `@labels`,
-`@getThumbLabel` and the like say exactly what they did before. With no translator and no
-argument, the strings are the English they always were, so an app that doesn't translate
-changes nothing. A language written right to left also needs its direction set:
-see [RTL](/internationalization/rtl.md).
+An argument still wins over the translator. `@closeLabel`, `@label`, `@labels`, `@getThumbLabel` and
+similar arguments show the same text as before. With no translator and no argument, the strings stay
+in English. Thus, an app that does not translate sees no change. For a right-to-left language, also
+set the direction. See [RTL](/internationalization/rtl.md).
 
 ## A translator
 
-A translator is an object with a `locale` and a `t` method, which Joinery's components look up
-as `translator:main` on the app's owner:
+A translator is an object with a `locale` and a `t` method. Joinery's components look it up as
+`translator:main` on the app's owner:
 
 ```ts
 import type { Message, Translator } from '@ember-joinery/primitives/i18n'
@@ -32,9 +31,9 @@ interface Translator {
 }
 ```
 
-Each string is a `Message`: a stable `id` (`joinery.calendar.nextMonth`), the English `message`
-(the gettext msgid), with `{name}` placeholders, and sometimes a `plural`, a `context` and a
-`description` for translators. Register the translator in an instance initializer:
+Each string is a `Message`. It has a stable `id` (`joinery.calendar.nextMonth`) and the English
+`message` (the gettext msgid), with `{name}` placeholders. Some messages also have a `plural`, a
+`context` and a `description` for translators. Register the translator in an instance initializer:
 
 ```ts
 // app/instance-initializers/translator.ts
@@ -48,23 +47,23 @@ export function initialize(owner: ApplicationInstance) {
 export default { initialize }
 ```
 
-or ship it as a class in `app/translators/main.ts`, which the resolver finds and makes once, with
-the owner, so `@service` works in it. A component that takes a `@locale` (a calendar's, a
-combobox's) uses the translator's `locale` when it isn't given.
+or ship it as a class in `app/translators/main.ts`. The resolver finds the class and makes it once,
+with the owner, so `@service` works in it. Some components take a `@locale`, such as a calendar or a
+combobox. When you do not give one, they use the translator's `locale`.
 
 ## msgid
 
-[msgid](https://github.com/joegaudet/msgid) is the shared contract Joinery follows, and the
-quickest way to a translator: it has an adapter for each of gettext, FormatJS (and so
-ember-intl), i18next and Lingui, each a function that returns a `Translator`. Joinery doesn't
-depend on it; your app installs it:
+[msgid](https://github.com/joegaudet/msgid) is the shared contract that Joinery follows. It is also
+the quickest way to a translator. It has an adapter for gettext, FormatJS (and thus ember-intl),
+i18next and Lingui. Each adapter is a function that returns a `Translator`. Joinery does not depend
+on msgid. Your app installs it:
 
 ```sh
 pnpm add msgid
 ```
 
-Every adapter falls back to Joinery's English for a message its catalog hasn't got, or holds as
-an empty string, so you can translate one string at a time.
+Every adapter falls back to Joinery's English for a message that is not in its catalog. It does the
+same for an empty string. Thus, you can translate one string at a time.
 
 ## gettext
 
@@ -77,8 +76,8 @@ import { messages } from '@ember-joinery/ember/messages'
 messages.dialogClose // { id: 'joinery.dialog.close', message: 'Close' }
 ```
 
-msgid's CLI turns those modules into a `.pot` template for translators, and their `.po` files
-into the catalog `msgid/gettext` loads:
+msgid's CLI turns those modules into a `.pot` template for translators. It also turns their `.po`
+files into the catalog that `msgid/gettext` loads:
 
 ```sh
 msgid pot @ember-joinery/ember/messages @ember-joinery/primitives/messages > joinery.pot
@@ -125,9 +124,9 @@ The English, as ICU, is a source catalog for ember-intl's translations, under th
 msgid icu @ember-joinery/ember/messages --out translations/en.json
 ```
 
-Don't write this adapter yourself with `intl.exists(id)`: that is true for a translation that is
-an empty string, which then renders blank. `msgid/intl` counts a message as translated only when
-`getTranslation(id, primaryLocale)` has text, and falls back to English otherwise.
+Do not write this adapter yourself with `intl.exists(id)`. It is true for a translation that is an
+empty string, and that translation then renders blank. `msgid/intl` counts a message as translated
+only when `getTranslation(id, primaryLocale)` has text. Otherwise, it falls back to English.
 
 ## i18next
 
@@ -138,10 +137,10 @@ import { i18next } from 'msgid/i18next'
 export const translator = i18next(i18n) // its locale is i18n.language
 ```
 
-It looks each message up by its `id` (`id_one` and `id_other` for a plural, `{{name}}` for a
-placeholder), and `msgid i18next @ember-joinery/ember/messages --out locales/en/translation.json`
-writes the English in that shape. i18next's language isn't tracked: re-render (or keep the
-language in a tracked property of your own) when it changes.
+It looks up each message by its `id` (`id_one` and `id_other` for a plural, `{{name}}` for a
+placeholder). `msgid i18next @ember-joinery/ember/messages --out locales/en/translation.json` writes
+the English in that shape. i18next's language is not tracked. When the language changes, re-render
+the components. Or keep the language in a tracked property of your own.
 
 ## Lingui
 
@@ -152,13 +151,13 @@ import { lingui } from 'msgid/lingui'
 export const translator = lingui(i18n) // its locale is i18n.locale
 ```
 
-Load catalogs compiled by `lingui compile`: Lingui's production builds don't compile ICU at
-runtime. The source catalog is msgid's ICU one, as for ember-intl.
+Compile the catalogs with `lingui compile` before you load them. Lingui's production builds do not
+compile ICU at runtime. The source catalog is msgid's ICU catalog, as for ember-intl.
 
 ## Without msgid
 
-A translator over a catalog keyed by id is a few lines, with `format()` for the English it
-hasn't got:
+A translator over a catalog keyed by id needs only a few lines. It uses `format()` to give the
+English for a message that the catalog does not have:
 
 ```ts
 import { format, type Translator } from '@ember-joinery/primitives/i18n'
@@ -171,13 +170,13 @@ export const translator: Translator = {
 }
 ```
 
-`format()` is Joinery's English: it picks `plural` when `values.count` isn't one, and fills in
+`format()` gives Joinery's English. It picks `plural` when `values.count` is not one, and fills in
 each `{name}`.
 
 ## In your own components
 
-`@ember-joinery/primitives/i18n` has what Joinery's own components use, for components of
-yours that want the same translator (its [page under Primitives](/primitives/i18n.md) is the
+`@ember-joinery/primitives/i18n` has the API that Joinery's own components use. Use it in your own
+components to get the same translator (its [page under Primitives](/primitives/i18n.md) is the
 reference):
 
 ```gts
@@ -203,15 +202,15 @@ export default class Editor extends Component<{ Args: { count: number } }> {
 }
 ```
 
-`translate(context, message, values)` asks the context's owner for `translator:main`, and
-formats the English itself without one; `t` is the same in a template (a template-only component
-has no `this` to pass); `translator(context)` is the translator itself, or `undefined`.
+`translate(context, message, values)` asks the context's owner for `translator:main`. With no
+translator, it formats the English itself. `t` does the same in a template. A template-only
+component has no `this` to pass. `translator(context)` gives the translator itself, or `undefined`.
 
 ## Testing
 
-`setupTranslator(hooks, translator)` from `@ember-joinery/test-support` registers a translator
-for each test in a module. `pseudoTranslator` is a pseudo-locale (`en-XA`) that accents every
-string and wraps it, `⟦Ćĺóśé⟧`, so a string that skipped the translator stands out:
+`setupTranslator(hooks, translator)` from `@ember-joinery/test-support` registers a translator for
+each test in a module. `pseudoTranslator` is a pseudo-locale (`en-XA`). It accents every string and
+wraps it, `⟦Ćĺóśé⟧`, so you can see each string that skipped the translator:
 
 ```ts
 import { pseudoTranslator, setupTranslator } from '@ember-joinery/test-support'
@@ -222,5 +221,5 @@ module('my form, translated', function (hooks) {
 })
 ```
 
-The harnesses find parts by their `data-test-jn-*` attributes, not their English names, so they
+The harnesses find parts by their `data-test-jn-*` attributes, not their English names. Thus, they
 work the same in any language.

@@ -2,43 +2,43 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { MenubarHarness, pressKey } from '@ember-joinery/test-support'
+import { MenubarHarness, pressKey, the } from '@ember-joinery/test-support'
 import MenubarDemo from 'docs-app/examples/menubar-demo'
 
 module('Example | menubar-demo', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('four menus; the arrows move between them while one is open', async function (assert) {
+  test('four menus; the arrows move between them while one is open', async function () {
     await render(<template><MenubarDemo /></template>)
     const menubar = new MenubarHarness()
-    assert.deepEqual(menubar.menus, ['File', 'Edit', 'View', 'Profiles'])
+    await menubar.read('menus').should.eql(['File', 'Edit', 'View', 'Profiles'])
     const file = menubar.menu('File')
     await file.openWithKeyboard()
-    assert.deepEqual(file.items, [
+    await the(file.items).should.eql([
       'New Tab',
       'New Window',
       'New Incognito Window',
       'Share',
       'Print...',
     ])
-    assert.strictEqual(file.shortcut('New Tab'), '⌘T')
-    assert.true(file.isDisabled('New Incognito Window'))
-    assert.strictEqual(file.highlighted, 'New Tab')
+    await the(file.shortcut('New Tab')).should.equal('⌘T')
+    await the(file.isDisabled('New Incognito Window')).should.be.true()
+    await the(file.highlighted).should.equal('New Tab')
     await a11yAudit()
 
     const share = file.sub('Share')
     await share.open()
-    assert.deepEqual(share.items, ['Email link', 'Messages', 'Notes'])
+    await the(share.items).should.eql(['Email link', 'Messages', 'Notes'])
     await menubar.pressEscape()
 
     await file.openWithKeyboard()
     await pressKey('ArrowRight')
     const edit = menubar.menu('Edit')
-    assert.strictEqual(menubar.openMenu, 'Edit')
-    assert.deepEqual(edit.items, ['Undo', 'Redo', 'Find', 'Cut', 'Copy', 'Paste'])
+    await menubar.read('openMenu').should.equal('Edit')
+    await the(edit.items).should.eql(['Undo', 'Redo', 'Find', 'Cut', 'Copy', 'Paste'])
     await edit.sub('Find').openWithKeyboard()
-    assert.strictEqual(edit.sub('Find').highlighted, 'Search the web')
-    assert.deepEqual(edit.sub('Find').items, [
+    await the(edit.sub('Find').highlighted).should.equal('Search the web')
+    await the(edit.sub('Find').items).should.eql([
       'Search the web',
       'Find...',
       'Find Next',
@@ -46,16 +46,18 @@ module('Example | menubar-demo', function (hooks) {
     ])
     await pressKey('ArrowRight')
     const view = menubar.menu('View')
-    assert.strictEqual(menubar.openMenu, 'View', 'ArrowRight from the submenu’s item')
-    assert.false(view.isChecked('Bookmarks Bar'))
-    assert.true(view.isChecked('Full URLs'))
-    assert.true(view.isDisabled('Force Reload'))
+    // ArrowRight from the submenu’s item
+    await menubar.read('openMenu').should.equal('View')
+    await the(view.isChecked('Bookmarks Bar')).should.be.false()
+    await the(view.isChecked('Full URLs')).should.be.true()
+    await the(view.isDisabled('Force Reload')).should.be.true()
     await a11yAudit()
 
     await menubar.menu('Profiles').hoverTrigger()
     const profiles = menubar.menu('Profiles')
-    assert.strictEqual(menubar.openMenu, 'Profiles', 'the pointer moves to another menu')
-    assert.true(profiles.isChecked('Benoit'))
+    // the pointer moves to another menu
+    await menubar.read('openMenu').should.equal('Profiles')
+    await the(profiles.isChecked('Benoit')).should.be.true()
     await a11yAudit()
   })
 })

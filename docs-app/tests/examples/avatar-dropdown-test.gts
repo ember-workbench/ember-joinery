@@ -2,7 +2,7 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { AvatarHarness, ButtonHarness, DropdownMenuHarness } from '@ember-joinery/test-support'
+import { AvatarHarness, ButtonHarness, DropdownMenuHarness, the } from '@ember-joinery/test-support'
 import AvatarDropdown from 'docs-app/examples/avatar-dropdown'
 
 /**
@@ -21,32 +21,36 @@ const BUT_THE_INITIALS = {
 module('Example | avatar-dropdown', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a round ghost button with an avatar opens a menu with a destructive Log out', async function (assert) {
+  test('a round ghost button with an avatar opens a menu with a destructive Log out', async function () {
     // render() waits for the image to load, or to fail where there is no network.
     await render(<template><AvatarDropdown /></template>)
     const menu = new DropdownMenuHarness()
     const button = new ButtonHarness()
-    assert.strictEqual(menu.trigger, button.element, 'the button is the trigger')
-    assert.strictEqual(button.variant, 'ghost')
-    assert.strictEqual(button.size, 'icon')
-    assert.dom(button.element).hasClass('rounded-full')
+    // the button is the trigger
+    await menu.read('trigger').should.equal(button.element)
+    await button.read('variant').should.equal('ghost')
+    await button.read('size').should.equal('icon')
+    await button.classesOf().should.include('rounded-full')
     const avatar = button.find(AvatarHarness)
-    assert.true(avatar.isLoaded || avatar.isError, 'the image has loaded or failed')
+    // the image has loaded or failed
+    await the(avatar.isLoaded || avatar.isError).should.be.true()
     // The avatar names the button (the audit's button-name rule checks it has one).
-    assert.strictEqual(avatar.label, avatar.isLoaded ? 'shadcn' : 'CN')
+    await avatar.read('label').should.equal(avatar.isLoaded ? 'shadcn' : 'CN')
     await a11yAudit(ALL_BUT_CONTRAST)
     await a11yAudit(BUT_THE_INITIALS)
 
     await menu.open()
-    assert.true(menu.isShown)
-    assert.strictEqual(getComputedStyle(menu.content!).width, '128px', 'w-32')
-    assert.deepEqual(menu.items, ['Profile', 'Billing', 'Settings', 'Log out'])
-    assert.strictEqual(menu.separators, 1)
-    assert.strictEqual(menu.variant('Log out'), 'destructive')
+    await menu.read('isShown').should.be.true()
+    // w-32
+    await menu.styleOf('content', 'width').should.equal('128px')
+    await menu.read('items').should.eql(['Profile', 'Billing', 'Settings', 'Log out'])
+    await menu.read('separators').should.equal(1)
+    await menu.read('variant', 'Log out').should.equal('destructive')
     await a11yAudit(ALL_BUT_CONTRAST)
     await a11yAudit(BUT_THE_INITIALS)
 
     await menu.select('Profile')
-    assert.false(menu.isOpen, 'choosing an item closes it')
+    // choosing an item closes it
+    await menu.read('isOpen').should.be.false()
   })
 })

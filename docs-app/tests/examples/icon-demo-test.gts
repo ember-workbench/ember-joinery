@@ -8,17 +8,18 @@ import IconDemo from 'docs-app/examples/icon-demo'
 module('Example | icon-demo', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('lucide icons, decorative unless they have a label', async function (assert) {
+  test('lucide icons, decorative unless they have a label', async function () {
     await render(<template><IconDemo /></template>)
     const [search, bell, heart, trash] = IconHarness.findAll()
 
-    assert.true(search!.isDecorative)
-    assert.dom(search!.element).hasAttribute('width', '24')
-    assert.dom(bell!.element).hasAttribute('width', '32').hasAttribute('height', '32')
-    assert.dom(heart!.element).hasAttribute('stroke-width', '1.5')
-    assert.false(trash!.isDecorative)
-    assert.strictEqual(trash!.label, 'Trash')
-    assert.dom(trash!.element).hasAttribute('role', 'img')
+    await search!.read('isDecorative').should.be.true()
+    await search!.attributeOf('element', 'width').should.equal('24')
+    await bell!.attributeOf('element', 'width').should.equal('32')
+    await bell!.attributeOf('element', 'height').should.equal('32')
+    await heart!.attributeOf('element', 'stroke-width').should.equal('1.5')
+    await trash!.read('isDecorative').should.be.false()
+    await trash!.read('label').should.equal('Trash')
+    await trash!.attributeOf('element', 'role').should.equal('img')
     await a11yAudit()
   })
 })

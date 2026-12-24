@@ -8,13 +8,13 @@ import ButtonLink from 'docs-app/examples/button-link'
 module('Example | button-link', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a link button', async function (assert) {
+  test('a link button', async function () {
     await render(<template><ButtonLink /></template>)
     const button = new ButtonHarness()
-    assert.strictEqual(button.variant, 'link')
-    assert.strictEqual(button.size, 'default')
-    assert.strictEqual(button.label, 'Link')
-    assert.dom(button.element).hasTagName('button')
+    await button.read('variant').should.equal('link')
+    await button.read('size').should.equal('default')
+    await button.read('label').should.equal('Link')
+    await button.tagNameOf().should.equal('button')
     await a11yAudit()
   })
 })

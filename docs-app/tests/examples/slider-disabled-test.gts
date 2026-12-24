@@ -8,14 +8,15 @@ import SliderDisabled from 'docs-app/examples/slider-disabled'
 module('Example | slider-disabled', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a disabled slider, out of the tab order', async function (assert) {
+  test('a disabled slider, out of the tab order', async function () {
     await render(<template><SliderDisabled /></template>)
     const slider = new SliderHarness()
-    assert.true(slider.isDisabled)
-    assert.deepEqual(slider.value, [50])
-    assert.dom(slider.thumb()).doesNotHaveAttribute('tabindex')
+    await slider.read('isDisabled').should.be.true()
+    await slider.read('value').should.eql([50])
+    await slider.attributeOf(slider.thumb(), 'tabindex').should.be.null()
     await slider.slideTo(90)
-    assert.deepEqual(slider.value, [50], 'a press on it does nothing')
+    // a press on it does nothing
+    await slider.read('value').should.eql([50])
     await a11yAudit()
   })
 })

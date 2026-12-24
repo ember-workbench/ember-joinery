@@ -2,7 +2,7 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { AvatarHarness, ButtonHarness, ItemHarness } from '@ember-joinery/test-support'
+import { AvatarHarness, ButtonHarness, ItemHarness, the } from '@ember-joinery/test-support'
 import ItemAvatar from 'docs-app/examples/item-avatar'
 
 /**
@@ -19,31 +19,29 @@ const BUT_THE_INITIALS = {
 module('Example | item-avatar', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a person with an invite button, and a team of avatars', async function (assert) {
+  test('a person with an invite button, and a team of avatars', async function () {
     await render(<template><ItemAvatar /></template>)
     const [person, team] = ItemHarness.findAll()
 
-    assert.strictEqual(person!.title, 'Evil Rabbit')
-    assert.strictEqual(person!.description, 'Last seen 5 months ago')
+    await person!.read('title').should.equal('Evil Rabbit')
+    await person!.read('description').should.equal('Last seen 5 months ago')
     const avatar = person!.find(AvatarHarness)
-    assert.strictEqual(getComputedStyle(avatar.element).width, '40px', 'size-10 on the avatar')
-    assert.strictEqual(avatar.label, avatar.isLoaded ? '@evilrabbit' : 'ER')
+    // size-10 on the avatar
+    await avatar.styleOf('element', 'width').should.equal('40px')
+    await avatar.read('label').should.equal(avatar.isLoaded ? '@evilrabbit' : 'ER')
     const invite = person!.find(ButtonHarness)
-    assert.strictEqual(invite.label, 'Invite')
-    assert.strictEqual(invite.size, 'icon-sm')
+    await invite.read('label').should.equal('Invite')
+    await invite.read('size').should.equal('icon-sm')
 
-    assert.strictEqual(team!.title, 'No Team Members')
+    await team!.read('title').should.equal('No Team Members')
     const members = team!.findAll(AvatarHarness)
-    assert.strictEqual(members.length, 3)
+    await the(members).should.have.length(3)
     for (const member of members) {
-      assert.true(member.isLoaded || member.isError)
-      assert.strictEqual(
-        getComputedStyle(member.element).filter,
-        'grayscale(1)',
-        "in grey, from its wrapper's *:data-[slot=avatar]:grayscale",
-      )
+      await the(member.isLoaded || member.isError).should.be.true()
+      // in grey, from its wrapper's *:data-[slot=avatar]:grayscale
+      await member.styleOf('element', 'filter').should.equal('grayscale(1)')
     }
-    assert.strictEqual(team!.find(ButtonHarness).label, 'Invite')
+    await team!.find(ButtonHarness).read('label').should.equal('Invite')
     await a11yAudit(BUT_THE_INITIALS)
   })
 })

@@ -8,25 +8,27 @@ import CommandBasic from 'docs-app/examples/command-basic'
 module('Example | command-basic', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a button opens a command menu in a dialog', async function (assert) {
+  test('a button opens a command menu in a dialog', async function () {
     await render(<template><CommandBasic /></template>)
     const button = new ButtonHarness()
     const palette = new CommandDialogHarness()
-    assert.strictEqual(button.text, 'Open Menu')
-    assert.false(palette.isOpen)
+    await button.read('text').should.equal('Open Menu')
+    await palette.read('isOpen').should.be.false()
     await a11yAudit()
 
     await button.click()
-    assert.true(palette.isOpen)
-    assert.strictEqual(palette.label, 'Command Palette')
-    assert.true(palette.command.hasFocus, 'focus is in the search box')
-    assert.deepEqual(palette.command.itemValues, ['Calendar', 'Search Emoji', 'Calculator'])
+    await palette.read('isOpen').should.be.true()
+    await palette.read('label').should.equal('Command Palette')
+    // focus is in the search box
+    await palette.command.read('hasFocus').should.be.true()
+    await palette.command.read('itemValues').should.eql(['Calendar', 'Search Emoji', 'Calculator'])
     await a11yAudit()
 
     await palette.command.search('calc')
-    assert.deepEqual(palette.command.itemValues, ['Calculator'])
+    await palette.command.read('itemValues').should.eql(['Calculator'])
     await palette.pressEscape()
-    assert.false(palette.isOpen)
-    assert.dom(button.element).isFocused('focus goes back to the button')
+    await palette.read('isOpen').should.be.false()
+    // focus goes back to the button
+    await button.isFocusedAt().should.be.true()
   })
 })

@@ -8,7 +8,7 @@ import Component from '@glimmer/component'
 import { hash } from '@ember/helper'
 import type Owner from '@ember/owner'
 import type { ComponentLike, WithBoundArgs } from '@glint/template'
-import { Registry } from './registry.ts'
+import { PartRegistry } from '@ember-joinery/primitives/part-registry'
 import type { CurveType } from './paths.ts'
 import type { DataKey, DomainBound } from './cartesian.ts'
 import type { PolarLabelPosition, PolarViewBox } from './polar.ts'
@@ -216,8 +216,8 @@ export interface BarParts extends SeriesParts {
 }
 
 abstract class Series<S extends { Args: SeriesArgs }> extends Part<S> {
-  readonly labels = new Registry<LabelList>()
-  readonly cells = new Registry<Cell>()
+  readonly labels = new PartRegistry<LabelList>()
+  readonly cells = new PartRegistry<Cell>()
 
   registerLabel = (label: LabelList): void => this.labels.add(label)
   unregisterLabel = (label: LabelList): void => this.labels.remove(label)
@@ -568,9 +568,9 @@ export interface PieSignature {
 /** A pie, a sector for each row: recharts' `Pie`. */
 export class Pie extends Part<PieSignature> {
   readonly kind = 'pie'
-  readonly labels = new Registry<LabelList>()
-  readonly cells = new Registry<Cell>()
-  readonly textLabels = new Registry<Label>()
+  readonly labels = new PartRegistry<LabelList>()
+  readonly cells = new PartRegistry<Cell>()
+  readonly textLabels = new PartRegistry<Label>()
 
   registerLabel = (label: LabelList): void => this.labels.add(label)
   unregisterLabel = (label: LabelList): void => this.labels.remove(label)

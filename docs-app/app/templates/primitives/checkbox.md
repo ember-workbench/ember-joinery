@@ -1,9 +1,9 @@
 # Checkbox
 
-A control the user checks and unchecks, as Radix's `Checkbox`: a `<button role="checkbox">`
-with `aria-checked` and `data-state`, controlled or not, with an indeterminate state and a mark
-that renders while it is checked. It has no styles; the styled
-[Checkbox](/components/checkbox.md) is built on it.
+A control that the user checks and unchecks, as Radix's `Checkbox`. It is a
+`<button role="checkbox">` with `aria-checked` and `data-state`. It can be controlled or not. It
+has an indeterminate state, and a mark that renders while it is checked. It has no styles. The
+styled [Checkbox](/components/checkbox.md) uses it.
 
 <Example @name="checkbox-headless" @title="A checkbox of your own" />
 
@@ -28,18 +28,19 @@ import { Checkbox } from '@ember-joinery/primitives/checkbox'
 </template>
 ```
 
-- **State.** `@checked` is `true`, `false` or `'indeterminate'`. Pass it with
-  `@onCheckedChange` to control it, or start it with `@defaultChecked` and let it keep its
-  own. A click (or Space, which the browser turns into a click on a button) toggles it, and
-  an indeterminate checkbox becomes checked. Enter does nothing, as on a native checkbox.
-- **The mark.** `checkbox.Indicator` renders a `<span>` while it is checked or indeterminate,
-  with the same `data-state`, and stays through an exit animation keyed on it, as Radix's
-  `Presence` does. `@forceMount` keeps it rendered to animate it yourself.
+- **State.** `@checked` is `true`, `false` or `'indeterminate'`. Pass it with `@onCheckedChange`
+  to control it. Or start it with `@defaultChecked`, and let the checkbox keep its own state. A
+  click toggles it, and so does Space, which the browser turns into a click on a button. A click
+  makes an indeterminate checkbox checked. Enter does nothing, as on a native checkbox.
+- **The mark.** `checkbox.Indicator` renders a `<span>` with the same `data-state` while the
+  checkbox is checked or indeterminate. It stays through an exit animation on that state, as
+  Radix's `Presence` does. `@forceMount` keeps it rendered, so you can animate it yourself.
 - **Forms.** In a form, it renders a hidden native checkbox beside it, as Radix's does. That
-  input repeats the `name`, `value` (default `on`) and `form` attributes you give the
-  checkbox, so the form submits it, checks `@required`, and hears `input` and `change` when it
-  changes; a form reset puts the checkbox back to its first state.
-- A listener of your own that calls `event.preventDefault()` on `click` keeps it as it is.
+  input repeats the `name`, `value` (default `on`) and `form` attributes that you give the
+  checkbox. Thus the form submits it and checks `@required`. The form also gets `input` and
+  `change` events when it changes. A form reset puts the checkbox back to its first state.
+- A listener of your own that calls `event.preventDefault()` on `click` keeps the state as it
+  is.
 
 ## API
 
@@ -48,22 +49,22 @@ import { Checkbox } from '@ember-joinery/primitives/checkbox'
 | `@checked`         | `boolean \| "indeterminate"` |          | The state, controlled                                 |
 | `@defaultChecked`  | `boolean \| "indeterminate"` | `false`  | The first state, uncontrolled                         |
 | `@onCheckedChange` | `(checked) => void`          |          | Called with each state the user asks for              |
-| `@disabled`        | `boolean`                    | `false`  | Whether it can't be changed                           |
+| `@disabled`        | `boolean`                    | `false`  | Whether it cannot be changed                          |
 | `@required`        | `boolean`                    | `false`  | Whether a form needs it checked                       |
 | `@as`              | tag name                     | `button` | The tag to render                                     |
 | `@name`            | `string`                     |          | Its name, for `CheckboxHarness` (`data-test-jn-name`) |
 
 It yields `{ Indicator, checked, isChecked, isIndeterminate }`. `Indicator` takes `@as` and
-`@forceMount`. The root renders `role="checkbox"`, `aria-checked` (`mixed` while
-indeterminate), `aria-required`, `data-state` (`checked`, `unchecked` or `indeterminate`),
-`data-disabled` and `data-test-jn="checkbox"`; the mark, `data-state`, `data-disabled` and
+`@forceMount`. The root renders `role="checkbox"`, `aria-checked` (`mixed` while indeterminate),
+`aria-required`, `data-state` (`checked`, `unchecked` or `indeterminate`), `data-disabled` and
+`data-test-jn="checkbox"`. The mark renders `data-state`, `data-disabled` and
 `data-test-jn-part="indicator"`. `CheckedState` is the type of its state.
 
 ## Accessibility
 
 Name it with a label (`for`, or around it), `aria-label` or `aria-labelledby`. Keep it a
-`<button>`: that is what takes focus and turns Space into a click. With `@as`
-another tag, give it `tabindex="0"` and handle Space yourself.
+`<button>`, because a button takes focus and turns Space into a click. If `@as` gives another
+tag, give it `tabindex="0"`. Then handle Space yourself.
 
 ## Testing
 
@@ -72,7 +73,7 @@ import { CheckboxHarness } from '@ember-joinery/test-support'
 
 const terms = new CheckboxHarness()
 await terms.check()
-assert.true(terms.isChecked)
+await terms.read('isChecked').should.be.true()
 ```
 
 The [Checkbox](/components/checkbox.md#testing) page lists its members.

@@ -9,18 +9,20 @@ import ChartLineDots from 'docs-app/examples/chart-line-dots'
 module('Example | chart-line-dots', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a dot at every point, and a bigger one at the active point', async function (assert) {
+  test('a dot at every point, and a bigger one at the active point', async function () {
     await render(<template><ChartLineDots /></template>)
     const card = new CardHarness()
-    assert.strictEqual(card.title, 'Line Chart - Dots')
-    assert.strictEqual(card.description, 'January - June 2024')
+    await card.read('title').should.equal('Line Chart - Dots')
+    await card.read('description').should.equal('January - June 2024')
     const chart = card.find(ChartHarness)
     const dots = chart.dots('desktop')
-    assert.strictEqual(dots.length, 6)
-    assert.dom(dots[0]).hasAttribute('fill', 'var(--color-desktop)').hasAttribute('r', '3')
+    await chart.read('dots', 'desktop').should.have.length(6)
+    await chart.attributeOf(dots[0]!, 'fill').should.equal('var(--color-desktop)')
+    await chart.attributeOf(dots[0]!, 'r').should.equal('3')
     await chart.hover(1)
     const [active] = chart.activeDots
-    assert.dom(active).hasAttribute('r', '6', 'activeDot={{r: 6}}')
+    // activeDot={{r: 6}}
+    await chart.attributeOf(active!, 'r').should.equal('6')
     await a11yAudit()
   })
 })

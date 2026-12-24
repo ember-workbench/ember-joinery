@@ -6,49 +6,51 @@ A calendar to choose a day, in shadcn's Calendar look, on ember-power-calendar.
 
 **An opt-in add-on.** Power Calendar is its own package, `@ember-joinery/power-calendar`, built
 on [ember-power-calendar](https://ember-power-calendar.com) 2. Nothing in Joinery's core packages
-imports it, so an app that doesn't install it doesn't load ember-power-calendar. For a calendar
+imports it. An app that does not install it does not load ember-power-calendar. For a calendar
 with no dependency at all, Joinery's own [Calendar](/components/calendar.md), in
 `@ember-joinery/ember`, ports shadcn's.
 
 </div>
 
-`PowerCalendar` is ember-power-calendar's calendar (its days, its selection, its month paging)
-drawn as shadcn's [Calendar](https://ui.shadcn.com/docs/components/radix/calendar): the month's
-caption between ghost Buttons for the previous and next month, over a grid of the month's days,
-each a ghost icon Button. Today is shaded and the chosen day filled. It follows the style, base
-colour and radius you pick: each style's Calendar rule sets its padding, `--cell-size` and
-`--cell-radius`. [Power Calendar Range](/components/power-calendar-range.md) and
-[Power Calendar Multiple](/components/power-calendar-multiple.md) choose a range or several days,
-and the [Power Date Picker](/components/power-date-picker.md) opens one in a Popover.
+`PowerCalendar` is ember-power-calendar's calendar (its days, its selection, its month paging),
+drawn as shadcn's [Calendar](https://ui.shadcn.com/docs/components/radix/calendar). The month's
+caption is between ghost Buttons for the previous and next month. Below it is a grid of the
+month's days, each a ghost icon Button. Today is shaded and the chosen day filled.
+
+It follows the style, base colour and radius that you pick. Each style's Calendar rule sets its
+padding, `--cell-size` and `--cell-radius`.
+[Power Calendar Range](/components/power-calendar-range.md) chooses a range of days, and
+[Power Calendar Multiple](/components/power-calendar-multiple.md) chooses several days. The
+[Power Date Picker](/components/power-date-picker.md) opens a calendar in a Popover.
 
 <Example @name="power-calendar-demo" @title="Power Calendar" />
 
 ## Installation
 
-Power Calendar is an add-on, so it comes in its own package, with ember-power-calendar as a
-dependency and ember-concurrency, its peer, beside it:
+Power Calendar is an add-on, so it comes in its own package. Its dependency is
+ember-power-calendar. Its peer, ember-concurrency, goes beside it:
 
 ```bash
 pnpm add @ember-joinery/power-calendar @ember-joinery/ember ember-concurrency
 ```
 
-Copying the source in with `npx ember-joinery add` isn't available for add-on packages
-yet ([Copy components](/getting-started/copy.md)): install the package.
+`npx ember-joinery add` cannot copy the source of an add-on package yet
+([Copy components](/getting-started/copy.md)). Install the package.
 
-It ships no CSS of its own, and ember-power-calendar's style sheet isn't needed: Joinery's
+It ships no CSS of its own, and it does not need ember-power-calendar's style sheet. Joinery's
 `joinery.css` (or any of its styles) styles its parts, as it does every component. Import that
-once (see [Installation](/getting-started/installation.md)), then the components where you use
-them:
+once (see [Installation](/getting-started/installation.md)). Then import the components where you
+use them:
 
 ```gts
 import { PowerCalendar } from '@ember-joinery/power-calendar'
 ```
 
-ember-power-calendar works its dates out through a "date library" an app registers (its moment and
-luxon packages are two). This add-on registers one built on the browser's `Date` and `Intl` as
-its first calendar is made, unless the app registered one already, so there is nothing to set up
-and no date package to install. It exports it too, as `nativeDateLibrary` (and
-`ensureDateLibrary()`), for an app that registers it itself.
+ember-power-calendar calculates its dates through a "date library" that an app registers (its
+moment and luxon packages are two). This add-on registers one, built on the browser's `Date` and
+`Intl`, when the first calendar starts. It does not do this if the app registered one already. So
+there is nothing to set up, and no date package to install. The add-on also exports its date
+library, as `nativeDateLibrary` (and `ensureDateLibrary()`), for an app that registers it itself.
 
 ## Usage
 
@@ -56,38 +58,39 @@ and no date package to install. It exports it too, as `nativeDateLibrary` (and
 <PowerCalendar @value={{this.date}} @onValueChange={{this.setDate}} class="rounded-lg border" />
 ```
 
-The value is a `Date` at local midnight. Pressing a day chooses it; pressing the chosen day again
-clears it (`undefined`), as upstream's does, unless the calendar is `@required`. The value is
-controlled or not, as in Joinery's other components: pass `@value` (even while it is
-`undefined`) and keep what `@onValueChange` sends, or pass `@defaultValue` and leave the rest to
-the calendar.
+The value is a `Date` at local midnight. A press on a day chooses it. A second press on the
+chosen day clears it (`undefined`), as upstream's does, unless the calendar is `@required`.
 
-The month shown is the chosen day's, else today's. `@defaultCenter` starts it elsewhere, and
-`@center` (any day in the month) controls it, with `@onCenterChange` hearing each change the
+The value works controlled or uncontrolled, as in Joinery's other components. To control it, pass
+`@value` (even while it is `undefined`). Keep what `@onValueChange` sends. Or pass
+`@defaultValue`, and the calendar does the rest.
+
+The month shown is the chosen day's, else today's. `@defaultCenter` starts it elsewhere.
+`@center` (any day in the month) controls it. `@onCenterChange` receives each change that the
 nav buttons or the keyboard make.
 
-## Days that can't be chosen
+## Days that cannot be chosen
 
-`@minDate` and `@maxDate` (a `Date` or `YYYY-MM-DD`) bound the days, and the months outside
-them can't be shown: their nav button is `aria-disabled`. `@disabledDates` takes days that can't
-be chosen: `Date`s, `YYYY-MM-DD` strings, or weekdays (`'Sat'`, `'Sun'`), as ember-power-calendar
+`@minDate` and `@maxDate` (a `Date` or `YYYY-MM-DD`) limit the days. The calendar cannot show the
+months outside them: their nav button is `aria-disabled`. `@disabledDates` takes the days to
+disable: `Date`s, `YYYY-MM-DD` strings, or weekdays (`'Sat'`, `'Sun'`), as ember-power-calendar
 reads them. Formwright's weekday picker, as a calendar of its own:
 
 <Example @name="power-calendar-disabled-days" @title="Weekdays in November and December" />
 
 ## Locale, week and weekdays
 
-`@locale` (a BCP 47 locale) names the month, the weekdays and each day, and starts the week on
-the locale's first day, unless `@startOfWeek` (0 for Sunday to 6) says otherwise.
-`@weekdayFormat` writes the weekdays over the columns `short` (`Mon`, the default), `min` (`M`)
-or `long`; each header's accessible name is the weekday in full. `@showDaysAround={{false}}`
-leaves the first and last weeks' days of the months around blank.
+`@locale` (a BCP 47 locale) names the month, the weekdays and each day. The week starts on the
+locale's first day, unless `@startOfWeek` (0 for Sunday to 6) sets another. `@weekdayFormat`
+sets the format of the weekdays over the columns: `short` (`Mon`, the default), `min` (`M`) or
+`long`. Each header's accessible name is the weekday in full. `@showDaysAround={{false}}` leaves
+the first and last weeks' days of the months around blank.
 
 ## RTL
 
-Joinery's components take their direction from the nearest `dir`, which a
-`DirectionProvider` sets. Right to left, the week runs from the right, the previous
-month's button is on the right with its chevron mirrored, and the arrow keys flip.
+Joinery's components get their direction from the nearest `dir`, which a
+`DirectionProvider` sets. Right to left, the week runs from the right. The previous month's
+button is on the right, with its chevron mirrored. The arrow keys flip.
 
 <Example @name="power-calendar-rtl" @title="RTL" @dir="rtl" />
 
@@ -104,7 +107,7 @@ month's button is on the right with its chevron mirrored, and the arrow keys fli
 | `@center`, `@defaultCenter`              | `Date`                       | the value's, or today          | The month shown, controlled or first                                 |
 | `@onCenterChange`                        | `(center: Date)`             |                                | Called with a day of the month shown, whenever it changes            |
 | `@minDate`, `@maxDate`                   | `Date \| string`             |                                | The first and last days that can be chosen (`YYYY-MM-DD` too)        |
-| `@disabledDates`                         | `Array<Date \| string>`      |                                | Days that can't be chosen: dates, `YYYY-MM-DD`, weekdays (`'Sat'`)   |
+| `@disabledDates`                         | `Array<Date \| string>`      |                                | Days that cannot be chosen: dates, `YYYY-MM-DD`, weekdays (`'Sat'`)  |
 | `@locale`                                | `string`                     | the translator's               | The month's, the weekdays' and the days' language                    |
 | `@startOfWeek`                           | `number`                     | the locale's                   | The week's first day, 0 (Sunday) to 6                                |
 | `@weekdayFormat`                         | `'min' \| 'short' \| 'long'` | `short`                        | How the weekdays are written over the columns                        |
@@ -138,40 +141,41 @@ ember-power-calendar's root, a `group`.
 | `PageUp`, `PageDown`      | The same day a month before or after; with `Shift`, a year                                  |
 | `Enter`, `Space`          | Chooses the day                                                                             |
 
-Each key passes over the days that can't be chosen, and shows another month when the day it
-lands on is in one. This is WAI-ARIA's date picker grid; ember-power-calendar's own days move by
-the arrow keys alone, the same way in both directions.
+Each key skips the days that the user cannot choose. When the day that it lands on is in
+another month, the calendar shows that month. This keyboard pattern is WAI-ARIA's date picker
+grid. ember-power-calendar's own days move by the arrow keys alone, the same way in both
+directions.
 
 ## Accessibility
 
 - The calendar is a `group` named by `@label`. Its days are a `grid` named by the month's
-  caption, which announces itself (`aria-live`) as the month changes; each weekday header is a
-  `columnheader` named by the weekday in full.
-- Each day is a button that is the grid's cell (`role="gridcell"`), named by its full date
-  ("Wednesday, March 4, 2026"), with `aria-selected`, and `aria-current="date"` on today. A day
-  that can't be chosen is `disabled`.
+  caption. The caption announces itself (`aria-live`) when the month changes. Each weekday header
+  is a `columnheader` named by the weekday in full.
+- Each day is a button that is the grid's cell (`role="gridcell"`). Its full date names it
+  ("Wednesday, March 4, 2026"). It has `aria-selected`, and today has `aria-current="date"`. A
+  day that the user cannot choose is `disabled`.
 - The grid has one tab stop, so Tab passes through it in one step. ember-power-calendar's own
-  days leave every day out of the tab order until one has focus; these don't.
-- react-day-picker's nav is a `<nav>`; this one is a plain group of two buttons, so a page with
-  several calendars doesn't repeat a landmark that navigates nowhere.
+  days leave every day out of the tab order until one has focus. Joinery's days do not.
+- react-day-picker's nav is a `<nav>`. This nav is a plain group of two buttons. So a page with
+  several calendars does not repeat a landmark that navigates nowhere.
 
 ## Testing
 
 `PowerCalendarHarness`, from `@ember-joinery/power-calendar/test-support`, drives all three
-calendars. Days are `YYYY-MM-DD` strings: it pages to a day's month with the nav buttons and
-presses the day, as a user does, and reads the state from the grid's ARIA. Each example's
-**Test** tab uses it.
+calendars. Days are `YYYY-MM-DD` strings. The harness pages to a day's month with the nav
+buttons, and presses the day, as a user does. It reads the state from the grid's ARIA. Each
+example's **Test** tab uses it.
 
 ```ts
 import { PowerCalendarHarness } from '@ember-joinery/power-calendar/test-support'
 
 const calendar = new PowerCalendarHarness('due') // <PowerCalendar @name="due">
 await calendar.select('2026-03-04')
-assert.deepEqual(calendar.selected, ['2026-03-04'])
-assert.strictEqual(calendar.month, 'March 2026')
+await calendar.read('selected').should.eql(['2026-03-04'])
+await calendar.read('month').should.equal('March 2026')
 await calendar.focusDay('2026-03-04')
 await calendar.pressKey('ArrowRight')
-assert.strictEqual(calendar.focusedDay, '2026-03-05')
+await calendar.read('focusedDay').should.equal('2026-03-05')
 ```
 
 | Member                                                                 | What it is                                                              |
@@ -190,7 +194,7 @@ assert.strictEqual(calendar.focusedDay, '2026-03-05')
 ## Built on
 
 [ember-power-calendar](https://ember-power-calendar.com) 2: its `PowerCalendar` component holds
-the selection and the month and pages it (an ember-concurrency task), and its Days component
-builds the days and tracks focus, subclassed here to draw shadcn's markup and to move as
+the selection and the month, and pages the month (an ember-concurrency task). Its Days component
+builds the days and tracks focus. Joinery subclasses it to draw shadcn's markup and to move as
 WAI-ARIA's grid does. Formwright's `@ember-formwright/power-calendar` offers its date pickers as
-form controls; this package is the standalone components, for use without a form library.
+form controls. This package is the standalone components, for use without a form library.

@@ -1,0 +1,518 @@
+{
+  "issues": {},
+  "items": {
+    "prd/2026-12-04-template-configuration#WI-1": {
+      "adrs": [],
+      "decisions": [
+        "DEC-4",
+        "DEC-6"
+      ],
+      "depends": [],
+      "issue": null,
+      "reqs": [
+        "NFR-1",
+        "FR-3"
+      ],
+      "title": "Part registry in primitives"
+    },
+    "prd/2026-12-04-template-configuration#WI-10": {
+      "adrs": [],
+      "decisions": [
+        "DEC-2"
+      ],
+      "depends": [],
+      "issue": null,
+      "reqs": [
+        "FR-11",
+        "NFR-3"
+      ],
+      "title": "Option blocks of four choice controls"
+    },
+    "prd/2026-12-04-template-configuration#WI-11": {
+      "adrs": [],
+      "decisions": [],
+      "depends": [
+        "WI-5",
+        "WI-6",
+        "WI-7",
+        "WI-8",
+        "WI-9",
+        "WI-10"
+      ],
+      "issue": null,
+      "reqs": [
+        "FR-12",
+        "NFR-2"
+      ],
+      "title": "Guide, site, llms.txt, READMEs and parity map"
+    },
+    "prd/2026-12-04-template-configuration#WI-2": {
+      "adrs": [],
+      "decisions": [
+        "DEC-1",
+        "DEC-3",
+        "DEC-4",
+        "DEC-6"
+      ],
+      "depends": [
+        "WI-1"
+      ],
+      "issue": null,
+      "reqs": [
+        "FR-1",
+        "FR-3",
+        "NFR-1"
+      ],
+      "title": "Data table declarations"
+    },
+    "prd/2026-12-04-template-configuration#WI-3": {
+      "adrs": [],
+      "decisions": [
+        "DEC-2",
+        "DEC-3",
+        "DEC-4"
+      ],
+      "depends": [
+        "WI-2"
+      ],
+      "issue": null,
+      "reqs": [
+        "FR-2",
+        "NFR-3"
+      ],
+      "title": "Cell and header blocks"
+    },
+    "prd/2026-12-04-template-configuration#WI-4": {
+      "adrs": [],
+      "decisions": [],
+      "depends": [
+        "WI-2"
+      ],
+      "issue": null,
+      "reqs": [
+        "FR-4",
+        "FR-7"
+      ],
+      "title": "Table options, features and the selection column"
+    },
+    "prd/2026-12-04-template-configuration#WI-5": {
+      "adrs": [],
+      "decisions": [],
+      "depends": [
+        "WI-3",
+        "WI-4"
+      ],
+      "issue": null,
+      "reqs": [
+        "FR-5"
+      ],
+      "title": "The blocks around the table"
+    },
+    "prd/2026-12-04-template-configuration#WI-6": {
+      "adrs": [],
+      "decisions": [
+        "DEC-1"
+      ],
+      "depends": [
+        "WI-3",
+        "WI-4"
+      ],
+      "issue": null,
+      "reqs": [
+        "FR-6",
+        "NFR-4",
+        "NFR-5"
+      ],
+      "title": "Equivalence suite, types and size"
+    },
+    "prd/2026-12-04-template-configuration#WI-7": {
+      "adrs": [],
+      "decisions": [
+        "DEC-1",
+        "DEC-4",
+        "DEC-5",
+        "DEC-6"
+      ],
+      "depends": [
+        "WI-1"
+      ],
+      "issue": null,
+      "reqs": [
+        "FR-8",
+        "NFR-1",
+        "NFR-2"
+      ],
+      "title": "Chart series in the template"
+    },
+    "prd/2026-12-04-template-configuration#WI-8": {
+      "adrs": [],
+      "decisions": [
+        "DEC-4",
+        "DEC-6"
+      ],
+      "depends": [
+        "WI-1"
+      ],
+      "issue": null,
+      "reqs": [
+        "FR-9",
+        "NFR-1"
+      ],
+      "title": "Questionnaire items register"
+    },
+    "prd/2026-12-04-template-configuration#WI-9": {
+      "adrs": [],
+      "decisions": [],
+      "depends": [],
+      "issue": null,
+      "reqs": [
+        "FR-10",
+        "NFR-3"
+      ],
+      "title": "Rich text toolbar parts"
+    },
+    "prd/2026-12-08-auth#WI-1": {
+      "adrs": [],
+      "decisions": [
+        "DEC-1",
+        "DEC-4"
+      ],
+      "depends": [],
+      "issue": null,
+      "reqs": [
+        "FR-1",
+        "FR-3",
+        "FR-5",
+        "FR-6",
+        "NFR-2"
+      ],
+      "title": "Add packages/auth with the contract, authFetch, SSR rule and cross-tab sync"
+    },
+    "prd/2026-12-08-auth#WI-2": {
+      "adrs": [],
+      "decisions": [],
+      "depends": [
+        "WI-1"
+      ],
+      "issue": null,
+      "reqs": [
+        "FR-2"
+      ],
+      "title": "Port the six Benchdog bridges as adapters, and fix the Auth0 and OIDC gaps"
+    },
+    "prd/2026-12-08-auth#WI-3": {
+      "adrs": [],
+      "decisions": [
+        "DEC-2",
+        "DEC-3"
+      ],
+      "depends": [
+        "WI-1"
+      ],
+      "issue": null,
+      "reqs": [
+        "FR-2",
+        "FR-4",
+        "FR-9"
+      ],
+      "title": "Add the workos and cookie adapters, with passkeys"
+    },
+    "prd/2026-12-08-auth#WI-4": {
+      "adrs": [],
+      "decisions": [],
+      "depends": [
+        "WI-1"
+      ],
+      "issue": null,
+      "reqs": [
+        "FR-5",
+        "FR-7",
+        "FR-10",
+        "NFR-3"
+      ],
+      "title": "Session service, requireSignIn and the callback route"
+    },
+    "prd/2026-12-08-auth#WI-5": {
+      "adrs": [],
+      "decisions": [
+        "DEC-1",
+        "DEC-3"
+      ],
+      "depends": [
+        "WI-3",
+        "WI-4"
+      ],
+      "issue": null,
+      "reqs": [
+        "FR-8",
+        "FR-9",
+        "NFR-1"
+      ],
+      "title": "SignInForm and SignInButton"
+    },
+    "prd/2026-12-08-auth#WI-6": {
+      "adrs": [],
+      "decisions": [
+        "DEC-3"
+      ],
+      "depends": [
+        "WI-3",
+        "WI-4"
+      ],
+      "issue": null,
+      "reqs": [
+        "FR-6",
+        "FR-9",
+        "FR-10",
+        "NFR-1"
+      ],
+      "title": "UserMenu and PasskeyList"
+    },
+    "prd/2026-12-08-auth#WI-7": {
+      "adrs": [],
+      "decisions": [
+        "DEC-1",
+        "DEC-4"
+      ],
+      "depends": [
+        "WI-2",
+        "WI-5",
+        "WI-6"
+      ],
+      "issue": null,
+      "reqs": [
+        "FR-1",
+        "FR-2"
+      ],
+      "title": "Guide section, examples and reference"
+    },
+    "prd/2026-12-08-auth#WI-8": {
+      "adrs": [],
+      "decisions": [
+        "DEC-1",
+        "DEC-2",
+        "DEC-3"
+      ],
+      "depends": [
+        "WI-9"
+      ],
+      "issue": null,
+      "reqs": [
+        "FR-4",
+        "FR-8",
+        "FR-9"
+      ],
+      "title": "The studio uses @ember-joinery/auth"
+    },
+    "prd/2026-12-08-auth#WI-9": {
+      "adrs": [],
+      "decisions": [
+        "DEC-1",
+        "DEC-4"
+      ],
+      "depends": [
+        "WI-7"
+      ],
+      "issue": null,
+      "reqs": [
+        "FR-1"
+      ],
+      "title": "Site, stories, README and the release"
+    },
+    "prd/2026-12-08-camera-controls#WI-1": {
+      "adrs": [
+        "adr/0001-joinery-only-parts-in-core"
+      ],
+      "decisions": [
+        "DEC-1",
+        "DEC-4"
+      ],
+      "depends": [],
+      "issue": null,
+      "reqs": [
+        "FR-1",
+        "FR-2",
+        "FR-9",
+        "FR-10",
+        "NFR-1",
+        "NFR-4"
+      ],
+      "title": "PanZoom and the gesture and camera-state primitive"
+    },
+    "prd/2026-12-08-camera-controls#WI-2": {
+      "adrs": [
+        "adr/0001-joinery-only-parts-in-core"
+      ],
+      "decisions": [
+        "DEC-1",
+        "DEC-4"
+      ],
+      "depends": [
+        "WI-1"
+      ],
+      "issue": null,
+      "reqs": [
+        "FR-3",
+        "FR-9",
+        "FR-10",
+        "NFR-1"
+      ],
+      "title": "CameraControls for 3D"
+    },
+    "prd/2026-12-08-camera-controls#WI-3": {
+      "adrs": [
+        "adr/0002-three-js-renderer"
+      ],
+      "decisions": [
+        "DEC-2",
+        "DEC-3"
+      ],
+      "depends": [
+        "WI-2"
+      ],
+      "issue": null,
+      "reqs": [
+        "FR-4",
+        "FR-9",
+        "NFR-2",
+        "NFR-3"
+      ],
+      "title": "Scene add-on on Three.js"
+    },
+    "prd/2026-12-08-camera-controls#WI-4": {
+      "adrs": [
+        "adr/0001-joinery-only-parts-in-core"
+      ],
+      "decisions": [
+        "DEC-1",
+        "DEC-4"
+      ],
+      "depends": [],
+      "issue": null,
+      "reqs": [
+        "FR-5",
+        "FR-9",
+        "FR-10",
+        "NFR-1",
+        "NFR-3"
+      ],
+      "title": "CameraCapture: preview and photo"
+    },
+    "prd/2026-12-08-camera-controls#WI-5": {
+      "adrs": [
+        "adr/0001-joinery-only-parts-in-core"
+      ],
+      "decisions": [
+        "DEC-1",
+        "DEC-4"
+      ],
+      "depends": [
+        "WI-4"
+      ],
+      "issue": null,
+      "reqs": [
+        "FR-6",
+        "FR-7",
+        "FR-9",
+        "FR-10",
+        "NFR-1"
+      ],
+      "title": "Video recording and CallControls"
+    },
+    "prd/2026-12-08-camera-controls#WI-6": {
+      "adrs": [
+        "adr/0001-joinery-only-parts-in-core"
+      ],
+      "decisions": [
+        "DEC-1",
+        "DEC-4"
+      ],
+      "depends": [
+        "WI-1",
+        "WI-4"
+      ],
+      "issue": null,
+      "reqs": [
+        "FR-8",
+        "FR-9",
+        "FR-10",
+        "NFR-1"
+      ],
+      "title": "ImageEditor"
+    },
+    "prd/2026-12-08-camera-controls#WI-7": {
+      "adrs": [],
+      "decisions": [],
+      "depends": [
+        "WI-6",
+        "WI-3",
+        "WI-5"
+      ],
+      "issue": null,
+      "reqs": [
+        "FR-9"
+      ],
+      "title": "Ember Workbench hub page: list the camera parts"
+    }
+  },
+  "pages": {
+    "adr/0001-joinery-only-parts-in-core": {
+      "kind": "adr",
+      "onePager": null,
+      "path": "docs/adr/0001-joinery-only-parts-in-core/index.html",
+      "title": "Joinery-Only Camera Parts Go Into Core",
+      "tracker": null
+    },
+    "adr/0002-three-js-renderer": {
+      "kind": "adr",
+      "onePager": null,
+      "path": "docs/adr/0002-three-js-renderer/index.html",
+      "title": "The Scene Add-On Renders With Three.js",
+      "tracker": null
+    },
+    "one-pager/2026-12-08-camera-controls": {
+      "kind": "one-pager",
+      "onePager": null,
+      "path": "docs/one-pagers/2026-12-08-camera-controls/index.html",
+      "title": "Camera Controls",
+      "tracker": null
+    },
+    "prd/2026-11-11-joinery-plan": {
+      "kind": "prd",
+      "onePager": null,
+      "path": "docs/prd/2026-11-11-joinery-plan/index.html",
+      "title": "Joinery: shadcn/ui for Ember, as a Formwright sibling",
+      "tracker": null
+    },
+    "prd/2026-11-20-copy-components-cli": {
+      "kind": "prd",
+      "onePager": null,
+      "path": "docs/prd/2026-11-20-copy-components-cli/index.html",
+      "title": "Plan: copy components into your app (npx ember-joinery add)",
+      "tracker": null
+    },
+    "prd/2026-12-04-template-configuration": {
+      "kind": "prd",
+      "onePager": null,
+      "path": "docs/prd/2026-12-04-template-configuration/index.html",
+      "title": "The template is the configuration",
+      "tracker": null
+    },
+    "prd/2026-12-08-auth": {
+      "kind": "prd",
+      "onePager": null,
+      "path": "docs/prd/2026-12-08-auth/index.html",
+      "title": "Joinery Auth",
+      "tracker": null
+    },
+    "prd/2026-12-08-camera-controls": {
+      "kind": "prd",
+      "onePager": "one-pager/2026-12-08-camera-controls",
+      "path": "docs/prd/2026-12-08-camera-controls/index.html",
+      "title": "Camera Controls",
+      "tracker": null
+    }
+  },
+  "tracker": null,
+  "version": 1
+}

@@ -4,7 +4,7 @@ import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { FormHarness, field } from '@ember-formwright/test-support'
 import { Toaster } from '@ember-joinery/ember'
-import { ToasterHarness, setupToaster } from '@ember-joinery/test-support'
+import { ToasterHarness, setupToaster, the } from '@ember-joinery/test-support'
 import { RadioGroupFieldHarness } from '@ember-joinery/formwright/test-support'
 import FormwrightRadiogroup from 'docs-app/examples/formwright-radiogroup'
 
@@ -33,7 +33,7 @@ module('Example | formwright-radiogroup', function (hooks) {
   setupRenderingTest(hooks)
   setupToaster(hooks)
 
-  test('a plan must be chosen; the arrow keys move between them', async function (assert) {
+  test('a plan must be chosen; the arrow keys move between them', async function () {
     await render(
       <template>
         <FormwrightRadiogroup />
@@ -41,17 +41,21 @@ module('Example | formwright-radiogroup', function (hooks) {
       </template>,
     )
     const subscription = new SubscriptionForm()
-    assert.deepEqual(subscription.plan.options, ['starter', 'pro', 'enterprise'])
+    await the(subscription.plan.options).should.eql(['starter', 'pro', 'enterprise'])
     await subscription.submit()
-    assert.deepEqual(subscription.plan.errors, ['You must select a subscription plan to continue.'])
+    await the(subscription.plan.errors).should.eql([
+      'You must select a subscription plan to continue.',
+    ])
     await a11yAudit()
 
     await subscription.plan.select('pro')
-    assert.strictEqual(subscription.plan.value, 'pro')
+    await the(subscription.plan.value).should.equal('pro')
     await subscription.plan.radioGroup.press('ArrowDown')
-    assert.strictEqual(subscription.plan.value, 'enterprise')
+    await the(subscription.plan.value).should.equal('enterprise')
     await subscription.submit()
-    assert.deepEqual(JSON.parse(new ToasterHarness().toast().description!), { plan: 'enterprise' })
+    await the(JSON.parse(new ToasterHarness().toast().description!)).should.eql({
+      plan: 'enterprise',
+    })
     await a11yAudit(ALL_BUT_CONTRAST)
     await a11yAudit(BUT_THE_CHOSEN_CARD, { runOnly: ['color-contrast'] })
   })

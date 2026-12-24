@@ -1,7 +1,9 @@
 import Component from '@glimmer/component'
 import { tracked } from '@glimmer/tracking'
 import type Owner from '@ember/owner'
+import { hash } from '@ember/helper'
 import { on } from '@ember/modifier'
+import type { WithBoundArgs } from '@glint/template'
 import { modifier } from 'ember-modifier'
 import {
   Editor,
@@ -13,7 +15,7 @@ import {
 import type { EditorState } from '@tiptap/pm/state'
 import StarterKit, { type StarterKitOptions } from '@tiptap/starter-kit'
 import { idFor } from '@ember-joinery/primitives/id'
-import RichTextToolbar from './toolbar.gts'
+import RichTextToolbar, { type RichTextToolbarParts, type RichTextToolPart } from './toolbar.gts'
 import {
   DEFAULT_HEADING_LEVELS,
   defaultLabels,
@@ -26,6 +28,7 @@ import {
 
 export { DEFAULT_TOOLBAR }
 export type { BlockType, HeadingLevel, RichTextLabels, RichTextTool }
+export type { RichTextToolbarParts, RichTextToolPart }
 
 /** What the editor stores: HTML (a string), or Tiptap's JSON document; empty is `''` or `null`. */
 export type RichTextValue = string | JSONContent | null
@@ -43,7 +46,10 @@ export interface RichTextEditorSignature {
     onValueChange?: (value: RichTextValue) => void
     /** `html` (default) stores an HTML string; `json` stores Tiptap's JSON document. */
     output?: RichTextOutput
-    /** The toolbar's controls, in its order of groups; `false` hides the toolbar. */
+    /**
+     * The controls of the default toolbar, in its order of groups; `false` hides it. With a
+     * block, `e.Toolbar` with its own block gives the tools instead.
+     */
     toolbar?: readonly RichTextTool[] | false
     /** The heading levels the text style menu offers. Default `[1, 2, 3]`. */
     headingLevels?: readonly HeadingLevel[]
@@ -80,8 +86,36 @@ export interface RichTextEditorSignature {
     /** Its name, for `RichTextEditorHarness` (`data-test-jn-name`). */
     name?: string
   }
+  Blocks: {
+    /**
+     * The toolbar, in its place above the document: `e.Toolbar`, with a block that gives its
+     * tools as parts (`<e.Toolbar as |tb|><tb.Bold />…</e.Toolbar>`), or without one for the
+     * tools of `@toolbar`. `e.editor` is the Tiptap editor, for an app's own button.
+     */
+    default: [RichTextEditorYield]
+  }
   /** The box around the toolbar and the document: an Input Group. */
   Element: HTMLDivElement
+}
+
+/** What `<RichTextEditor as |e|>` yields. */
+export interface RichTextEditorYield {
+  /** The toolbar: `<e.Toolbar as |tb|>`, with one part for each tool, and `tb.Group` and `tb.Separator`. */
+  Toolbar: WithBoundArgs<
+    typeof RichTextToolbar,
+    | 'editor'
+    | 'revision'
+    | 'tools'
+    | 'headingLevels'
+    | 'labels'
+    | 'contentId'
+    | 'disabled'
+    | 'readonly'
+    | 'run'
+    | 'focusDocument'
+  >
+  /** The Tiptap editor. */
+  editor: Editor
 }
 
 /** Whether a document is a single empty textblock (a paragraph or a heading). */
@@ -103,6 +137,17 @@ const isBlank = (value: unknown) => value === null || value === undefined || val
  *
  *   <RichTextEditor @value={{this.body}} @onValueChange={{this.setBody}} @placeholder="Write…" />
  *
+ * The block gives the toolbar's tools as parts, in the order it shows them, with an app's
+ * own button between two of them:
+ *
+ *   <RichTextEditor @value={{this.body}} as |e|>
+ *     <e.Toolbar as |tb|>
+ *       <tb.Group><tb.Bold /><tb.Italic /></tb.Group>
+ *       <tb.Separator />
+ *       <InsertMention @editor={{e.editor}} />
+ *     </e.Toolbar>
+ *   </RichTextEditor>
+ *
  * It stores HTML, or Tiptap's JSON with `@output="json"`; an empty document is `''` (`null` for
  * JSON). The document is a `textbox` that a `<label for>` with its `@id` names; the toolbar is
  * WAI-ARIA's toolbar, one tab stop with the arrow keys between its controls. Every string is an
@@ -114,7 +159,7 @@ export default class RichTextEditor extends Component<RichTextEditorSignature> {
   #current: unknown
   /** Bumped after each transaction, so the toolbar re-reads the editor. */
   @tracked revision = 0
-  #toolbar: HTMLElement | undefined
+  #root: HTMLElement | undefined
 
   constructor(owner: Owner, args: RichTextEditorSignature['Args']) {
     super(owner, args)
@@ -166,6 +211,14 @@ export default class RichTextEditor extends Component<RichTextEditorSignature> {
     return this.tools.size > 0
   }
 
+  get isReadonly(): boolean {
+    return this.args.readonly ?? false
+  }
+
+  get isDisabled(): boolean {
+    return this.args.disabled ?? false
+  }
+
   /**
    * The document as it is stored. StarterKit keeps an empty paragraph after a last list or
    * heading, so there is somewhere to type; it isn't content, so it isn't stored.
@@ -199,7 +252,11 @@ export default class RichTextEditor extends Component<RichTextEditorSignature> {
    */
   run = (command: (chain: ChainedCommands) => ChainedCommands): void => {
     if (!this.editable) return
-    const inToolbar = this.#toolbar?.contains(document.activeElement) ?? false
+    const active = document.activeElement
+    const inToolbar =
+      !!active &&
+      !!this.#root?.contains(active) &&
+      !!active.closest('[data-slot="rich-text-editor-toolbar"]')
     command(this.editor.chain()).run()
     if (!inToolbar) this.focusDocument()
   }
@@ -264,10 +321,11 @@ export default class RichTextEditor extends Component<RichTextEditorSignature> {
     if (this.editor.isEditable !== editable) this.editor.setEditable(editable, false)
   })
 
-  toolbar = modifier((element: HTMLElement) => {
-    this.#toolbar = element
+  /** Keeps the box, so a command knows whether focus is in its toolbar. */
+  root = modifier((element: HTMLElement) => {
+    this.#root = element
     return () => {
-      if (this.#toolbar === element) this.#toolbar = undefined
+      if (this.#root === element) this.#root = undefined
     }
   })
 
@@ -286,8 +344,28 @@ export default class RichTextEditor extends Component<RichTextEditorSignature> {
       data-test-jn="rich-text-editor"
       data-test-jn-name={{@name}}
       ...attributes
+      {{this.root}}
     >
-      {{#if this.hasToolbar}}
+      {{#if (has-block)}}
+        {{yield
+          (hash
+            Toolbar=(component
+              RichTextToolbar
+              editor=this.editor
+              revision=this.revision
+              tools=this.tools
+              headingLevels=this.headingLevels
+              labels=this.labels
+              contentId=this.contentId
+              disabled=this.isDisabled
+              readonly=this.isReadonly
+              run=this.run
+              focusDocument=this.focusDocument
+            )
+            editor=this.editor
+          )
+        }}
+      {{else if this.hasToolbar}}
         <RichTextToolbar
           @editor={{this.editor}}
           @revision={{this.revision}}
@@ -295,10 +373,10 @@ export default class RichTextEditor extends Component<RichTextEditorSignature> {
           @headingLevels={{this.headingLevels}}
           @labels={{this.labels}}
           @contentId={{this.contentId}}
-          @disabled={{if @disabled true false}}
+          @disabled={{this.isDisabled}}
+          @readonly={{this.isReadonly}}
           @run={{this.run}}
           @focusDocument={{this.focusDocument}}
-          {{this.toolbar}}
         />
       {{/if}}
       <div

@@ -7,14 +7,15 @@ import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { ChevronsUpDown } from 'lucide'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
 import { NativeSelect } from '@ember-joinery/ember'
-import { IconHarness, NativeSelectHarness, tab } from '@ember-joinery/test-support'
+import { IconHarness, NativeSelectHarness, tab, the } from '@ember-joinery/test-support'
+import { NativeSelectParts } from 'test-app/tests/helpers/harnesses/components/native-select'
 
 const px = (value: string) => Number.parseFloat(value)
 
 module('Integration | components | native-select', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it renders a native select in a wrapper, with upstream classes and data attributes', async function (assert) {
+  test('it renders a native select in a wrapper, with upstream classes and data attributes', async function () {
     await render(
       <template>
         <NativeSelect aria-label="Status" as |s|>
@@ -25,44 +26,39 @@ module('Integration | components | native-select', function (hooks) {
       </template>,
     )
     const harness = new NativeSelectHarness()
-    assert
-      .dom(harness.element)
-      .hasTagName('div')
-      .hasClass('jn-native-select-wrapper')
-      .hasClass('group/native-select')
-      .hasAttribute('data-slot', 'native-select-wrapper')
-      .hasAttribute('data-size', 'default')
-    assert
-      .dom(harness.control)
-      .hasTagName('select')
-      .hasClass('jn-native-select')
-      .hasAttribute('data-slot', 'native-select')
-      .hasAttribute('data-size', 'default')
-      .hasAttribute('aria-label', 'Status', 'attributes go on the select')
-    assert
-      .dom(harness.icon)
-      .hasClass('jn-native-select-icon')
-      .hasClass('jn-size-own')
-      .hasAttribute('data-slot', 'native-select-icon')
-      .hasAttribute('aria-hidden', 'true')
-    assert.true(harness.icon.classList.contains('lucide'), "lucide's chevron-down")
+    await harness.tagNameOf().should.equal('div')
+    await harness.classesOf().should.include('jn-native-select-wrapper')
+    await harness.classesOf().should.include('group/native-select')
+    await harness.attributeOf('element', 'data-slot').should.equal('native-select-wrapper')
+    await harness.attributeOf('element', 'data-size').should.equal('default')
+    await harness.tagNameOf('control').should.equal('select')
+    await harness.classesOf('control').should.include('jn-native-select')
+    await harness.attributeOf('control', 'data-slot').should.equal('native-select')
+    await harness.attributeOf('control', 'data-size').should.equal('default')
+    // attributes go on the select
+    await harness.attributeOf('control', 'aria-label').should.equal('Status')
+    await harness.classesOf('icon').should.include('jn-native-select-icon')
+    await harness.classesOf('icon').should.include('jn-size-own')
+    await harness.attributeOf('icon', 'data-slot').should.equal('native-select-icon')
+    await harness.attributeOf('icon', 'aria-hidden').should.equal('true')
+    // lucide's chevron-down
+    await harness.classesOf('icon').should.include('lucide')
     const option = harness.control.options[1]!
-    assert
-      .dom(option)
-      .hasClass('jn-native-select-option')
-      .hasAttribute('data-slot', 'native-select-option')
-      .hasAttribute('value', 'todo')
-      .hasAttribute('data-test-jn-value', 'todo')
-    assert.deepEqual(harness.options, ['', 'todo', 'done'])
-    assert.deepEqual(harness.optionTexts, ['Select status', 'Todo', 'Done'])
-    assert.strictEqual(harness.value, '', 'the first option, as a native select')
-    assert.strictEqual(harness.selectedText, 'Select status')
-    assert.strictEqual(harness.size, 'default')
-    assert.strictEqual(harness.label, 'Status')
+    await harness.classesOf(option).should.include('jn-native-select-option')
+    await harness.attributeOf(option, 'data-slot').should.equal('native-select-option')
+    await harness.attributeOf(option, 'value').should.equal('todo')
+    await harness.attributeOf(option, 'data-test-jn-value').should.equal('todo')
+    await harness.read('options').should.eql(['', 'todo', 'done'])
+    await harness.read('optionTexts').should.eql(['Select status', 'Todo', 'Done'])
+    // the first option, as a native select
+    await harness.read('value').should.equal('')
+    await harness.read('selectedText').should.equal('Select status')
+    await harness.read('size').should.equal('default')
+    await harness.read('label').should.equal('Status')
     await a11yAudit()
   })
 
-  test('its style sheet sizes it, and draws the chevron at its end', async function (assert) {
+  test('its style sheet sizes it, and draws the chevron at its end', async function () {
     await render(
       <template>
         <NativeSelect @name="default" aria-label="Default" as |s|>
@@ -77,46 +73,56 @@ module('Integration | components | native-select', function (hooks) {
       </template>,
     )
     const harness = new NativeSelectHarness('default')
-    const control = getComputedStyle(harness.control)
-    assert.strictEqual(control.height, '32px', 'h-8, border included')
-    assert.strictEqual(control.appearance, 'none', "appearance-none: the browser's arrow is gone")
-    assert.strictEqual(control.borderTopWidth, '1px')
-    assert.strictEqual(control.borderTopLeftRadius, '10px', 'rounded-lg')
-    assert.strictEqual(control.paddingLeft, '10px', 'ps-2.5')
-    assert.strictEqual(control.paddingRight, '32px', 'pe-8: room for the chevron')
-    assert.strictEqual(control.fontSize, '14px', 'text-sm')
-    assert.strictEqual(control.backgroundColor, 'rgba(0, 0, 0, 0)', 'bg-transparent')
+    // h-8, border included
+    await harness.styleOf('control', 'height').should.equal('32px')
+    // appearance-none: the browser's arrow is gone
+    await harness.styleOf('control', 'appearance').should.equal('none')
+    await harness.styleOf('control', 'border-top-width').should.equal('1px')
+    // rounded-lg
+    await harness.styleOf('control', 'border-top-left-radius').should.equal('10px')
+    // ps-2.5
+    await harness.styleOf('control', 'padding-left').should.equal('10px')
+    // pe-8: room for the chevron
+    await harness.styleOf('control', 'padding-right').should.equal('32px')
+    // text-sm
+    await harness.styleOf('control', 'font-size').should.equal('14px')
+    // bg-transparent
+    await harness.styleOf('control', 'background-color').should.equal('rgba(0, 0, 0, 0)')
 
-    const wrapper = getComputedStyle(harness.element)
-    assert.strictEqual(wrapper.position, 'relative')
-    assert.strictEqual(control.width, wrapper.width, 'w-full in a w-fit wrapper')
-    assert.ok(px(wrapper.width) < px(getComputedStyle(document.body).width), 'which fits it')
+    await harness.styleOf('element', 'position').should.equal('relative')
+    const width = await harness.styleOf('element', 'width')
+    // w-full in a w-fit wrapper
+    await harness.styleOf('control', 'width').should.equal(width)
+    // which fits it
+    await the(px(width)).should.be.below(px(getComputedStyle(document.body).width))
 
-    const icon = getComputedStyle(harness.icon)
-    assert.strictEqual(icon.position, 'absolute')
-    assert.strictEqual(icon.width, '16px', 'size-4')
-    assert.strictEqual(icon.pointerEvents, 'none', 'a click on it reaches the select')
-    assert.strictEqual(icon.right, '10px', 'end-2.5: at the end, on the right')
-    const box = harness.element.getBoundingClientRect()
-    const chevron = harness.icon.getBoundingClientRect()
-    assert.strictEqual(
-      Math.round(chevron.top + chevron.height / 2),
+    await harness.styleOf('icon', 'position').should.equal('absolute')
+    // size-4
+    await harness.styleOf('icon', 'width').should.equal('16px')
+    // a click on it reaches the select
+    await harness.styleOf('icon', 'pointer-events').should.equal('none')
+    // end-2.5: at the end, on the right
+    await harness.styleOf('icon', 'right').should.equal('10px')
+    const box = await harness.boxOf()
+    const chevron = await harness.boxOf('icon')
+    // centred: top-1/2 -translate-y-1/2
+    await the(Math.round(chevron.top + chevron.height / 2)).should.equal(
       Math.round(box.top + box.height / 2),
-      'centred: top-1/2 -translate-y-1/2',
     )
 
     const small = new NativeSelectHarness('sm')
-    assert.strictEqual(small.size, 'sm')
-    assert.dom(small.control).hasAttribute('data-size', 'sm')
-    assert.strictEqual(getComputedStyle(small.control).height, '28px', 'data-[size=sm]:h-7')
+    await small.read('size').should.equal('sm')
+    await small.attributeOf('control', 'data-size').should.equal('sm')
+    // data-[size=sm]:h-7
+    await small.styleOf('control', 'height').should.equal('28px')
 
-    const invalid = getComputedStyle(new NativeSelectHarness('invalid').control)
-    assert.notStrictEqual(
-      invalid.borderTopColor,
-      control.borderTopColor,
-      'aria-invalid: its border',
-    )
-    assert.notStrictEqual(invalid.boxShadow, 'none', 'and a ring')
+    const invalid = new NativeSelectHarness('invalid')
+    // aria-invalid: its border
+    await invalid
+      .styleOf('control', 'border-top-color')
+      .should.not.equal(await harness.styleOf('control', 'border-top-color'))
+    // and a ring
+    await invalid.styleOf('control', 'box-shadow').should.not.equal('none')
     await a11yAudit()
   })
 
@@ -138,26 +144,26 @@ module('Integration | components | native-select', function (hooks) {
         </NativeSelect>
       </template>,
     )
-    const department = new NativeSelectHarness('department')
-    assert.deepEqual(department.groups, ['Engineering', 'Sales'])
-    assert.deepEqual(department.optionsIn('Engineering'), ['frontend', 'backend'])
-    assert.dom(department.control.querySelector('optgroup')).hasClass('jn-native-select-optgroup')
-    assert.false(department.isOptionDisabled('frontend'))
-    assert.true(department.isOptionDisabled('backend'))
-    assert.true(department.isOptionDisabled('sales-rep'), 'its group is disabled')
+    const department = new NativeSelectParts('department')
+    await department.read('groups').should.eql(['Engineering', 'Sales'])
+    await department.read('optionsIn', 'Engineering').should.eql(['frontend', 'backend'])
+    await department.classesOf('optgroup').should.include('jn-native-select-optgroup')
+    await department.read('isOptionDisabled', 'frontend').should.be.false()
+    await department.read('isOptionDisabled', 'backend').should.be.true()
+    // its group is disabled
+    await department.read('isOptionDisabled', 'sales-rep').should.be.true()
 
     const off = new NativeSelectHarness('off')
-    assert.true(off.isDisabled)
-    assert.strictEqual(getComputedStyle(off.element).opacity, '0.5', 'has-[select:disabled]')
-    assert.strictEqual(getComputedStyle(off.control).cursor, 'not-allowed')
-    await off.select('').then(
-      () => assert.notOk(true, 'a disabled select can’t be chosen from'),
-      () => assert.ok(true, 'a disabled select can’t be chosen from'),
-    )
+    await off.read('isDisabled').should.be.true()
+    // has-[select:disabled]
+    await off.styleOf('element', 'opacity').should.equal('0.5')
+    await off.styleOf('control', 'cursor').should.equal('not-allowed')
+    // a disabled select can’t be chosen from
+    await assert.rejects(off.select(''))
     await a11yAudit()
   })
 
-  test('uncontrolled from @defaultValue, or controlled with @value', async function (assert) {
+  test('uncontrolled from @defaultValue, or controlled with @value', async function () {
     class State {
       @tracked status = 'todo'
     }
@@ -186,23 +192,25 @@ module('Integration | components | native-select', function (hooks) {
       </template>,
     )
     const own = new NativeSelectHarness('own')
-    assert.strictEqual(own.value, 'pear', 'it starts from @defaultValue')
+    // it starts from @defaultValue
+    await own.read('value').should.equal('pear')
     await own.select('apple')
-    assert.strictEqual(own.value, 'apple')
+    await own.read('value').should.equal('apple')
 
     const status = new NativeSelectHarness('status')
-    assert.strictEqual(status.value, 'todo')
+    await status.read('value').should.equal('todo')
     await status.select('done')
-    assert.deepEqual(heard, ['done'])
-    assert.strictEqual(state.status, 'done')
+    await the(heard).should.eql(['done'])
+    await the(state.status).should.equal('done')
     state.status = 'todo'
     await settled()
-    assert.strictEqual(status.value, 'todo', 'it follows @value')
-    assert.strictEqual(status.selectedText, 'Todo')
+    // it follows @value
+    await status.read('value').should.equal('todo')
+    await status.read('selectedText').should.equal('Todo')
     await a11yAudit()
   })
 
-  test('keyboard: a native select in the tab order, with listeners of your own', async function (assert) {
+  test('keyboard: a native select in the tab order, with listeners of your own', async function () {
     let changes = 0
     const count = () => changes++
     await render(
@@ -217,26 +225,27 @@ module('Integration | components | native-select', function (hooks) {
       </template>,
     )
     const first = new NativeSelectHarness('first')
-    assert.ok(
-      first.control instanceof HTMLSelectElement,
-      "a native <select>: the browser's own keys open it and move through its options",
-    )
+    // a native <select>: the browser's own keys open it and move through its options
+    await the(first.control instanceof HTMLSelectElement).should.be.true()
     await first.focus()
-    assert.true(first.isFocused)
+    await first.read('isFocused').should.be.true()
     await first.select('b')
-    assert.strictEqual(changes, 1, 'the caller’s listener runs')
+    // the caller’s listener runs
+    await the(changes).should.equal(1)
 
     await tab()
     const last = new NativeSelectHarness('last')
-    assert.true(last.isFocused, 'Tab moves on to the next')
-    assert.dom(last.control).hasAttribute('name', 'last').hasClass('mine')
-    assert.true(last.isRequired)
+    // Tab moves on to the next
+    await last.read('isFocused').should.be.true()
+    await last.attributeOf('control', 'name').should.equal('last')
+    await last.classesOf('control').should.include('mine')
+    await last.read('isRequired').should.be.true()
     await last.blur()
-    assert.false(last.isFocused)
+    await last.read('isFocused').should.be.false()
     await a11yAudit()
   })
 
-  test('@icon replaces the chevron, and the parts work as modifiers', async function (assert) {
+  test('@icon replaces the chevron, and the parts work as modifiers', async function () {
     await render(
       <template>
         <NativeSelect @icon={{ChevronsUpDown}} aria-label="Sort" as |s|>
@@ -247,23 +256,23 @@ module('Integration | components | native-select', function (hooks) {
         </NativeSelect>
       </template>,
     )
-    const harness = new NativeSelectHarness()
+    const harness = new NativeSelectParts()
     const icon = harness.find(IconHarness)
-    assert.true(icon.isDecorative)
-    assert.dom(harness.icon).hasClass('jn-native-select-icon')
-    assert.notOk(
-      harness.icon.querySelector('path')?.getAttribute('d') === 'm6 9 6 6 6-6',
-      "it isn't the chevron-down",
-    )
-    assert.deepEqual(harness.options, ['new', 'old'])
-    assert.dom(harness.control.options[0]).hasClass('jn-native-select-option')
-    assert.dom(harness.control.options[0]).hasAttribute('data-test-jn-value', 'new')
-    assert.deepEqual(harness.groups, ['Other'])
-    assert.dom(harness.control.querySelector('optgroup')).hasClass('jn-native-select-optgroup')
+    await icon.read('isDecorative').should.be.true()
+    await harness.classesOf('icon').should.include('jn-native-select-icon')
+    // it isn't the chevron-down
+    await the(harness.iconPath?.getAttribute('d') === 'm6 9 6 6 6-6').should.be.false()
+    await harness.read('options').should.eql(['new', 'old'])
+    // Not `option`: a local by an element's name turns the template's <option> into a call.
+    const newest = harness.control.options[0]!
+    await harness.classesOf(newest).should.include('jn-native-select-option')
+    await harness.attributeOf(newest, 'data-test-jn-value').should.equal('new')
+    await harness.read('groups').should.eql(['Other'])
+    await harness.classesOf('optgroup').should.include('jn-native-select-optgroup')
     await a11yAudit()
   })
 
-  test('RTL: the chevron and its room move to the left', async function (assert) {
+  test('RTL: the chevron and its room move to the left', async function () {
     await render(
       <template>
         <DirectionProvider @dir="rtl">
@@ -275,11 +284,12 @@ module('Integration | components | native-select', function (hooks) {
       </template>,
     )
     const rtl = new NativeSelectHarness('rtl')
-    const control = getComputedStyle(rtl.control)
-    assert.strictEqual(control.direction, 'rtl')
-    assert.strictEqual(control.paddingLeft, '32px', 'pe-8, at the end, on the left')
-    assert.strictEqual(control.paddingRight, '10px')
-    assert.strictEqual(getComputedStyle(rtl.icon).left, '10px', 'end-2.5: at the end, on the left')
+    await rtl.styleOf('control', 'direction').should.equal('rtl')
+    // pe-8, at the end, on the left
+    await rtl.styleOf('control', 'padding-left').should.equal('32px')
+    await rtl.styleOf('control', 'padding-right').should.equal('10px')
+    // end-2.5: at the end, on the left
+    await rtl.styleOf('icon', 'left').should.equal('10px')
     await a11yAudit()
   })
 
@@ -297,10 +307,10 @@ module('Integration | components | native-select', function (hooks) {
       </template>,
     )
     const country = new NativeSelectHarness('country')
-    assert.strictEqual(country.label, 'Country')
-    assert.strictEqual(country.description, 'Where you live.')
-    assert.false(country.isInvalid)
-    assert.true(new NativeSelectHarness('invalid').isInvalid)
+    await country.read('label').should.equal('Country')
+    await country.read('description').should.equal('Where you live.')
+    await country.read('isInvalid').should.be.false()
+    await new NativeSelectHarness('invalid').read('isInvalid').should.be.true()
     assert.throws(() => country.isOptionDisabled('mars'), /no option "mars"/)
     assert.throws(() => new NativeSelectHarness('missing').element, /no native-select "missing"/)
     await a11yAudit()

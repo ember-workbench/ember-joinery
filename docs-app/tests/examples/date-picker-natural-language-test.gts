@@ -2,7 +2,12 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { DatePickerHarness, FieldHarness, InputGroupHarness } from '@ember-joinery/test-support'
+import {
+  DatePickerHarness,
+  FieldHarness,
+  InputGroupHarness,
+  the,
+} from '@ember-joinery/test-support'
 import DatePickerNaturalLanguage from 'docs-app/examples/date-picker-natural-language'
 
 const written = (date: Date) =>
@@ -16,33 +21,33 @@ function inDays(days: number): Date {
 module('Example | date-picker-natural-language', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('words become a date: "In 2 days", "tomorrow", and a pick writes the date out', async function (assert) {
+  test('words become a date: "In 2 days", "tomorrow", and a pick writes the date out', async function () {
     await render(<template><DatePickerNaturalLanguage /></template>)
     const field = new FieldHarness()
     const input = new InputGroupHarness()
     const picker = new DatePickerHarness()
-    assert.strictEqual(field.label, 'Schedule Date')
-    assert.strictEqual(input.value, 'In 2 days')
-    assert.strictEqual(input.placeholder, 'Tomorrow or next week')
-    assert.strictEqual(field.text.includes(`published on ${written(inDays(2))}.`), true)
+    await field.read('label').should.equal('Schedule Date')
+    await input.read('value').should.equal('In 2 days')
+    await input.read('placeholder').should.equal('Tomorrow or next week')
+    await the(field.text.includes(`published on ${written(inDays(2))}.`)).should.be.true()
     await a11yAudit()
 
     await input.fillIn('tomorrow')
-    assert.true(field.text.includes(`published on ${written(inDays(1))}.`), field.text)
+    // field.text
+    await the(field.text.includes(`published on ${written(inDays(1))}.`)).should.be.true()
     await input.fillIn('not a date')
-    assert.true(
-      field.text.includes(`published on ${written(inDays(1))}.`),
-      'words it can’t read change nothing',
-    )
+    // words it can’t read change nothing
+    await the(field.text.includes(`published on ${written(inDays(1))}.`)).should.be.true()
 
     await picker.open()
-    assert.true(picker.calendar.isSelected(inDays(1)))
-    assert.ok(picker.calendar.yearDropdown(), 'month and year dropdowns')
+    await picker.calendar.read('isSelected', inDays(1)).should.be.true()
+    // month and year dropdowns
+    await the(Boolean(picker.calendar.yearDropdown())).should.be.true()
     const day = inDays(10)
     await picker.pick(day)
-    assert.false(picker.isOpen)
-    assert.strictEqual(input.value, written(day))
-    assert.true(field.text.includes(`published on ${written(day)}.`))
+    await picker.read('isOpen').should.be.false()
+    await input.read('value').should.equal(written(day))
+    await the(field.text.includes(`published on ${written(day)}.`)).should.be.true()
     await a11yAudit()
   })
 })

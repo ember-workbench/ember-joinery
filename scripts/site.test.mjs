@@ -77,6 +77,7 @@ describe('docs/site sections', () => {
         'testing',
         'formwright',
         'demo',
+        'shells',
         'guide',
         'siblings',
       ],
@@ -105,7 +106,10 @@ describe('docs/site links and files', () => {
   )
 
   it('links each guide page that exists', () => {
-    const guide = local.filter(url => url.startsWith('guide/') && url !== 'guide/')
+    // A shell's frame is the guide's parity route, not a page: 'docs/site shells' checks those.
+    const guide = local.filter(
+      url => url.startsWith('guide/') && url !== 'guide/' && !url.startsWith('guide/parity/'),
+    )
     assert.ok(guide.length > 0)
     for (const url of guide) {
       const page = url.slice('guide/'.length).split('#')[0]
@@ -144,6 +148,19 @@ describe('docs/site links and files', () => {
     for (const tag of tags) {
       assert.match(tag, /integrity="sha384-[^"]+"/, tag)
       assert.match(tag, /crossorigin="anonymous"/, tag)
+    }
+  })
+
+  it('loads a Prism grammar for the language of each code block, so each block has colour', () => {
+    // Prism's core has these grammars. A component script adds each other one.
+    const loaded = new Set(['markup', 'html', 'css', 'clike', 'javascript', 'plaintext', 'text'])
+    for (const [, name] of html.matchAll(/prism-([\w-]+)\.min\.js/g)) loaded.add(name)
+    const blocks = [...html.matchAll(/<pre\b[^>]*>\s*<code\b([^>]*)>/g)]
+    assert.ok(blocks.length > 0)
+    for (const [, attrs] of blocks) {
+      const lang = attrs.match(/class="language-([\w-]+)"/)?.[1]
+      assert.ok(lang, `a code block names no language: <code${attrs}>`)
+      assert.ok(loaded.has(lang), `no Prism grammar loads for language-${lang}`)
     }
   })
 })
@@ -383,5 +400,64 @@ describe('scripts/site-css.mjs', () => {
   it('fails, saying what to run, when the package is not built', () => {
     const repo = mkdtempSync(join(tmpdir(), 'site-css-'))
     assert.throws(() => copySiteCss(repo), /run `pnpm build` first/)
+  })
+})
+
+describe('docs/site shells', () => {
+  const gallery = readFileSync(join(site, 'shells.html'), 'utf8')
+  // The Shells section's guides, which are pages about shells, not shells.
+  const GUIDES = ['index', 'native-overlays', 'pwa', 'electron-and-tauri']
+  const shells = readdirSync(join(root, 'docs-app', 'app', 'templates', 'shells'))
+    .filter(name => name.endsWith('.md'))
+    .map(name => name.slice(0, -'.md'.length))
+    .filter(name => !GUIDES.includes(name))
+    .sort()
+  const linked = text =>
+    [
+      ...new Set(
+        attributes(text, 'href').map(href => /^guide\/shells\/([a-z0-9-]+)\.md$/.exec(href)?.[1]),
+      ),
+    ]
+      .filter(name => name && !GUIDES.includes(name))
+      .sort()
+  const framed = text =>
+    attributes(text, 'src')
+      .map(src => /^guide\/parity\/([a-z0-9-]+)\?/.exec(src)?.[1])
+      .filter(Boolean)
+
+  it('#shells links every shell of the guide, and says how many there are', () => {
+    assert.deepEqual(linked(section('shells')), shells)
+    assert.match(section('shells'), new RegExp(`Joinery has ${shells.length},`))
+    assert.match(section('shells'), new RegExp(`See all ${shells.length} shells`))
+  })
+
+  it('the gallery page links and frames every shell of the guide', () => {
+    assert.deepEqual(linked(gallery), shells)
+    assert.deepEqual(framed(gallery).sort(), shells)
+  })
+
+  it('frames only examples the guide has, on its parity route', () => {
+    const examples = new Set(
+      readdirSync(join(root, 'docs-app', 'app', 'examples'))
+        .filter(name => name.endsWith('.gts'))
+        .map(name => name.slice(0, -'.gts'.length)),
+    )
+    for (const name of [...framed(section('shells')), ...framed(gallery)]) {
+      assert.ok(examples.has(name), `no docs-app/app/examples/${name}.gts`)
+    }
+    for (const name of attributes(section('shells'), 'data-site-shell')) {
+      assert.ok(examples.has(name), `no docs-app/app/examples/${name}.gts`)
+    }
+  })
+
+  it("the gallery page is Joinery's markup, and loads only files the site has", () => {
+    for (const url of attributes(gallery, 'href').filter(
+      url => url.startsWith('guide/') && url !== 'guide/',
+    )) {
+      const page = url.slice('guide/'.length).split('#')[0]
+      assert.ok(guidePages.has(page), `${url}: no docs-app/app/templates/${page}`)
+    }
+    assert.match(gallery, /<link rel="stylesheet" href="site\.css" \/>/)
+    assert.match(gallery, /<script src="site\.js"><\/script>/)
   })
 })

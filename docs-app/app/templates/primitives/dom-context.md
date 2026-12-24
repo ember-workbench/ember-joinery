@@ -1,8 +1,9 @@
 # DOM Context
 
-Data shared with everything rendered inside a provider, as React's context is: `<Provide>`
-makes the data and `<Consume>` reads the nearest provider's, found by walking up the DOM.
-Reading it is synchronous and reactive. They are ember-primitives' `Provide` and `Consume`.
+Data that a provider shares with everything rendered inside it, as React's context does.
+`<Provide>` makes the data. `<Consume>` reads the data of the nearest provider, which it finds
+up the DOM. The read is synchronous and reactive. They are ember-primitives' `Provide` and
+`Consume`.
 
 <Example @name="dom-context-greeting" @title="A provider and a consumer" />
 
@@ -25,30 +26,31 @@ class Theme {
 </template>
 ```
 
-A class or function as `@data` is made into one instance for that provider, with its owner and
-lifetime (as [`createStore`](/primitives/store.md) does); anything else is given as is. The
-consumer's `@key` is the provider's `@data`, or its `@key`, and a class key types the data.
-Providers with the same key are independent: a consumer reads the nearest one above it.
+The provider makes a class or function in `@data` into one instance, as
+[`createStore`](/primitives/store.md) does. The instance has the provider's owner and lifetime.
+It gives anything else as it is. The consumer's `@key` is the provider's `@data`, or its `@key`.
+A class key gives the data its type. Providers with the same key are independent: a consumer
+reads the nearest one above it.
 
 ## Examples
 
 ### Reactive data
 
-Reading the data is reactive, and every consumer under one provider reads the same instance:
+The read is reactive. Every consumer under one provider reads the same instance:
 
 <Example @name="dom-context-counter" @title="One counter, two consumers" />
 
 ### Independent providers
 
 Providers with the same `@key` stay apart: each consumer reads the nearest one above it. A
-string key works for that, though it leaves the consumer's data untyped:
+string key also works, but then the consumer's data has no type:
 
 <Example @name="dom-context-independent" @title="Two stores under one key" />
 
 ### A function as data
 
-A function as `@data` is called once per provider, and what it returns is the data. Its
-destructors run when the provider goes, so a timer or a subscription stops with it:
+The provider calls a function in `@data` once, and the data is what it returns. Its destructors
+run when the provider goes, so a timer or a subscription stops with it:
 
 <Example @name="dom-context-timer" @title="A timer, read twice" />
 
@@ -62,7 +64,13 @@ destructors run when the provider goes, so a timer or a subscription stops with 
 | `@key`     | `string \| object`         | `@data` | What consumers ask for                                |
 | `@element` | tag name \| `false`        | `div`   | The provider's element (`display: contents`), or none |
 
-With `@element={{false}}` the provider marks its place with an empty text node, so it adds no
-element at all, but siblings that come after it can find it too, not only its descendants.
+With `@element={{false}}`, the provider marks its place with an empty text node, so it adds no
+element. Then siblings that come after it can find it too, not only its descendants.
 
-`Consume` takes `@key` and yields `{ data }`. Reading `data` with no provider above throws.
+`Consume` takes `@key` and yields `{ data }`. If there is no provider above, a read of `data`
+throws.
+
+`provided(node, key)` reads the same data from code: the nearest provider above `node`, or
+`undefined` when there is none. Use it in a component that renders `node` itself, such as a
+marker text node, and that must work with no provider too. Read it after `node` is in the DOM.
+The [shell toolbar](/components/app-shell.md#toolbar) uses it.

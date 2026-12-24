@@ -8,21 +8,23 @@ import CalendarBookedDates from 'docs-app/examples/calendar-booked-dates'
 module('Example | calendar-booked-dates', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('the booked days are struck through and can’t be picked', async function (assert) {
+  test('the booked days are struck through and can’t be picked', async function () {
     await render(<template><CalendarBookedDates /></template>)
     const calendar = new CalendarHarness()
     const year = new Date().getFullYear()
-    assert.strictEqual(calendar.caption, `February ${year}`)
-    assert.true(calendar.isSelected(new Date(year, 1, 3)))
+    await calendar.read('caption').should.equal(`February ${year}`)
+    await calendar.read('isSelected', new Date(year, 1, 3)).should.be.true()
     const booked = new Date(year, 1, 12)
-    assert.true(calendar.isDisabled(booked))
-    assert.strictEqual(calendar.disabledDays.length, 15)
-    const button = getComputedStyle(calendar.button(booked))
-    assert.strictEqual(button.textDecorationLine, 'line-through')
-    assert.strictEqual(getComputedStyle(calendar.cell(booked)).opacity, '1', 'opacity-100')
-    assert.false(calendar.isDisabled(new Date(year, 1, 11)))
+    await calendar.read('isDisabled', booked).should.be.true()
+    await calendar.read('disabledDays').should.have.length(15)
+    await calendar
+      .styleOf(calendar.button(booked), 'text-decoration-line')
+      .should.equal('line-through')
+    // opacity-100
+    await calendar.styleOf(calendar.cell(booked), 'opacity').should.equal('1')
+    await calendar.read('isDisabled', new Date(year, 1, 11)).should.be.false()
     await calendar.select(new Date(year, 1, 9))
-    assert.true(calendar.isSelected(new Date(year, 1, 9)))
+    await calendar.read('isSelected', new Date(year, 1, 9)).should.be.true()
     await a11yAudit()
   })
 })

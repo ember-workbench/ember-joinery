@@ -2,7 +2,7 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { AttachmentHarness } from '@ember-joinery/test-support'
+import { AttachmentHarness, the } from '@ember-joinery/test-support'
 import AttachmentStates from 'docs-app/examples/attachment-states'
 
 /**
@@ -20,11 +20,10 @@ const BUT_THE_ERROR = {
 module('Example | attachment-states', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('each upload state, said in words as well as by its look', async function (assert) {
+  test('each upload state, said in words as well as by its look', async function () {
     await render(<template><AttachmentStates /></template>)
     const attachments = AttachmentHarness.findAll()
-    assert.deepEqual(
-      attachments.map(attachment => [attachment.state, attachment.description]),
+    await the(attachments.map(attachment => [attachment.state, attachment.description])).should.eql(
       [
         ['idle', 'Ready to upload'],
         ['uploading', 'Uploading · 64%'],
@@ -33,13 +32,16 @@ module('Example | attachment-states', function (hooks) {
         ['done', 'Uploaded · 1.8 MB'],
       ],
     )
-    assert.deepEqual(
-      attachments.map(attachment => attachment.isBusy),
-      [false, true, true, false, false],
-    )
+    await the(attachments.map(attachment => attachment.isBusy)).should.eql([
+      false,
+      true,
+      true,
+      false,
+      false,
+    ])
     const failed = attachments[3]!
-    assert.true(failed.isError)
-    assert.deepEqual(failed.actionLabels, ['Retry upload', 'Remove financial-model.xlsx'])
+    await failed.read('isError').should.be.true()
+    await failed.read('actionLabels').should.eql(['Retry upload', 'Remove financial-model.xlsx'])
     await a11yAudit(ALL_BUT_CONTRAST)
     await a11yAudit(BUT_THE_ERROR, { runOnly: ['color-contrast'] })
   })

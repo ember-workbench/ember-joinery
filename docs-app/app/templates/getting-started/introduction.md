@@ -1,42 +1,46 @@
 # Introduction
 
-Joinery is [shadcn/ui](https://ui.shadcn.com/) for Ember: every component on ui.shadcn.com,
-written the modern Ember way, on a headless primitives layer, and each with a test harness.
+Joinery is [shadcn/ui](https://ui.shadcn.com/) for Ember. It has every component on
+ui.shadcn.com, written the modern Ember way. Each component is on a headless primitives layer and
+has a test harness.
 
 - **Components you compose.** Each component yields its parts
-  (`<Dialog as |d|><d.Trigger>…</d.Trigger><d.Content>…`), and its state can be left to it or
-  controlled through `@open` and `@onOpenChange`, `@value` and `@onValueChange`, as in Radix.
-  Every part takes `@as` for another tag, or a modifier for your own element
+  (`<Dialog as |d|><d.Trigger>…</d.Trigger><d.Content>…`). A component can keep its own state.
+  Or you can control the state, as in Radix, through `@open` and `@onOpenChange` or `@value` and
+  `@onValueChange`. Every part takes `@as` for another tag, or a modifier for your own element
   (`<LinkTo {{d.trigger}}>`), as upstream's `asChild` does.
-- **shadcn's design, compiled.** The styles are shadcn's own style sheets, all eight of them,
-  ported, and the theme tokens use shadcn's names, so any shadcn theme pastes in unchanged. The
-  CSS ships compiled, so Tailwind is optional.
+- **shadcn's design, compiled.** The styles are shadcn's own eight style sheets, ported. The
+  theme tokens use shadcn's names, so you can paste in any shadcn theme with no change. The CSS
+  ships compiled, so Tailwind is optional.
 - **Headless primitives.** `@ember-joinery/primitives` is the unstyled, accessible behaviour
   underneath, including everything [ember-primitives](https://github.com/universal-ember/ember-primitives)
   offers. Use it on its own when you bring your own styles.
-- **A harness for every component.** `@ember-joinery/test-support` drives each component the
-  way a user does, and reads its state through ARIA, so every test checks the ARIA contract too.
+- **A harness for every component.** `@ember-joinery/test-support` drives each component as a
+  user does. It reads the component's state through ARIA, so every test also checks the ARIA
+  contract.
 - **Accessible.** WCAG 2.2 AA, the WAI-ARIA keyboard patterns, and right-to-left layouts, with
   an axe audit in every test. See [Accessibility](/accessibility/index.md).
 
 <div class="callout">
 
-**Joinery 1.0.0 is in review.** Every component is built, and nothing is on npm yet: the
-packages publish once the release is merged. The plan, and every decision behind it, is in
-[JOINERY_PLAN.md](https://github.com/joegaudet/ember-joinery/blob/main/JOINERY_PLAN.md).
+**Joinery 1.0.0 is in review.** All the components are complete, but nothing is on npm yet. The
+packages publish after the release merges. The plan, and every decision behind it, is in
+[docs/prd/2026-11-11-joinery-plan/index.html](https://ember-workbench.dev/joinery/docs/prd/2026-11-11-joinery-plan/index.html).
 
 </div>
 
 ## Live examples
 
-Every example in this guide is live, and every one is tested.
+Every example in this guide is live, and a test covers each one.
 
 <Example @name="introduction" @title="A first example" />
 
-**Preview** shows the example running. **Template** shows its exact source, and **Test** shows
-the test that covers it: write yours the same way. Each component page shows every example its
-[ui.shadcn.com](https://ui.shadcn.com/docs/components) page has, ported, and the switchers above
-a preview show it in any style, base colour and radius, light or dark, right to left, and at a
+**Preview** shows the example running. **Template** shows its exact source. **Test** shows the
+test that covers it. Write your tests the same way.
+
+Each component page shows a port of every example on its
+[ui.shadcn.com](https://ui.shadcn.com/docs/components) page. The switchers above a preview change
+its style, base colour and radius. They also show it light or dark, right to left, and at a
 phone's width.
 
 ## The packages
@@ -53,10 +57,10 @@ phone's width.
 
 - [Installation](/getting-started/installation.md): add Joinery to a Vite, classic or Tailwind
   app.
-- [Copy components](/getting-started/copy.md): copy a component's source in, to change it as
-  your own, and update it later.
+- [Copy components](/getting-started/copy.md): copy a component's source into your app, so that
+  you can change it, and update it later.
 - [Theming](/getting-started/theming.md), [Styles](/getting-started/styles.md) and the
-  [Theme Builder](/getting-started/theme-builder.md): make it look like yours.
+  [Theme Builder](/getting-started/theme-builder.md): make Joinery look like your app.
 - [Dark mode](/getting-started/dark-mode.md).
 - [Accessibility](/accessibility/index.md): what each component does for you, and how to test it.
 - [Internationalization](/internationalization/index.md): the components' strings in your

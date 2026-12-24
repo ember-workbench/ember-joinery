@@ -2,7 +2,7 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { FieldHarness, ToggleGroupHarness } from '@ember-joinery/test-support'
+import { FieldHarness, ToggleGroupHarness, the } from '@ember-joinery/test-support'
 import ToggleGroupFontWeightSelector from 'docs-app/examples/toggle-group-font-weight-selector'
 
 /**
@@ -21,31 +21,34 @@ const BUT_MUTED_ON_MUTED = {
 module('Example | toggle-group-font-weight-selector', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('four weights in a field, one at a time, which the description names', async function (assert) {
+  test('four weights in a field, one at a time, which the description names', async function () {
     await render(<template><ToggleGroupFontWeightSelector /></template>)
     const field = new FieldHarness()
     const weight = field.find(ToggleGroupHarness)
 
-    assert.strictEqual(field.label, 'Font Weight')
-    assert.dom(weight.element).hasAria('labelledby', field.labelElement!.id)
-    assert.deepEqual(weight.itemValues, ['light', 'normal', 'medium', 'bold'])
-    assert.deepEqual(weight.value, ['normal'])
-    assert.strictEqual(weight.variant, 'outline')
-    assert.strictEqual(weight.size, 'lg')
-    assert.strictEqual(weight.spacing, 2)
-    assert.strictEqual(field.description, 'Use font-normal to set the font weight.')
-    assert.strictEqual(weight.item('bold').offsetWidth, 64, 'each item size-16')
+    await field.read('label').should.equal('Font Weight')
+    await weight.attributeOf('element', 'aria-labelledby').should.equal(field.labelElement!.id)
+    await weight.read('itemValues').should.eql(['light', 'normal', 'medium', 'bold'])
+    await weight.read('value').should.eql(['normal'])
+    await weight.read('variant').should.equal('outline')
+    await weight.read('size').should.equal('lg')
+    await weight.read('spacing').should.equal(2)
+    await field.read('description').should.equal('Use font-normal to set the font weight.')
+    // each item size-16
+    await the(weight.item('bold').offsetWidth).should.equal(64)
 
     await weight.toggle('bold')
-    assert.deepEqual(weight.value, ['bold'])
-    assert.strictEqual(field.description, 'Use font-bold to set the font weight.')
+    await weight.read('value').should.eql(['bold'])
+    await field.read('description').should.equal('Use font-bold to set the font weight.')
 
     await weight.focus('bold')
     await weight.press('ArrowLeft')
-    assert.strictEqual(weight.focused, 'medium', 'the arrows move between the weights')
+    // the arrows move between the weights
+    await weight.read('focused').should.equal('medium')
     await weight.toggle('medium')
-    assert.deepEqual(weight.value, ['medium'], 'one weight at a time')
-    assert.strictEqual(field.description, 'Use font-medium to set the font weight.')
+    // one weight at a time
+    await weight.read('value').should.eql(['medium'])
+    await field.read('description').should.equal('Use font-medium to set the font weight.')
     await a11yAudit(BUT_MUTED_ON_MUTED)
   })
 })

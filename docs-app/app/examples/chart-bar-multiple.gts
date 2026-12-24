@@ -1,5 +1,5 @@
 import { Card, Icon } from '@ember-joinery/ember'
-import { ChartContainer, ChartTooltipContent, type ChartConfig } from '@ember-joinery/chart'
+import { ChartContainer, ChartTooltipContent } from '@ember-joinery/chart'
 import { TrendingUp } from 'lucide'
 
 const chartData = [
@@ -11,17 +11,6 @@ const chartData = [
   { month: 'June', desktop: 214, mobile: 140 },
 ]
 
-const chartConfig = {
-  desktop: {
-    label: 'Desktop',
-    color: 'var(--chart-1)',
-  },
-  mobile: {
-    label: 'Mobile',
-    color: 'var(--chart-2)',
-  },
-} satisfies ChartConfig
-
 const monthAbbr = (value: string) => value.slice(0, 3)
 
 <template>
@@ -31,7 +20,9 @@ const monthAbbr = (value: string) => value.slice(0, 3)
       <card.Description>January - June 2024</card.Description>
     </card.Header>
     <card.Content>
-      <ChartContainer @config={{chartConfig}} as |chart|>
+      <ChartContainer as |chart|>
+        <chart.Series @key="desktop" @label="Desktop" @color="var(--chart-1)" />
+        <chart.Series @key="mobile" @label="Mobile" @color="var(--chart-2)" />
         <chart.BarChart @accessibilityLayer={{true}} @data={{chartData}} as |c|>
           <c.CartesianGrid @vertical={{false}} />
           <c.XAxis

@@ -2,8 +2,9 @@ import Component from '@glimmer/component'
 import { fn } from '@ember/helper'
 import { on } from '@ember/modifier'
 import { ArrowUp } from 'lucide'
-import { Button, Icon, Table } from '@ember-joinery/ember'
+import { Button, CameraControls, Icon, Table } from '@ember-joinery/ember'
 import { Carousel } from '@ember-joinery/carousel'
+import { Scene } from '@ember-joinery/scene'
 import { CodeBlock, highlightedCode } from '@ember-joinery/code-block'
 import { FileUpload } from '@ember-joinery/file-upload'
 import {
@@ -100,6 +101,12 @@ class Fruit extends Component {
       <c.Previous />
       <c.Next />
     </Carousel>
+    {{! The scene add-on, so this build covers Three.js. A browser with no WebGL shows its
+        fallback, and the camera controls stay. }}
+    <CameraControls @name="model" @label="Model" style="width: 480px" as |cc|>
+      <cc.View style="height: 240px"><Scene @name="model" @state={{cc.state}} /></cc.View>
+      <cc.Toolbar />
+    </CameraControls>
     <FileUpload @name="attachments" @multiple={{true}} @label="Attachments" />
     <Fruit />
     <RichTextEditor @name="notes" @label="Notes" @defaultValue="<p>Shipping today</p>" />

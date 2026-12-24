@@ -13,7 +13,7 @@ import {
   thumbSize,
   type ScrollAreaType,
 } from '@ember-joinery/primitives/scroll-area'
-import { ScrollAreaHarness } from '@ember-joinery/test-support'
+import { ScrollAreaHarness, the } from '@ember-joinery/test-support'
 
 const ITEMS = Array.from({ length: 30 }, (_, i) => `Item ${i + 1}`)
 const AREA = 'width: 200px; height: 100px'
@@ -25,7 +25,7 @@ const THUMB = 'flex: 1; background: gray'
 module('Integration | primitives | scroll-area', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('the viewport scrolls with its own scrollbars hidden, and the area draws its own', async function (assert) {
+  test('the viewport scrolls with its own scrollbars hidden, and the area draws its own', async function () {
     await render(
       <template>
         <ScrollArea @name="list" @type="always" style={{AREA}} as |s|>
@@ -38,42 +38,39 @@ module('Integration | primitives | scroll-area', function (hooks) {
     )
     const list = new ScrollAreaHarness('list')
     const viewport = list.viewport
-    assert.dom(list.element).hasAttribute('data-slot', 'scroll-area')
-    assert.strictEqual(getComputedStyle(list.element).position, 'relative')
-    assert.strictEqual(getComputedStyle(viewport).overflowY, 'scroll')
-    assert.strictEqual(getComputedStyle(viewport).overflowX, 'hidden', 'no horizontal scrollbar')
-    assert.strictEqual(getComputedStyle(viewport).scrollbarWidth, 'none')
-    assert.dom(viewport).hasAttribute('tabindex', '0', 'a keyboard can scroll it')
-    assert.ok(list.maxScrollTop >= 500, 'the content is taller than the viewport')
+    await list.attributeOf('element', 'data-slot').should.equal('scroll-area')
+    await list.styleOf('element', 'position').should.equal('relative')
+    await list.styleOf('viewport', 'overflow-y').should.equal('scroll')
+    // no horizontal scrollbar
+    await list.styleOf('viewport', 'overflow-x').should.equal('hidden')
+    await list.styleOf('viewport', 'scrollbar-width').should.equal('none')
+    // a keyboard can scroll it
+    await list.attributeOf('viewport', 'tabindex').should.equal('0')
+    // the content is taller than the viewport
+    await list.read('maxScrollTop').should.not.be.below(500)
 
     const bar = list.scrollbar()!
-    assert
-      .dom(bar)
-      .hasAttribute('data-orientation', 'vertical')
-      .hasAttribute('data-state', 'visible')
-    assert.strictEqual(getComputedStyle(bar).position, 'absolute')
-    assert.strictEqual(getComputedStyle(bar).right, '0px', 'along the end')
-    assert.strictEqual(getComputedStyle(bar).top, '0px')
-    const thumb = list.thumb()!
-    assert.dom(thumb).hasAttribute('data-state', 'visible')
+    await list.attributeOf(bar, 'data-orientation').should.equal('vertical')
+    await list.attributeOf(bar, 'data-state').should.equal('visible')
+    await list.styleOf(bar, 'position').should.equal('absolute')
+    // along the end
+    await list.styleOf(bar, 'right').should.equal('0px')
+    await list.styleOf(bar, 'top').should.equal('0px')
+    await list.attributeOf(list.thumb(), 'data-state').should.equal('visible')
     const track = bar.clientHeight - 2
     const share = viewport.clientHeight / viewport.scrollHeight
-    assert.strictEqual(
-      Math.round(list.thumbLength()),
-      Math.round(Math.max(track * share, 18)),
-      'the thumb shows the share of the content in view',
-    )
+    // the thumb shows the share of the content in view
+    await the(Math.round(list.thumbLength())).should.equal(Math.round(Math.max(track * share, 18)))
 
     await list.scrollTo({ top: list.maxScrollTop / 2 })
-    assert.strictEqual(
-      Math.round(list.thumbOffset()),
+    // halfway down, halfway along
+    await the(Math.round(list.thumbOffset())).should.equal(
       Math.round((track - list.thumbLength()) / 2),
-      'halfway down, halfway along',
     )
     await a11yAudit()
   })
 
-  test('hover: the scrollbar shows while the pointer is over the area, and the hide delay after', async function (assert) {
+  test('hover: the scrollbar shows while the pointer is over the area, and the hide delay after', async function () {
     await render(
       <template>
         <ScrollArea @name="hover" @scrollHideDelay={{50}} style={{AREA}} as |s|>
@@ -85,16 +82,19 @@ module('Integration | primitives | scroll-area', function (hooks) {
       </template>,
     )
     const area = new ScrollAreaHarness('hover')
-    assert.strictEqual(area.scrollbar(), null, 'hidden until the pointer comes')
-    assert.strictEqual(getComputedStyle(area.viewport).overflowY, 'scroll', 'it scrolls anyway')
+    // hidden until the pointer comes
+    await area.read('scrollbar').should.be.null()
+    // it scrolls anyway
+    await area.styleOf('viewport', 'overflow-y').should.equal('scroll')
     await area.hover()
-    assert.true(area.isScrollbarVisible())
+    await area.read('isScrollbarVisible').should.be.true()
     await area.unhover()
-    assert.strictEqual(area.scrollbar(), null, 'gone once the delay is up')
+    // gone once the delay is up
+    await area.read('scrollbar').should.be.null()
     await a11yAudit()
   })
 
-  test('hover and auto: no scrollbar when the content fits', async function (assert) {
+  test('hover and auto: no scrollbar when the content fits', async function () {
     await render(
       <template>
         <ScrollArea @name="fits" @type="auto" style={{AREA}} as |s|>
@@ -111,12 +111,13 @@ module('Integration | primitives | scroll-area', function (hooks) {
     )
     const fits = new ScrollAreaHarness('fits')
     await fits.hover()
-    assert.strictEqual(fits.scrollbar(), null)
-    assert.true(new ScrollAreaHarness('long').isScrollbarVisible(), 'auto shows it without hover')
+    await fits.read('scrollbar').should.be.null()
+    // auto shows it without hover
+    await new ScrollAreaHarness('long').read('isScrollbarVisible').should.be.true()
     await a11yAudit()
   })
 
-  test('scroll: the scrollbar shows while scrolling, and goes once it stops', async function (assert) {
+  test('scroll: the scrollbar shows while scrolling, and goes once it stops', async function () {
     await render(
       <template>
         <ScrollArea @name="scroll" @type="scroll" @scrollHideDelay={{50}} style={{AREA}} as |s|>
@@ -128,16 +129,18 @@ module('Integration | primitives | scroll-area', function (hooks) {
       </template>,
     )
     const area = new ScrollAreaHarness('scroll')
-    assert.strictEqual(area.scrollbar(), null)
+    await area.read('scrollbar').should.be.null()
     area.viewport.scrollTop = 100
     await new Promise(resolve => requestAnimationFrame(resolve))
-    assert.true(area.isScrollbarVisible(), 'shown while scrolling')
+    // shown while scrolling
+    await area.read('isScrollbarVisible').should.be.true()
     await settled()
-    assert.strictEqual(area.scrollbar(), null, 'hidden after the scroll ends and the delay')
+    // hidden after the scroll ends and the delay
+    await area.read('scrollbar').should.be.null()
     await a11yAudit()
   })
 
-  test('the thumb drags, the track jumps, and the wheel over the scrollbar scrolls', async function (assert) {
+  test('the thumb drags, the track jumps, and the wheel over the scrollbar scrolls', async function () {
     await render(
       <template>
         <ScrollArea @name="drag" @type="always" style={{AREA}} as |s|>
@@ -151,20 +154,21 @@ module('Integration | primitives | scroll-area', function (hooks) {
     const area = new ScrollAreaHarness('drag')
     const track = area.scrollbar()!.clientHeight - 2
     await area.dragThumb('vertical', 20)
-    assert.strictEqual(
-      Math.round(area.scrollTop),
+    // the content moves as far as the thumb, in proportion
+    await the(Math.round(area.scrollTop)).should.equal(
       Math.round((20 / (track - area.thumbLength())) * area.maxScrollTop),
-      'the content moves as far as the thumb, in proportion',
     )
     await area.pressTrack('vertical', 1)
-    assert.strictEqual(area.scrollTop, area.maxScrollTop, 'pressed at the end: scrolled to the end')
+    // pressed at the end: scrolled to the end
+    await area.read('scrollTop').should.equal(area.maxScrollTop)
     await area.scrollTo({ top: 0 })
-    assert.true(await area.wheel('vertical', 60), "the page doesn't scroll")
-    assert.strictEqual(area.scrollTop, 60)
+    // the page doesn't scroll
+    await area.read('wheel', 'vertical', 60).should.be.true()
+    await area.read('scrollTop').should.equal(60)
     await a11yAudit()
   })
 
-  test('two scrollbars and the corner between them', async function (assert) {
+  test('two scrollbars and the corner between them', async function () {
     await render(
       <template>
         <ScrollArea @name="both" @type="always" style={{AREA}} as |s|>
@@ -182,30 +186,28 @@ module('Integration | primitives | scroll-area', function (hooks) {
       </template>,
     )
     const area = new ScrollAreaHarness('both')
-    assert.strictEqual(getComputedStyle(area.viewport).overflowX, 'scroll')
-    assert.true(area.isScrollbarVisible('horizontal'))
+    await area.styleOf('viewport', 'overflow-x').should.equal('scroll')
+    await area.read('isScrollbarVisible', 'horizontal').should.be.true()
+    // the corner is there
+    await area.locate('corner').should.not.be.absent()
     const corner = area.corner!
-    assert.ok(corner, 'the corner is there')
     const vertical = area.scrollbar('vertical')!
     const horizontal = area.scrollbar('horizontal')!
-    assert.strictEqual(corner.offsetWidth, vertical.offsetWidth, "the vertical scrollbar's width")
-    assert.strictEqual(corner.offsetHeight, horizontal.offsetHeight)
-    assert.strictEqual(
-      vertical.offsetHeight,
+    // the vertical scrollbar's width
+    await the(corner.offsetWidth).should.equal(vertical.offsetWidth)
+    await the(corner.offsetHeight).should.equal(horizontal.offsetHeight)
+    // the vertical scrollbar stops at the corner
+    await the(vertical.offsetHeight).should.equal(
       area.element.clientHeight - horizontal.offsetHeight,
-      'the vertical scrollbar stops at the corner',
     )
-    assert.strictEqual(
-      horizontal.offsetWidth,
-      area.element.clientWidth - vertical.offsetWidth,
-      'and the horizontal one',
-    )
+    // and the horizontal one
+    await the(horizontal.offsetWidth).should.equal(area.element.clientWidth - vertical.offsetWidth)
     await area.scrollTo({ left: 200 })
-    assert.ok(area.thumbOffset('horizontal') > 0)
+    await area.read('thumbOffset', 'horizontal').should.be.above(0)
     await a11yAudit()
   })
 
-  test('right to left, the vertical scrollbar is on the left, and the horizontal thumb starts on the right', async function (assert) {
+  test('right to left, the vertical scrollbar is on the left, and the horizontal thumb starts on the right', async function () {
     await render(
       <template>
         <DirectionProvider @dir="rtl">
@@ -224,21 +226,20 @@ module('Integration | primitives | scroll-area', function (hooks) {
       </template>,
     )
     const area = new ScrollAreaHarness('rtl')
-    assert.strictEqual(getComputedStyle(area.scrollbar('vertical')!).left, '0px', 'on the left')
+    // on the left
+    await area.styleOf(area.scrollbar('vertical'), 'left').should.equal('0px')
     const bar = area.scrollbar('horizontal')!
     const track = bar.clientWidth - 2
     const length = area.thumbLength('horizontal')
-    assert.strictEqual(
-      Math.round(area.thumbOffset('horizontal')),
-      Math.round(track - length),
-      'scrolled to the start, which is the right',
-    )
+    // scrolled to the start, which is the right
+    await the(Math.round(area.thumbOffset('horizontal'))).should.equal(Math.round(track - length))
     await area.scrollTo({ left: -area.maxScrollLeft })
-    assert.strictEqual(Math.round(area.thumbOffset('horizontal')), 0, 'and the end is on the left')
+    // and the end is on the left
+    await the(Math.round(area.thumbOffset('horizontal'))).should.equal(0)
     await a11yAudit()
   })
 
-  test('a scrollbar on its own finds its area, from inside the viewport', async function (assert) {
+  test('a scrollbar on its own finds its area, from inside the viewport', async function () {
     class State {
       @tracked type: ScrollAreaType = 'always'
     }
@@ -256,33 +257,32 @@ module('Integration | primitives | scroll-area', function (hooks) {
       </template>,
     )
     const area = new ScrollAreaHarness('own')
-    assert.true(area.isScrollbarVisible('horizontal'))
-    assert.strictEqual(getComputedStyle(area.viewport).overflowY, 'hidden')
+    await area.read('isScrollbarVisible', 'horizontal').should.be.true()
+    await area.styleOf('viewport', 'overflow-y').should.equal('hidden')
     const bar = area.scrollbar('horizontal')!
-    assert.strictEqual(bar.offsetParent, area.element, 'placed against the area, not the content')
-    assert.strictEqual(bar.offsetTop + bar.offsetHeight, area.element.clientHeight, 'at its bottom')
+    // placed against the area, not the content
+    await the(bar.offsetParent).should.equal(area.element)
+    // at its bottom
+    await the(bar.offsetTop + bar.offsetHeight).should.equal(area.element.clientHeight)
     await a11yAudit()
   })
 
-  test('the thumb math, as Radix has it', function (assert) {
+  test('the thumb math, as Radix has it', async function () {
     const sizes = {
       content: 400,
       viewport: 100,
       scrollbar: { size: 100, paddingStart: 1, paddingEnd: 1 },
     }
-    assert.strictEqual(thumbSize(sizes), 24.5, 'a quarter of the track')
-    assert.strictEqual(thumbSize({ ...sizes, content: 10000 }), 18, 'never smaller than 18px')
-    assert.strictEqual(thumbOffset(0, sizes), 0)
-    assert.strictEqual(thumbOffset(300, sizes), 98 - 24.5, 'at the end of the track')
-    assert.strictEqual(
-      scrollFromPointer(1 + 24.5 / 2, 0, sizes),
-      0,
-      'the thumb centred at the start',
-    )
-    assert.strictEqual(
-      thumbOffset(-300, sizes, 'rtl'),
-      -(98 - 24.5),
-      'right to left, scrolling is negative, and the thumb moves left from the right',
-    )
+    // a quarter of the track
+    await the(thumbSize(sizes)).should.equal(24.5)
+    // never smaller than 18px
+    await the(thumbSize({ ...sizes, content: 10000 })).should.equal(18)
+    await the(thumbOffset(0, sizes)).should.equal(0)
+    // at the end of the track
+    await the(thumbOffset(300, sizes)).should.equal(98 - 24.5)
+    // the thumb centred at the start
+    await the(scrollFromPointer(1 + 24.5 / 2, 0, sizes)).should.equal(0)
+    // right to left, scrolling is negative, and the thumb moves left from the right
+    await the(thumbOffset(-300, sizes, 'rtl')).should.equal(-(98 - 24.5))
   })
 })

@@ -8,28 +8,28 @@ import SelectInvalid from 'docs-app/examples/select-invalid'
 module('Example | select-invalid', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('the field and its trigger show the error', async function (assert) {
+  test('the field and its trigger show the error', async function () {
     await render(<template><SelectInvalid /></template>)
     const field = new FieldHarness()
-    assert.true(field.isInvalid)
-    assert.strictEqual(field.label, 'Fruit')
-    assert.strictEqual(field.error, 'Please select a fruit.')
+    await field.read('isInvalid').should.be.true()
+    await field.read('label').should.equal('Fruit')
+    await field.read('error').should.equal('Please select a fruit.')
 
     const select = new SelectHarness()
-    assert.true(select.isInvalid)
-    assert.strictEqual(select.label, 'Fruit', 'named by the field’s label')
-    assert.true(select.isPlaceholder)
-    assert.strictEqual(
-      getComputedStyle(select.trigger).borderTopColor,
-      getComputedStyle(field.element).color,
-      'the trigger’s border takes the field’s destructive colour',
-    )
+    await select.read('isInvalid').should.be.true()
+    // named by the field’s label
+    await select.read('label').should.equal('Fruit')
+    await select.read('isPlaceholder').should.be.true()
+    // the trigger’s border takes the field’s destructive colour
+    await select
+      .styleOf('trigger', 'border-top-color')
+      .should.equal(await field.styleOf('element', 'color'))
     await a11yAudit()
 
     await select.open()
-    assert.deepEqual(select.optionTexts, ['Apple', 'Banana', 'Blueberry'])
+    await select.read('optionTexts').should.eql(['Apple', 'Banana', 'Blueberry'])
     await select.pressOption('apple')
-    assert.strictEqual(select.valueText, 'Apple')
+    await select.read('valueText').should.equal('Apple')
     await a11yAudit()
   })
 })

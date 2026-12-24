@@ -1,9 +1,9 @@
 # Link Helper
 
-`(link href)` says what an app needs to know about a link to render it: whether it leaves the
-app (`isExternal`), whether it is the current route (`isActive`, for an active style or
-`aria-current`), and a click handler that routes it (`handleClick`). A design system's own
-`Link` builds on it. It is ember-primitives' `link` helper.
+`(link href)` tells an app what it needs to know to render a link. It tells if the link leaves
+the app (`isExternal`). It tells if the link is the current route (`isActive`, for an active
+style or `aria-current`). It gives a click handler that routes it (`handleClick`). A design
+system's own `Link` builds on it. It is ember-primitives' `link` helper.
 
 <Example @name="link-helper-nav" @title="A nav that knows where you are" />
 
@@ -25,11 +25,11 @@ import { link } from '@ember-joinery/primitives/link-helper'
 </template>
 ```
 
-The `href` is the full path, with the app's `rootURL` (the router service has it as
-`rootURL`). `isActive` is reactive, and never true for an external link or one outside the
-`rootURL`. `handleClick` turns a click on a link to one of the app's routes into a transition,
-leaving the rest to the browser, as [`properLinks`](/primitives/proper-links.md) does for every
-link; with `properLinks` on the router, it isn't needed.
+The `href` is the full path, with the app's `rootURL` (the router service has it as `rootURL`).
+`isActive` is reactive. It is never true for an external link or for a link outside the
+`rootURL`. `handleClick` turns a click on a link to one of the app's routes into a transition.
+It leaves the rest to the browser, as [`properLinks`](/primitives/proper-links.md) does for
+every link. With `properLinks` on the router, you do not need it.
 
 ## API
 
@@ -54,11 +54,11 @@ The module also exports, for use in JavaScript:
 
 ### From ember-primitives
 
-The same helper, from `@ember-joinery/primitives/link-helper` (ember-primitives'
-`helpers/link`). Joinery's `isActive` also handles the app's `rootURL` when query params count,
-and with `includeActiveQueryParams=true` the link's own params must match too, not only the
-current URL's. The module's other exports are renamed, so their names say what they are about
-next to everything else `@ember-joinery/primitives` exports:
+It is the same helper, from `@ember-joinery/primitives/link-helper` (ember-primitives'
+`helpers/link`). Joinery's `isActive` also handles the app's `rootURL` when query params count.
+With `includeActiveQueryParams=true`, the link's own params must match too, not only the current
+URL's. The module's other exports have new names. Thus their names tell what they are about,
+next to everything else that `@ember-joinery/primitives` exports:
 
 | ember-primitives (`helpers/link`) | Joinery           |
 | --------------------------------- | ----------------- |
@@ -69,5 +69,5 @@ next to everything else `@ember-joinery/primitives` exports:
 
 ## Testing
 
-`setupRouting` from `@ember-joinery/test-support` gives a test its own routes (see
-[Proper Links](/primitives/proper-links.md#testing)); then `visit()` and click as a user would.
+`setupRouting` from `@ember-joinery/test-support` gives a test its own routes (see [Proper
+Links](/primitives/proper-links.md#testing)). Then `visit()` and click as a user does.

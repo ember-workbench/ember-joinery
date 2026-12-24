@@ -123,8 +123,10 @@ module('Integration | formwright | harnesses', function (hooks) {
 
   test('registerJoineryControls() can leave out or pick controls', async function (assert) {
     try {
-      registerControl('input', Input)
-      registerControl('select', Select)
+      // Formwright's own components, by names that Joinery declares for its components: the
+      // name typed as a string takes any control.
+      registerControl<string>('input', Input)
+      registerControl<string>('select', Select)
       registerJoineryControls({ except: ['select'] })
       assert.strictEqual(lookupControl('input'), InputControl)
       assert.strictEqual(lookupControl('select'), Select, "Formwright's own select stays")

@@ -5,7 +5,6 @@ import {
   ChartTooltipContent,
   Rectangle,
   type BarShapeSignature,
-  type ChartConfig,
 } from '@ember-joinery/chart'
 import { TrendingUp } from 'lucide'
 
@@ -17,35 +16,19 @@ const chartData = [
   { browser: 'other', visitors: 90, fill: 'var(--color-other)' },
 ]
 
-const chartConfig = {
-  visitors: {
-    label: 'Visitors',
-  },
-  chrome: {
-    label: 'Chrome',
-    color: 'var(--chart-1)',
-  },
-  safari: {
-    label: 'Safari',
-    color: 'var(--chart-2)',
-  },
-  firefox: {
-    label: 'Firefox',
-    color: 'var(--chart-3)',
-  },
-  edge: {
-    label: 'Edge',
-    color: 'var(--chart-4)',
-  },
-  other: {
-    label: 'Other',
-    color: 'var(--chart-5)',
-  },
-} satisfies ChartConfig
+// The labels: the series declare them, and the ticks of the y-axis show them.
+const labels = {
+  visitors: 'Visitors',
+  chrome: 'Chrome',
+  safari: 'Safari',
+  firefox: 'Firefox',
+  edge: 'Edge',
+  other: 'Other',
+}
 
 const ACTIVE_INDEX = 2
 
-const browserLabel = (value: string) => chartConfig[value as keyof typeof chartConfig]?.label
+const browserLabel = (value: string) => labels[value as keyof typeof labels]
 const isActive = (index: number) => index === ACTIVE_INDEX
 
 // Each bar, the active one dashed (upstream's `shape` function). Glimmer has no spread, so the
@@ -71,7 +54,13 @@ const BarShape: TOC<BarShapeSignature> = <template>
       <card.Description>January - June 2024</card.Description>
     </card.Header>
     <card.Content>
-      <ChartContainer @config={{chartConfig}} as |chart|>
+      <ChartContainer as |chart|>
+        <chart.Series @key="visitors" @label={{labels.visitors}} />
+        <chart.Series @key="chrome" @label={{labels.chrome}} @color="var(--chart-1)" />
+        <chart.Series @key="safari" @label={{labels.safari}} @color="var(--chart-2)" />
+        <chart.Series @key="firefox" @label={{labels.firefox}} @color="var(--chart-3)" />
+        <chart.Series @key="edge" @label={{labels.edge}} @color="var(--chart-4)" />
+        <chart.Series @key="other" @label={{labels.other}} @color="var(--chart-5)" />
         <chart.BarChart @accessibilityLayer={{true}} @data={{chartData}} as |c|>
           <c.CartesianGrid @vertical={{false}} />
           <c.XAxis

@@ -1,0 +1,80 @@
+/*
+ * Joinery's own: shadcn/ui has no pull to refresh, so nothing here is ported from upstream's
+ * style sheets, and it is the same in every style. It wraps the content, so its elements are
+ * styled by `data-jn-pull-to-refresh-*` attributes, not `data-slot`.
+ *
+ * The component sets `--jn-pull-distance` on the root: how far the indicator is pulled.
+ */
+:where([data-jn-pull-to-refresh]) {
+  --pull-to-refresh-indicator-size: 2.25rem;
+  --jn-pull-distance: 0px;
+  position: relative;
+  box-sizing: border-box;
+}
+
+/* The root scrolls, and keeps the browser's own pull to refresh off. */
+:where([data-jn-pull-to-refresh][data-scroll='root']) {
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+
+/* The indicator sticks to the top of the scroll container and takes no room. */
+:where([data-jn-pull-to-refresh-indicator]) {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 10;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--pull-to-refresh-indicator-size);
+  block-size: var(--pull-to-refresh-indicator-size);
+  margin-inline: auto;
+  margin-block-end: calc(var(--pull-to-refresh-indicator-size) * -1);
+  border-radius: 9999px;
+  background-color: var(--background);
+  color: var(--foreground);
+  box-shadow:
+    0 0 0 1px var(--border),
+    0 2px 8px -2px rgb(0 0 0 / 0.2);
+  pointer-events: none;
+  transform: translateY(calc(var(--jn-pull-distance) - 100%));
+  transition: transform 200ms ease;
+}
+
+:where([data-jn-pull-to-refresh][data-state='idle'] > [data-jn-pull-to-refresh-indicator]) {
+  visibility: hidden;
+}
+
+/* It follows the finger. */
+:where(
+  [data-jn-pull-to-refresh][data-state='pulling'] > [data-jn-pull-to-refresh-indicator],
+  [data-jn-pull-to-refresh][data-state='armed'] > [data-jn-pull-to-refresh-indicator]
+) {
+  transition: none;
+}
+
+:where([data-jn-pull-to-refresh-indicator] > svg) {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}
+
+:where([data-jn-pull-to-refresh-arrow]) {
+  transition: rotate 150ms ease;
+}
+
+:where(
+  [data-state='armed'] > [data-jn-pull-to-refresh-indicator] > [data-jn-pull-to-refresh-arrow]
+) {
+  rotate: 180deg;
+}
+
+:where([data-jn-pull-to-refresh-status]) {
+  @apply sr-only;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where([data-jn-pull-to-refresh-indicator], [data-jn-pull-to-refresh-arrow]) {
+    transition: none;
+  }
+}

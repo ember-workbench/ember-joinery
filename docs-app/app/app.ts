@@ -6,6 +6,8 @@ import config from 'docs-app/config/environment'
 import { setupJoineryForms } from '@ember-joinery/formwright'
 // The guide's CSS first: it declares the cascade layers, so Joinery's rules win over the guide's.
 import './styles/app.css'
+// The shared Ember Workbench footer, written by scripts/workbench-footer/footer.mjs.
+import './styles/workbench-footer.css'
 // The default theme, for anything outside a preview; each preview sets its own (example.gts).
 import '@ember-joinery/ember/tokens.css'
 // Every style, each scoped to the previews that pick it (joinery-css.mjs).

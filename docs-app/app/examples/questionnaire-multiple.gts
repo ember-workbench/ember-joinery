@@ -1,13 +1,5 @@
 import { Questionnaire, toast } from '@ember-joinery/ember'
 
-const items = [
-  {
-    choices: [{ value: 'source' }, { value: 'tests' }, { value: 'docs' }, { value: 'history' }],
-    name: 'context',
-    required: true,
-  },
-]
-
 function handleSubmit(event: SubmitEvent) {
   event.preventDefault()
 
@@ -19,13 +11,7 @@ function handleSubmit(event: SubmitEvent) {
 }
 
 <template>
-  <Questionnaire
-    class="mx-auto max-w-md"
-    @items={{items}}
-    @shortcuts="letters"
-    @onSubmit={{handleSubmit}}
-    as |q|
-  >
+  <Questionnaire class="mx-auto max-w-md" @shortcuts="letters" @onSubmit={{handleSubmit}} as |q|>
     <q.Item @name="context" @multiple={{true}} @required={{true}} as |i|>
       <i.Title>
         What context should the agent inspect?

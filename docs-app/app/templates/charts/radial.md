@@ -2,8 +2,8 @@
 
 The radial charts of shadcn's [charts gallery](https://ui.shadcn.com/charts/radial), from
 `apps/v4/registry/new-york-v4/charts` at shadcn-ui/ui@8ab2771. Each is a `RadialBarChart` from
-`@ember-joinery/chart` in a [Card](/components/card.md); see [Radar Charts](/charts/radar.md)
-for the polar parts they share, and [Chart](/components/chart.md) for the container, config,
+`@ember-joinery/chart` in a [Card](/components/card.md). See [Radar Charts](/charts/radar.md)
+for the polar parts that they share. See [Chart](/components/chart.md) for the container, config,
 tooltip and legend.
 
 ## Radial Chart
@@ -25,8 +25,8 @@ A bar's `LabelList` with `@position="insideStart"` runs along the bar from its s
 
 ## Radial Chart - Text
 
-The radius axis's `Label` takes a component as its `@content`, handed `@viewBox`: the chart's
-centre (`cx`, `cy`) and the axis's radii, as upstream's `content` function is.
+The radius axis's `Label` takes a component as its `@content`. The component gets `@viewBox`: the
+chart's centre (`cx`, `cy`) and the axis's radii. Upstream's `content` function gets the same.
 
 <Example @name="chart-radial-text" @title="Radial Chart - Text" />
 
@@ -37,7 +37,7 @@ centre (`cx`, `cy`) and the axis's radii, as upstream's `content` function is.
 ## Radial Chart - Stacked
 
 Stacked bars share a ring. As in Recharts, a radial chart's angle axis runs to the largest single
-value rather than the largest stack, so the outer bar of a stack is cut at the end of the axis.
+value, not to the largest stack. Thus, the end of the axis cuts the outer bar of a stack.
 
 <Example @name="chart-radial-stacked" @title="Radial Chart - Stacked" />
 
@@ -79,9 +79,10 @@ A bar round the chart for each row.
 | `@name`         | `string`                     |         | Its name in the tooltip                                     |
 | `@class`        | `string`                     |         | Classes for the bars' group (`stroke-transparent stroke-2`) |
 
-It yields `LabelList`, a label on each bar: `@position` (`insideStart`, `insideEnd` and `end` run
-along the bar; `middle`, the default, `outside`, `center`… sit at a point), `@offset` (5: degrees
+It yields `LabelList`, a label on each bar. Its arguments are `@position`, `@offset` (5: degrees
 along the bar), `@dataKey`, `@formatter`, `@fontSize`, `@fill` (default the bar's) and `@class`.
+The positions `insideStart`, `insideEnd` and `end` run along the bar. The positions `middle` (the
+default), `outside`, `center`… sit at a point.
 
 ```gts
 <c.RadialBar @dataKey="visitors" @background={{true}} as |bar|>
@@ -91,9 +92,9 @@ along the bar), `@dataKey`, `@formatter`, `@fontSize`, `@fill` (default the bar'
 
 ### Label
 
-A `PolarRadiusAxis` yields `Label`: `@value` placed at `@position` against the axis's ring
-(`middle` by default), or `@content`, a component handed `@viewBox` (`cx`, `cy`, `innerRadius`,
-`outerRadius`, `startAngle`, `endAngle`), `@value`, `@offset` and `@position`:
+A `PolarRadiusAxis` yields `Label`. It draws `@value` at `@position` against the axis's ring
+(`middle` by default). Or it draws `@content`, a component that gets `@viewBox` (`cx`, `cy`,
+`innerRadius`, `outerRadius`, `startAngle`, `endAngle`), `@value`, `@offset` and `@position`:
 
 ```gts
 import type { TOC } from '@ember/component/template-only'
@@ -110,19 +111,19 @@ const Total: TOC<PolarLabelContentSignature> = <template>
 </template>
 ```
 
-Each radial bar carries `data-test-jn-part="sector"`, and its track `background-sector`.
+Each radial bar carries `data-test-jn-part="sector"`, and its track carries `background-sector`.
 
 ## Keyboard interactions
 
-As on a [radar chart](/charts/radar.md#keyboard-interactions): `Tab` shows the tooltip at the
-first row, the arrow keys move it from ring to ring, and `Enter` hides or shows it. A tooltip the
-keyboard opens points at the middle of the row's bar.
+The keys work as on a [radar chart](/charts/radar.md#keyboard-interactions). `Tab` shows the
+tooltip at the first row, and the arrow keys move it from ring to ring. `Enter` hides or shows it.
+A tooltip that the keyboard opens points at the middle of the row's bar.
 
 ## Testing
 
 `PolarChartHarness` reads a radial chart's bars (`radialBars(key)`), their tracks
-(`backgroundSectors`), labels (`labels(key)`), grid and axes, and `hover(index)` points at a
-row's ring; see [Radar Charts](/charts/radar.md#testing).
+(`backgroundSectors`), labels (`labels(key)`), grid and axes. `hover(index)` points at a row's
+ring. See [Radar Charts](/charts/radar.md#testing).
 
 ## Upstream
 

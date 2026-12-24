@@ -8,16 +8,16 @@ import SidebarMenuBadge from 'docs-app/examples/sidebar-menu-badge'
 module('Example | sidebar-menu-badge', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('each project shows its count at its end', async function (assert) {
+  test('each project shows its count at its end', async function () {
     await render(<template><SidebarMenuBadge /></template>)
     const sidebar = new SidebarHarness()
-    assert.strictEqual(sidebar.menuButtons.length, 5)
-    assert.deepEqual(sidebar.badges, ['24', '12', '3', '21', '8'])
+    await sidebar.read('menuButtons').should.have.length(5)
+    await sidebar.read('badges').should.eql(['24', '12', '3', '21', '8'])
     const [badge] = sidebar.elements('menu-badge')
-    const styles = getComputedStyle(badge!)
-    assert.strictEqual(styles.position, 'absolute')
-    assert.strictEqual(styles.pointerEvents, 'none', 'a click goes through to the button')
-    assert.strictEqual(styles.fontVariantNumeric, 'tabular-nums')
+    await sidebar.styleOf(badge!, 'position').should.equal('absolute')
+    // a click goes through to the button
+    await sidebar.styleOf(badge!, 'pointer-events').should.equal('none')
+    await sidebar.styleOf(badge!, 'font-variant-numeric').should.equal('tabular-nums')
     await a11yAudit()
   })
 })

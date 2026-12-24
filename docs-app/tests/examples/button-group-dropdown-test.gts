@@ -5,38 +5,41 @@ import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { ButtonGroupHarness, DropdownMenuHarness } from '@ember-joinery/test-support'
 import ButtonGroupDropdown from 'docs-app/examples/button-group-dropdown'
 
-const style = (element: Element) => getComputedStyle(element)
-
 module('Example | button-group-dropdown', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a split button: Follow, and a menu of the rest', async function (assert) {
+  test('a split button: Follow, and a menu of the rest', async function () {
     await render(<template><ButtonGroupDropdown /></template>)
     const [follow, more] = new ButtonGroupHarness().buttons
-    assert.strictEqual(follow!.label, 'Follow')
-    assert.strictEqual(style(follow!.element).borderTopRightRadius, '0px', 'joined')
-    assert.strictEqual(style(more!.element).borderTopLeftRadius, '0px')
-    assert.strictEqual(style(more!.element).borderLeftWidth, '0px')
-    assert.strictEqual(style(more!.element).paddingLeft, '8px', 'pl-2!')
+    await follow!.read('label').should.equal('Follow')
+    // joined
+    await follow!.styleOf('element', 'border-top-right-radius').should.equal('0px')
+    await more!.styleOf('element', 'border-top-left-radius').should.equal('0px')
+    await more!.styleOf('element', 'border-left-width').should.equal('0px')
+    // pl-2!
+    await more!.styleOf('element', 'padding-left').should.equal('8px')
 
     const menu = new DropdownMenuHarness()
     await menu.open()
-    assert.strictEqual(style(menu.content!).width, '176px', 'w-44')
-    assert.deepEqual(menu.items, [
-      'Mute Conversation',
-      'Mark as Read',
-      'Report Conversation',
-      'Block User',
-      'Share Conversation',
-      'Copy Conversation',
-      'Delete Conversation',
-    ])
-    assert.strictEqual(menu.variant('Delete Conversation'), 'destructive')
+    // w-44
+    await menu.styleOf('content', 'width').should.equal('176px')
+    await menu
+      .read('items')
+      .should.eql([
+        'Mute Conversation',
+        'Mark as Read',
+        'Report Conversation',
+        'Block User',
+        'Share Conversation',
+        'Copy Conversation',
+        'Delete Conversation',
+      ])
+    await menu.read('variant', 'Delete Conversation').should.equal('destructive')
     await a11yAudit()
 
     await menu.select('Block User')
-    assert.false(menu.isOpen)
-    assert.dom(menu.trigger).isFocused()
+    await menu.read('isOpen').should.be.false()
+    await menu.isFocusedAt('trigger').should.be.true()
     await a11yAudit()
   })
 })

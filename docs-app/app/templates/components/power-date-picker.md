@@ -11,10 +11,10 @@ packages imports. Its installation is [Power Calendar's](/components/power-calen
 </div>
 
 `DatePicker` is shadcn's [Date Picker](https://ui.shadcn.com/docs/components/radix/date-picker),
-made one component: a Joinery [Popover](/components/popover.md) holding a
-[Power Calendar](/components/power-calendar.md), opened from an outlined Button that shows the
-date (as upstream's date-picker-demo), or from an Input Group's input it can be typed into (as
-date-picker-input). Its examples port Formwright's date-picker control as a standalone
+made one component. It is a Joinery [Popover](/components/popover.md) that holds a
+[Power Calendar](/components/power-calendar.md). An outlined Button that shows the date opens it
+(as upstream's date-picker-demo). Or an Input Group's input that the user can type into opens it
+(as date-picker-input). Its examples port Formwright's date-picker control as a standalone
 component.
 
 <Example @name="power-date-picker-demo" @title="Power Date Picker" />
@@ -30,41 +30,43 @@ import { DatePicker } from '@ember-joinery/power-calendar'
 </Field>
 ```
 
-The button shows the date, written with `Intl.DateTimeFormat` in `@locale` (`@format` takes its
-options; `{ dateStyle: 'long' }` by default), or `@placeholder` (`Pick a date`) in the muted
-colour. A press opens the calendar on the date's month with focus on the date (else on today);
-choosing a day closes it and puts focus back on the button. Escape, or a press outside, closes
-it with the date unchanged.
+The button shows the date, written with `Intl.DateTimeFormat` in `@locale`. `@format` takes its
+options (`{ dateStyle: 'long' }` by default). With no date, the button shows `@placeholder`
+(`Pick a date`) in the muted colour. A press opens the calendar on the date's month, with focus
+on the date (else on today). When the user chooses a day, the calendar closes, and focus goes back
+to the button. Escape, or a press outside, closes it with the date unchanged.
 
-The value is a `Date` at local midnight, controlled or not (`@value`, `@defaultValue`,
-`@onValueChange`), and so is the popover (`@open`, `@defaultOpen`, `@onOpenChange`). Every
-[Power Calendar](/components/power-calendar.md#api-reference) argument reaches the calendar:
-`@minDate`, `@maxDate`, `@disabledDates`, `@startOfWeek` and the rest.
+The value is a `Date` at local midnight. It works controlled or uncontrolled (`@value`,
+`@defaultValue`, `@onValueChange`). So does the popover (`@open`, `@defaultOpen`,
+`@onOpenChange`). Every [Power Calendar](/components/power-calendar.md#api-reference) argument
+reaches the calendar, for example `@minDate`, `@maxDate`, `@disabledDates` and `@startOfWeek`.
 
 A [DateRangePicker](/components/power-date-range-picker.md) picks a range the same way.
 
 ## Weekdays only, written in full
 
-Formwright's inline date picker, as a picker of its own: `@format` writes the date in full, and
-`@minDate`, `@maxDate` and `@disabledDates` leave a weekday in November or December.
+Formwright's inline date picker, as a picker of its own: `@format` writes the date in full.
+`@minDate`, `@maxDate` and `@disabledDates` allow only a weekday in November or December.
 
 <Example @name="power-date-picker-weekdays" @title="Weekdays in November and December" />
 
 ## Input
 
-With `@trigger="input"`, the date is typed into an input (an Input Group's), with a calendar
-button at its end, as upstream's date-picker-input. Typed text that names a day, with its year
-(`June 1, 2025`, `2025-06-01`, `6/1/2025` in English), becomes the value as it is typed; leaving
-the input writes it back in `@format`, and emptying it clears the value. ArrowDown in the input,
-or a press on the button, opens the calendar; a choice, or Escape, puts focus back in the input.
-The calendar opens at the button's end, as upstream's.
+With `@trigger="input"`, the user types the date into an input, as in upstream's
+date-picker-input. The input is an Input Group's, with a calendar button at its end. Typed text
+that names a day, with its year (`June 1, 2025`, `2025-06-01`, `6/1/2025` in English), becomes
+the value at once. When the input loses focus, it writes the date back in `@format`. An empty
+input clears the value.
+
+ArrowDown in the input, or a press on the button, opens the calendar. A choice, or Escape, puts
+focus back in the input. The calendar opens at the button's end, as upstream's does.
 
 <Example @name="power-date-picker-input" @title="Input" />
 
 ## RTL
 
-Right to left, the button's chevron is on the left, the calendar's week runs from the right and
-its arrow keys flip.
+Right to left, the button's chevron is on the left. The calendar's week runs from the right. Its
+arrow keys flip.
 
 <Example @name="power-date-picker-rtl" @title="RTL" @dir="rtl" />
 
@@ -83,7 +85,7 @@ its arrow keys flip.
 | `@placeholder`                           | `string`                     | `Pick a date`                                          | What shows with no date                                                       |
 | `@format`                                | `Intl.DateTimeFormatOptions` | `{ dateStyle: 'long' }`                                | How the date is written                                                       |
 | `@locale`                                | `string`                     | the translator's                                       | The date's and the calendar's language                                        |
-| `@disabled`, `@invalid`                  | `boolean`                    | `false`                                                | It can't be opened; it is `aria-invalid`                                      |
+| `@disabled`, `@invalid`                  | `boolean`                    | `false`                                                | It cannot be opened; it is `aria-invalid`                                     |
 | `@describedBy`                           | `string`                     |                                                        | The ids that describe it (`aria-describedby`)                                 |
 | `@icon`, `@iconPosition`                 | lucide icon \| `null`, side  | `chevron-down`, `inline-end` (`calendar` for an input) | The button's icon, and its side                                               |
 | `@triggerLabel`                          | `string`                     | `Select date`                                          | The calendar button's name, with an input                                     |
@@ -95,7 +97,7 @@ The calendar's arguments (`@minDate`, `@maxDate`, `@disabledDates`, `@startOfWee
 Calendar's. The caller's attributes (a `class`, a width) go on the button, or with an input on
 the Input Group. The button is an outline Button with `data-slot="date-picker"`, `data-empty`,
 `data-test-jn="date-picker"` and the Popover trigger's `aria-haspopup`, `aria-expanded` and
-`aria-controls`; the popover's content is `w-auto p-0`, as upstream's.
+`aria-controls`. The popover's content is `w-auto p-0`, as upstream's is.
 
 ## Keyboard interactions
 
@@ -109,19 +111,19 @@ the Input Group. The button is an outline Button with `data-slot="date-picker"`,
 
 ## Accessibility
 
-- A `<label for>` names a button by the label's text alone, so the date it shows would go
-  unread. Once the button has a label, its name is the label's text and then the date (its
-  `aria-labelledby`, giving the label an id if it has none): "Check-in November 12, 2026". With
-  no label, its text names it.
-- The popover is a `dialog` named by its trigger, non-modal, as upstream's; focus moves to the
-  calendar's chosen day (or today) rather than its first button, as WAI-ARIA's date picker
-  dialog does.
-- With an input, the calendar button is named by `@triggerLabel`, and the input by its label.
+- A `<label for>` names a button by the label's text alone. So assistive technology would not
+  read the date that the button shows. With a label, the button's name is the label's text and
+  then the date: "Check-in November 12, 2026". The button's `aria-labelledby` sets this name. If
+  the label has no id, the button gives it one. With no label, its text names it.
+- The popover is a non-modal `dialog`, as upstream's is, and its trigger names it. Focus moves to
+  the calendar's chosen day (or today), not its first button, as in WAI-ARIA's date picker dialog.
+- With an input, `@triggerLabel` names the calendar button, and the input's label names the
+  input.
 
 ## Testing
 
 `DatePickerHarness`, from `@ember-joinery/power-calendar/test-support`, drives a DatePicker or a
-DateRangePicker, with a button or an input: it opens the calendar, pages to the month and presses
+DateRangePicker, with a button or an input. It opens the calendar, pages to the month and presses
 the day, as a user does. The open calendar is `calendar`, a
 [`PowerCalendarHarness`](/components/power-calendar.md#testing). Each example's **Test** tab uses
 it.
@@ -131,8 +133,8 @@ import { DatePickerHarness } from '@ember-joinery/power-calendar/test-support'
 
 const checkIn = new DatePickerHarness('check-in') // <DatePicker @name="check-in">
 await checkIn.select('2026-03-04')
-assert.strictEqual(checkIn.text, 'March 4, 2026')
-assert.false(checkIn.isOpen)
+await checkIn.read('text').should.equal('March 4, 2026')
+await checkIn.read('isOpen').should.be.false()
 ```
 
 | Member                                         | What it is                                                          |
@@ -148,6 +150,6 @@ assert.false(checkIn.isOpen)
 
 ## Built on
 
-ember-power-calendar's calendar, in Joinery's Popover (the top layer, anchored to the trigger)
-rather than ember-basic-dropdown, which Formwright's `@ember-formwright/power-calendar` uses;
-there is no wormhole to render.
+ember-power-calendar's calendar, in Joinery's Popover (the top layer, anchored to the trigger).
+Formwright's `@ember-formwright/power-calendar` uses ember-basic-dropdown instead. There is no
+wormhole to render.

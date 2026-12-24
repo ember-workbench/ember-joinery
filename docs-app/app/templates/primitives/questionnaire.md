@@ -1,8 +1,9 @@
 # Questionnaire
 
 A multi-step form of single-choice, multiple-choice, freeform and skippable questions:
-`@shadcn/react`'s headless Questionnaire. It has no styles; the styled
-[Questionnaire](/components/questionnaire.md) is the same with shadcn's classes and `data-slot`s.
+`@shadcn/react`'s headless Questionnaire. It has no styles. The styled
+[Questionnaire](/components/questionnaire.md) is the same, with shadcn's classes and
+`data-slot`s.
 
 <Example @name="questionnaire-headless" @title="A two-step questionnaire" @align="start" />
 
@@ -40,33 +41,33 @@ const items = [
 </template>
 ```
 
-- **The root** is a native `<form>` with `novalidate`, so answers are read with `FormData` in
-  `@onSubmit`. It checks every item before it calls it: an invalid one stops the submit, and the
-  questionnaire moves to it and focuses its first answer.
+- **The root** is a native `<form>` with `novalidate`, so you read the answers with `FormData`
+  in `@onSubmit`. Before it calls that handler, it checks every item. An invalid item stops the
+  submit. The questionnaire then moves to it and focuses its first answer.
 - **The items** are `<fieldset>`s, hidden and inert unless active. `@items` names them in order
-  (with `required`, `disabled` and each item's `choices`, for the shortcuts), so progress and the
-  buttons are right from the first render; without it, the rendered items are stepped through in
-  document order. Moving to an item focuses it. An item's `aria-describedby` and
-  `aria-keyshortcuts` keep the ones you give it, merged with its own.
-- **An item's status** is `unanswered`, `answered` or `skipped`. A required item must be
-  answered; an optional one must be answered or skipped. `@onStatusChange` hears each change.
+  (with `required`, `disabled` and each item's `choices`, for the shortcuts). Thus progress and
+  the buttons are right from the first render. Without it, the questionnaire steps through the
+  rendered items in document order. A move to an item focuses it. An item's `aria-describedby`
+  and `aria-keyshortcuts` keep the ones that you give it, merged with its own.
+- **An item's status** is `unanswered`, `answered` or `skipped`. The user must answer a required
+  item. The user must answer or skip an optional one. `@onStatusChange` gets each change.
 - **A choice** is a `<label>` around its `<input>` (a radio, or a checkbox in a `@multiple`
-  item), named after the item, so the browser's own radio behaviour holds. `@checked` (with
-  `@onCheckedChange`) controls it; `@defaultChecked` starts it checked, and a form reset puts it
-  back.
-- **A freeform answer** (`i.Input`) belongs to the form only while it has text and was the last
-  answer given; choosing a fixed answer of a single-answer item takes over from it.
-- **The buttons** show where they apply: Previous after the first item, Skip on an optional one,
-  Next before the last, Submit on the last. Each is hidden and inert otherwise.
+  item). The input has the name of the item, so the browser's own radio behaviour holds.
+  `@checked` (with `@onCheckedChange`) controls it. `@defaultChecked` starts it checked, and a
+  form reset puts it back.
+- **A freeform answer** (`i.Input`) belongs to the form only while it has text and is the last
+  answer. In a single-answer item, a fixed answer that the user chooses takes over from it.
+- **The buttons** show where they apply. Previous shows after the first item, Skip on an
+  optional one, Next before the last, Submit on the last. Each is hidden and inert otherwise.
 - **The keyboard**: see [the styled page](/components/questionnaire.md#keyboard-interactions).
 
 ### In a component
 
 `QuestionnaireState`, `QuestionnaireItemState`, `QuestionnaireChoiceState` and
-`QuestionnaireInputState` are the behaviour, for a component that renders its own parts, as the
-styled one does. Each part is a `part()` modifier to put on any element (`q.root`, `item.item`,
-`choice.input`…), and the `*Spec()` methods return what they put there, for a part of your own
-that adds attributes:
+`QuestionnaireInputState` are the behaviour. They are for a component that renders its own
+parts, as the styled one does. Each part is a `part()` modifier to put on any element (`q.root`,
+`item.item`, `choice.input`…). The `*Spec()` methods return what they put there, for a part of
+your own that adds attributes:
 
 ```ts
 import { QuestionnaireItemState } from '@ember-joinery/primitives/questionnaire'
@@ -83,8 +84,8 @@ class StyledItem extends Component {
 
 ## API
 
-The arguments are the styled Questionnaire's; see its
-[API reference](/components/questionnaire.md#api-reference). The headless parts are:
+The arguments are the styled Questionnaire's. See its [API
+reference](/components/questionnaire.md#api-reference). The headless parts are:
 
 | Yielded by        | Parts                                                                                                                       |
 | ----------------- | --------------------------------------------------------------------------------------------------------------------------- |
@@ -92,11 +93,13 @@ The arguments are the styled Questionnaire's; see its
 | `q.Item`          | `Title` (`legend`), `Description` (`p`), `Choices`, `Choice`, `Input`, `Error`, and the `title` and `description` modifiers |
 | `i.Choice`        | `Input` (the radio or checkbox), `Label` (`span`), `Shortcut` (`span`), and `isChecked`, `type`, `shortcut`                 |
 
-Every part takes `@as` for another tag (the root, a `form`; an item, a `fieldset`; a choice, a
-`label`; the freeform `Input`, an `input`; the navigation buttons, a `button`), and attributes,
-but a choice's own radio or checkbox (`c.Input`). The state attributes are upstream's
-(`data-status`, `data-checked`, `data-type`, `data-shortcut`, `data-visible`…).
+Every part takes `@as` for another tag. The root defaults to a `form`, an item to a `fieldset`,
+and a choice to a `label`. The freeform `Input` is an `input`, and a navigation button is a
+`button`. Every part also takes attributes, except a choice's own radio or checkbox (`c.Input`).
+The state attributes are upstream's (`data-status`, `data-checked`, `data-type`,
+`data-shortcut`, `data-visible`…).
 
 ## Testing
 
-`QuestionnaireHarness` drives it; see [Questionnaire](/components/questionnaire.md#testing).
+`QuestionnaireHarness` drives the questionnaire. See
+[Questionnaire](/components/questionnaire.md#testing).

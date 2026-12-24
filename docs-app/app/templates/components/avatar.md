@@ -10,15 +10,15 @@ An image element with a fallback for representing the user.
 pnpm add @ember-joinery/ember
 ```
 
-Or copy the source into your app, to change it as your own
+Or copy the source into your app, so that you can change it
 ([Copy components](/getting-started/copy.md)):
 
 ```bash
 npx ember-joinery add avatar
 ```
 
-Import Joinery's CSS once (see [Installation](/getting-started/installation.md)), then the
-components where you use them:
+Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). Then import
+the components where you use them:
 
 ```gts
 import { Avatar, AvatarGroup } from '@ember-joinery/ember'
@@ -34,10 +34,10 @@ import { Avatar, AvatarGroup } from '@ember-joinery/ember'
 ```
 
 The image renders once it has loaded. Until then, and in its place if it fails, the fallback
-shows. It is built on the headless [Avatar](/primitives/avatar.md) in
-`@ember-joinery/primitives`, ember-primitives' and Radix's, so you can also give the URL to the
-avatar, as ember-primitives does (`<Avatar @src="…">`), and read where the image is from what it
-yields (`a.isLoading`, `a.isError`).
+shows. It uses the headless [Avatar](/primitives/avatar.md) in `@ember-joinery/primitives`,
+ember-primitives' and Radix's. Thus you can also give the URL to the avatar, as ember-primitives
+does (`<Avatar @src="…">`). You can also read the loading state of the image from what it yields
+(`a.isLoading`, `a.isError`).
 
 ## Composition
 
@@ -73,12 +73,12 @@ A basic avatar component with an image and a fallback.
 
 ## Badge
 
-Use the avatar's `Badge` part to add a badge to the avatar. The badge is positioned at the bottom
-right of the avatar (the bottom left, right to left).
+Use the avatar's `Badge` part to add a badge to the avatar. The badge is at the bottom right of
+the avatar (the bottom left, right to left).
 
 <Example @name="avatar-badge" @title="Badge" />
 
-Use the `class` attribute to add custom styles to the badge such as custom colors, sizes, etc.
+Use the `class` attribute to add custom styles to the badge, such as custom colors and sizes.
 
 ```gts
 <Avatar as |a|>
@@ -88,9 +88,9 @@ Use the `class` attribute to add custom styles to the badge such as custom color
 </Avatar>
 ```
 
-In a Tailwind app, a utility class on the badge wins over its style, as here; without Tailwind,
-set `background-color` in your own CSS, which wins too (Joinery's rules are in the `joinery`
-layer, below your own).
+In a Tailwind app, a utility class on the badge wins over its style, as here. Without Tailwind,
+set `background-color` in your own CSS, which also wins. Joinery's rules are in the `joinery`
+layer, below your own.
 
 ## Badge with Icon
 
@@ -134,9 +134,9 @@ the avatar its trigger, as upstream's `DropdownMenuTrigger asChild` does.
 
 ## RTL
 
-Joinery's styles use logical properties, so an avatar lays itself out right to left inside any
-element with `dir="rtl"` (see [Direction](/primitives/direction.md)): the badge moves to the
-bottom left corner, and a group overlaps from the other side.
+Joinery's styles use logical properties. Inside an element with `dir="rtl"`, the avatar lays out
+from right to left (see [Direction](/primitives/direction.md)). The badge moves to the bottom
+left corner, and a group overlaps from the other side.
 
 <Example @name="avatar-rtl" @title="RTL" @dir="rtl" />
 
@@ -153,7 +153,7 @@ The `Avatar` component is the root component that wraps the avatar image and fal
 | `@as`    | tag name                    | `span`      | The tag to render                                         |
 | `@name`  | `string`                    |             | Its name, for `AvatarHarness` (`data-test-jn-name`)       |
 
-It yields its parts, and where its image is:
+It yields its parts, and the loading state of its image:
 
 | Yields      | What it is                                                     |
 | ----------- | -------------------------------------------------------------- |
@@ -168,7 +168,7 @@ It yields its parts, and where its image is:
 
 ### Image
 
-The `Image` part displays the avatar image: an `<img>`, rendered once the image has loaded. It
+The `Image` part shows the avatar image: an `<img>` that renders once the image has loaded. It
 takes Radix's `AvatarImage` props as arguments, and attributes (`alt`, `class`) on the `<img>`.
 
 | Argument                 | Type               | Default | What it does                                                     |
@@ -180,7 +180,7 @@ takes Radix's `AvatarImage` props as arguments, and attributes (`alt`, `class`) 
 
 ### Fallback
 
-The `Fallback` part displays a fallback while the image loads, when it fails, and when there is
+The `Fallback` part shows a fallback while the image loads, when it fails, and when there is
 none.
 
 | Argument   | Type     | Default | What it does                                                                                         |
@@ -190,14 +190,14 @@ none.
 
 ### Badge
 
-The `Badge` part displays a badge indicator on the avatar, positioned at the bottom right. It
-takes `@as` (default `span`), and attributes such as `class`.
+The `Badge` part shows a badge indicator at the bottom right of the avatar. It takes `@as`
+(default `span`), and attributes such as `class`.
 
 ### AvatarGroup
 
-The `AvatarGroup` component displays a group of avatars with overlapping styling. It takes `@as`
-(default `div`) and `@name` (for `AvatarGroupHarness`), and yields `Count`, the count indicator
-(`+3`, or an icon), with its modifier, `count`.
+The `AvatarGroup` component shows a group of avatars that overlap. It takes `@as` (default `div`)
+and `@name` (for `AvatarGroupHarness`). It yields `Count`, the count indicator (`+3`, or an
+icon), and its modifier, `count`.
 
 ### Data attributes
 
@@ -217,19 +217,21 @@ The `AvatarGroup` component displays a group of avatars with overlapping styling
 
 ## Keyboard interactions
 
-None: an avatar shows a picture and takes no focus. To make one a control, put it inside a
+None. An avatar shows a picture and takes no focus. To make one a control, put it inside a
 [Button](/components/button.md), as upstream's dropdown example does.
 
 ## Accessibility
 
 - Give the image `alt`: the person's name or handle (`alt="@shadcn"`). Upstream's examples leave
-  it off in places; Joinery's add it, so they pass the accessibility audit every example runs.
-- The fallback is text, so its initials are read while it shows. Where the initials alone don't
-  say who it is, put the name beside the avatar, as an [Item](/components/item.md) does.
-- The fallback and the count draw `--muted-foreground` on `--muted`, as upstream's do: 4.34:1 in
-  the default theme, under the 4.5:1 WCAG AA asks of 14px text. The guide's audits leave those
-  two out of the colour-contrast check only, and run every other rule on them. To meet AA,
-  darken the text in your own CSS:
+  it off in places. Joinery's examples add it, so they pass the accessibility audit that every
+  example runs.
+- The fallback is text, so a screen reader reads its initials while it shows. When the initials
+  alone do not identify the person, put the name beside the avatar, as an
+  [Item](/components/item.md) does.
+- The fallback and the count draw `--muted-foreground` on `--muted`, as upstream's do. The
+  contrast is 4.34:1 in the default theme. That is less than the 4.5:1 that WCAG AA asks of 14px
+  text. The guide's audits leave those two out of the colour-contrast check only, and run every
+  other rule on them. To meet AA, darken the text in your own CSS:
 
   ```css
   [data-slot='avatar-fallback'],
@@ -248,12 +250,12 @@ None: an avatar shows a picture and takes no focus. To make one a control, put i
 import { AvatarGroupHarness, AvatarHarness } from '@ember-joinery/test-support'
 
 const avatar = new AvatarHarness('shadcn') // <Avatar @name="shadcn">
-assert.true(avatar.isLoaded)
-assert.strictEqual(avatar.label, '@shadcn')
+await avatar.read('isLoaded').should.be.true()
+await avatar.read('label').should.equal('@shadcn')
 
 const team = new AvatarGroupHarness()
-assert.strictEqual(team.avatars.length, 3)
-assert.strictEqual(team.count, '+3')
+await team.read('avatars').should.have.length(3)
+await team.read('count').should.equal('+3')
 ```
 
 | `AvatarHarness` | What it is                                                      |

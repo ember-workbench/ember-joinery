@@ -8,27 +8,30 @@ import PowerDatePickerDemo from 'docs-app/examples/power-date-picker-demo'
 module('Example | power-date-picker-demo', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a check-in day and a stay, each chosen in its calendar', async function (assert) {
+  test('a check-in day and a stay, each chosen in its calendar', async function () {
     await render(<template><PowerDatePickerDemo /></template>)
     const checkIn = new DatePickerHarness('check-in')
     const stay = new DatePickerHarness('stay')
 
-    assert.strictEqual(checkIn.label, 'Check-in November 12, 2026', 'its label, then its value')
-    assert.strictEqual(stay.text, 'Nov 12 – 16, 2026')
-    assert.true(stay.isRange)
+    // its label, then its value
+    await checkIn.read('label').should.equal('Check-in November 12, 2026')
+    await stay.read('text').should.equal('Nov 12 – 16, 2026')
+    await stay.read('isRange').should.be.true()
 
     await checkIn.open()
-    assert.strictEqual(checkIn.calendar.focusedDay, '2026-11-12', 'it opens on the day chosen')
+    // it opens on the day chosen
+    await checkIn.calendar.read('focusedDay').should.equal('2026-11-12')
     await checkIn.calendar.select('2026-11-14')
-    assert.strictEqual(checkIn.text, 'November 14, 2026')
-    assert.false(checkIn.isOpen)
+    await checkIn.read('text').should.equal('November 14, 2026')
+    await checkIn.read('isOpen').should.be.false()
 
     await stay.open()
     await stay.calendar.select('2026-11-20')
-    assert.strictEqual(stay.text, 'Nov 12 – 16, 2026', 'one night chosen: the stay is as it was')
+    // one night chosen: the stay is as it was
+    await stay.read('text').should.equal('Nov 12 – 16, 2026')
     await stay.calendar.select('2026-11-23')
-    assert.strictEqual(stay.text, 'Nov 20 – 23, 2026')
-    assert.false(stay.isOpen)
+    await stay.read('text').should.equal('Nov 20 – 23, 2026')
+    await stay.read('isOpen').should.be.false()
     await a11yAudit()
   })
 })

@@ -22,7 +22,8 @@ import {
   type ItemSize,
   type ItemVariant,
 } from '@ember-joinery/ember'
-import { ButtonHarness, ItemGroupHarness, ItemHarness, tab } from '@ember-joinery/test-support'
+import { ButtonHarness, ItemGroupHarness, ItemHarness, tab, the } from '@ember-joinery/test-support'
+import { MediaItem } from 'test-app/tests/helpers/harnesses/components/item'
 
 const VARIANTS: ItemVariant[] = ['default', 'outline', 'muted']
 const SIZES: ItemSize[] = ['default', 'sm', 'xs']
@@ -37,7 +38,7 @@ const px = (value: string) => Number.parseFloat(value)
 module('Integration | components | item', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it renders upstream classes and data attributes on every part', async function (assert) {
+  test('it renders upstream classes and data attributes on every part', async function () {
     await render(
       <template>
         <Item as |i|>
@@ -53,40 +54,43 @@ module('Integration | components | item', function (hooks) {
       </template>,
     )
     const item = new ItemHarness()
-    assert
-      .dom(item.element)
-      .hasTagName('div')
-      .hasClass('jn-item')
-      .hasClass('group/item', 'the marker its parts look for')
-      .hasClass('jn-item-variant-default')
-      .hasClass('jn-item-size-default')
-      .hasAttribute('data-slot', 'item')
-      .hasAttribute('data-variant', 'default')
-      .hasAttribute('data-size', 'default')
-    assert
-      .dom(item.media)
-      .hasClass('jn-item-media')
-      .hasClass('jn-item-media-variant-icon')
-      .hasAttribute('data-slot', 'item-media')
-      .hasAttribute('data-variant', 'icon')
-    assert.dom(item.content).hasClass('jn-item-content').hasAttribute('data-slot', 'item-content')
-    assert.dom(item.part('title')).hasClass('jn-item-title').hasAttribute('data-slot', 'item-title')
-    assert
-      .dom(item.part('description'))
-      .hasTagName('p', "upstream's description is a p")
-      .hasClass('jn-item-description')
-      .hasAttribute('data-slot', 'item-description')
-    assert.dom(item.actions).hasClass('jn-item-actions').hasAttribute('data-slot', 'item-actions')
-    assert.dom(item.header).hasClass('jn-item-header').hasAttribute('data-slot', 'item-header')
-    assert.dom(item.footer).hasClass('jn-item-footer').hasAttribute('data-slot', 'item-footer')
-    assert.strictEqual(item.title, 'Title')
-    assert.strictEqual(item.description, 'Description')
-    assert.strictEqual(item.mediaVariant, 'icon')
-    assert.strictEqual(item.find(ButtonHarness).label, 'Action')
+    await item.tagNameOf().should.equal('div')
+    await item.classesOf().should.include('jn-item')
+    // the marker its parts look for
+    await item.classesOf().should.include('group/item')
+    await item.classesOf().should.include('jn-item-variant-default')
+    await item.classesOf().should.include('jn-item-size-default')
+    await item.attributeOf('element', 'data-slot').should.equal('item')
+    await item.attributeOf('element', 'data-variant').should.equal('default')
+    await item.attributeOf('element', 'data-size').should.equal('default')
+    await item.classesOf('media').should.include('jn-item-media')
+    await item.classesOf('media').should.include('jn-item-media-variant-icon')
+    await item.attributeOf('media', 'data-slot').should.equal('item-media')
+    await item.attributeOf('media', 'data-variant').should.equal('icon')
+    await item.classesOf('content').should.include('jn-item-content')
+    await item.attributeOf('content', 'data-slot').should.equal('item-content')
+    const title = item.part('title')
+    await item.classesOf(title).should.include('jn-item-title')
+    await item.attributeOf(title, 'data-slot').should.equal('item-title')
+    const description = item.part('description')
+    // upstream's description is a p
+    await item.tagNameOf(description).should.equal('p')
+    await item.classesOf(description).should.include('jn-item-description')
+    await item.attributeOf(description, 'data-slot').should.equal('item-description')
+    await item.classesOf('actions').should.include('jn-item-actions')
+    await item.attributeOf('actions', 'data-slot').should.equal('item-actions')
+    await item.classesOf('header').should.include('jn-item-header')
+    await item.attributeOf('header', 'data-slot').should.equal('item-header')
+    await item.classesOf('footer').should.include('jn-item-footer')
+    await item.attributeOf('footer', 'data-slot').should.equal('item-footer')
+    await item.read('title').should.equal('Title')
+    await item.read('description').should.equal('Description')
+    await item.read('mediaVariant').should.equal('icon')
+    await item.find(ButtonHarness).read('label').should.equal('Action')
     await a11yAudit()
   })
 
-  test('every variant and size renders its classes, and the style sheet styles each', async function (assert) {
+  test('every variant and size renders its classes, and the style sheet styles each', async function () {
     await render(
       <template>
         {{#each VARIANTS as |variant|}}
@@ -107,42 +111,57 @@ module('Integration | components | item', function (hooks) {
     )
     for (const variant of VARIANTS) {
       const item = new ItemHarness(variant)
-      assert.strictEqual(item.variant, variant)
-      assert.dom(item.element).hasClass(`jn-item-variant-${variant}`)
+      await item.read('variant').should.equal(variant)
+      await item.classesOf().should.include(`jn-item-variant-${variant}`)
     }
-    const style = (name: string) => getComputedStyle(new ItemHarness(name).element)
-    assert.strictEqual(style('default').borderTopWidth, '1px', 'a border, transparent')
-    assert.strictEqual(style('default').borderTopColor, 'rgba(0, 0, 0, 0)')
-    assert.notStrictEqual(style('outline').borderTopColor, 'rgba(0, 0, 0, 0)', 'border-border')
-    assert.notStrictEqual(style('muted').backgroundColor, 'rgba(0, 0, 0, 0)', 'bg-muted/50')
-    assert.strictEqual(style('default').borderTopLeftRadius, '10px', 'rounded-lg')
-    assert.strictEqual(style('default').display, 'flex')
-    assert.strictEqual(style('default').flexWrap, 'wrap')
+    const style = (name: string, property: string) =>
+      new ItemHarness(name).styleOf('element', property)
+    // a border, transparent
+    await style('default', 'border-top-width').should.equal('1px')
+    await style('default', 'border-top-color').should.equal('rgba(0, 0, 0, 0)')
+    // border-border
+    await style('outline', 'border-top-color').should.not.equal('rgba(0, 0, 0, 0)')
+    // bg-muted/50
+    await style('muted', 'background-color').should.not.equal('rgba(0, 0, 0, 0)')
+    // rounded-lg
+    await style('default', 'border-top-left-radius').should.equal('10px')
+    await style('default', 'display').should.equal('flex')
+    await style('default', 'flex-wrap').should.equal('wrap')
 
     for (const size of SIZES) {
       const item = new ItemHarness(`size-${size}`)
-      assert.strictEqual(item.size, size)
-      assert.dom(item.element).hasClass(`jn-item-size-${size}`)
+      await item.read('size').should.equal(size)
+      await item.classesOf().should.include(`jn-item-size-${size}`)
     }
-    assert.strictEqual(style('size-default').paddingLeft, '12px', 'px-3')
-    assert.strictEqual(style('size-default').paddingTop, '10px', 'py-2.5')
-    assert.strictEqual(style('size-sm').paddingTop, '10px')
-    assert.strictEqual(style('size-xs').paddingLeft, '10px', 'px-2.5')
-    assert.strictEqual(style('size-xs').paddingTop, '8px', 'py-2')
-    assert.strictEqual(style('size-default').columnGap, '10px', 'gap-2.5')
-    assert.strictEqual(style('size-xs').columnGap, '8px', 'gap-2')
+    // px-3
+    await style('size-default', 'padding-left').should.equal('12px')
+    // py-2.5
+    await style('size-default', 'padding-top').should.equal('10px')
+    await style('size-sm', 'padding-top').should.equal('10px')
+    // px-2.5
+    await style('size-xs', 'padding-left').should.equal('10px')
+    // py-2
+    await style('size-xs', 'padding-top').should.equal('8px')
+    // gap-2.5
+    await style('size-default', 'column-gap').should.equal('10px')
+    // gap-2
+    await style('size-xs', 'column-gap').should.equal('8px')
 
     const xs = new ItemHarness('size-xs')
-    assert.strictEqual(getComputedStyle(xs.part('description')).fontSize, '12px', 'text-xs')
-    assert.strictEqual(getComputedStyle(xs.content).rowGap, '0px', 'gap-0 in xs')
+    // text-xs
+    await xs.styleOf(xs.part('description'), 'font-size').should.equal('12px')
+    // gap-0 in xs
+    await xs.styleOf('content', 'row-gap').should.equal('0px')
     const normal = new ItemHarness('size-default')
-    assert.strictEqual(getComputedStyle(normal.part('description')).fontSize, '14px')
-    assert.strictEqual(getComputedStyle(normal.content).rowGap, '4px', 'gap-1')
-    assert.strictEqual(getComputedStyle(normal.part('title')).fontWeight, '500', 'font-medium')
+    await normal.styleOf(normal.part('description'), 'font-size').should.equal('14px')
+    // gap-1
+    await normal.styleOf('content', 'row-gap').should.equal('4px')
+    // font-medium
+    await normal.styleOf(normal.part('title'), 'font-weight').should.equal('500')
     await a11yAudit()
   })
 
-  test('media: an icon at 16px, an image cropped to its size, and aligned with a description', async function (assert) {
+  test('media: an icon at 16px, an image cropped to its size, and aligned with a description', async function () {
     await render(
       <template>
         {{#each SIZES as |size|}}
@@ -162,24 +181,23 @@ module('Integration | components | item', function (hooks) {
     )
     const expected = { default: 40, sm: 32, xs: 24 }
     for (const size of SIZES) {
-      const media = new ItemHarness(size).media
-      assert.strictEqual(px(getComputedStyle(media).width), expected[size], `${size}: the image`)
-      const img = getComputedStyle(media.querySelector('img')!)
-      assert.strictEqual(img.objectFit, 'cover')
-      assert.strictEqual(px(img.width), expected[size], 'size-full')
+      const item = new MediaItem(size)
+      // the image of this size
+      await the(px(await item.styleOf('media', 'width'))).should.equal(expected[size])
+      await item.styleOf('image', 'object-fit').should.equal('cover')
+      // size-full
+      await the(px(await item.styleOf('image', 'width'))).should.equal(expected[size])
     }
-    const icon = new ItemHarness('icon')
-    assert.strictEqual(icon.mediaVariant, 'icon')
-    assert.strictEqual(getComputedStyle(icon.media.querySelector('svg')!).width, '16px', 'size-4')
-    assert.strictEqual(
-      flexAlignment(getComputedStyle(icon.media).alignSelf),
-      'flex-start',
-      'beside a description, it sits at the top',
-    )
+    const icon = new MediaItem('icon')
+    await icon.read('mediaVariant').should.equal('icon')
+    // size-4
+    await icon.styleOf('icon', 'width').should.equal('16px')
+    // beside a description, it sits at the top
+    await the(flexAlignment(await icon.styleOf('media', 'align-self'))).should.equal('flex-start')
     await a11yAudit()
   })
 
-  test('@as="a" makes it a link, in the tab order, with the link styles', async function (assert) {
+  test('@as="a" makes it a link, in the tab order, with the link styles', async function () {
     await render(
       <template>
         <Button @name="before">Before</Button>
@@ -189,20 +207,23 @@ module('Integration | components | item', function (hooks) {
       </template>,
     )
     const item = new ItemHarness('link')
-    assert.dom(item.element).hasTagName('a').hasAttribute('href', '#dashboard')
-    assert.true(item.isLink)
-    assert.strictEqual(item.href, '#dashboard')
-    const style = getComputedStyle(item.element)
-    assert.strictEqual(style.textDecorationLine, 'none', 'no underline')
-    assert.ok(style.transitionProperty.includes('color'), '[a]:transition-colors')
+    await item.tagNameOf().should.equal('a')
+    await item.attributeOf('element', 'href').should.equal('#dashboard')
+    await item.read('isLink').should.be.true()
+    await item.read('href').should.equal('#dashboard')
+    // no underline
+    await item.styleOf('element', 'text-decoration-line').should.equal('none')
+    // [a]:transition-colors
+    await item.styleOf('element', 'transition-property').should.include('color')
 
     await new ButtonHarness('before').focus()
     await tab()
-    assert.true(item.isFocused, 'Tab reaches it')
+    // Tab reaches it
+    await item.read('isFocused').should.be.true()
     await a11yAudit()
   })
 
-  test('the asItem modifier makes any element an item, and follows its arguments', async function (assert) {
+  test('the asItem modifier makes any element an item, and follows its arguments', async function () {
     class State {
       @tracked variant: ItemVariant = 'default'
     }
@@ -217,20 +238,25 @@ module('Integration | components | item', function (hooks) {
       </template>,
     )
     const home = new ItemHarness('home')
-    assert.dom(home.element).hasTagName('a').hasAttribute('href', '/').hasClass('mine')
-    assert.dom(home.element).hasClass('jn-item').hasClass('jn-item-size-sm')
-    assert.strictEqual(home.title, 'Home', 'the parts it exports work inside it')
-    assert.strictEqual(home.mediaVariant, 'icon')
-    assert.strictEqual(getComputedStyle(home.element).display, 'flex')
+    await home.tagNameOf().should.equal('a')
+    await home.attributeOf('element', 'href').should.equal('/')
+    await home.classesOf().should.include('mine')
+    await home.classesOf().should.include('jn-item')
+    await home.classesOf().should.include('jn-item-size-sm')
+    // the parts it exports work inside it
+    await home.read('title').should.equal('Home')
+    await home.read('mediaVariant').should.equal('icon')
+    await home.styleOf('element', 'display').should.equal('flex')
 
     state.variant = 'outline'
     await settled()
-    assert.strictEqual(home.variant, 'outline', 'the attributes follow')
-    assert.dom(home.element).hasClass('jn-item-variant-outline')
+    // the attributes follow
+    await home.read('variant').should.equal('outline')
+    await home.classesOf().should.include('jn-item-variant-outline')
     await a11yAudit()
   })
 
-  test('the component and the modifier render the same classes and attributes', async function (assert) {
+  test('the component and the modifier render the same classes and attributes', async function () {
     const cases = VARIANTS.flatMap(variant => SIZES.map(size => ({ variant, size })))
     await render(
       <template>
@@ -240,23 +266,25 @@ module('Integration | components | item', function (hooks) {
         {{/each}}
       </template>,
     )
-    const components = [...document.querySelectorAll('[data-case="component"]')]
-    const modifiers = [...document.querySelectorAll('[data-case="modifier"]')]
-    assert.strictEqual(components.length, cases.length)
-    components.forEach((component, index) => {
-      assert.deepEqual(rendering(component), rendering(modifiers[index]!), `${index}: the same`)
-    })
-    assert.deepEqual(
-      rendering(components[0]!).classes,
+    const items = ItemHarness.findAll('x').map(item => item.element)
+    const components = items.filter(element => element.dataset['case'] === 'component')
+    const modifiers = items.filter(element => element.dataset['case'] === 'modifier')
+    await the(components).should.have.length(cases.length)
+    for (const [index, component] of components.entries()) {
+      // each pair renders the same
+      await the(rendering(component)).should.eql(rendering(modifiers[index]!))
+    }
+    await the(rendering(components[0]!).classes).should.eql(
       itemClasses({ variant: 'default', size: 'default' }).split(' ').sort(),
     )
     for (const [name, value] of Object.entries(itemAttributes({ name: 'x' }))) {
-      assert.strictEqual(components[0]!.getAttribute(name), value ?? null, name)
+      // the attribute of the component is the one itemAttributes gives
+      await the(components[0]!.getAttribute(name)).should.equal(value ?? null)
     }
     await a11yAudit()
   })
 
-  test('a group is a list with a gap, and its separator is a decorative line', async function (assert) {
+  test('a group is a list with a gap, and its separator is a decorative line', async function () {
     await render(
       <template>
         <ItemGroup @name="people" as |g|>
@@ -280,45 +308,46 @@ module('Integration | components | item', function (hooks) {
       </template>,
     )
     const people = new ItemGroupHarness('people')
-    assert
-      .dom(people.element)
-      .hasAttribute('role', 'list')
-      .hasClass('jn-item-group')
-      .hasClass('group/item-group')
-      .hasAttribute('data-slot', 'item-group')
-    assert.deepEqual(
-      people.items.map(item => item.title),
-      ['shadcn', 'maxleiter', 'evilrabbit'],
-    )
-    const group = getComputedStyle(people.element)
-    assert.strictEqual(group.flexDirection, 'column')
-    assert.strictEqual(group.rowGap, '16px', 'gap-4')
+    await people.attributeOf('element', 'role').should.equal('list')
+    await people.classesOf().should.include('jn-item-group')
+    await people.classesOf().should.include('group/item-group')
+    await people.attributeOf('element', 'data-slot').should.equal('item-group')
+    await the(people.items.map(item => item.title)).should.eql([
+      'shadcn',
+      'maxleiter',
+      'evilrabbit',
+    ])
+    await people.styleOf('element', 'flex-direction').should.equal('column')
+    // gap-4
+    await people.styleOf('element', 'row-gap').should.equal('16px')
 
-    const [line] = people.separators
-    assert
-      .dom(line)
-      .hasClass('jn-item-separator')
-      .hasAttribute('data-slot', 'item-separator')
-      .hasAttribute('role', 'none', 'decorative, as upstream')
-      .hasAttribute('aria-hidden', 'true', "the primitive's: nothing in it is read")
-      .hasAttribute('data-orientation', 'horizontal')
-      .doesNotHaveAttribute('aria-orientation')
-    const separator = getComputedStyle(line!)
-    assert.strictEqual(separator.height, '1px', 'h-px')
-    assert.strictEqual(separator.marginTop, '8px', 'my-2')
-    assert.notStrictEqual(separator.backgroundColor, 'rgba(0, 0, 0, 0)', 'bg-border')
+    const line = people.separators[0]!
+    await people.classesOf(line).should.include('jn-item-separator')
+    await people.attributeOf(line, 'data-slot').should.equal('item-separator')
+    // decorative, as upstream
+    await people.attributeOf(line, 'role').should.equal('none')
+    // the primitive's: nothing in it is read
+    await people.attributeOf(line, 'aria-hidden').should.equal('true')
+    await people.attributeOf(line, 'data-orientation').should.equal('horizontal')
+    await people.attributeOf(line, 'aria-orientation').should.be.null()
+    // h-px
+    await people.styleOf(line, 'height').should.equal('1px')
+    // my-2
+    await people.styleOf(line, 'margin-top').should.equal('8px')
+    // bg-border
+    await people.styleOf(line, 'background-color').should.not.equal('rgba(0, 0, 0, 0)')
 
     const small = new ItemGroupHarness('small')
-    assert.strictEqual(getComputedStyle(small.element).rowGap, '10px', 'gap-2.5 with sm items')
-    assert.dom(small.element).hasAttribute('role', 'group', 'your role wins')
-    assert
-      .dom(small.separators[0])
-      .hasAttribute('role', 'separator')
-      .doesNotHaveAttribute('aria-hidden')
+    // gap-2.5 with sm items
+    await small.styleOf('element', 'row-gap').should.equal('10px')
+    // your role wins
+    await small.attributeOf('element', 'role').should.equal('group')
+    await small.attributeOf(small.separators[0]!, 'role').should.equal('separator')
+    await small.attributeOf(small.separators[0]!, 'aria-hidden').should.be.null()
     await a11yAudit()
   })
 
-  test('ItemSeparator is exported too, takes @as, and its modifier makes your own element one', async function (assert) {
+  test('ItemSeparator is exported too, takes @as, and its modifier makes your own element one', async function () {
     await render(
       <template>
         <ItemGroup @name="own" role="group" aria-label="Own" as |g|>
@@ -329,29 +358,29 @@ module('Integration | components | item', function (hooks) {
         </ItemGroup>
       </template>,
     )
-    const [hr, own] = new ItemGroupHarness('own').separators
-    assert
-      .dom(hr)
-      .hasTagName('hr')
-      .hasClass('jn-item-separator')
-      .hasAttribute('data-slot', 'item-separator')
-      .doesNotHaveAttribute('role', 'an <hr> is a separator already')
-      .doesNotHaveAttribute('aria-hidden')
-    const line = getComputedStyle(hr!)
-    assert.strictEqual(line.height, '1px', 'h-px, on an <hr> too')
-    assert.strictEqual(line.marginTop, '8px', 'my-2')
-    assert
-      .dom(own)
-      .hasClass('jn-item-separator')
-      .hasAttribute('data-slot', 'item-separator')
-      .hasAttribute('role', 'none')
-      .hasAttribute('aria-hidden', 'true')
-      .hasAttribute('data-orientation', 'vertical')
-    assert.strictEqual(getComputedStyle(own!).width, '1px', 'data-vertical:w-px')
+    const group = new ItemGroupHarness('own')
+    const [hr, own] = group.separators
+    await group.tagNameOf(hr!).should.equal('hr')
+    await group.classesOf(hr!).should.include('jn-item-separator')
+    await group.attributeOf(hr!, 'data-slot').should.equal('item-separator')
+    // an <hr> is a separator already
+    await group.attributeOf(hr!, 'role').should.be.null()
+    await group.attributeOf(hr!, 'aria-hidden').should.be.null()
+    // h-px, on an <hr> too
+    await group.styleOf(hr!, 'height').should.equal('1px')
+    // my-2
+    await group.styleOf(hr!, 'margin-top').should.equal('8px')
+    await group.classesOf(own!).should.include('jn-item-separator')
+    await group.attributeOf(own!, 'data-slot').should.equal('item-separator')
+    await group.attributeOf(own!, 'role').should.equal('none')
+    await group.attributeOf(own!, 'aria-hidden').should.equal('true')
+    await group.attributeOf(own!, 'data-orientation').should.equal('vertical')
+    // data-vertical:w-px
+    await group.styleOf(own!, 'width').should.equal('1px')
     await a11yAudit()
   })
 
-  test('RTL: media and actions swap sides, and the description starts on the right', async function (assert) {
+  test('RTL: media and actions swap sides, and the description starts on the right', async function () {
     await render(
       <template>
         <DirectionProvider @dir="rtl">
@@ -367,14 +396,12 @@ module('Integration | components | item', function (hooks) {
       </template>,
     )
     const item = new ItemHarness('rtl')
-    const media = item.media.getBoundingClientRect()
-    const actions = item.actions.getBoundingClientRect()
-    assert.ok(media.left > actions.left, 'the media on the right, the actions on the left')
-    assert.strictEqual(
-      getComputedStyle(item.part('description')).textAlign,
-      'start',
-      'text-start, which is the right',
-    )
+    const media = await item.boxOf('media')
+    const actions = await item.boxOf('actions')
+    // the media on the right, the actions on the left
+    await the(media.left).should.be.above(actions.left)
+    // text-start, which is the right
+    await item.styleOf(item.part('description'), 'text-align').should.equal('start')
     await a11yAudit()
   })
 
@@ -391,14 +418,15 @@ module('Integration | components | item', function (hooks) {
       </template>,
     )
     const song = new ItemHarness('song')
-    assert.strictEqual(song.text, 'Digital Rain Cyber Symphony 3:30')
-    assert.deepEqual(song.descriptions, ['Cyber Symphony', '3:30'])
-    assert.strictEqual(song.mediaVariant, null)
-    assert.false(song.isLink)
-    assert.strictEqual(song.href, null)
+    await song.read('text').should.equal('Digital Rain Cyber Symphony 3:30')
+    await song.read('descriptions').should.eql(['Cyber Symphony', '3:30'])
+    await song.read('mediaVariant').should.be.null()
+    await song.read('isLink').should.be.false()
+    await song.read('href').should.be.null()
     assert.throws(() => song.media, /no "media" part found in item "song"/)
     const [, second] = song.parts('content')
-    assert.strictEqual(getComputedStyle(second!).flexGrow, '0', 'a second content keeps its width')
+    // a second content keeps its width
+    await song.styleOf(second!, 'flex-grow').should.equal('0')
     await a11yAudit()
   })
 })

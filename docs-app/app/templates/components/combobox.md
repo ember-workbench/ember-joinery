@@ -10,17 +10,17 @@ Autocomplete input with a list of suggestions.
 pnpm add @ember-joinery/ember
 ```
 
-Or copy the source into your app, to change it as your own
+Or copy the source into your app, so that you can change it
 ([Copy components](/getting-started/copy.md)):
 
 ```bash
 npx ember-joinery add combobox
 ```
 
-It copies the components it uses too: Button, Icon, Input, Input Group and Textarea.
+It also copies the components that it uses: Button, Icon, Input, Input Group and Textarea.
 
-Import Joinery's CSS once (see [Installation](/getting-started/installation.md)), then the
-component where you use it:
+Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). Then import
+the component where you use it:
 
 ```gts
 import { Combobox } from '@ember-joinery/ember'
@@ -28,8 +28,8 @@ import { Combobox } from '@ember-joinery/ember'
 
 ## Usage
 
-`<Combobox>` takes the items and yields its parts. The List yields each item that matches what
-was typed:
+`<Combobox>` takes the items and yields its parts. The List yields each item that matches what the
+user typed:
 
 ```gts
 import { Combobox } from '@ember-joinery/ember'
@@ -111,8 +111,8 @@ Combobox
 
 ## Custom Items
 
-Use `@itemToStringValue` when your items are objects (and `@itemToStringLabel` for the text the
-input shows and the filter matches, when it isn't their `label`).
+Use `@itemToStringValue` when your items are objects. If the text that the input shows and the
+filter matches is not the item's `label`, also use `@itemToStringLabel`.
 
 ```gts
 import { Combobox } from '@ember-joinery/ember'
@@ -179,8 +179,8 @@ A simple combobox with a list of frameworks.
 
 ## Multiple
 
-A combobox with multiple selection using `@multiple` and `c.Chips`. Upstream's
-`useComboboxAnchor` is the yielded `c.chipsElement`, given to the Content as `@anchor`.
+A combobox with multiple selection using `@multiple` and `c.Chips`. Upstream's `useComboboxAnchor`
+is the yielded `c.chipsElement`, which the example gives to the Content as `@anchor`.
 
 <Example @name="combobox-multiple" @title="Multiple" />
 
@@ -223,23 +223,22 @@ Use `@autoHighlight` to automatically highlight the first item on filter.
 ## Popup
 
 You can trigger the combobox from a button or any other component with the `trigger` modifier
-(upstream's `render` prop), with `c.TriggerIcon` for the chevron. Move `c.Input` inside
-`c.Content`.
+(upstream's `render` prop). Use `c.TriggerIcon` for the chevron. Move `c.Input` inside `c.Content`.
 
 <Example @name="combobox-popup" @title="Popup" />
 
 ## Input Group
 
-You can add an addon to the combobox by putting the `Addon` that `c.Input` yields (upstream's
-`InputGroupAddon`) inside it: `<c.Input as |g|><g.Addon>…</g.Addon></c.Input>`.
+To add an addon to the combobox, put the `Addon` that `c.Input` yields (upstream's
+`InputGroupAddon`) inside the input: `<c.Input as |g|><g.Addon>…</g.Addon></c.Input>`.
 
 <Example @name="combobox-input-group" @title="Input Group" />
 
 ## RTL
 
-Joinery's components take their direction from the nearest `dir` (see
-[Direction](/primitives/direction.md)): the chevron and the check marks move to the left, and
-the arrow keys between chips flip.
+Joinery's components get their direction from the nearest `dir` (see
+[Direction](/primitives/direction.md)). The chevron and the check marks move to the left. The arrow
+keys between chips flip.
 
 <Example @name="combobox-rtl" @title="RTL" @dir="rtl" @align="start" />
 
@@ -266,18 +265,19 @@ the arrow keys between chips flip.
 
 It yields `{ Input, Trigger, TriggerIcon, Clear, Value, Content, List, Item, Group, Label,
 Collection, Empty, Separator, Chips, Chip, ChipsInput, input, trigger, chipsElement, value,
-inputValue, isOpen, setOpen, setValue }`. Base UI's `name` is `@formName`: `@name` names it for
-its harness.
+inputValue, isOpen, setOpen, setValue }`. Base UI's `name` is `@formName` here, because `@name`
+names the combobox for its harness.
 
 ### c.Input
 
-The `<input>` in an input group, with the chevron button at its end. Attributes
-(`placeholder`, `aria-invalid`, `class`…) go on the `<input>`; upstream puts its `className` on
-the group, which is `@groupClass` here (`@groupClass="w-full"`). `@showTrigger` (default `true`) shows the
-chevron, `@showClear` the clear button while there is a value, and `@disabled` disables the
-input and its buttons. Its block holds addons, and yields `Addon` (`as |g|`, then
-`<g.Addon @align="inline-start">`), Input Group's addon, which a press focuses the input
-from. Upstream leaves the buttons unnamed; Joinery
+The `<input>` in an input group, with the chevron button at its end. Attributes (`placeholder`,
+`aria-invalid`, `class`…) go on the `<input>`. Upstream puts its `className` on the group, which is
+`@groupClass` here (`@groupClass="w-full"`). `@showTrigger` (default `true`) shows the chevron.
+`@showClear` shows the clear button while there is a value. `@disabled` disables the input and its
+buttons.
+
+Its block holds addons and yields `Addon` (`as |g|`, then `<g.Addon @align="inline-start">`), Input
+Group's addon. A press on the addon focuses the input. Upstream leaves the buttons unnamed. Joinery
 names them (`@triggerLabel`, default `Show options`; `@clearLabel`, default `Clear`).
 
 ### c.Content
@@ -292,13 +292,15 @@ names them (`@triggerLabel`, default `Show options`; `@clearLabel`, default `Cle
 
 ### The other parts
 
-`c.List` yields each filtered item (or group) and its index. `c.Item` takes `@value` (one of
-the items), `@disabled` and `@icon` (its check mark). `c.Group` takes the group's `@items` and
-yields its `Collection`; `c.Label` names the group it is in. `c.Empty` speaks (a polite live
-region) only while nothing matches. `c.Value` shows the chosen item's label, or yields the
-value (the array of chosen items, with `@multiple`) to its block. `c.Chip` takes `@value` and
-`@showRemove` (default `true`), and names its remove button with `@removeLabel` (default
-`Remove`). `c.Separator` is hidden from assistive technology: a listbox may not hold one.
+`c.List` yields each filtered item (or group) and its index. `c.Item` takes `@value` (one of the
+items), `@disabled` and `@icon` (its check mark). `c.Group` takes the group's `@items` and yields
+its `Collection`. `c.Label` names the group it is in.
+
+`c.Empty` (a polite live region) announces its text only while nothing matches. `c.Value` shows the
+chosen item's label. Or, it yields the value to its block (the array of chosen items, with
+`@multiple`). `c.Chip` takes `@value` and `@showRemove` (default `true`), and names its remove
+button with `@removeLabel` (default `Remove`). Joinery hides `c.Separator` from assistive
+technology, because a listbox must not hold one.
 
 ### Data attributes
 
@@ -324,13 +326,13 @@ value (the array of chosen items, with `@multiple`) to its block. `c.Chip` takes
 
 ## Accessibility
 
-- The input is a `combobox` for a `listbox`; focus stays in the input while the arrow keys
-  highlight an item (`aria-activedescendant`), as Base UI's.
-- The list is named as the input is: by its label, or else its `aria-label` or placeholder.
-  With the input in the popup, the popup is a `dialog`, named by its trigger.
-- Empty is a polite live region, so "No items found" is announced.
-- Upstream's chevron, clear and chip remove buttons have no names; Joinery's do. A separator is
-  hidden from assistive technology, since a listbox may not hold one.
+- The input is a `combobox` for a `listbox`. Focus stays in the input while the arrow keys highlight
+  an item (`aria-activedescendant`), as in Base UI.
+- The list gets the input's name: the input's label, or else its `aria-label` or placeholder. When
+  the input is in the popup, the popup is a `dialog`, and its trigger names it.
+- Empty is a polite live region, so screen readers announce "No items found".
+- Upstream's chevron, clear and chip remove buttons have no names. Joinery's buttons have names.
+  Joinery hides a separator from assistive technology, because a listbox must not hold one.
 
 ## Testing
 
@@ -341,10 +343,10 @@ import { ComboboxHarness } from '@ember-joinery/test-support'
 
 const framework = new ComboboxHarness('framework') // <Combobox @name="framework">
 await framework.type('sv')
-assert.deepEqual(framework.items, ['SvelteKit'])
+await framework.read('items').should.eql(['SvelteKit'])
 await framework.pressKey('ArrowDown')
 await framework.pressKey('Enter')
-assert.strictEqual(framework.inputValue, 'SvelteKit')
+await framework.read('inputValue').should.equal('SvelteKit')
 ```
 
 | Member                                                                  | What it is                                                     |

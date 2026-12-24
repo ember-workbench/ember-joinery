@@ -8,15 +8,18 @@ import TraceGroupDemo from 'docs-app/examples/trace-group'
 module('Example | trace-group', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('three lines next to each other in one trace', async function (assert) {
+  test('three lines next to each other in one trace', async function () {
     await render(<template><TraceGroupDemo /></template>)
     const trace = new TraceHarness()
-    assert.deepEqual(trace.titles, [
-      'Searched for minimumReleaseAge',
-      'Read pnpm-workspace.yaml',
-      'Ran pnpm install',
-    ])
-    assert.strictEqual(getComputedStyle(trace.element).rowGap, '8px', 'gap-2 between them')
+    await trace
+      .read('titles')
+      .should.eql([
+        'Searched for minimumReleaseAge',
+        'Read pnpm-workspace.yaml',
+        'Ran pnpm install',
+      ])
+    // gap-2 between them
+    await trace.styleOf('element', 'row-gap').should.equal('8px')
     await a11yAudit()
   })
 })

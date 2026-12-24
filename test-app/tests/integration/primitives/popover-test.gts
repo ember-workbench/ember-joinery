@@ -1,6 +1,6 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
-import { click, focus, render, settled } from '@ember/test-helpers'
+import { render, settled } from '@ember/test-helpers'
 import { fn, hash } from '@ember/helper'
 import { on } from '@ember/modifier'
 import { tracked } from '@glimmer/tracking'
@@ -13,13 +13,15 @@ import {
 import { Popover } from '@ember-joinery/primitives/popover'
 import { isScrollLocked } from '@ember-joinery/primitives/scroll-lock'
 import {
-  PopoverHarness,
   placementOf,
   pressOutside,
   setupAnchorFallback,
   tab,
+  the,
   type TestHooks,
 } from '@ember-joinery/test-support'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
+import { PopoverWith } from 'test-app/tests/helpers/harnesses/primitives/popover'
 
 /** Fixed sizes, and none of the browser's popover border or padding, so edges line up. */
 const Styles = <template>
@@ -54,19 +56,16 @@ class State {
   }
 }
 
-type Assert = Parameters<Parameters<typeof test>[1]>[0]
-
 const rect = (element: Element) => element.getBoundingClientRect()
 
-function near(assert: Assert, actual: number, expected: number, message: string) {
-  assert.true(Math.abs(actual - expected) <= 1, `${message} (${actual} ≈ ${expected})`)
-}
+/** How far apart two lengths are: `await offBy(a, b).should.not.be.above(1)` for “about equal”. */
+const offBy = (actual: number, expected: number) => the(Math.abs(actual - expected))
 
 /** Placement, in both ways of anchoring: each module runs these. */
 function placementTests(hooks: TestHooks) {
   void hooks
 
-  test('it places the content below its trigger by default, centred and touching it', async function (assert) {
+  test('it places the content below its trigger by default, centred and touching it', async function () {
     await render(
       <template>
         <Styles />
@@ -78,16 +77,18 @@ function placementTests(hooks: TestHooks) {
         </div>
       </template>,
     )
-    const popover = new PopoverHarness()
+    const popover = new PopoverWith()
     const t = rect(popover.trigger)
     const c = rect(popover.content!)
-    near(assert, c.top, t.bottom, 'below, with no offset (Radix’s default)')
-    near(assert, c.left + c.width / 2, t.left + t.width / 2, 'centred')
-    assert.deepEqual(placementOf(popover.content!), { side: 'bottom', align: 'center' })
+    // below, with no offset (Radix’s default)
+    await offBy(c.top, t.bottom).should.not.be.above(1)
+    // centred
+    await offBy(c.left + c.width / 2, t.left + t.width / 2).should.not.be.above(1)
+    await the(placementOf(popover.content!)).should.eql({ side: 'bottom', align: 'center' })
     await a11yAudit()
   })
 
-  test('its content sees Radix Popper’s own custom properties: the anchor’s size, its room, its origin', async function (assert) {
+  test('its content sees Radix Popper’s own custom properties: the anchor’s size, its room, its origin', async function () {
     await render(
       <template>
         <Styles />
@@ -109,45 +110,42 @@ function placementTests(hooks: TestHooks) {
         </div>
       </template>,
     )
-    const popover = new PopoverHarness()
+    const popover = new PopoverWith()
     const content = popover.content!
     for (const name of ['transform-origin', 'available-width', 'available-height']) {
-      assert.strictEqual(
-        content.style.getPropertyValue(`--radix-popper-${name}`),
+      // --radix-popper-<name>
+      await the(content.style.getPropertyValue(`--radix-popper-${name}`)).should.equal(
         `var(--jn-anchor-${name})`,
-        `--radix-popper-${name}`,
       )
     }
     for (const name of ['width', 'height']) {
-      assert.strictEqual(
-        content.style.getPropertyValue(`--radix-popper-anchor-${name}`),
+      // --radix-popper-anchor-<name>
+      await the(content.style.getPropertyValue(`--radix-popper-anchor-${name}`)).should.equal(
         `var(--jn-anchor-${name})`,
-        `--radix-popper-anchor-${name}`,
       )
     }
-    const probe = content.querySelector('.po-probe')!
-    const t = rect(popover.trigger)
-    near(
-      assert,
-      rect(probe).width,
-      t.width,
-      'w-(--radix-popper-anchor-width): as wide as the trigger',
-    )
-    near(assert, rect(probe).height, t.height, 'and as tall')
-    assert.notStrictEqual(getComputedStyle(probe).maxWidth, 'none', 'the room it has, across')
-    assert.notStrictEqual(getComputedStyle(probe).maxHeight, 'none', 'and down')
-    const computed = getComputedStyle(content)
-    const origin = computed.getPropertyValue('--radix-popper-transform-origin').trim()
-    assert.ok(origin, `the origin its animations grow from (${origin})`)
-    assert.strictEqual(
-      origin,
-      computed.getPropertyValue('--radix-popover-content-transform-origin').trim(),
-      'the same as the popover’s own',
+    const probe = popover.probe!
+    const t = await popover.boxOf('trigger')
+    const box = await popover.boxOf(probe)
+    // w-(--radix-popper-anchor-width): as wide as the trigger
+    await offBy(box.width, t.width).should.not.be.above(1)
+    // and as tall
+    await offBy(box.height, t.height).should.not.be.above(1)
+    // the room it has, across
+    await popover.styleOf(probe, 'max-width').should.not.equal('none')
+    // and down
+    await popover.styleOf(probe, 'max-height').should.not.equal('none')
+    const origin = (await popover.styleOf('content', '--radix-popper-transform-origin')).trim()
+    // the origin its animations grow from
+    await the(Boolean(origin)).should.be.true()
+    // the same as the popover’s own
+    await the(origin).should.equal(
+      (await popover.styleOf('content', '--radix-popover-content-transform-origin')).trim(),
     )
     await a11yAudit()
   })
 
-  test('@side, @align and @sideOffset place it', async function (assert) {
+  test('@side, @align and @sideOffset place it', async function () {
     await render(
       <template>
         <Styles />
@@ -161,19 +159,16 @@ function placementTests(hooks: TestHooks) {
         </div>
       </template>,
     )
-    const popover = new PopoverHarness()
-    near(
-      assert,
-      rect(popover.content!).left,
-      rect(popover.trigger).right + 6,
-      'to the right, 6px off',
-    )
-    near(assert, rect(popover.content!).top, rect(popover.trigger).top, 'top edges lined up')
-    assert.deepEqual(placementOf(popover.content!), { side: 'right', align: 'start' })
+    const popover = new PopoverWith()
+    // to the right, 6px off
+    await offBy(rect(popover.content!).left, rect(popover.trigger).right + 6).should.not.be.above(1)
+    // top edges lined up
+    await offBy(rect(popover.content!).top, rect(popover.trigger).top).should.not.be.above(1)
+    await the(placementOf(popover.content!)).should.eql({ side: 'right', align: 'start' })
     await a11yAudit()
   })
 
-  test('it flips to the other side when there is no room', async function (assert) {
+  test('it flips to the other side when there is no room', async function () {
     await render(
       <template>
         <Styles />
@@ -185,13 +180,15 @@ function placementTests(hooks: TestHooks) {
         </div>
       </template>,
     )
-    const popover = new PopoverHarness()
-    assert.strictEqual(popover.side, 'top', 'no room below, so above')
-    near(assert, rect(popover.content!).bottom, rect(popover.trigger).top - 4, 'above, 4px off')
+    const popover = new PopoverWith()
+    // no room below, so above
+    await popover.read('side').should.equal('top')
+    // above, 4px off
+    await offBy(rect(popover.content!).bottom, rect(popover.trigger).top - 4).should.not.be.above(1)
     await a11yAudit()
   })
 
-  test('start follows the text direction', async function (assert) {
+  test('start follows the text direction', async function () {
     await render(
       <template>
         <Styles />
@@ -203,17 +200,13 @@ function placementTests(hooks: TestHooks) {
         </div>
       </template>,
     )
-    const popover = new PopoverHarness()
-    near(
-      assert,
-      rect(popover.content!).right,
-      rect(popover.trigger).right,
-      'start is the right edge, right to left',
-    )
+    const popover = new PopoverWith()
+    // start is the right edge, right to left
+    await offBy(rect(popover.content!).right, rect(popover.trigger).right).should.not.be.above(1)
     await a11yAudit()
   })
 
-  test('an Anchor places the content instead of the trigger', async function (assert) {
+  test('an Anchor places the content instead of the trigger', async function () {
     await render(
       <template>
         <Styles />
@@ -227,14 +220,16 @@ function placementTests(hooks: TestHooks) {
         </div>
       </template>,
     )
-    const popover = new PopoverHarness()
-    const anchor = document.getElementById('anchor')!
-    near(assert, rect(popover.content!).top, rect(anchor).bottom, 'below the anchor')
-    near(assert, rect(popover.content!).right, rect(anchor).right, 'at its end')
+    const popover = new PopoverWith()
+    const anchor = FixtureHarness.byId('anchor').element
+    // below the anchor
+    await offBy(rect(popover.content!).top, rect(anchor).bottom).should.not.be.above(1)
+    // at its end
+    await offBy(rect(popover.content!).right, rect(anchor).right).should.not.be.above(1)
     await a11yAudit()
   })
 
-  test('an Arrow sits on the edge facing the trigger, and adds its height to the offset', async function (assert) {
+  test('an Arrow sits on the edge facing the trigger, and adds its height to the offset', async function () {
     await render(
       <template>
         <Styles />
@@ -249,18 +244,23 @@ function placementTests(hooks: TestHooks) {
         </div>
       </template>,
     )
-    const popover = new PopoverHarness()
+    const popover = new PopoverWith()
     const arrow = popover.arrow!
-    assert.dom(arrow.querySelector('svg')).hasAttribute('aria-hidden', 'true')
-    assert.dom(arrow.querySelector('polygon')).exists('Radix’s triangle')
-    near(assert, rect(popover.content!).top, rect(popover.trigger).bottom + 2 + 5, '2px + 5px')
-    assert.strictEqual(arrow.style.transform, 'rotate(180deg)', 'pointing up at the trigger')
-    near(
-      assert,
+    await popover.attributeOf(popover.arrowSvg, 'aria-hidden').should.equal('true')
+    // Radix’s triangle
+    await popover.locate(popover.arrowTriangle).should.not.be.absent()
+    // 2px + 5px
+    await offBy(
+      rect(popover.content!).top,
+      rect(popover.trigger).bottom + 2 + 5,
+    ).should.not.be.above(1)
+    // pointing up at the trigger
+    await the(arrow.style.transform).should.equal('rotate(180deg)')
+    // centred on the trigger
+    await offBy(
       rect(arrow).left + rect(arrow).width / 2,
       rect(popover.trigger).left + rect(popover.trigger).width / 2,
-      'centred on the trigger',
-    )
+    ).should.not.be.above(1)
     await a11yAudit()
   })
 }
@@ -268,7 +268,7 @@ function placementTests(hooks: TestHooks) {
 module('Integration | primitives | popover', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a click on the trigger opens it in the top layer, and focus moves in', async function (assert) {
+  test('a click on the trigger opens it in the top layer, and focus moves in', async function () {
     await render(
       <template>
         <Popover as |p|>
@@ -280,45 +280,45 @@ module('Integration | primitives | popover', function (hooks) {
         </Popover>
       </template>,
     )
-    const popover = new PopoverHarness()
-    assert.false(popover.isOpen)
-    assert
-      .dom(popover.trigger)
-      .hasTagName('button')
-      .hasAttribute('type', 'button')
-      .hasAttribute('aria-haspopup', 'dialog')
-      .hasAttribute('aria-expanded', 'false')
-      .hasAttribute('data-state', 'closed')
-      .doesNotHaveAttribute('aria-controls')
-    assert.strictEqual(popover.content, null)
+    const popover = new PopoverWith()
+    await popover.read('isOpen').should.be.false()
+    await popover.tagNameOf('trigger').should.equal('button')
+    await popover.attributeOf('trigger', 'type').should.equal('button')
+    await popover.attributeOf('trigger', 'aria-haspopup').should.equal('dialog')
+    await popover.attributeOf('trigger', 'aria-expanded').should.equal('false')
+    await popover.attributeOf('trigger', 'data-state').should.equal('closed')
+    await popover.attributeOf('trigger', 'aria-controls').should.be.null()
+    await popover.read('content').should.be.null()
     await a11yAudit()
 
     await popover.open()
-    assert.true(popover.isOpen)
-    assert.true(popover.isShown, 'in the top layer')
+    await popover.read('isOpen').should.be.true()
+    // in the top layer
+    await popover.read('isShown').should.be.true()
     const content = popover.content!
-    assert
-      .dom(content)
-      .hasAttribute('role', 'dialog')
-      .hasAttribute('data-state', 'open')
-      .hasAttribute('tabindex', '-1')
-    assert.dom(popover.trigger).hasAttribute('aria-controls', content.id)
-    assert.strictEqual(popover.label, 'Open popover', 'with no Title, its trigger names it')
-    assert.dom('input', content).isFocused('focus moves to its first focusable that isn’t a link')
-    assert.ok(
-      content.style.getPropertyValue('--radix-popover-content-transform-origin'),
-      'Radix’s custom properties, for upstream’s classes',
-    )
+    await popover.attributeOf('content', 'role').should.equal('dialog')
+    await popover.attributeOf('content', 'data-state').should.equal('open')
+    await popover.attributeOf('content', 'tabindex').should.equal('-1')
+    await popover.attributeOf('trigger', 'aria-controls').should.equal(content.id)
+    // with no Title, its trigger names it
+    await popover.read('label').should.equal('Open popover')
+    // focus moves to its first focusable that isn’t a link
+    await popover.isFocusedAt(popover.input).should.be.true()
+    // Radix’s custom properties, for upstream’s classes
+    await the(
+      Boolean(content.style.getPropertyValue('--radix-popover-content-transform-origin')),
+    ).should.be.true()
     await a11yAudit()
 
     await popover.close()
-    assert.false(popover.isOpen)
-    assert.strictEqual(popover.content, null)
-    assert.dom(popover.trigger).isFocused('focus goes back to the trigger')
+    await popover.read('isOpen').should.be.false()
+    await popover.read('content').should.be.null()
+    // focus goes back to the trigger
+    await popover.isFocusedAt('trigger').should.be.true()
     await a11yAudit()
   })
 
-  test('Escape closes it and focus returns; a press outside closes it and leaves focus be', async function (assert) {
+  test('Escape closes it and focus returns; a press outside closes it and leaves focus be', async function () {
     await render(
       <template>
         <button id="elsewhere" type="button">Elsewhere</button>
@@ -328,20 +328,24 @@ module('Integration | primitives | popover', function (hooks) {
         </Popover>
       </template>,
     )
-    const popover = new PopoverHarness()
+    const popover = new PopoverWith()
     await popover.open()
     await popover.pressEscape()
-    assert.false(popover.isOpen, 'Escape closes it')
-    assert.dom(popover.trigger).isFocused('and focus returns to the trigger')
+    // Escape closes it
+    await popover.read('isOpen').should.be.false()
+    // and focus returns to the trigger
+    await popover.isFocusedAt('trigger').should.be.true()
 
     await popover.open()
-    await pressOutside(document.getElementById('elsewhere')!)
-    assert.false(popover.isOpen, 'a press outside closes it')
-    assert.dom(popover.trigger).isNotFocused('focus stays where the user pressed')
+    await pressOutside(FixtureHarness.byId('elsewhere').element)
+    // a press outside closes it
+    await popover.read('isOpen').should.be.false()
+    // focus stays where the user pressed
+    await popover.isFocusedAt('trigger').should.be.false()
     await a11yAudit()
   })
 
-  test('a press on the trigger toggles it, without dismissing it first', async function (assert) {
+  test('a press on the trigger toggles it, without dismissing it first', async function () {
     await render(
       <template>
         <Popover as |p|>
@@ -350,15 +354,15 @@ module('Integration | primitives | popover', function (hooks) {
         </Popover>
       </template>,
     )
-    const popover = new PopoverHarness()
+    const popover = new PopoverWith()
     await popover.open()
     // pointerdown on the trigger is inside the layer, then its click closes it once.
     await pressOutside(popover.trigger)
-    assert.false(popover.isOpen)
+    await popover.read('isOpen').should.be.false()
     await a11yAudit()
   })
 
-  test('it can start open', async function (assert) {
+  test('it can start open', async function () {
     await render(
       <template>
         <Popover @defaultOpen={{true}} as |p|>
@@ -367,15 +371,16 @@ module('Integration | primitives | popover', function (hooks) {
         </Popover>
       </template>,
     )
-    const popover = new PopoverHarness()
-    assert.true(popover.isOpen, '@defaultOpen starts it open')
-    assert.true(popover.isShown)
+    const popover = new PopoverWith()
+    // @defaultOpen starts it open
+    await popover.read('isOpen').should.be.true()
+    await popover.read('isShown').should.be.true()
     await popover.close()
-    assert.false(popover.isOpen)
+    await popover.read('isOpen').should.be.false()
     await a11yAudit()
   })
 
-  test('its state can be controlled', async function (assert) {
+  test('its state can be controlled', async function () {
     const state = new State()
     await render(
       <template>
@@ -385,19 +390,21 @@ module('Integration | primitives | popover', function (hooks) {
         </Popover>
       </template>,
     )
-    const controlled = new PopoverHarness('controlled')
+    const controlled = new PopoverWith('controlled')
 
     await controlled.toggle()
-    assert.deepEqual(state.changes, [true], '@onOpenChange hears the request')
-    assert.true(controlled.isOpen)
+    // @onOpenChange hears the request
+    await the(state.changes).should.eql([true])
+    await controlled.read('isOpen').should.be.true()
 
     state.open = false
     await settled()
-    assert.false(controlled.isOpen, 'the caller closes it')
+    // the caller closes it
+    await controlled.read('isOpen').should.be.false()
     await a11yAudit()
   })
 
-  test('a Title names it and a Description describes it; an aria-label of your own wins', async function (assert) {
+  test('a Title names it and a Description describes it; an aria-label of your own wins', async function () {
     await render(
       <template>
         <Popover @name="titled" @defaultOpen={{true}} as |p|>
@@ -410,16 +417,17 @@ module('Integration | primitives | popover', function (hooks) {
         </Popover>
       </template>,
     )
-    const titled = new PopoverHarness('titled')
-    assert.strictEqual(titled.label, 'Dimensions')
-    assert.strictEqual(titled.title, 'Dimensions')
-    assert.strictEqual(titled.description, 'Set the dimensions for the layer.')
-    assert.dom(titled.queryPart('title')).hasTagName('h2')
+    const titled = new PopoverWith('titled')
+    await titled.read('label').should.equal('Dimensions')
+    await titled.read('title').should.equal('Dimensions')
+    await titled.read('description').should.equal('Set the dimensions for the layer.')
+    await titled.tagNameOf(titled.queryPart('title')).should.equal('h2')
     await a11yAudit()
 
     await titled.clickClose()
-    assert.false(titled.isOpen, 'Close closes it')
-    assert.dom(titled.trigger).isFocused()
+    // Close closes it
+    await titled.read('isOpen').should.be.false()
+    await titled.isFocusedAt('trigger').should.be.true()
 
     await render(
       <template>
@@ -429,13 +437,13 @@ module('Integration | primitives | popover', function (hooks) {
         </Popover>
       </template>,
     )
-    const labelled = new PopoverHarness('labelled')
-    assert.strictEqual(labelled.label, 'Settings')
-    assert.dom(labelled.content).doesNotHaveAttribute('aria-labelledby')
+    const labelled = new PopoverWith('labelled')
+    await labelled.read('label').should.equal('Settings')
+    await labelled.attributeOf('content', 'aria-labelledby').should.be.null()
     await a11yAudit()
   })
 
-  test('Tab goes round inside it, as in Radix’s popover', async function (assert) {
+  test('Tab goes round inside it, as in Radix’s popover', async function () {
     await render(
       <template>
         <Popover as |p|>
@@ -448,19 +456,21 @@ module('Integration | primitives | popover', function (hooks) {
         <button type="button">After</button>
       </template>,
     )
-    const popover = new PopoverHarness()
+    const popover = new PopoverWith()
     await popover.open()
-    assert.dom('#first').isFocused()
+    await FixtureHarness.byId('first').isFocusedAt().should.be.true()
     await tab()
-    assert.dom('#last').isFocused()
+    await FixtureHarness.byId('last').isFocusedAt().should.be.true()
     await tab()
-    assert.dom('#first').isFocused('from the last, back to the first')
+    // from the last, back to the first
+    await FixtureHarness.byId('first').isFocusedAt().should.be.true()
     await tab({ shift: true })
-    assert.dom('#last').isFocused('and back the other way')
+    // and back the other way
+    await FixtureHarness.byId('last').isFocusedAt().should.be.true()
     await a11yAudit()
   })
 
-  test('a modal one keeps focus in and the pointer off the page, until it closes', async function (assert) {
+  test('a modal one keeps focus in and the pointer off the page, until it closes', async function () {
     await render(
       <template>
         <button id="outside" type="button">Outside</button>
@@ -470,30 +480,41 @@ module('Integration | primitives | popover', function (hooks) {
         </Popover>
       </template>,
     )
-    const popover = new PopoverHarness()
+    const popover = new PopoverWith()
     await popover.open()
-    assert.dom('#inside').isFocused()
-    assert.strictEqual(document.body.style.pointerEvents, 'none', 'the page ignores the pointer')
-    assert.strictEqual(popover.content!.style.pointerEvents, 'auto', 'but the content takes it')
-    assert.dom('#outside').hasAttribute('aria-hidden', 'true', 'the page is hidden, as Radix’s')
-    assert.dom(popover.trigger).hasAttribute('aria-hidden', 'true', 'the trigger too')
-    assert.dom(popover.content).doesNotHaveAttribute('aria-hidden', 'but not the content')
-    assert.true(isScrollLocked(), 'and the page doesn’t scroll')
+    await FixtureHarness.byId('inside').isFocusedAt().should.be.true()
+    // the page ignores the pointer
+    await the(document.body.style.pointerEvents).should.equal('none')
+    // but the content takes it
+    await the(popover.content!.style.pointerEvents).should.equal('auto')
+    // the page is hidden, as Radix’s
+    await FixtureHarness.byId('outside').attributeOf('element', 'aria-hidden').should.equal('true')
+    // the trigger too
+    await popover.attributeOf('trigger', 'aria-hidden').should.equal('true')
+    // but not the content
+    await popover.attributeOf('content', 'aria-hidden').should.be.null()
+    // and the page doesn’t scroll
+    await the(isScrollLocked()).should.be.true()
 
-    await focus('#outside')
-    assert.dom('#inside').isFocused('focus that leaves is brought back')
-    assert.true(popover.isOpen, 'and doesn’t close it')
+    await FixtureHarness.byId('outside').locate().focus()
+    // focus that leaves is brought back
+    await FixtureHarness.byId('inside').isFocusedAt().should.be.true()
+    // and doesn’t close it
+    await popover.read('isOpen').should.be.true()
 
     await popover.pressEscape()
-    assert.false(popover.isOpen)
-    assert.strictEqual(document.body.style.pointerEvents, '', 'the pointer is back')
-    assert.dom('#outside').doesNotHaveAttribute('aria-hidden', 'the page is heard again')
-    assert.false(isScrollLocked(), 'and scrolls again')
-    assert.dom(popover.trigger).isFocused()
+    await popover.read('isOpen').should.be.false()
+    // the pointer is back
+    await the(document.body.style.pointerEvents).should.equal('')
+    // the page is heard again
+    await FixtureHarness.byId('outside').attributeOf('element', 'aria-hidden').should.be.null()
+    // and scrolls again
+    await the(isScrollLocked()).should.be.false()
+    await popover.isFocusedAt('trigger').should.be.true()
     await a11yAudit()
   })
 
-  test('focus moving outside closes a non-modal one', async function (assert) {
+  test('focus moving outside closes a non-modal one', async function () {
     await render(
       <template>
         <button id="outside" type="button">Outside</button>
@@ -503,17 +524,20 @@ module('Integration | primitives | popover', function (hooks) {
         </Popover>
       </template>,
     )
-    const popover = new PopoverHarness()
+    const popover = new PopoverWith()
     await popover.open()
-    assert.dom('#outside').doesNotHaveAttribute('aria-hidden', 'the page is still heard')
-    assert.false(isScrollLocked(), 'and still scrolls')
-    await focus('#outside')
-    assert.false(popover.isOpen)
-    assert.dom('#outside').isFocused('focus stays where it went')
+    // the page is still heard
+    await FixtureHarness.byId('outside').attributeOf('element', 'aria-hidden').should.be.null()
+    // and still scrolls
+    await the(isScrollLocked()).should.be.false()
+    await FixtureHarness.byId('outside').locate().focus()
+    await popover.read('isOpen').should.be.false()
+    // focus stays where it went
+    await FixtureHarness.byId('outside').isFocusedAt().should.be.true()
     await a11yAudit()
   })
 
-  test('a popover inside another is nested in it: pressing it leaves the outer open', async function (assert) {
+  test('a popover inside another is nested in it: pressing it leaves the outer open', async function () {
     await render(
       <template>
         <Popover @name="outer" as |outer|>
@@ -527,21 +551,24 @@ module('Integration | primitives | popover', function (hooks) {
         </Popover>
       </template>,
     )
-    const outer = new PopoverHarness('outer')
-    const inner = new PopoverHarness('inner')
+    const outer = new PopoverWith('outer')
+    const inner = new PopoverWith('inner')
     await outer.open()
     await inner.open()
-    assert.true(inner.isShown)
-    await click(inner.content!.querySelector('button')!)
-    assert.true(outer.isOpen, 'a press in the inner one is inside the outer one')
+    await inner.read('isShown').should.be.true()
+    await inner.locate(inner.button).click()
+    // a press in the inner one is inside the outer one
+    await outer.read('isOpen').should.be.true()
 
     await inner.pressEscape()
-    assert.false(inner.isOpen, 'Escape closes the top one')
-    assert.true(outer.isOpen, 'and only it')
+    // Escape closes the top one
+    await inner.read('isOpen').should.be.false()
+    // and only it
+    await outer.read('isOpen').should.be.true()
     await a11yAudit()
   })
 
-  test('the trigger can be your own element, and the parts take @as', async function (assert) {
+  test('the trigger can be your own element, and the parts take @as', async function () {
     const state = new State()
     await render(
       <template>
@@ -554,15 +581,16 @@ module('Integration | primitives | popover', function (hooks) {
         </Popover>
       </template>,
     )
-    const popover = new PopoverHarness()
-    assert.dom(popover.trigger).hasAttribute('id', 'own', 'its own id stays')
+    const popover = new PopoverWith()
+    // its own id stays
+    await popover.attributeOf('trigger', 'id').should.equal('own')
     await popover.open()
-    assert.dom(popover.content).hasTagName('section')
-    assert.dom(popover.queryPart('close')).hasTagName('span')
+    await popover.tagNameOf('content').should.equal('section')
+    await popover.tagNameOf(popover.queryPart('close')).should.equal('span')
     await a11yAudit()
   })
 
-  test('@forceMount keeps the content rendered while closed', async function (assert) {
+  test('@forceMount keeps the content rendered while closed', async function () {
     await render(
       <template>
         <Popover as |p|>
@@ -571,15 +599,16 @@ module('Integration | primitives | popover', function (hooks) {
         </Popover>
       </template>,
     )
-    const popover = new PopoverHarness()
-    assert.dom(popover.content).hasAttribute('data-state', 'closed')
-    assert.dom(popover.trigger).isNotFocused('and it doesn’t take focus while closed')
+    const popover = new PopoverWith()
+    await popover.attributeOf('content', 'data-state').should.equal('closed')
+    // and it doesn’t take focus while closed
+    await popover.isFocusedAt('trigger').should.be.false()
     await popover.open()
-    assert.dom(popover.content).hasAttribute('data-state', 'open')
+    await popover.attributeOf('content', 'data-state').should.equal('open')
     await a11yAudit()
   })
 
-  test('ember-primitives’ arguments and yields: placement, offset, reference and data', async function (assert) {
+  test('ember-primitives’ arguments and yields: placement, offset, reference and data', async function () {
     await render(
       <template>
         <Styles />
@@ -598,25 +627,20 @@ module('Integration | primitives | popover', function (hooks) {
         </div>
       </template>,
     )
-    const popover = new PopoverHarness()
-    const reference = document.getElementById('reference')!
-    near(
-      assert,
-      rect(popover.content!).bottom,
-      rect(reference).top - 8 - 6,
-      'above, 8px off, and the arrow’s height',
-    )
-    near(assert, rect(popover.content!).left, rect(reference).left, 'at the start')
-    assert.dom(popover.content).hasAttribute('data-test-placement', 'top-start', 'data is yielded')
-    assert.strictEqual(
-      document.getElementById('own-arrow')!.style.position,
-      'absolute',
-      'your own element can be the arrow',
-    )
+    const popover = new PopoverWith()
+    const reference = FixtureHarness.byId('reference').element
+    // above, 8px off, and the arrow’s height
+    await offBy(rect(popover.content!).bottom, rect(reference).top - 8 - 6).should.not.be.above(1)
+    // at the start
+    await offBy(rect(popover.content!).left, rect(reference).left).should.not.be.above(1)
+    // data is yielded
+    await popover.attributeOf('content', 'data-test-placement').should.equal('top-start')
+    // your own element can be the arrow
+    await the(FixtureHarness.byId('own-arrow').element.style.position).should.equal('absolute')
     await a11yAudit()
   })
 
-  test('flipOptions’ elementContext "both" flips when a scroll container clips the trigger', async function (assert) {
+  test('flipOptions’ elementContext "both" flips when a scroll container clips the trigger', async function () {
     await render(
       <template>
         <Styles />
@@ -630,13 +654,13 @@ module('Integration | primitives | popover', function (hooks) {
         </div>
       </template>,
     )
-    const popover = new PopoverHarness()
-    assert.strictEqual(
+    const popover = new PopoverWith()
+    // only Floating UI can tell
+    await the(
       anchorMode(popover.trigger, { flipOptions: { elementContext: 'both' } }),
-      'floating-ui',
-      'only Floating UI can tell',
-    )
-    assert.strictEqual(popover.side, 'top', 'the trigger is clipped below, so it goes above')
+    ).should.equal('floating-ui')
+    // the trigger is clipped below, so it goes above
+    await popover.read('side').should.equal('top')
     await a11yAudit()
   })
 })
@@ -644,7 +668,7 @@ module('Integration | primitives | popover', function (hooks) {
 module('Integration | primitives | popover | placement, CSS anchor positioning', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it uses CSS anchor positioning where the browser has it', async function (assert) {
+  test('it uses CSS anchor positioning where the browser has it', async function () {
     await render(
       <template>
         <Popover @defaultOpen={{true}} as |p|>
@@ -653,12 +677,15 @@ module('Integration | primitives | popover | placement, CSS anchor positioning',
         </Popover>
       </template>,
     )
-    const popover = new PopoverHarness()
+    const popover = new PopoverWith()
     const expected =
       isAnchorFallbackForced() || !supportsAnchorPositioning() ? 'floating-ui' : 'css'
-    assert.strictEqual(anchorMode(popover.trigger), expected)
+    await the(anchorMode(popover.trigger)).should.equal(expected)
     if (expected === 'css') {
-      assert.ok(popover.content!.style.getPropertyValue('position-anchor'), 'position-anchor')
+      // position-anchor
+      await the(
+        Boolean(popover.content!.style.getPropertyValue('position-anchor')),
+      ).should.be.true()
     }
     await a11yAudit()
   })

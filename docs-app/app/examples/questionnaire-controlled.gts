@@ -2,12 +2,6 @@ import Component from '@glimmer/component'
 import { tracked } from '@glimmer/tracking'
 import { Questionnaire, toast } from '@ember-joinery/ember'
 
-const items = [
-  { name: 'scope', required: true },
-  { name: 'checks', required: true },
-  { name: 'output', required: true },
-]
-
 const itemLabels: Record<string, string> = {
   scope: 'Change scope',
   checks: 'Verification',
@@ -43,7 +37,6 @@ export default class QuestionnaireControlled extends Component {
       <Questionnaire
         class="mt-auto"
         @item={{this.item}}
-        @items={{items}}
         @onItemChange={{this.setItem}}
         @onSubmit={{this.handleSubmit}}
         as |q|

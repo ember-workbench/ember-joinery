@@ -1,5 +1,5 @@
 /*
- * The live demo's layout. Its pages are the guide's blocks, which lay themselves out with
+ * The live demo's layout. Its pages are the guide's blocks and shells, which lay themselves out with
  * Tailwind's utilities, as upstream's do, so this compiles those utilities from the demo's own
  * files (`source(none)` turns the scan of everything else off). This app is the test suite too,
  * so nothing here reaches past the demo's root (`[data-jn-demo]`): the utilities are scoped to
@@ -30,4 +30,6 @@
 }
 
 @source '../components/demo';
+/* The guide's shells, copied in by scripts/copy-shells.mjs, for the demo's routes and the stories. */
+@source '../shells';
 @source '../templates';

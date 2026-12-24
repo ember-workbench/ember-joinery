@@ -2,7 +2,7 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { Harness, scrollIntoView } from '@ember-joinery/test-support'
+import { Harness, scrollIntoView, the } from '@ember-joinery/test-support'
 import ViewportContain from 'docs-app/examples/viewport-contain'
 
 class ScrollerHarness extends Harness {
@@ -28,19 +28,23 @@ class ScrollerHarness extends Harness {
 module('Example | viewport-contain', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('the content renders inside the placeholder, which stays', async function (assert) {
+  test('the content renders inside the placeholder, which stays', async function () {
     await render(<template><ViewportContain /></template>)
     const scroller = new ScrollerHarness()
     await scroller.scrollToTop()
-    assert.strictEqual(scroller.placeholder?.tagName, 'DIV', 'an empty div, to be watched')
-    assert.strictEqual(scroller.content, null, 'nothing rendered below the fold')
+    // an empty div, to be watched
+    await the(scroller.placeholder?.tagName).should.equal('DIV')
+    // nothing rendered below the fold
+    await scroller.read('content').should.be.null()
 
     await scroller.scrollDown()
-    assert.true(scroller.content!.textContent!.includes('Content in contain mode'))
-    assert.true(scroller.placeholder!.contains(scroller.content), 'inside the placeholder')
+    await the(scroller.content!.textContent!.includes('Content in contain mode')).should.be.true()
+    // inside the placeholder
+    await the(scroller.placeholder!.contains(scroller.content)).should.be.true()
 
     await scroller.scrollToTop()
-    assert.notStrictEqual(scroller.content, null, 'and it stays')
+    // and it stays
+    await scroller.read('content').should.not.be.null()
     await a11yAudit()
   })
 })

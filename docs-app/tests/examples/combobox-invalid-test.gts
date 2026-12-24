@@ -8,19 +8,18 @@ import ComboboxInvalid from 'docs-app/examples/combobox-invalid'
 module('Example | combobox-invalid', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('aria-invalid on the input marks it, and its group draws the error', async function (assert) {
+  test('aria-invalid on the input marks it, and its group draws the error', async function () {
     await render(<template><ComboboxInvalid /></template>)
     const combobox = new ComboboxHarness()
-    assert.true(combobox.isInvalid)
+    await combobox.read('isInvalid').should.be.true()
     const group = combobox.part('input-group')
-    const destructive = getComputedStyle(group).borderTopColor
-    assert.notStrictEqual(
-      destructive,
-      getComputedStyle(combobox.input!).color,
-      'a border colour of its own',
-    )
+    // a border colour of its own
+    await combobox
+      .styleOf(group, 'border-top-color')
+      .should.not.equal(await combobox.styleOf('input', 'color'))
     await combobox.select('Remix')
-    assert.strictEqual(combobox.inputValue, 'Remix', 'it still works')
+    // it still works
+    await combobox.read('inputValue').should.equal('Remix')
     await a11yAudit()
   })
 })

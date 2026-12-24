@@ -10,7 +10,7 @@ module('Example | sonner-demo', function (hooks) {
   setupRenderingTest(hooks)
   setupToaster(hooks)
 
-  test('the button shows a toast with a description and an Undo action', async function (assert) {
+  test('the button shows a toast with a description and an Undo action', async function () {
     // The app renders its Toaster once, in its application template; a test renders its own.
     await render(
       <template>
@@ -19,18 +19,19 @@ module('Example | sonner-demo', function (hooks) {
       </template>,
     )
     const button = new ButtonHarness()
-    assert.strictEqual(button.label, 'Show Toast')
-    assert.strictEqual(button.variant, 'outline')
+    await button.read('label').should.equal('Show Toast')
+    await button.read('variant').should.equal('outline')
 
     await button.click()
     const toaster = new ToasterHarness()
     const toast = toaster.toast()
-    assert.strictEqual(toast.title, 'Event has been created')
-    assert.strictEqual(toast.description, 'Sunday, December 03, 2023 at 9:00 AM')
-    assert.dom(toast.action).hasText('Undo')
+    await toast.read('title').should.equal('Event has been created')
+    await toast.read('description').should.equal('Sunday, December 03, 2023 at 9:00 AM')
+    await toast.textOf('action').should.equal('Undo')
     await a11yAudit()
 
     await toast.clickAction()
-    assert.strictEqual(toaster.count, 0, 'Undo closes it')
+    // Undo closes it
+    await toaster.read('count').should.equal(0)
   })
 })

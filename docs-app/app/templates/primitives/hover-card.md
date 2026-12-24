@@ -1,7 +1,7 @@
 # Hover Card
 
-A preview of what is behind a link, for sighted users with a pointer, as Radix's `HoverCard`.
-It has no styles; the styled [Hover Card](/components/hover-card.md) is built on it.
+A preview of what is behind a link, for sighted users with a pointer, as Radix's `HoverCard`. It
+has no styles. The styled [Hover Card](/components/hover-card.md) uses it.
 
 <Example @name="hover-card-headless" @title="A hover card of your own" />
 
@@ -18,13 +18,14 @@ import { HoverCard } from '@ember-joinery/primitives/hover-card'
 </template>
 ```
 
-- **Opening and closing.** It opens once the pointer has rested on the trigger for
-  `@openDelay` (or the trigger has had focus as long), and closes `@closeDelay` after the
-  pointer has left both the trigger and the card (or focus left). Escape and a press outside
-  close it at once. A touch doesn't open it.
-- **Inside it.** Selecting text in it keeps it open, and its links and buttons are out of the
-  tab order: it's for pointers, so what it shows must be behind its link too.
-- **The trigger** is an `<a>`, as Radix's; `{{h.trigger}}` makes your own element the trigger.
+- **Opening and closing.** It opens after the pointer rests on the trigger for `@openDelay`.
+  Focus on the trigger for that long also opens it. It closes `@closeDelay` after the pointer
+  leaves both the trigger and the card, or after focus leaves. Escape and a press outside close
+  it at once. A touch does not open it.
+- **Inside it.** A text selection in it keeps it open. Its links and buttons are out of the tab
+  order. It is for pointers, so its link must also lead to what it shows.
+- **The trigger** is an `<a>`, as Radix's is. `{{h.trigger}}` makes your own element the
+  trigger.
 - **Placement and styles** are as a [Popover](/primitives/popover.md)'s, below the trigger by
   default, with `--radix-hover-card-content-transform-origin` and the rest.
 
@@ -46,7 +47,7 @@ import { HoverCardHarness } from '@ember-joinery/test-support'
 
 const card = new HoverCardHarness()
 await card.focus()
-assert.true(card.isOpen)
+await card.read('isOpen').should.be.true()
 ```
 
 The [Hover Card](/components/hover-card.md#testing) page lists its members.

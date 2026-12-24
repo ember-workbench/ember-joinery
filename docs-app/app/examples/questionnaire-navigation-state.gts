@@ -2,11 +2,6 @@ import Component from '@glimmer/component'
 import { tracked } from '@glimmer/tracking'
 import { Questionnaire, toast, type QuestionnaireItemStatus } from '@ember-joinery/ember'
 
-const items = [
-  { name: 'permission', required: true },
-  { name: 'verification', required: true },
-]
-
 type ItemName = 'permission' | 'verification'
 
 export default class QuestionnaireNavigationState extends Component {
@@ -44,7 +39,6 @@ export default class QuestionnaireNavigationState extends Component {
     <Questionnaire
       class="mx-auto max-w-md"
       @item={{this.item}}
-      @items={{items}}
       @onItemChange={{this.setItem}}
       @onSubmit={{this.handleSubmit}}
       as |q|

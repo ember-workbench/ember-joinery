@@ -8,25 +8,29 @@ import SelectScrollable from 'docs-app/examples/select-scrollable'
 module('Example | select-scrollable', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a long list of timezones scrolls, with typeahead to find one', async function (assert) {
+  test('a long list of timezones scrolls, with typeahead to find one', async function () {
     await render(<template><SelectScrollable /></template>)
     const select = new SelectHarness()
-    assert.strictEqual(select.valueText, 'Select a timezone')
+    await select.read('valueText').should.equal('Select a timezone')
     await select.open()
-    assert.strictEqual(select.options.length, 27)
-    assert.deepEqual(select.groups, [
-      'North America',
-      'Europe & Africa',
-      'Asia',
-      'Australia & Pacific',
-      'South America',
-    ])
+    await select.read('options').should.have.length(27)
+    await select
+      .read('groups')
+      .should.eql([
+        'North America',
+        'Europe & Africa',
+        'Asia',
+        'Australia & Pacific',
+        'South America',
+      ])
     await select.typeahead('Fiji')
-    assert.dom(select.option('fjt')).isFocused('typing finds Fiji Time')
+    // typing finds Fiji Time
+    await select.isFocusedAt(select.option('fjt')).should.be.true()
     await settled()
-    assert.true(select.canScrollUp, 'the options above it scroll up')
+    // the options above it scroll up
+    await select.read('canScrollUp').should.be.true()
     await select.pressKey('Enter')
-    assert.strictEqual(select.valueText, 'Fiji Time')
+    await select.read('valueText').should.equal('Fiji Time')
     await a11yAudit()
   })
 })

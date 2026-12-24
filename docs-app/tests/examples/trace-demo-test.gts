@@ -8,6 +8,7 @@ import {
   MessageHarness,
   TraceCollapsibleHarness,
   TraceHarness,
+  the,
 } from '@ember-joinery/test-support'
 import { CodeBlockHarness } from '@ember-joinery/code-block/test-support'
 import TraceDemo from 'docs-app/examples/trace-demo'
@@ -24,14 +25,17 @@ module('Example | trace-demo', function (hooks) {
     chatTiming.scale = 1
   })
 
-  test('a reply that reasoned, ran tools and cited sources, replayed', async function (assert) {
+  test('a reply that reasoned, ran tools and cited sources, replayed', async function () {
     await render(<template><TraceDemo /></template>)
     const [question, reply] = MessageHarness.findAll()
-    assert.strictEqual(question!.align, 'end')
-    assert.strictEqual(question!.find(BubbleHarness).text, 'Why does pnpm install fail in CI?')
+    await question!.read('align').should.equal('end')
+    await question!
+      .find(BubbleHarness)
+      .read('text')
+      .should.equal('Why does pnpm install fail in CI?')
 
     const trace = reply!.find(TraceHarness)
-    assert.deepEqual(trace.titles.slice(0, 5), [
+    await the(trace.titles.slice(0, 5)).should.eql([
       'Thought for 5s',
       'Ran pnpm --version',
       'Ran git diff --stat HEAD~1 -- package.json pnpm-lock.yaml',
@@ -39,30 +43,35 @@ module('Example | trace-demo', function (hooks) {
       'Used 2 sources',
     ])
     const [thought, version, diff, install, sources] = trace.collapsibles
-    assert.false(thought!.isOpen, 'the thought is closed once it is done')
-    assert.false(version!.isOpen)
-    assert.true(diff!.isOpen, 'the third row starts open, as upstream does')
-    assert.true(install!.line.isError)
+    // the thought is closed once it is done
+    await thought!.read('isOpen').should.be.false()
+    await version!.read('isOpen').should.be.false()
+    // the third row starts open, as upstream does
+    await diff!.read('isOpen').should.be.true()
+    await install!.line.read('isError').should.be.true()
     await install!.open()
-    assert.strictEqual(install!.find(CodeBlockHarness).variant, 'destructive')
+    await install!.find(CodeBlockHarness).read('variant').should.equal('destructive')
     await sources!.open()
-    assert.strictEqual(
-      sources!.find(TraceHarness).lines[0]!.title,
-      'pnpm install | pnpm.io (opens in a new tab)',
-    )
-    assert.true(reply!.text.includes('Run pnpm install locally and commit the lockfile.'))
+    await sources!
+      .find(TraceHarness)
+      .lines[0]!.read('title')
+      .should.equal('pnpm install | pnpm.io (opens in a new tab)')
+    await the(
+      reply!.text.includes('Run pnpm install locally and commit the lockfile.'),
+    ).should.be.true()
 
     const replay = new ButtonHarness()
-    assert.strictEqual(replay.label, 'Replay')
+    await replay.read('label').should.equal('Replay')
     await replay.click()
     const [, replayed] = MessageHarness.findAll()
     const again = replayed!.find(TraceHarness)
-    assert.strictEqual(again.collapsibles.length, 5, 'the reply streams back in, row by row')
-    assert.false(
-      again.lines.some(line => line.isRunning),
-      'and nothing runs once it is done',
-    )
-    assert.true(new TraceCollapsibleHarness({ within: replayed!, index: 2 }).isOpen)
+    // the reply streams back in, row by row
+    await again.read('collapsibles').should.have.length(5)
+    // and nothing runs once it is done
+    await the(again.lines.some(line => line.isRunning)).should.be.false()
+    await new TraceCollapsibleHarness({ within: replayed!, index: 2 })
+      .read('isOpen')
+      .should.be.true()
     await a11yAudit()
   })
 })

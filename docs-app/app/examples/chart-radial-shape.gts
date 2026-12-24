@@ -1,23 +1,9 @@
 import type { TOC } from '@ember/component/template-only'
 import { Card, Icon } from '@ember-joinery/ember'
-import {
-  ChartContainer,
-  type ChartConfig,
-  type PolarLabelContentSignature,
-} from '@ember-joinery/chart'
+import { ChartContainer, type PolarLabelContentSignature } from '@ember-joinery/chart'
 import { TrendingUp } from 'lucide'
 
 const chartData = [{ browser: 'safari', visitors: 1260, fill: 'var(--color-safari)' }]
-
-const chartConfig = {
-  visitors: {
-    label: 'Visitors',
-  },
-  safari: {
-    label: 'Safari',
-    color: 'var(--chart-2)',
-  },
-} satisfies ChartConfig
 
 const polarRadius = [86, 74]
 const visitors = chartData[0]!.visitors.toLocaleString()
@@ -44,11 +30,9 @@ const Center: TOC<PolarLabelContentSignature> = <template>
       <card.Description>January - June 2024</card.Description>
     </card.Header>
     <card.Content class="flex-1 pb-0">
-      <ChartContainer
-        @config={{chartConfig}}
-        class="mx-auto aspect-square max-h-[250px]"
-        as |chart|
-      >
+      <ChartContainer class="mx-auto aspect-square max-h-[250px]" as |chart|>
+        <chart.Series @key="visitors" @label="Visitors" />
+        <chart.Series @key="safari" @label="Safari" @color="var(--chart-2)" />
         <chart.RadialBarChart
           @data={{chartData}}
           @endAngle={{100}}

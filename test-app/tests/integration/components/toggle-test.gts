@@ -15,7 +15,8 @@ import {
   type ToggleSize,
   type ToggleVariant,
 } from '@ember-joinery/ember'
-import { ToggleHarness } from '@ember-joinery/test-support'
+import { ToggleHarness, the } from '@ember-joinery/test-support'
+import { IconToggleHarness } from 'test-app/tests/helpers/harnesses/components/toggle'
 
 const VARIANTS: ToggleVariant[] = ['default', 'outline']
 const SIZES: ToggleSize[] = ['default', 'sm', 'lg']
@@ -40,32 +41,31 @@ class State {
 module('Integration | components | toggle', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it renders a toggle button with upstream classes and data attributes', async function (assert) {
+  test('it renders a toggle button with upstream classes and data attributes', async function () {
     await render(
       <template>
         <Toggle aria-label="Toggle italic">Italic</Toggle>
       </template>,
     )
     const toggle = new ToggleHarness()
-    assert.dom(toggle.element).hasTagName('button').hasAttribute('type', 'button')
-    assert
-      .dom(toggle.element)
-      .hasClass('jn-toggle')
-      .hasClass('group/toggle')
-      .hasClass('jn-toggle-variant-default')
-      .hasClass('jn-toggle-size-default')
-      .hasAttribute('data-slot', 'toggle')
-      .hasAttribute('data-variant', 'default')
-      .hasAttribute('data-size', 'default')
-      .hasAttribute('aria-pressed', 'false')
-      .hasAttribute('data-state', 'off')
-    assert.strictEqual(toggle.variant, 'default')
-    assert.strictEqual(toggle.size, 'default')
-    assert.strictEqual(toggle.label, 'Toggle italic')
+    await toggle.tagNameOf('element').should.equal('button')
+    await toggle.attributeOf('element', 'type').should.equal('button')
+    await toggle.classesOf('element').should.include('jn-toggle')
+    await toggle.classesOf('element').should.include('group/toggle')
+    await toggle.classesOf('element').should.include('jn-toggle-variant-default')
+    await toggle.classesOf('element').should.include('jn-toggle-size-default')
+    await toggle.attributeOf('element', 'data-slot').should.equal('toggle')
+    await toggle.attributeOf('element', 'data-variant').should.equal('default')
+    await toggle.attributeOf('element', 'data-size').should.equal('default')
+    await toggle.attributeOf('element', 'aria-pressed').should.equal('false')
+    await toggle.attributeOf('element', 'data-state').should.equal('off')
+    await toggle.read('variant').should.equal('default')
+    await toggle.read('size').should.equal('default')
+    await toggle.read('label').should.equal('Toggle italic')
     await a11yAudit()
   })
 
-  test('every variant and size renders its classes and data attributes', async function (assert) {
+  test('every variant and size renders its classes and data attributes', async function () {
     await render(
       <template>
         {{#each VARIANTS as |variant|}}
@@ -82,18 +82,16 @@ module('Integration | components | toggle', function (hooks) {
     for (const variant of VARIANTS) {
       for (const size of SIZES) {
         const toggle = new ToggleHarness(`${variant}-${size}`)
-        assert.strictEqual(toggle.variant, variant)
-        assert.strictEqual(toggle.size, size)
-        assert
-          .dom(toggle.element)
-          .hasClass(`jn-toggle-variant-${variant}`)
-          .hasClass(`jn-toggle-size-${size}`)
+        await toggle.read('variant').should.equal(variant)
+        await toggle.read('size').should.equal(size)
+        await toggle.classesOf('element').should.include(`jn-toggle-variant-${variant}`)
+        await toggle.classesOf('element').should.include(`jn-toggle-size-${size}`)
       }
     }
     await a11yAudit()
   })
 
-  test('its style sheet sizes and colours it, without Tailwind', async function (assert) {
+  test('its style sheet sizes and colours it, without Tailwind', async function () {
     await render(
       <template>
         <Toggle @name="default">Default</Toggle>
@@ -103,35 +101,46 @@ module('Integration | components | toggle', function (hooks) {
         <Toggle @name="icon" aria-label="Bookmark"><Icon @icon={{Bookmark}} /></Toggle>
       </template>,
     )
-    const style = (name: string) => getComputedStyle(new ToggleHarness(name).element)
-    assert.strictEqual(style('default').display, 'inline-flex')
-    assert.strictEqual(style('default').height, '32px', 'h-8')
-    assert.strictEqual(style('default').minWidth, '32px', 'min-w-8')
-    assert.strictEqual(style('default').paddingLeft, '10px', 'px-2.5')
-    assert.strictEqual(style('default').fontSize, '14px', 'text-sm')
-    assert.strictEqual(style('default').fontWeight, '500', 'font-medium')
-    assert.strictEqual(style('default').borderTopLeftRadius, '10px', 'rounded-lg')
-    assert.strictEqual(style('default').backgroundColor, 'rgba(0, 0, 0, 0)', 'bg-transparent')
-    assert.strictEqual(style('default').borderTopWidth, '0px')
-    assert.strictEqual(style('outline').borderTopWidth, '1px', 'border')
-    assert.strictEqual(style('outline').borderTopColor, colour('var(--input)'), 'border-input')
-    assert.strictEqual(style('sm').height, '28px', 'h-7')
-    assert.strictEqual(style('sm').fontSize, '12.8px', 'text-[0.8rem]')
-    assert.strictEqual(
-      style('sm').borderTopLeftRadius,
-      '8px',
-      'rounded-[min(var(--radius-md),12px)]',
-    )
-    assert.strictEqual(style('lg').height, '36px', 'h-9')
-    const small = new ToggleHarness('sm').element.querySelector('svg')!
-    assert.strictEqual(getComputedStyle(small).width, '14px', 'an sm icon is size-3.5')
-    const icon = new ToggleHarness('icon').element.querySelector('svg')!
-    assert.strictEqual(getComputedStyle(icon).width, '16px', 'an icon is size-4')
-    assert.strictEqual(style('icon').width, '36px', 'px-2.5 either side of a size-4 icon')
+    const style = (name: string, property: string) =>
+      new ToggleHarness(name).styleOf('element', property)
+    await style('default', 'display').should.equal('inline-flex')
+    // h-8
+    await style('default', 'height').should.equal('32px')
+    // min-w-8
+    await style('default', 'min-width').should.equal('32px')
+    // px-2.5
+    await style('default', 'padding-left').should.equal('10px')
+    // text-sm
+    await style('default', 'font-size').should.equal('14px')
+    // font-medium
+    await style('default', 'font-weight').should.equal('500')
+    // rounded-lg
+    await style('default', 'border-top-left-radius').should.equal('10px')
+    // bg-transparent
+    await style('default', 'background-color').should.equal('rgba(0, 0, 0, 0)')
+    await style('default', 'border-top-width').should.equal('0px')
+    // border
+    await style('outline', 'border-top-width').should.equal('1px')
+    // border-input
+    await style('outline', 'border-top-color').should.equal(colour('var(--input)'))
+    // h-7
+    await style('sm', 'height').should.equal('28px')
+    // text-[0.8rem]
+    await style('sm', 'font-size').should.equal('12.8px')
+    // rounded-[min(var(--radius-md),12px)]
+    await style('sm', 'border-top-left-radius').should.equal('8px')
+    // h-9
+    await style('lg', 'height').should.equal('36px')
+    // an sm icon is size-3.5
+    await new IconToggleHarness('sm').styleOf('icon', 'width').should.equal('14px')
+    // an icon is size-4
+    await new IconToggleHarness('icon').styleOf('icon', 'width').should.equal('16px')
+    // px-2.5 either side of a size-4 icon
+    await style('icon', 'width').should.equal('36px')
     await a11yAudit()
   })
 
-  test('pressed, it takes the muted background', async function (assert) {
+  test('pressed, it takes the muted background', async function () {
     await render(
       <template>
         {{! The background eases in (transition-all); read where it ends. }}
@@ -145,17 +154,17 @@ module('Integration | components | toggle', function (hooks) {
       </template>,
     )
     const on = new ToggleHarness('on')
-    assert.true(on.isPressed)
-    assert.strictEqual(on.state, 'on')
-    assert.strictEqual(getComputedStyle(on.element).backgroundColor, colour('var(--muted)'))
+    await on.read('isPressed').should.be.true()
+    await on.read('state').should.equal('on')
+    await on.styleOf('element', 'background-color').should.equal(colour('var(--muted)'))
     const off = new ToggleHarness('off')
     await off.toggle()
-    assert.true(off.isPressed)
-    assert.strictEqual(getComputedStyle(off.element).backgroundColor, colour('var(--muted)'))
+    await off.read('isPressed').should.be.true()
+    await off.styleOf('element', 'background-color').should.equal(colour('var(--muted)'))
     await a11yAudit()
   })
 
-  test('controlled: @pressed and @onPressedChange', async function (assert) {
+  test('controlled: @pressed and @onPressedChange', async function () {
     const state = new State()
     await render(
       <template>
@@ -164,54 +173,56 @@ module('Integration | components | toggle', function (hooks) {
     )
     const bold = new ToggleHarness()
     await bold.toggle()
-    assert.true(state.pressed)
+    await the(state.pressed).should.be.true()
     state.pressed = false
     await settled()
-    assert.false(bold.isPressed)
+    await bold.read('isPressed').should.be.false()
     await a11yAudit()
   })
 
-  test('disabled: dimmed, and a press does nothing', async function (assert) {
+  test('disabled: dimmed, and a press does nothing', async function () {
     await render(
       <template>
         <Toggle @disabled={{true}}>Disabled</Toggle>
       </template>,
     )
     const toggle = new ToggleHarness()
-    assert.true(toggle.isDisabled)
-    assert.strictEqual(getComputedStyle(toggle.element).opacity, '0.5', 'disabled:opacity-50')
+    await toggle.read('isDisabled').should.be.true()
+    // disabled:opacity-50
+    await toggle.styleOf('element', 'opacity').should.equal('0.5')
     await toggle.toggle().catch(() => undefined)
-    assert.false(toggle.isPressed)
+    await toggle.read('isPressed').should.be.false()
     await a11yAudit()
   })
 
-  test('keyboard: a native button in the tab order', async function (assert) {
+  test('keyboard: a native button in the tab order', async function () {
     await render(
       <template>
         <Toggle>Bold</Toggle>
       </template>,
     )
     const toggle = new ToggleHarness()
-    assert.strictEqual(toggle.element.tabIndex, 0)
+    await the(toggle.element.tabIndex).should.equal(0)
     await toggle.focus()
-    assert.true(toggle.isFocused)
+    await toggle.read('isFocused').should.be.true()
     await a11yAudit()
   })
 
-  test('@as renders another tag with the same classes and attributes', async function (assert) {
+  test('@as renders another tag with the same classes and attributes', async function () {
     await render(
       <template>
         <Toggle @as="span" @variant="outline" role="button" tabindex="0">Span</Toggle>
       </template>,
     )
     const toggle = new ToggleHarness()
-    assert.dom(toggle.element).hasTagName('span').hasClass('jn-toggle-variant-outline')
+    await toggle.tagNameOf('element').should.equal('span')
+    await toggle.classesOf('element').should.include('jn-toggle-variant-outline')
     await toggle.toggle()
-    assert.true(toggle.isPressed)
+    await toggle.read('isPressed').should.be.true()
     await a11yAudit()
   })
 
-  test('the asToggle modifier makes your own element a toggle, with the same look', async function (assert) {
+  test('the asToggle modifier makes your own element a toggle, with the same look', async function () {
     const state = new State()
     await render(
       <template>
@@ -235,28 +246,30 @@ module('Integration | components | toggle', function (hooks) {
       </template>,
     )
     const own = new ToggleHarness('own')
-    assert.strictEqual(own.variant, 'outline')
-    assert.strictEqual(own.size, 'sm')
-    assert.strictEqual(getComputedStyle(own.element).height, '28px', 'styled as a toggle')
-    assert.false(own.isPressed)
+    await own.read('variant').should.equal('outline')
+    await own.read('size').should.equal('sm')
+    // styled as a toggle
+    await own.styleOf('element', 'height').should.equal('28px')
+    await own.read('isPressed').should.be.false()
     await own.toggle()
-    assert.true(own.isPressed, 'it asked, and the state came back')
+    // it asked, and the state came back
+    await own.read('isPressed').should.be.true()
 
     state.pressed = false
     await settled()
-    const modified = rendering(document.querySelector('[data-case="modifier"]')!)
-    const component = rendering(document.querySelector('[data-case="component"]')!)
+    const modified = rendering(own.element)
+    const component = rendering(new ToggleHarness('own-component').element)
     modified.attributes['data-test-jn-name'] = 'own-component'
-    assert.deepEqual(modified, component, 'the component and the modifier render the same')
-    assert.deepEqual(
-      component.classes,
+    // the component and the modifier render the same
+    await the(modified).should.eql(component)
+    await the(component.classes).should.eql(
       toggleClasses({ variant: 'outline', size: 'sm' }).split(' ').sort(),
     )
-    assert.deepEqual(toggleAttributes({ variant: 'outline' })['data-variant'], 'outline')
+    await the(toggleAttributes({ variant: 'outline' })['data-variant']).should.eql('outline')
     await a11yAudit()
   })
 
-  test('RTL: an icon on the inline start gets the narrower padding on its side', async function (assert) {
+  test('RTL: an icon on the inline start gets the narrower padding on its side', async function () {
     await render(
       <template>
         <Toggle @name="ltr" @variant="outline"><Icon
@@ -274,10 +287,12 @@ module('Integration | components | toggle', function (hooks) {
     const ltr = getComputedStyle(new ToggleHarness('ltr').element)
     const rtl = getComputedStyle(new ToggleHarness('rtl').element)
     // px-2.5 (10px), with has-data-[icon=inline-start]:ps-2 (8px) on the icon's side.
-    assert.strictEqual(px(ltr.paddingLeft), 8, 'left to right, the start is on the left')
-    assert.strictEqual(px(ltr.paddingRight), 10)
-    assert.strictEqual(px(rtl.paddingRight), 8, 'right to left, the start is on the right')
-    assert.strictEqual(px(rtl.paddingLeft), 10)
+    // left to right, the start is on the left
+    await the(px(ltr.paddingLeft)).should.equal(8)
+    await the(px(ltr.paddingRight)).should.equal(10)
+    // right to left, the start is on the right
+    await the(px(rtl.paddingRight)).should.equal(8)
+    await the(px(rtl.paddingLeft)).should.equal(10)
     await a11yAudit()
   })
 })

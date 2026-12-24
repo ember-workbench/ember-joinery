@@ -2,11 +2,6 @@ import Component from '@glimmer/component'
 import { tracked } from '@glimmer/tracking'
 import { Button, Dialog, Questionnaire, toast } from '@ember-joinery/ember'
 
-const items = [
-  { name: 'scope', required: true },
-  { name: 'tests', required: true },
-]
-
 export default class QuestionnaireDialog extends Component {
   @tracked open = false
 
@@ -33,7 +28,7 @@ export default class QuestionnaireDialog extends Component {
     <Dialog @open={{this.open}} @onOpenChange={{this.setOpen}} as |d|>
       <Button @variant="outline" {{d.trigger}}>Open clarification</Button>
       <d.Content>
-        <Questionnaire @defaultItem="scope" @items={{items}} @onSubmit={{this.handleSubmit}} as |q|>
+        <Questionnaire @defaultItem="scope" @onSubmit={{this.handleSubmit}} as |q|>
           <q.Item @name="scope" @required={{true}} as |i|>
             <d.Header>
               <q.Progress />

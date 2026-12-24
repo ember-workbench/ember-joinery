@@ -1,22 +1,11 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { click, render } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { isScrollLocked } from '@ember-joinery/primitives/scroll-lock'
-import { Harness } from '@ember-joinery/test-support'
+import { DocumentHarness, the } from '@ember-joinery/test-support'
 import ScrollLockPanel from 'docs-app/examples/scroll-lock-panel'
-
-class ScrollLockPanelHarness extends Harness {
-  static override component = 'scroll-lock-panel'
-
-  get panel() {
-    return this.queryPart('panel')
-  }
-
-  async toggle() {
-    await click(this.part('toggle'))
-  }
-}
+import { ScrollLockPanelHarness } from 'docs-app/tests/helpers/harnesses/examples/scroll-lock-panel'
 
 /** A wheel turned over an element; whether the page cancelled it. */
 function wheel(element: Element, deltaY: number): boolean {
@@ -28,20 +17,24 @@ function wheel(element: Element, deltaY: number): boolean {
 module('Example | scroll-lock-panel', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('the page stays put while the panel scrolls', async function (assert) {
+  test('the page stays put while the panel scrolls', async function () {
     await render(<template><ScrollLockPanel /></template>)
     const example = new ScrollLockPanelHarness()
     await example.toggle()
 
-    assert.true(isScrollLocked())
-    assert.dom(document.body).hasAttribute('data-scroll-locked')
-    assert.true(wheel(example.part('toggle'), 100), 'outside the panel, nothing scrolls')
-    assert.false(wheel(example.panel!, 100), 'the panel scrolls')
-    assert.true(wheel(example.panel!, -100), 'but not past its top')
+    await the(isScrollLocked()).should.be.true()
+    await new DocumentHarness().attributeOf('body', 'data-scroll-locked').should.not.be.null()
+    // outside the panel, nothing scrolls
+    await the(wheel(example.part('toggle'), 100)).should.be.true()
+    // the panel scrolls
+    await the(wheel(example.panel!, 100)).should.be.false()
+    // but not past its top
+    await the(wheel(example.panel!, -100)).should.be.true()
     await a11yAudit()
 
     await example.toggle()
-    assert.false(isScrollLocked(), 'the page scrolls again')
+    // the page scrolls again
+    await the(isScrollLocked()).should.be.false()
     await a11yAudit()
   })
 })

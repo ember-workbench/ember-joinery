@@ -1,6 +1,6 @@
 # Pagination
 
-Pagination with page navigation, next and previous links.
+Navigation between pages, with next and previous links.
 
 <Example @name="pagination-demo" @title="Pagination" />
 
@@ -10,17 +10,17 @@ Pagination with page navigation, next and previous links.
 pnpm add @ember-joinery/ember lucide
 ```
 
-Or copy the source into your app, to change it as your own
+Or copy the source into your app, so that you can change it
 ([Copy components](/getting-started/copy.md)):
 
 ```bash
 npx ember-joinery add pagination
 ```
 
-It copies the components it uses too: Button and Icon.
+It also copies the components that it uses: Button and Icon.
 
-Import Joinery's CSS once (see [Installation](/getting-started/installation.md)), then the
-component where you use it:
+Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). Then import
+the component where you use it:
 
 ```gts
 import { Pagination } from '@ember-joinery/ember'
@@ -74,21 +74,21 @@ Pagination
 
 ## Simple
 
-A simple pagination with only page numbers.
+A pagination with only page numbers.
 
 <Example @name="pagination-simple" @title="Simple" />
 
 ## Icons Only
 
-Use just the previous and next buttons without page numbers. This is useful for data tables with
-a rows per page selector.
+Use only the previous and next buttons, with no page numbers. This layout is useful for data
+tables with a rows per page selector.
 
 <Example @name="pagination-icons-only" @title="Icons Only" />
 
 ## Router links
 
-Upstream's links are `<a>` tags, and its Next.js section edits the component to use Next's
-`Link`. Joinery's parts are modifiers too, so a router's link becomes one where you use it:
+Upstream's links are `<a>` tags. Its Next.js section edits the component to use Next's `Link`.
+Joinery's parts are also modifiers, so a router's link becomes a pagination link where you use it:
 
 ```gts
 <p.Item>
@@ -99,14 +99,14 @@ Upstream's links are `<a>` tags, and its Next.js section edits the component to 
 </p.Item>
 ```
 
-`p.link` takes `isActive` and `size`; `p.previous` and `p.next` take `size` and `label`, and
-leave the arrow and text to you. `<p.Link @as="…">` renders another tag.
+`p.link` takes `isActive` and `size`. `p.previous` and `p.next` take `size` and `label`. They do
+not add the arrow or the text. You add them. `<p.Link @as="…">` renders another tag.
 
 ## RTL
 
-Joinery's styles use logical properties, so a pagination lays itself out right to left inside
-any element with `dir="rtl"` (see [Direction](/primitives/direction.md)): previous is on the
-right, and both arrows point the other way. Give the previous and next links' text with
+Joinery's styles use logical properties. Inside an element with `dir="rtl"`, the pagination lays
+out from right to left (see [Direction](/primitives/direction.md)). The previous link is on the
+right. Both arrows point the other way. Give the previous and next links' text with
 `@text`, and their names with `@label`, in your page's language.
 
 <Example @name="pagination-rtl" @title="RTL" @dir="rtl" />
@@ -116,8 +116,8 @@ right, and both arrows point the other way. Give the previous and next links' te
 ### RTL Support
 
 Upstream's changelog tells you to add a `text` prop to `PaginationPrevious` and
-`PaginationNext`, so a right-to-left page can translate them. Joinery's `p.Previous` and
-`p.Next` have had it from the start, as `@text`.
+`PaginationNext`. Then a right-to-left page can translate them. Joinery's `p.Previous` and
+`p.Next` have it as `@text`. They had it from their first version.
 
 ## API Reference
 
@@ -128,8 +128,8 @@ Upstream's changelog tells you to add a `text` prop to `PaginationPrevious` and
 | `@label` | `string` | `"pagination"` | What the navigation is called (`aria-label`)            |
 | `@name`  | `string` |                | Its name, for `PaginationHarness` (`data-test-jn-name`) |
 
-It renders a `<nav>` and takes attributes on it. It yields its parts, each a component and a
-modifier for an element of your own, and each part takes `@as`, a tag to render instead:
+It renders a `<nav>` and takes attributes on it. It yields its parts. Each part is a component,
+and also a modifier for an element of your own. Each part takes `@as`, a tag to render instead:
 
 | Part         | Modifier     | Element | What it is                                       |
 | ------------ | ------------ | ------- | ------------------------------------------------ |
@@ -194,13 +194,13 @@ Below the `sm` breakpoint (640px), only the arrow shows.
 
 ## Accessibility
 
-- The `nav` is a landmark named `pagination` (give `@label` in your page's language). A page
-  with two paginations names each differently.
-- The current page's link is marked `aria-current="page"`.
-- The previous and next links are named by `@label`, which should contain the text they show
-  (WCAG's label in name): the defaults, `Go to previous page` and `Go to next page`, contain
-  `Previous` and `Next`.
-- The ellipsis is hidden from assistive technology.
+- The `nav` is a landmark named `pagination` (give `@label` in your page's language). If a page
+  has two paginations, give each one a different name.
+- The current page's link has `aria-current="page"`.
+- `@label` names the previous and next links. It must contain the text that they show (WCAG's
+  label in name). The defaults, `Go to previous page` and `Go to next page`, contain `Previous`
+  and `Next`.
+- Assistive technology skips the ellipsis.
 
 ## Testing
 
@@ -211,8 +211,8 @@ page through `aria-current`:
 import { PaginationHarness } from '@ember-joinery/test-support'
 
 const pages = new PaginationHarness()
-assert.deepEqual(pages.pages, ['1', '2', '3'])
-assert.strictEqual(pages.current, '2')
+await pages.read('pages').should.eql(['1', '2', '3'])
+await pages.read('current').should.equal('2')
 await pages.goTo('3')
 await pages.goToNext()
 ```

@@ -9,6 +9,8 @@ import { messages } from '../messages.ts'
 
 export interface DatePickerControlSignature {
   Args: ControlSignature<Date | null>['Args'] & {
+    /** The locale of the date. Default: the app's translator's. */
+    locale?: string
     /** How the trigger writes the date. Default: Intl's long date in `@locale` (`November 10, 2026`). */
     formatDate?: (date: Date) => string
     /** The days that can't be picked, as Calendar's `@disabled`. */

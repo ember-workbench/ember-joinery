@@ -1,10 +1,11 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { click, render } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { MessageScrollerHarness } from '@ember-joinery/test-support'
 import { chatTiming } from 'docs-app/examples/chat/scripted-chat'
 import MessageScrollerHeadless from 'docs-app/examples/message-scroller-headless'
+import { Example } from 'docs-app/tests/helpers/harnesses/examples/message-scroller-headless'
 
 module('Example | message-scroller-headless', function (hooks) {
   setupRenderingTest(hooks)
@@ -12,17 +13,22 @@ module('Example | message-scroller-headless', function (hooks) {
   hooks.beforeEach(() => void (chatTiming.scale = 0))
   hooks.afterEach(() => void (chatTiming.scale = 1))
 
-  test('the headless parts, with markup and styles of your own', async function (assert) {
+  test('the headless parts, with markup and styles of your own', async function () {
     await render(<template><MessageScrollerHeadless /></template>)
     const chat = new MessageScrollerHarness()
     await chat.settle()
-    assert.dom(chat.element).doesNotHaveAttribute('data-slot', 'no styled frame')
-    assert.strictEqual(chat.messageIds.length, 2)
-    assert.dom(chat.button()).hasText('Jump to latest').hasAttribute('inert')
-    await click('button:not([data-test-jn-part])')
+    // no styled frame
+    await chat.attributeOf('element', 'data-slot').should.be.null()
+    await chat.read('messageIds').should.have.length(2)
+    await chat.textOf(chat.button()).should.equal('Jump to latest')
+    await chat.attributeOf(chat.button(), 'inert').should.not.be.null()
+    const example = new Example()
+    await example.locate(example.send).click()
     await chat.settle()
-    assert.strictEqual(chat.messageIds.length, 4, 'a turn and its streamed reply')
-    assert.dom('button:not([data-test-jn-part])').isDisabled('the script has run out')
+    // a turn and its streamed reply
+    await chat.read('messageIds').should.have.length(4)
+    // the script has run out
+    await example.attributeOf('send', 'disabled').should.not.be.null()
     await a11yAudit()
   })
 })

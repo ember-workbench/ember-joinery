@@ -1,9 +1,4 @@
-import {
-  ChartContainer,
-  ChartLegendContent,
-  ChartTooltipContent,
-  type ChartConfig,
-} from '@ember-joinery/chart'
+import { ChartContainer, ChartLegendContent, ChartTooltipContent } from '@ember-joinery/chart'
 
 // Upstream's example opens in Arabic, and offers Hebrew and English (a picker the guide's frame
 // doesn't have).
@@ -27,22 +22,13 @@ const chartData = [
   { month: 'june', desktop: 214, mobile: 140 },
 ]
 
-const chartConfig = {
-  desktop: {
-    label: t.desktop,
-    color: 'var(--chart-2)',
-  },
-  mobile: {
-    label: t.mobile,
-    color: 'var(--chart-1)',
-  },
-} satisfies ChartConfig
-
 const monthAbbr = (value: string) => t[value as keyof typeof t].slice(0, 3)
 const monthName = (value: unknown) => t[value as keyof typeof t]
 
 <template>
-  <ChartContainer @config={{chartConfig}} class="min-h-[200px] w-full" as |chart|>
+  <ChartContainer class="min-h-[200px] w-full" as |chart|>
+    <chart.Series @key="desktop" @label={{t.desktop}} @color="var(--chart-2)" />
+    <chart.Series @key="mobile" @label={{t.mobile}} @color="var(--chart-1)" />
     <chart.BarChart @accessibilityLayer={{true}} @data={{chartData}} as |c|>
       {{! Right to left, the categories run from the right: upstream reverses the x-axis. }}
       <c.CartesianGrid @vertical={{false}} @orientation="right" />

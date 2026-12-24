@@ -20,17 +20,19 @@ const BUT_THE_INITIALS = {
 module('Example | avatar-group', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('three avatars, overlapping, in grey', async function (assert) {
+  test('three avatars, overlapping, in grey', async function () {
     await render(<template><AvatarGroup /></template>)
     const group = new AvatarGroupHarness()
-    assert.dom(group.element).hasClass('grayscale')
+    await group.classesOf().should.include('grayscale')
     const [shadcn, maxleiter, evilrabbit] = group.avatars
-    assert.strictEqual(group.avatars.length, 3)
-    assert.strictEqual(shadcn!.label, shadcn!.isLoaded ? '@shadcn' : 'CN')
-    assert.strictEqual(maxleiter!.label, maxleiter!.isLoaded ? '@maxleiter' : 'LR')
-    assert.strictEqual(evilrabbit!.label, evilrabbit!.isLoaded ? '@evilrabbit' : 'ER')
-    assert.strictEqual(getComputedStyle(shadcn!.element).marginInlineEnd, '-8px', '-space-x-2')
-    assert.strictEqual(group.count, null, 'no count')
+    await group.read('avatars').should.have.length(3)
+    await shadcn!.read('label').should.equal(shadcn!.isLoaded ? '@shadcn' : 'CN')
+    await maxleiter!.read('label').should.equal(maxleiter!.isLoaded ? '@maxleiter' : 'LR')
+    await evilrabbit!.read('label').should.equal(evilrabbit!.isLoaded ? '@evilrabbit' : 'ER')
+    // -space-x-2
+    await shadcn!.styleOf('element', 'margin-inline-end').should.equal('-8px')
+    // no count
+    await group.read('count').should.be.null()
     await a11yAudit(ALL_BUT_CONTRAST)
     await a11yAudit(BUT_THE_INITIALS, { runOnly: ['color-contrast'] })
   })

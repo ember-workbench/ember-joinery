@@ -2,7 +2,7 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { ButtonHarness, InputGroupHarness } from '@ember-joinery/test-support'
+import { ButtonHarness, InputGroupHarness, the } from '@ember-joinery/test-support'
 import InputGroupCustom from 'docs-app/examples/input-group-custom'
 
 module('Example | input-group-custom', function (hooks) {
@@ -15,17 +15,16 @@ module('Example | input-group-custom', function (hooks) {
       .dom(group.control)
       .hasTagName('textarea')
       .hasAttribute('data-slot', 'input-group-control')
-    assert.strictEqual(group.placeholder, 'Autoresize textarea...')
-    const empty = group.control.getBoundingClientRect().height
+    await group.read('placeholder').should.equal('Autoresize textarea...')
+    const empty = (await group.boxOf('control')).height
     await group.fillIn('One\nTwo\nThree\nFour\nFive')
-    assert.ok(group.control.getBoundingClientRect().height > empty, 'field-sizing-content')
+    // field-sizing-content
+    await the((await group.boxOf('control')).height > empty).should.be.true()
 
     await group.focus()
-    assert.ok(
-      getComputedStyle(group.element).boxShadow.includes(' 3px'),
-      'its focus rings the group',
-    )
-    assert.strictEqual(new ButtonHarness().label, 'Submit')
+    // its focus rings the group
+    await the((await group.styleOf('element', 'box-shadow')).includes(' 3px')).should.be.true()
+    await new ButtonHarness().read('label').should.equal('Submit')
     await a11yAudit()
   })
 })

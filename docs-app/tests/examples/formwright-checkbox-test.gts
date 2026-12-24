@@ -4,7 +4,7 @@ import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { FormHarness, field } from '@ember-formwright/test-support'
 import { Toaster } from '@ember-joinery/ember'
-import { ToasterHarness, setupToaster } from '@ember-joinery/test-support'
+import { ToasterHarness, setupToaster, the } from '@ember-joinery/test-support'
 import {
   CheckboxFieldHarness,
   CheckboxGroupFieldHarness,
@@ -21,7 +21,7 @@ module('Example | formwright-checkbox', function (hooks) {
   setupRenderingTest(hooks)
   setupToaster(hooks)
 
-  test('Responses is checked and fixed; Tasks needs one', async function (assert) {
+  test('Responses is checked and fixed; Tasks needs one', async function () {
     await render(
       <template>
         <FormwrightCheckbox />
@@ -29,19 +29,21 @@ module('Example | formwright-checkbox', function (hooks) {
       </template>,
     )
     const notifications = new NotificationsForm()
-    assert.true(notifications.responses.value)
-    assert.true(notifications.responses.isDisabled)
-    assert.strictEqual(notifications.tasks.label, 'Tasks')
-    assert.deepEqual(notifications.tasks.options, ['push', 'email'])
+    await the(notifications.responses.value).should.be.true()
+    await the(notifications.responses.isDisabled).should.be.true()
+    await the(notifications.tasks.label).should.equal('Tasks')
+    await the(notifications.tasks.options).should.eql(['push', 'email'])
 
     await notifications.submit()
-    assert.deepEqual(notifications.tasks.errors, ['Please select at least one notification type.'])
+    await the(notifications.tasks.errors).should.eql([
+      'Please select at least one notification type.',
+    ])
     await a11yAudit()
 
     await notifications.tasks.toggle('email')
-    assert.deepEqual(notifications.tasks.value, ['email'])
+    await the(notifications.tasks.value).should.eql(['email'])
     await notifications.submit()
-    assert.deepEqual(JSON.parse(new ToasterHarness().toast().description!), {
+    await the(JSON.parse(new ToasterHarness().toast().description!)).should.eql({
       responses: true,
       tasks: ['email'],
     })

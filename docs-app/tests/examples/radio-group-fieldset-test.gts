@@ -8,23 +8,22 @@ import RadioGroupFieldset from 'docs-app/examples/radio-group-fieldset'
 module('Example | radio-group-fieldset', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a radio group under a field set legend', async function (assert) {
+  test('a radio group under a field set legend', async function () {
     await render(<template><RadioGroupFieldset /></template>)
     const set = new FieldSetHarness()
     const plan = new RadioGroupHarness()
 
-    assert.strictEqual(set.legend, 'Subscription Plan')
-    assert.strictEqual(set.description, 'Yearly and lifetime plans offer significant savings.')
-    assert.strictEqual(plan.value, 'monthly')
-    assert.strictEqual(plan.labelOf('lifetime'), 'Lifetime ($299.99)')
-    assert.strictEqual(
-      getComputedStyle(set.element).rowGap,
-      '12px',
-      'has-[>[data-slot=radio-group]]:gap-3',
-    )
+    await set.read('legend').should.equal('Subscription Plan')
+    await set
+      .read('description')
+      .should.equal('Yearly and lifetime plans offer significant savings.')
+    await plan.read('value').should.equal('monthly')
+    await plan.read('labelOf', 'lifetime').should.equal('Lifetime ($299.99)')
+    // has-[>[data-slot=radio-group]]:gap-3
+    await set.styleOf('element', 'row-gap').should.equal('12px')
     await tab()
     await plan.press('ArrowDown')
-    assert.strictEqual(plan.value, 'yearly')
+    await plan.read('value').should.equal('yearly')
     await a11yAudit()
   })
 })

@@ -1,5 +1,6 @@
 import Component from '@glimmer/component'
-import type { ControlSignature } from '@ember-formwright/ember'
+import { hash } from '@ember/helper'
+import type { ControlSignature, OptionArgs } from '@ember-formwright/ember'
 import {
   Field,
   FieldContent,
@@ -18,12 +19,13 @@ import {
   toStored,
   type OptionAccessor,
 } from '../-private/options.ts'
+import { CardTitle, ChoiceLabel, type ChoiceOptionParts } from '../-private/option-parts.gts'
 
 /** How a radio group shows its choices. */
 export type RadioGroupControlVariant = 'list' | 'card'
 
 export interface RadioGroupControlSignature {
-  Args: ControlSignature['Args'] & {
+  Args: ControlSignature<unknown, OptionArgs>['Args'] & {
     /**
      * `list` (the default): each choice a radio and its label. `card`: each choice a card
      * (a `FieldLabel` around a horizontal `Field`) with its title and description, and the radio
@@ -36,6 +38,14 @@ export interface RadioGroupControlSignature {
      */
     optionDescription?: OptionAccessor
   }
+  Blocks: {
+    /**
+     * The content of each choice, in place of its label and description: `option.Title` (a
+     * card's title, or the radio's label) and `option.Description`, given the option. The
+     * control keeps the radio, its id and its name.
+     */
+    default: [option: ChoiceOptionParts, data: unknown]
+  }
   /** The RadioGroup's root, a `<div role="radiogroup">`. */
   Element: HTMLDivElement
 }
@@ -45,6 +55,15 @@ export interface RadioGroupControlSignature {
  * field's `@options`, storing the option chosen (or its key, with `@storeKey`). The arrow keys
  * move between the radios, and the group is one tab stop. Its field is a `FieldSet` under a
  * legend. `@variant="card"` shows each choice as a card with its description.
+ *
+ * With a block, the block writes each choice, given its parts and its option:
+ *
+ *   <f.Field @for="plan" @control="radio" @options={{plans}} as |field|>
+ *     <field.Control @variant="card" as |option plan|>
+ *       <option.Title>{{plan.name}}</option.Title>
+ *       <option.Description>{{plan.price}}</option.Description>
+ *     </field.Control>
+ *   </f.Field>
  */
 export class RadioGroupControl extends Component<RadioGroupControlSignature> {
   get options(): readonly unknown[] {
@@ -104,12 +123,22 @@ export class RadioGroupControl extends Component<RadioGroupControlSignature> {
           <FieldLabel for={{this.idFor index}}>
             <Field @orientation="horizontal" @invalid={{@invalid}}>
               <FieldContent>
-                <FieldTitle id={{this.titleIdFor index}}>{{this.labelFor option}}</FieldTitle>
-                {{#let (this.descriptionFor option) as |description|}}
-                  {{#if description}}
-                    <FieldDescription>{{description}}</FieldDescription>
-                  {{/if}}
-                {{/let}}
+                {{#if (has-block)}}
+                  {{yield
+                    (hash
+                      Title=(component CardTitle id=(this.titleIdFor index))
+                      Description=FieldDescription
+                    )
+                    option
+                  }}
+                {{else}}
+                  <FieldTitle id={{this.titleIdFor index}}>{{this.labelFor option}}</FieldTitle>
+                  {{#let (this.descriptionFor option) as |description|}}
+                    {{#if description}}
+                      <FieldDescription>{{description}}</FieldDescription>
+                    {{/if}}
+                  {{/let}}
+                {{/if}}
               </FieldContent>
               <group.Item
                 @value={{this.keyFor option}}
@@ -130,19 +159,31 @@ export class RadioGroupControl extends Component<RadioGroupControlSignature> {
               aria-invalid={{if @invalid "true"}}
               data-test-fw-option={{this.keyFor option}}
             />
-            {{#let (this.descriptionFor option) as |description|}}
-              {{#if description}}
-                <FieldContent>
-                  <FieldLabel for={{this.idFor index}}>{{this.labelFor option}}</FieldLabel>
-                  <FieldDescription>{{description}}</FieldDescription>
-                </FieldContent>
-              {{else}}
-                <FieldLabel
-                  for={{this.idFor index}}
-                  class="jn-formwright-option-label"
-                >{{this.labelFor option}}</FieldLabel>
-              {{/if}}
-            {{/let}}
+            {{#if (has-block)}}
+              <FieldContent class="jn-formwright-option-content">
+                {{yield
+                  (hash
+                    Title=(component ChoiceLabel control=(this.idFor index))
+                    Description=FieldDescription
+                  )
+                  option
+                }}
+              </FieldContent>
+            {{else}}
+              {{#let (this.descriptionFor option) as |description|}}
+                {{#if description}}
+                  <FieldContent>
+                    <FieldLabel for={{this.idFor index}}>{{this.labelFor option}}</FieldLabel>
+                    <FieldDescription>{{description}}</FieldDescription>
+                  </FieldContent>
+                {{else}}
+                  <FieldLabel
+                    for={{this.idFor index}}
+                    class="jn-formwright-option-label"
+                  >{{this.labelFor option}}</FieldLabel>
+                {{/if}}
+              {{/let}}
+            {{/if}}
           </Field>
         {{/if}}
       {{/each}}

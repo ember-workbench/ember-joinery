@@ -8,17 +8,18 @@ import ToggleGroupVertical from 'docs-app/examples/toggle-group-vertical'
 module('Example | toggle-group-vertical', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('stacked, with bold and italic on', async function (assert) {
+  test('stacked, with bold and italic on', async function () {
     await render(<template><ToggleGroupVertical /></template>)
     const group = new ToggleGroupHarness()
-    assert.strictEqual(group.orientation, 'vertical')
-    assert.strictEqual(getComputedStyle(group.element).flexDirection, 'column')
-    assert.deepEqual(group.value, ['bold', 'italic'])
+    await group.read('orientation').should.equal('vertical')
+    await group.styleOf('element', 'flex-direction').should.equal('column')
+    await group.read('value').should.eql(['bold', 'italic'])
     await tab()
     await group.press('ArrowDown')
-    assert.strictEqual(group.focused, 'italic', 'the down arrow moves on')
+    // the down arrow moves on
+    await group.read('focused').should.equal('italic')
     await group.toggle('underline')
-    assert.deepEqual(group.value, ['bold', 'italic', 'underline'])
+    await group.read('value').should.eql(['bold', 'italic', 'underline'])
     await a11yAudit()
   })
 })

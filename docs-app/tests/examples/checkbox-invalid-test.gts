@@ -8,19 +8,21 @@ import CheckboxInvalid from 'docs-app/examples/checkbox-invalid'
 module('Example | checkbox-invalid', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('an invalid field turns its label and checkbox the destructive colour', async function (assert) {
+  test('an invalid field turns its label and checkbox the destructive colour', async function () {
     await render(<template><CheckboxInvalid /></template>)
     const field = new FieldHarness()
     const terms = field.find(CheckboxHarness)
 
-    assert.true(field.isInvalid)
-    assert.true(terms.isInvalid)
-    assert.strictEqual(terms.label, 'Accept terms and conditions')
-    const red = getComputedStyle(field.element).color
-    assert.strictEqual(getComputedStyle(field.labelElement!).color, red, 'its label')
-    assert.strictEqual(getComputedStyle(terms.element).borderTopColor, red, 'its border')
+    await field.read('isInvalid').should.be.true()
+    await terms.read('isInvalid').should.be.true()
+    await terms.read('label').should.equal('Accept terms and conditions')
+    const red = await field.styleOf('element', 'color')
+    // its label
+    await field.styleOf('labelElement', 'color').should.equal(red)
+    // its border
+    await terms.styleOf('element', 'border-top-color').should.equal(red)
     await terms.check()
-    assert.true(terms.isChecked)
+    await terms.read('isChecked').should.be.true()
     await a11yAudit()
   })
 })

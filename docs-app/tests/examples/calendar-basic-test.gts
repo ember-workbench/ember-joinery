@@ -8,16 +8,17 @@ import CalendarBasic from 'docs-app/examples/calendar-basic'
 module('Example | calendar-basic', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it selects a day of its own, and lets it go', async function (assert) {
+  test('it selects a day of its own, and lets it go', async function () {
     await render(<template><CalendarBasic /></template>)
     const calendar = new CalendarHarness()
     const today = new Date()
-    assert.deepEqual(calendar.selectedDays, [])
-    assert.dom(calendar.element).hasClass('rounded-lg').hasClass('border')
+    await calendar.read('selectedDays').should.eql([])
+    await calendar.classesOf().should.include('rounded-lg')
+    await calendar.classesOf().should.include('border')
     await calendar.select(today)
-    assert.true(calendar.isSelected(today))
+    await calendar.read('isSelected', today).should.be.true()
     await calendar.select(today)
-    assert.deepEqual(calendar.selectedDays, [])
+    await calendar.read('selectedDays').should.eql([])
     await a11yAudit()
   })
 })

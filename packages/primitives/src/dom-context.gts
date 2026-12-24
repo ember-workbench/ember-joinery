@@ -4,7 +4,7 @@ import { cached } from '@glimmer/tracking'
 import type Owner from '@ember/owner'
 import { isElement, type Newable } from './narrowing.ts'
 import { createStore } from './store.ts'
-import { isFunction, isString } from '@sindresorhus/is'
+import { isFunction, isString, isUndefined } from '@sindresorhus/is'
 
 /**
  * Each provider's node (its element, or its marker text node) → the key consumers ask for, and
@@ -59,7 +59,8 @@ export interface ProvideSignature<Data extends object> {
  * It is ember-primitives' `Provide`.
  */
 export class Provide<Data extends object> extends Component<ProvideSignature<Data>> {
-  readonly node: Text | HTMLElement
+  /** The node consumers find it by; none in a server-side render, which has no `document`. */
+  readonly node: Text | HTMLElement | undefined
 
   constructor(owner: Owner, args: ProvideSignature<Data>['Args']) {
     super(owner, args)
@@ -67,6 +68,7 @@ export class Provide<Data extends object> extends Component<ProvideSignature<Dat
     if (element !== undefined && element !== false && !isString(element)) {
       throw new Error("Joinery: <Provide>'s @element is a tag name or false")
     }
+    if (isUndefined(globalThis.document)) return
     if (element === false) {
       this.node = document.createTextNode('')
     } else {
@@ -98,6 +100,15 @@ export class Provide<Data extends object> extends Component<ProvideSignature<Dat
 }
 
 /**
+ * Makes `node` a provider of `key`, as a `<Provide>` is. For an element that a component makes
+ * itself and puts in the document later (the target of an `in-element`): what renders in it
+ * finds the data before the element is in the document.
+ */
+export function provideAt(node: Node, key: object | string, read: () => unknown): void {
+  PROVIDERS.set(node, [key, read])
+}
+
+/**
  * The provider of `key` nearest above `start` in the DOM: each node's earlier siblings are
  * checked (a text-node provider sits beside what it provides), then its parent's, up to the
  * document.
@@ -112,6 +123,18 @@ function findProvider(start: Node, key: unknown): (() => unknown) | undefined {
     level = level.parentElement
   }
   return undefined
+}
+
+/**
+ * The data of the nearest `<Provide>` above `node` for `key`, as `<Consume>` reads it, or
+ * `undefined` when there is none. For a component that renders `node` itself (a marker text
+ * node) and must work with no provider too. Read it after `node` is in the DOM.
+ */
+export function provided<Key extends object | string>(
+  node: Node,
+  key: Key,
+): DataForKey<Key> | undefined {
+  return findProvider(node, key)?.() as DataForKey<Key> | undefined
 }
 
 /** What `<Consume @key={{Key}}>` gives: the instance for a class or function, else the value. */

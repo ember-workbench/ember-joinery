@@ -1,6 +1,6 @@
 # Select
 
-Displays a list of options for the user to pick from—triggered by a button.
+Shows a list of options for the user to pick from. A button opens the list.
 
 <Example @name="select-demo" @title="Select" />
 
@@ -10,17 +10,17 @@ Displays a list of options for the user to pick from—triggered by a button.
 pnpm add @ember-joinery/ember
 ```
 
-Or copy the source into your app, to change it as your own
+Or copy the source into your app, so that you can change it
 ([Copy components](/getting-started/copy.md)):
 
 ```bash
 npx ember-joinery add select
 ```
 
-It copies the components it uses too: Icon.
+It also copies the components that it uses: Icon.
 
-Import Joinery's CSS once (see [Installation](/getting-started/installation.md)), then the
-component where you use it:
+Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). Then import
+the component where you use it:
 
 ```gts
 import { Select } from '@ember-joinery/ember'
@@ -49,10 +49,10 @@ import { Select } from '@ember-joinery/ember'
 </template>
 ```
 
-Its value is its own, or yours: pass `@value` with `@onValueChange` to control it, or
+Its value is its own, or yours. Pass `@value` with `@onValueChange` to control it, or
 `@defaultValue` to start with one. `@open`, `@defaultOpen` and `@onOpenChange` do the same for
-whether it is open. Name the trigger, with `aria-label` or a `<Label for>` and the trigger's
-`id`: it is a `combobox`, which its text doesn't name.
+whether it is open. The trigger is a `combobox`, which its text does not name. Name it with
+`aria-label`, or with a `<Label for>` and the trigger's `id`.
 
 ## Composition
 
@@ -114,14 +114,14 @@ Add the `data-invalid` attribute to the `Field` component and the `aria-invalid`
 
 <Example @name="select-invalid" @title="Invalid" />
 
-Upstream's `FieldLabel` names nothing; the example's names the trigger (`for` and the trigger's
-`id`), as a combobox must be named.
+Upstream's `FieldLabel` names nothing. The example's label names the trigger (`for` and the
+trigger's `id`), because a combobox must have a name.
 
 ## RTL
 
-Joinery's components take their direction from the nearest `dir` (see
-[Direction](/primitives/direction.md)): the item-aligned list lines the chosen option's text up
-with the value at the right, and the check marks move to the left.
+Joinery's components get their direction from the nearest `dir` (see
+[Direction](/primitives/direction.md)). The item-aligned list aligns the chosen option's text
+with the value, at the right. The check marks move to the left.
 
 <Example @name="select-rtl" @title="RTL" @dir="rtl" />
 
@@ -139,22 +139,23 @@ with the value at the right, and the check marks move to the left.
 | `@onOpenChange`  | `(open: boolean) => void` |         | Called with each state the user asks for                        |
 | `@disabled`      | `boolean`                 | `false` | Disables the trigger                                            |
 | `@required`      | `boolean`                 | `false` | `aria-required` on the trigger, `required` on the hidden select |
-| `@formName`      | `string`                  |         | The form field's name: a hidden `<select>` carries the value    |
+| `@formName`      | `string`                  |         | The form field's name: a hidden `<select>` holds the value      |
 | `@form`          | `string`                  |         | The id of the form the hidden `<select>` belongs to             |
 | `@autoComplete`  | `string`                  |         | The hidden `<select>`'s `autocomplete`, for autofill            |
-| `@dir`           | `"ltr" \| "rtl"`          |         | The direction, when it isn't the page's                         |
+| `@dir`           | `"ltr" \| "rtl"`          |         | The direction, when it is not the page's                        |
 | `@name`          | `string`                  |         | Its name, for `SelectHarness` (`data-test-jn-name`)             |
 
-It renders an element with `display: contents` (where Radix's renders none; in a Field, the
-field's rules for what is directly inside it still size the trigger, as upstream's do) and yields `{ Trigger, Value, Content, Item,
+It renders an element with `display: contents`, where Radix's renders none. In a Field, the
+field's rules for what is directly inside it still size the trigger, as upstream's do.
+It yields `{ Trigger, Value, Content, Item,
 Group, Label, Separator, Arrow, trigger, value, isOpen, setOpen, setValue }`. Radix's `name` is
-`@formName`, as on Joinery's other controls: `@name` names it for its harness.
+`@formName`, as on Joinery's other controls. `@name` names it for its harness.
 
 ### s.Trigger and s.Value
 
-`s.Trigger` is the `<button>` (`role="combobox"`) that opens it: `@size` is `default` (32px tall)
-or `sm` (28px), and `@icon` replaces its chevron. `s.Value` shows the chosen option's text, or
-`@placeholder` while nothing is chosen; a block of its own shows that instead.
+`s.Trigger` is the `<button>` (`role="combobox"`) that opens it. `@size` is `default` (32px tall)
+or `sm` (28px). `@icon` replaces its chevron. `s.Value` shows the chosen option's text, or
+`@placeholder` while nothing is chosen. A block of its own replaces that text.
 
 ### s.Content
 
@@ -172,10 +173,10 @@ It holds the scroll buttons and the viewport around your options, as upstream's 
 
 ### s.Item, s.Group, s.Label, s.Separator
 
-`s.Item` takes `@value` (not `''`), `@disabled`, `@textValue` (what typeahead matches, when its
-text isn't plain) and `@icon` (its check mark); its block is the option's text, which the value
-shows when it is chosen. `s.Group` is a `role="group"`, named by the `s.Label` inside it.
-`s.Separator` is hidden from assistive technology.
+`s.Item` takes `@value` (not `''`), `@disabled`, `@textValue` (the text for typeahead, when its
+text is not plain) and `@icon` (its check mark). Its block is the option's text. The value shows
+this text when the user chooses the option. `s.Group` is a `role="group"`, named by the `s.Label`
+inside it. Assistive technology skips `s.Separator`.
 
 ### Data attributes
 
@@ -200,14 +201,14 @@ shows when it is chosen. `s.Group` is a `role="group"`, named by the `s.Label` i
 
 ## Accessibility
 
-- The trigger is a `combobox` button for a `listbox` of `option`s, as Radix's; the list is named
-  by the trigger, and each option by its text.
-- While it is open, focus stays in the list, and the rest of the page is inert: Radix hides it
-  from assistive technology, and inert also keeps focus and the pointer off it.
-- Name the trigger: a `combobox` isn't named by its text, so upstream's examples, which have no
-  label, are given `aria-label` here.
-- Inside a form, a hidden native `<select>` carries the value under `@formName`, so the form
-  submits it and the browser can autofill it.
+- The trigger is a `combobox` button for a `listbox` of `option`s, as Radix's is. The trigger
+  names the list, and each option's text names the option.
+- While it is open, focus stays in the list, and the rest of the page is inert. Radix hides the
+  rest of the page from assistive technology. Inert also keeps focus and the pointer off it.
+- A `combobox` does not get its name from its text, so name the trigger. Upstream's examples have
+  no label, so the examples here have `aria-label`.
+- Inside a form, a hidden native `<select>` holds the value under `@formName`. So the form
+  submits the value, and the browser can autofill it.
 
 ## Testing
 
@@ -218,15 +219,15 @@ import { SelectHarness } from '@ember-joinery/test-support'
 
 const fruit = new SelectHarness('fruit') // <Select @name="fruit">
 await fruit.select('banana')
-assert.strictEqual(fruit.value, 'banana')
-assert.strictEqual(fruit.valueText, 'Banana')
+await fruit.read('value').should.equal('banana')
+await fruit.read('valueText').should.equal('Banana')
 ```
 
 | Member                                         | What it is                                                         |
 | ---------------------------------------------- | ------------------------------------------------------------------ |
 | `trigger`, `content`                           | Its trigger, and its list (or `null` while closed)                 |
 | `isOpen`, `isShown`, `position`, `side`        | Whether it is open and in the top layer, and where the list went   |
-| `value`, `valueText`, `isPlaceholder`          | The chosen value, what the trigger shows, and whether it's empty   |
+| `value`, `valueText`, `isPlaceholder`          | The chosen value, what the trigger shows, and whether it is empty  |
 | `label`, `description`, `contentLabel`         | The trigger's accessible name and description, and the list's name |
 | `isDisabled`, `isInvalid`, `isRequired`        | From the trigger's `disabled` and ARIA                             |
 | `options`, `optionTexts`, `option(value)`      | The options' values and text, and one option's element             |

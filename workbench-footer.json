@@ -1,0 +1,26 @@
+{
+  "slug": "ember-joinery",
+  "links": [
+    ["Guide", "guide/"],
+    ["Stories", "stories/"],
+    ["Demo", "demo/"],
+    ["Shells", "shells.html"],
+    ["GitHub", "https://github.com/ember-workbench/ember-joinery"],
+    ["Contributing", "https://github.com/ember-workbench/ember-joinery/blob/main/CONTRIBUTING.md"],
+    ["Plan", "https://ember-workbench.dev/joinery/docs/prd/2026-11-11-joinery-plan/index.html"]
+  ],
+  "notice": "Joinery is an independent project, not affiliated with shadcn/ui. Design and API ported from <a href=\"https://ui.shadcn.com/\">shadcn/ui</a> (MIT, © shadcn): its components, styles, examples and blocks. Its headless layer covers the features of <a href=\"https://github.com/universal-ember/ember-primitives\">ember-primitives</a> (MIT). Its toasts port <a href=\"https://github.com/emilkowalski/sonner\">sonner</a> (MIT, © Emil Kowalski), its charts port <a href=\"https://github.com/recharts/recharts\">recharts</a> (MIT, © recharts), its Drawer ports <a href=\"https://github.com/emilkowalski/vaul\">vaul</a> (MIT, © Emil Kowalski), its Command ports <a href=\"https://github.com/dip/cmdk\">cmdk</a> (MIT, © Paco Coursey), and its Calendar ports <a href=\"https://github.com/gpbl/react-day-picker\">React DayPicker</a> (MIT, © Giampaolo Bellavite).<br>Built on <a href=\"https://lucide.dev/\">lucide</a>, <a href=\"https://floating-ui.com/\">Floating UI</a>, <a href=\"https://www.embla-carousel.com/\">Embla Carousel</a>, <a href=\"https://tanstack.com/table\">TanStack Table</a>, <a href=\"https://shiki.style/\">Shiki</a>, <a href=\"https://d3js.org/\">d3</a>, <a href=\"https://github.com/adopted-ember-addons/ember-file-upload\">ember-file-upload</a>, <a href=\"https://tiptap.dev/\">Tiptap</a>, <a href=\"https://github.com/cibernox/ember-power-calendar\">ember-power-calendar</a>, <a href=\"https://maskito.dev/\">Maskito</a> and <a href=\"https://github.com/catamphetamine/libphonenumber-js\">libphonenumber-js</a>. The full notices are in <a href=\"https://github.com/ember-workbench/ember-joinery/blob/main/NOTICE\">NOTICE</a>.",
+  "targets": [
+    {
+      "type": "html",
+      "root": "docs/site",
+      "pages": ["index.html", "shells.html"]
+    },
+    {
+      "type": "gts",
+      "file": "docs-app/app/components/workbench-footer.gts",
+      "base": "https://ember-workbench.dev/joinery/",
+      "css": "docs-app/app/styles/workbench-footer.css"
+    }
+  ]
+}

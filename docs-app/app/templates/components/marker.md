@@ -1,15 +1,15 @@
 # Marker
 
-Displays an inline status, system note, bordered row, or labeled separator in a conversation.
+Shows an inline status, system note, bordered row, or labeled separator in a conversation.
 
 <Example @name="marker-demo" @title="Marker" />
 
-The `Marker` component displays inline conversation markers such as status updates, system
-notes, bordered rows, and labeled separators. Compose it with
-[`Message`](/components/message.md) in a conversation thread.
+The `Marker` component shows inline conversation markers such as status updates, system notes,
+bordered rows, and labeled separators. Compose it with [`Message`](/components/message.md) in a
+conversation thread.
 
-ui.shadcn.com shows these examples in the Rhea style; pick Rhea in an example's style switcher to
-see them as there.
+ui.shadcn.com shows these examples in the Rhea style. To see them as ui.shadcn.com shows them, pick
+Rhea in an example's style switcher.
 
 ## Installation
 
@@ -17,15 +17,15 @@ see them as there.
 pnpm add @ember-joinery/ember
 ```
 
-Or copy the source into your app, to change it as your own
+Or copy the source into your app, so that you can change it
 ([Copy components](/getting-started/copy.md)):
 
 ```bash
 npx ember-joinery add marker
 ```
 
-Import Joinery's CSS once (see [Installation](/getting-started/installation.md)), then the
-component where you use it:
+Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). Then import
+the component where you use it:
 
 ```gts
 import { Marker } from '@ember-joinery/ember'
@@ -74,15 +74,15 @@ Use `@variant` to switch between an inline marker, bordered row, and labeled sep
 
 ## Status
 
-Set `role="status"` and include a [`Spinner`](/components/spinner.md) for streaming or
-in-progress markers so updates are announced.
+For a streaming or in-progress marker, set `role="status"`. Include a
+[`Spinner`](/components/spinner.md) too. Assistive tech then announces the updates.
 
 <Example @name="marker-status" @title="Status" />
 
 ## Shimmer
 
 Add shadcn's `shimmer` utility class to the `Content` part for an animated streaming-text effect.
-It ships with the `shadcn` package's `tailwind.css`, which a Tailwind app imports; the guide
+It ships with the `shadcn` package's `tailwind.css`, which a Tailwind app imports. The guide
 compiles it for its examples. Under `prefers-reduced-motion`, the text stays still.
 
 <Example @name="marker-shimmer" @title="Shimmer" />
@@ -97,8 +97,8 @@ restores the thread to that point.
 
 ## Border
 
-Use the `border` variant for status rows that should keep the default marker alignment while
-separating the next row.
+Use the `border` variant for a status row that keeps the default marker alignment but separates the
+next row.
 
 <Example @name="marker-border" @title="Border" />
 
@@ -122,8 +122,8 @@ or put the `asMarker` modifier on your own element or component, such as `LinkTo
 </Marker>
 ```
 
-With `asMarker`, the parts aren't yielded, so use the ones the module exports, the same
-components:
+With `asMarker`, nothing yields the parts, so use the ones that the module exports. They are the
+same components:
 
 ```gts
 import { MarkerContent, asMarker } from '@ember-joinery/ember'
@@ -147,16 +147,16 @@ The root marker element.
 | `@as`      | tag name                               | `div`       | The tag to render (upstream's `asChild`, for tags)  |
 | `@name`    | `string`                               |             | Its name, for `MarkerHarness` (`data-test-jn-name`) |
 
-It yields its parts, each as a component (`m.Icon`) and as a modifier for your own element
-(`<i {{m.icon}}>`): `Icon` and `Content`. The module exports the same components as `MarkerIcon`
-and `MarkerContent`, for use inside `asMarker`. Each takes `@as`, and attributes.
+It yields its parts: `Icon` and `Content`. Each part is a component (`m.Icon`) and a modifier for
+your own element (`<i {{m.icon}}>`). The module exports the same components as `MarkerIcon` and
+`MarkerContent`, for use inside `asMarker`. Each takes `@as`, and attributes.
 
 ### The `asMarker` modifier
 
-`{{asMarker variant=… name=…}}` makes any element or component a marker: it adds the classes and
+`{{asMarker variant=… name=…}}` makes any element or component a marker. It adds the classes and
 attributes below, and keeps them current as its arguments change. `markerClasses(options)` and
-`markerAttributes(options)` return the same, for composing the marker styles into components of
-your own (upstream's `markerVariants`).
+`markerAttributes(options)` return the same, so you can use the marker styles in your own components
+(upstream's `markerVariants`).
 
 ### Icon
 
@@ -175,23 +175,23 @@ The marker text content, a `span`. In a separator, it sits centred between the l
 | Icon    | `jn-marker-icon`                                        | `marker-icon`    | `icon`                    |
 | Content | `jn-marker-content`                                     | `marker-content` | `content`                 |
 
-The marker also has `data-variant`, and the icon `aria-hidden="true"`.
+The marker also has `data-variant`, and the icon has `aria-hidden="true"`.
 
 ## Keyboard interactions
 
-A marker isn't focusable. One that is a link or a button (`@as="a"`, `@as="button"`, or
-`asMarker` on a `LinkTo`) is in the tab order: `Enter` follows a link, and `Enter` and `Space`
-press a button, as native elements do.
+A marker is not focusable. A link or button marker (`@as="a"`, `@as="button"`, or `asMarker` on a
+`LinkTo`) is in the tab order. `Enter` follows a link, and `Enter` and `Space` press a button, as
+native elements do.
 
 ## Accessibility
 
-`Marker` is presentational by default. The correct semantics depend on how you use it, so choose
-the role based on intent rather than relying on a single default.
+`Marker` is presentational by default. The correct semantics depend on how you use it. Choose the
+role from the purpose of the marker, not from one default.
 
 ### Status and Progress
 
-For streaming or progress markers such as "Thinking..." or a running tool, set `role="status"`
-so assistive tech announces the update as it appears. `Marker` passes `role` to its element.
+For streaming or progress markers such as "Thinking..." or a running tool, set `role="status"`. Then
+assistive tech announces each update when it appears. `Marker` passes `role` to its element.
 
 ```gts
 <Marker role="status" as |m|>
@@ -205,7 +205,7 @@ so assistive tech announces the update as it appears. `Marker` passes `role` to 
 ### Labeled Separators
 
 A separator that carries text, such as a date or a section label, needs no role. The divider
-lines are decorative CSS pseudo-elements, and the text is announced as ordinary content.
+lines are decorative CSS pseudo-elements, and assistive tech announces the text as ordinary content.
 
 ```gts
 <Marker @variant="separator" as |m|>
@@ -213,10 +213,10 @@ lines are decorative CSS pseudo-elements, and the text is announced as ordinary 
 </Marker>
 ```
 
-**Note:** Do not add `role="separator"` to a labeled divider. A separator takes its accessible
-name from `aria-label`, not from its text, and its contents are treated as presentational, so
-the visible label would not be announced. Reserve `role="separator"` for a divider with no
-meaningful text.
+**Note:** Do not add `role="separator"` to a labeled divider. A separator takes its accessible name
+from `aria-label`, not from its text. Assistive tech treats its contents as presentational, so it
+would not announce the visible label. Use `role="separator"` only for a divider with no meaningful
+text.
 
 ### Bordered Markers
 
@@ -234,11 +234,13 @@ decorative, so choose `role="status"`, `@as`, or no role based on the marker's p
 
 ### Decorative Icons
 
-The `Icon` part is decorative and hidden from assistive tech with `aria-hidden`, so the adjacent
-`Content` carries the meaning. For an icon-only marker, provide an `aria-label` or visible text
-so it is not announced as empty. A `div` without a role can't be named, so give an icon-only
-marker one that can, such as `img` (or `status`, for a marker that reports progress); upstream's
-own snippet leaves the role off.
+The `Icon` part is decorative. `aria-hidden` hides it from assistive tech, so the adjacent `Content`
+carries the meaning. Give an icon-only marker an `aria-label` or visible text, so assistive tech
+does not announce it as empty.
+
+A `div` without a role cannot have a name. So give an icon-only marker a role that allows a name,
+such as `img`. A marker that reports progress can use `status`. Upstream's own snippet leaves the
+role off.
 
 ```gts
 <Marker role="img" aria-label="Synced" as |m|>
@@ -251,7 +253,7 @@ own snippet leaves the role off.
 ### Interactive Markers
 
 When a marker links or triggers an action, render it as a real `<button>` or `<a>` (`@as`, or
-`asMarker`) so it is focusable and exposes the correct role. The accessible name comes from the
+`asMarker`). Then it is focusable and exposes the correct role. The accessible name comes from the
 marker text.
 
 ```gts
@@ -272,8 +274,8 @@ marker text.
 import { MarkerHarness } from '@ember-joinery/test-support'
 
 const thinking = new MarkerHarness('thinking') // <Marker @name="thinking" role="status">
-assert.true(thinking.isStatus)
-assert.strictEqual(thinking.text, 'Thinking...')
+await thinking.read('isStatus').should.be.true()
+await thinking.read('text').should.equal('Thinking...')
 ```
 
 | `MarkerHarness`      | What it is                                     |
@@ -281,7 +283,7 @@ assert.strictEqual(thinking.text, 'Thinking...')
 | `text`               | All the text it shows                          |
 | `label`              | Its `aria-label`, else its text                |
 | `variant`            | Its `@variant`                                 |
-| `role`               | The role it was given, or `null`               |
+| `role`               | The role that you gave it, or `null`           |
 | `isStatus`           | Whether it has `role="status"`                 |
 | `icon`, `content`    | Each part; throws without it                   |
 | `hasIcon`            | Whether it has an icon                         |

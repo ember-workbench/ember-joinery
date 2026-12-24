@@ -1,7 +1,6 @@
 # Input
 
-A text input component for forms and user data entry with built-in styling and accessibility
-features.
+A text input for forms and user data entry, with built-in styles and accessibility features.
 
 <Example @name="input-demo" @title="Input" />
 
@@ -11,15 +10,15 @@ features.
 pnpm add @ember-joinery/ember
 ```
 
-Or copy the source into your app, to change it as your own
+Or copy the source into your app, so that you can change it
 ([Copy components](/getting-started/copy.md)):
 
 ```bash
 npx ember-joinery add input
 ```
 
-Import Joinery's CSS once (see [Installation](/getting-started/installation.md)), then the
-component where you use it:
+Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). Then import
+the component where you use it:
 
 ```gts
 import { Input } from '@ember-joinery/ember'
@@ -70,8 +69,8 @@ the `Field` component `@invalid={{true}}` (upstream's `data-invalid`).
 
 <Example @name="input-invalid" @title="Invalid" />
 
-Give it the value `"true"`: React renders upstream's bare `aria-invalid` as `"true"`, but in a
-template a bare `aria-invalid` is empty, which ARIA reads as false.
+Give it the value `"true"`. React renders upstream's bare `aria-invalid` as `"true"`. But in a
+template, a bare `aria-invalid` is empty, which ARIA reads as false.
 
 ## File
 
@@ -79,12 +78,12 @@ Use `type="file"` to create a file input.
 
 <Example @name="input-file" @title="File" />
 
-Listen for the files with `{{on "change"}}` and read `event.target.files`; `@onValueChange`
-hears the browser's `C:\fakepath\…` string, and `@value` can only clear a file input.
+Listen for the files with `{{on "change"}}`. Then read `event.target.files`. `@onValueChange` hears
+only the browser's `C:\fakepath\…` string. `@value` can only clear a file input.
 
 ## Inline
 
-Use `Field` with `orientation="horizontal"` to create an inline input. Pair with
+Use `Field` with `orientation="horizontal"` to create an inline input. Pair it with
 [`Button`](/components/button.md) to create a search input with a button.
 
 <Example @name="input-inline" @title="Inline" />
@@ -129,17 +128,17 @@ A full form example with multiple inputs, a select, and a button.
 
 ## RTL
 
-Joinery's styles use logical properties, so an input lays itself out right to left inside any
-element with `dir="rtl"` (see [Direction](/primitives/direction.md)).
+Joinery's styles use logical properties. Inside an element with `dir="rtl"`, an input lays out from
+right to left (see [Direction](/primitives/direction.md)).
 
 <Example @name="input-rtl" @title="RTL" @dir="rtl" />
 
 ## Controlled
 
 Joinery's own section: upstream's Input is a plain `<input>`, so it leaves the value to React.
-Joinery's takes Radix's pattern. Pass `@value` and `@onValueChange` to own the value: the input
-shows `@value`, tells you each change, and shows whatever you pass back, so you can change a
-value as it's typed, or refuse it. Here the username is kept lower case, without spaces:
+Joinery's takes Radix's pattern. Pass `@value` and `@onValueChange` to own the value. The input
+shows `@value`, tells you each change, and shows whatever you pass back. So you can change a value
+as the user types it, or refuse it. Here the example keeps the username lower case, without spaces:
 
 <Example @name="input-controlled" @title="Controlled" />
 
@@ -159,8 +158,8 @@ export default class Username extends Component {
 }
 ```
 
-Leave `@value` out and the input keeps its own value, starting from `@defaultValue`;
-`@onValueChange` still hears each change. Either way, a form reset puts back the value it
+Leave `@value` out, and the input keeps its own value, starting from `@defaultValue`.
+`@onValueChange` still hears each change. Either way, a form reset restores the value that the input
 started with, and tells `@onValueChange`. The behaviour is the
 [Native Value](/primitives/native-value.md) primitive, which works on any input of your own.
 
@@ -172,20 +171,19 @@ started with, and tells `@onValueChange`. The behaviour is the
 | ---------------- | ------------------------- | ------- | ----------------------------------------------------------------------------------------- |
 | `@value`         | `string`                  |         | The value, when you control it: the input shows it, and a change goes to `@onValueChange` |
 | `@onValueChange` | `(value: string) => void` |         | Called with each new value (on `input`), controlled or not                                |
-| `@defaultValue`  | `string`                  |         | The value it starts with when you don't control it                                        |
+| `@defaultValue`  | `string`                  |         | The value it starts with when you do not control it                                       |
 | `@name`          | `string`                  |         | Its name, for `InputHarness` (`data-test-jn-name`); the form field's is `name`            |
 
-It yields nothing, and takes attributes on its `<input>`: `type` (unset, so `text`, as
-upstream's), `placeholder`, `name`, `disabled`, `readonly`, `required`, `aria-invalid` and the
-rest.
+It yields nothing. It takes attributes on its `<input>`, such as `placeholder`, `name`, `disabled`,
+`readonly`, `required` and `aria-invalid`. `type` is unset, so it is `text`, as upstream's is.
 
 ### The `asInput` modifier
 
-`{{asInput name=…}}` makes an `<input>` of your own look like Joinery's, such as one another
-library renders: it adds the class and attributes below, and keeps them current.
-`inputClasses()` and `inputAttributes(options)` return the same, for code of your own. It
-leaves the value to the element; add [`{{nativeValue}}`](/primitives/native-value.md) for
-`@value`'s behaviour.
+`{{asInput name=…}}` makes an `<input>` of your own look like Joinery's, for example one that
+another library renders. It adds the class and attributes below, and keeps them current.
+`inputClasses()` and `inputAttributes(options)` return the same, for code of your own. It leaves the
+value to the element. Add [`{{nativeValue}}`](/primitives/native-value.md) for the behaviour of
+`@value`.
 
 ```gts
 import { asInput } from '@ember-joinery/ember'
@@ -209,16 +207,17 @@ import { asInput } from '@ember-joinery/ember'
 | `Tab`  | Moves focus to the input, and past it |
 | Typing | Edits its value, as any native input  |
 
-It's a native `<input>`, so the browser handles editing, selection and the rest. A disabled
+It is a native `<input>`, so the browser handles editing, selection and other behaviour. A disabled
 input leaves the tab order.
 
 ## Accessibility
 
-- Name it with a `<label for>` (or a [Field](/components/field.md)'s `FieldLabel`), `aria-label` or `aria-labelledby`.
-  A placeholder alone is a weak name: it disappears as soon as someone types.
-- Mark an error with `aria-invalid="true"`, and point `aria-describedby` at the message;
-  `InputHarness` reads both.
-- `disabled` takes it out of the tab order and dims it; `readonly` keeps it focusable.
+- Name it with a `<label for>` (or a [Field](/components/field.md)'s `FieldLabel`), `aria-label` or
+  `aria-labelledby`. A placeholder alone is not a good name, because it disappears when someone
+  types.
+- Mark an error with `aria-invalid="true"`. Point `aria-describedby` at the message. `InputHarness`
+  reads both.
+- `disabled` takes it out of the tab order and dims it. `readonly` keeps it focusable.
 
 ## Testing
 
@@ -230,8 +229,8 @@ import { InputHarness } from '@ember-joinery/test-support'
 
 const email = new InputHarness('email') // <Input @name="email">
 await email.fillIn('ada@example.com')
-assert.strictEqual(email.value, 'ada@example.com')
-assert.strictEqual(email.label, 'Email')
+await email.read('value').should.equal('ada@example.com')
+await email.read('label').should.equal('Email')
 ```
 
 | Member               | What it is                                                                                     |

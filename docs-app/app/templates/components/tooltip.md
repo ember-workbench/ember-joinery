@@ -1,7 +1,7 @@
 # Tooltip
 
-A popup that displays information related to an element when the element receives keyboard
-focus or the mouse hovers over it.
+A popup with information about an element. It shows when the element gets keyboard focus or the
+mouse hovers over it.
 
 <Example @name="tooltip-demo" @title="Tooltip" />
 
@@ -11,23 +11,23 @@ focus or the mouse hovers over it.
 pnpm add @ember-joinery/ember
 ```
 
-Or copy the source into your app, to change it as your own
+Or copy the source into your app, so that you can change it
 ([Copy components](/getting-started/copy.md)):
 
 ```bash
 npx ember-joinery add tooltip
 ```
 
-Import Joinery's CSS once (see [Installation](/getting-started/installation.md)), then the
-component where you use it:
+Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). Then import
+the component where you use it:
 
 ```gts
 import { Tooltip } from '@ember-joinery/ember'
 ```
 
-Upstream asks you to put a `TooltipProvider` at the root of your app. Joinery's tooltips need
-none: those outside a provider open at once, as in upstream's, and share their delays the same
-way. Wrap a group of them in a `TooltipProvider` to give them a delay of their own:
+Upstream asks you to put a `TooltipProvider` at the root of your app. Joinery's tooltips need none.
+Tooltips outside a provider open at once, as in upstream's. They also share their delays in the same
+way. To give a group of tooltips a delay of their own, wrap them in a `TooltipProvider`:
 
 ```gts
 import { TooltipProvider } from '@ember-joinery/ember'
@@ -52,7 +52,7 @@ import { Button, Tooltip } from '@ember-joinery/ember'
 </template>
 ```
 
-`t.Trigger` is a `<button>` of its own; the `trigger` modifier makes your own element or
+`t.Trigger` is a `<button>` of its own. The `trigger` modifier makes your own element or
 component the trigger, as upstream's `asChild` does.
 
 ## Composition
@@ -77,14 +77,14 @@ Use `@side` on `t.Content` to change the position of the tooltip.
 
 ## Disabled Button
 
-Show a tooltip on a disabled button by wrapping it with a span.
+To show a tooltip on a disabled button, wrap the button in a span.
 
 <Example @name="tooltip-disabled" @title="Disabled Button" />
 
 ## RTL
 
-Joinery's components take their direction from the nearest `dir` (see
-[Direction](/primitives/direction.md)). `@side` is a physical side, as Radix's: `left` is on
+Joinery's components get their direction from the nearest `dir` (see
+[Direction](/primitives/direction.md)). `@side` is a physical side, as Radix's is. `left` is on
 the left in both directions.
 
 <Example @name="tooltip-rtl" @title="RTL" @dir="rtl" />
@@ -102,7 +102,7 @@ the left in both directions.
 | `@disableHoverableContent` | `boolean`                 | `false` | Close as soon as the pointer leaves the trigger      |
 | `@name`                    | `string`                  |         | Its name, for `TooltipHarness` (`data-test-jn-name`) |
 
-`@delayDuration` wins over its provider's. It renders an element with `display: contents` and
+`@delayDuration` wins over its provider's. It renders an element with `display: contents`. It
 yields `{ Trigger, Content, trigger, isOpen, state, setOpen }`.
 
 ### t.Content
@@ -135,7 +135,7 @@ It draws its arrow itself, as upstream's.
 | content | `class="jn-tooltip-content"`, `data-slot="tooltip-content"`, `role="tooltip"`, `data-state`, `data-side`, `data-align`, `data-test-jn-part="content"`, `data-test-jn-owner` |
 | arrow   | a `<span data-test-jn-part="arrow">` around `<svg class="jn-tooltip-arrow">`                                                                                                |
 
-`data-state` is Radix's: `delayed-open` after the delay, `instant-open` at once (focus, or just
+`data-state` is Radix's: `delayed-open` after the delay, `instant-open` at once (focus, or right
 after another tooltip closed), or `closed`. The style sheets animate `delayed-open` only.
 
 ## Keyboard interactions
@@ -148,12 +148,12 @@ after another tooltip closed), or `closed`. The style sheets animate `delayed-op
 
 ## Accessibility
 
-- While open, the trigger's `aria-describedby` names the tooltip, whose role is `tooltip`, so
-  a screen reader reads it after the trigger's name. Radix renders a hidden copy of the content
-  for this; Joinery describes the trigger by the content itself.
-- It doesn't take focus, and its content shouldn't be interactive: use a
-  [Popover](/components/popover.md) for that.
-- A disabled `<button>` gets no pointer or focus events, so put it in a `<span>` that is the
+- While the tooltip is open, the trigger's `aria-describedby` names it. The tooltip's role is
+  `tooltip`, so a screen reader reads it after the trigger's name. Radix renders a hidden copy of
+  the content for this. Joinery describes the trigger by the content itself.
+- It does not take focus. Its content must not be interactive. For interactive content, use a
+  [Popover](/components/popover.md).
+- A disabled `<button>` gets no pointer or focus events. So put it in a `<span>` that is the
   trigger, as the Disabled Button example does.
 
 ## Testing
@@ -165,7 +165,7 @@ import { TooltipHarness } from '@ember-joinery/test-support'
 
 const tooltip = new TooltipHarness()
 await tooltip.hover()
-assert.strictEqual(tooltip.description, 'Add to library')
+await tooltip.read('description').should.equal('Add to library')
 await tooltip.unhover()
 ```
 

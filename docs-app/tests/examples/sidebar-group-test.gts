@@ -8,17 +8,18 @@ import SidebarGroup from 'docs-app/examples/sidebar-group'
 module('Example | sidebar-group', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a group: its label, and a menu of buttons with icons', async function (assert) {
+  test('a group: its label, and a menu of buttons with icons', async function () {
     await render(<template><SidebarGroup /></template>)
     const sidebar = new SidebarHarness()
-    assert.deepEqual(sidebar.groupLabels, ['Help'])
-    assert.deepEqual(sidebar.menuButtonLabels, ['Support', 'Feedback'])
+    await sidebar.read('groupLabels').should.eql(['Help'])
+    await sidebar.read('menuButtonLabels').should.eql(['Support', 'Feedback'])
     const support = sidebar.menuButton('Support')
-    assert.dom(support.element).hasTagName('button')
-    assert.true(new IconHarness({ within: support.element }).isDecorative)
-    assert.strictEqual(getComputedStyle(support.element).height, '32px')
+    await support.tagNameOf().should.equal('button')
+    await new IconHarness({ within: support.element }).read('isDecorative').should.be.true()
+    await support.styleOf('element', 'height').should.equal('32px')
     await support.focus()
-    assert.true(support.isFocused, 'a menu button takes focus')
+    // a menu button takes focus
+    await support.read('isFocused').should.be.true()
     await a11yAudit()
   })
 })

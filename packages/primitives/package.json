@@ -1,6 +1,6 @@
 {
   "name": "@ember-joinery/primitives",
-  "version": "1.0.1",
+  "version": "2.4.0",
   "description": "Headless, accessible behaviour and utilities for Ember: the unstyled layer under Joinery.",
   "keywords": [
     "ember-addon",
@@ -13,11 +13,11 @@
   "author": "Joe Gaudet <joe@joegaudet.com>",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/joegaudet/ember-joinery.git",
+    "url": "git+https://github.com/ember-workbench/ember-joinery.git",
     "directory": "packages/primitives"
   },
-  "homepage": "https://joegaudet.com/ember-joinery/",
-  "bugs": "https://github.com/joegaudet/ember-joinery/issues",
+  "homepage": "https://ember-workbench.dev/joinery/",
+  "bugs": "https://github.com/ember-workbench/ember-joinery/issues",
   "exports": {
     ".": {
       "types": "./declarations/index.d.ts",
@@ -58,8 +58,8 @@
     "@floating-ui/dom": "^1.8.0",
     "@real-enums/core": "^2.3.0",
     "@sindresorhus/is": "^8.1.0",
-    "@switchyard-ts/core": "^0.3.0",
-    "@switchyard-ts/ember": "^0.3.0",
+    "@switchyard-ts/core": ">=0.3.0 <0.9.0",
+    "@switchyard-ts/ember": ">=0.3.0 <0.9.0",
     "decorator-transforms": "^2.4.0",
     "ember-modifier": "^4.3.0"
   },

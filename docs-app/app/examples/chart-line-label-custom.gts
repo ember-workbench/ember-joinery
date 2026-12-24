@@ -1,5 +1,5 @@
 import { Card, Icon } from '@ember-joinery/ember'
-import { ChartContainer, ChartTooltipContent, type ChartConfig } from '@ember-joinery/chart'
+import { ChartContainer, ChartTooltipContent } from '@ember-joinery/chart'
 import { TrendingUp } from 'lucide'
 
 const chartData = [
@@ -10,37 +10,20 @@ const chartData = [
   { browser: 'other', visitors: 90, fill: 'var(--color-other)' },
 ]
 
-const chartConfig = {
-  visitors: {
-    label: 'Visitors',
-    color: 'var(--chart-2)',
-  },
-  chrome: {
-    label: 'Chrome',
-    color: 'var(--chart-1)',
-  },
-  safari: {
-    label: 'Safari',
-    color: 'var(--chart-2)',
-  },
-  firefox: {
-    label: 'Firefox',
-    color: 'var(--chart-3)',
-  },
-  edge: {
-    label: 'Edge',
-    color: 'var(--chart-4)',
-  },
-  other: {
-    label: 'Other',
-    color: 'var(--chart-5)',
-  },
-} satisfies ChartConfig
+// The labels: the series declare them, and the label list shows them.
+const labels = {
+  visitors: 'Visitors',
+  chrome: 'Chrome',
+  safari: 'Safari',
+  firefox: 'Firefox',
+  edge: 'Edge',
+  other: 'Other',
+}
 
 const margin = { top: 24, left: 24, right: 24 }
 const dot = { fill: 'var(--color-visitors)' }
 const activeDot = { r: 6 }
-const browserLabel = (value: string) => chartConfig[value as keyof typeof chartConfig]?.label
+const browserLabel = (value: string) => labels[value as keyof typeof labels]
 
 <template>
   <Card as |card|>
@@ -49,7 +32,13 @@ const browserLabel = (value: string) => chartConfig[value as keyof typeof chartC
       <card.Description>January - June 2024</card.Description>
     </card.Header>
     <card.Content>
-      <ChartContainer @config={{chartConfig}} as |chart|>
+      <ChartContainer as |chart|>
+        <chart.Series @key="visitors" @label={{labels.visitors}} @color="var(--chart-2)" />
+        <chart.Series @key="chrome" @label={{labels.chrome}} @color="var(--chart-1)" />
+        <chart.Series @key="safari" @label={{labels.safari}} @color="var(--chart-2)" />
+        <chart.Series @key="firefox" @label={{labels.firefox}} @color="var(--chart-3)" />
+        <chart.Series @key="edge" @label={{labels.edge}} @color="var(--chart-4)" />
+        <chart.Series @key="other" @label={{labels.other}} @color="var(--chart-5)" />
         <chart.LineChart @accessibilityLayer={{true}} @data={{chartData}} @margin={{margin}} as |c|>
           <c.CartesianGrid @vertical={{false}} />
           <c.ChartTooltip

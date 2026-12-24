@@ -1,7 +1,10 @@
 import Component from '@glimmer/component'
-import { fn } from '@ember/helper'
+import { get, hash } from '@ember/helper'
 import { on } from '@ember/modifier'
+import type { TOC } from '@ember/component/template-only'
+import type { WithBoundArgs } from '@glint/template'
 import type { ChainedCommands, Editor } from '@tiptap/core'
+import { modifier } from 'ember-modifier'
 import { ChevronDown } from 'lucide'
 import {
   Button,
@@ -10,8 +13,9 @@ import {
   Kbd,
   KbdGroup,
   Separator,
-  ToggleGroup,
   Tooltip,
+  toggleGroupItemAttributes,
+  toggleGroupItemClasses,
 } from '@ember-joinery/ember'
 import { part } from '@ember-joinery/primitives/part'
 import { RovingFocus } from '@ember-joinery/primitives/roving-focus'
@@ -32,21 +36,11 @@ import {
 import { translate } from '@ember-joinery/primitives/i18n'
 import { messages } from '../../messages.ts'
 
-/** A control the toolbar shows, with what it needs to draw itself. */
-interface ShownTool {
-  spec: ToolSpec
-  label: string
-  /** Its shortcut's keys, one `<Kbd>` each. */
-  keys: string[]
-  /** Its shortcut, as `aria-keyshortcuts` writes it. */
-  ariaKeys: string
-}
+/** A tool that is a button: a toggle for a mark or a block, or a history button. */
+type ButtonTool = Exclude<RichTextTool, 'block-type'>
 
-/** A group of the toolbar: the text style menu, toggles, or the history buttons. */
-type Group =
-  | { kind: 'block-type' }
-  | { kind: 'toggles'; name: string; tools: ShownTool[] }
-  | { kind: 'actions'; name: string; tools: ShownTool[] }
+/** A group of the default toolbar: the text style menu, or the buttons of one group. */
+type DefaultGroup = { tools: ButtonTool[] } | { tools: null }
 
 interface BlockTypeOption {
   value: BlockType
@@ -54,92 +48,150 @@ interface BlockTypeOption {
   keys: string
 }
 
-export interface RichTextToolbarSignature {
-  Args: {
-    editor: Editor
-    /** Bumped on every transaction, so what the toolbar reads from the editor re-renders. */
-    revision: number
-    /** The controls to show. */
-    tools: ReadonlySet<RichTextTool>
-    headingLevels: readonly HeadingLevel[]
-    labels: RichTextLabels
-    /** The document's id, which the toolbar controls (`aria-controls`). */
-    contentId: string
-    /** Whether every control is disabled (the editor is). */
-    disabled: boolean
-    /** Runs a command; focus stays in the toolbar when it is there. */
-    run: (command: (chain: ChainedCommands) => ChainedCommands) => void
-    /** Sends focus back to the document. */
-    focusDocument: () => void
-  }
-  Element: HTMLDivElement
-}
+/** The look of a toggle: a small Toggle Group item, one step from its neighbours. */
+const TOGGLE_STYLE = { size: 'sm', spacing: 1 } as const
+const TOGGLE_CLASSES = toggleGroupItemClasses(TOGGLE_STYLE)
+const TOGGLE_ATTRIBUTES = toggleGroupItemAttributes(TOGGLE_STYLE)
 
-const isToggleGroup = (group: Group): group is Extract<Group, { kind: 'toggles' }> =>
-  group.kind === 'toggles'
-const isActionGroup = (group: Group): group is Extract<Group, { kind: 'actions' }> =>
-  group.kind === 'actions'
-const isBlockTypeGroup = (group: Group): boolean => group.kind === 'block-type'
+const not = (value: unknown): boolean => !value
 
 /**
- * The editor's toolbar, WAI-ARIA's toolbar pattern: one tab stop, the arrow keys (flipped right
- * to left), Home and End moving between its controls. The text style is a Dropdown Menu, marks
- * and blocks are Toggle Group items, and undo and redo are Buttons, each with a Tooltip naming
- * it and its shortcut, and Separators between the groups.
+ * Keeps a toggle's own `data-state` (`on`, `off`) on it while its tooltip opens and closes:
+ * the tooltip's trigger sets its own `data-state` on the same element, and the toggle's
+ * pressed look, and Radix's toggle contract, read this one. It reads the tooltip's state, so
+ * it runs after the trigger's part each time that changes, and wins. The part is the
+ * tooltip's (`trigger`), whose root is around it.
  */
-export default class RichTextToolbar extends Component<RichTextToolbarSignature> {
-  roving = new RovingFocus({ orientation: () => 'horizontal', loop: () => true })
+const pinToggle = part<HTMLElement, { pressed: boolean; tooltip: string }>(named => {
+  void named.tooltip
+  return {
+    attributes: {
+      'data-state': named.pressed ? 'on' : 'off',
+      'data-test-jn-part': 'trigger',
+    },
+  }
+})
 
-  /** Whether the last close of the text style menu followed a choice. */
+interface ToolSignature {
+  Args: {
+    /** @internal The toolbar. */
+    toolbar: RichTextToolbar
+    /** @internal The tool. */
+    name: ButtonTool
+  }
+  /** The toggle's `button`, or the history Button's. */
+  Element: HTMLButtonElement | HTMLAnchorElement
+}
+
+/**
+ * One tool as a button, `tb.Bold` to `tb.Redo`: a toggle for a mark or a block (`aria-pressed`,
+ * a small Toggle Group item), or a ghost icon Button for undo and redo. Each has a Tooltip with
+ * its name and its shortcut.
+ */
+class Tool extends Component<ToolSignature> {
+  get spec(): ToolSpec {
+    return TOOLS[this.args.name]
+  }
+
+  get isToggle(): boolean {
+    return !(GROUPS.history as readonly ButtonTool[]).includes(this.args.name)
+  }
+
+  get label(): string {
+    return this.args.toolbar.args.labels[this.args.name]
+  }
+
+  get keys(): string[] {
+    return shortcutKeys(this.spec.shortcut, this)
+  }
+
+  get ariaKeys(): string {
+    return ariaShortcut(this.spec.shortcut)
+  }
+
+  /** Whether its mark or block is on at the cursor. */
+  isPressed = (_revision: number): boolean => this.spec.isActive(this.args.toolbar.args.editor)
+
+  /** Whether it can run now: undo and redo need something to undo or redo. */
+  canRun = (_revision: number): boolean => this.spec.can(this.args.toolbar.args.editor)
+
+  press = (): void => {
+    const { toolbar } = this.args
+    if (toolbar.args.disabled || !this.spec.can(toolbar.args.editor)) return
+    toolbar.args.run(this.spec.run)
+  }
+
+  <template>
+    <Tooltip @name={{@name}} as |t|>
+      {{#if this.isToggle}}
+        {{#let (this.isPressed @toolbar.args.revision) as |pressed|}}
+          <button
+            type="button"
+            class={{TOGGLE_CLASSES}}
+            data-slot={{get TOGGLE_ATTRIBUTES "data-slot"}}
+            data-variant={{get TOGGLE_ATTRIBUTES "data-variant"}}
+            data-size={{get TOGGLE_ATTRIBUTES "data-size"}}
+            data-spacing={{get TOGGLE_ATTRIBUTES "data-spacing"}}
+            aria-pressed={{if pressed "true" "false"}}
+            data-disabled={{if @toolbar.args.disabled ""}}
+            disabled={{@toolbar.args.disabled}}
+            data-test-jn-value={{@name}}
+            aria-label={{this.label}}
+            aria-keyshortcuts={{this.ariaKeys}}
+            ...attributes
+            {{t.trigger}}
+            {{pinToggle pressed=pressed tooltip=t.state}}
+            {{@toolbar.roving.item tabStopId=@name focusable=(not @toolbar.args.disabled)}}
+            {{on "mousedown" @toolbar.keepSelection}}
+            {{on "click" this.press}}
+          >
+            <Icon @icon={{this.spec.icon}} />
+          </button>
+        {{/let}}
+      {{else}}
+        <Button
+          @variant="ghost"
+          @size="icon-sm"
+          aria-label={{this.label}}
+          aria-keyshortcuts={{this.ariaKeys}}
+          aria-disabled={{unless (this.canRun @toolbar.args.revision) "true"}}
+          disabled={{@toolbar.args.disabled}}
+          data-test-jn-value={{@name}}
+          ...attributes
+          {{t.trigger}}
+          {{@toolbar.roving.item tabStopId=@name focusable=(not @toolbar.args.disabled)}}
+          {{on "mousedown" @toolbar.keepSelection}}
+          {{on "click" this.press}}
+        >
+          <Icon @icon={{this.spec.icon}} />
+        </Button>
+      {{/if}}
+      <t.Content>
+        {{this.label}}
+        <KbdGroup>
+          {{#each this.keys as |key|}}<Kbd>{{key}}</Kbd>{{/each}}
+        </KbdGroup>
+      </t.Content>
+    </Tooltip>
+  </template>
+}
+
+interface BlockTypeSignature {
+  Args: {
+    /** @internal The toolbar. */
+    toolbar: RichTextToolbar
+  }
+  /** The menu's trigger, a Button. */
+  Element: HTMLButtonElement | HTMLAnchorElement
+}
+
+/** The text style menu, `tb.BlockType`: a Dropdown Menu of a paragraph and the headings. */
+class BlockTypeTool extends Component<BlockTypeSignature> {
+  /** Whether the last close of the menu followed a choice. */
   #chose = false
 
-  get groups(): Group[] {
-    const { tools, labels } = this.args
-    const shown = (names: readonly RichTextTool[]): ShownTool[] =>
-      names
-        .filter(name => name !== 'block-type' && tools.has(name))
-        .map(name => {
-          const spec = TOOLS[name as Exclude<RichTextTool, 'block-type'>]
-          return {
-            spec,
-            label: labels[spec.name],
-            keys: shortcutKeys(spec.shortcut, this),
-            ariaKeys: ariaShortcut(spec.shortcut),
-          }
-        })
-    const groups: Group[] = []
-    if (tools.has('block-type')) groups.push({ kind: 'block-type' })
-    const marks = shown(GROUPS.marks)
-    if (marks.length) groups.push({ kind: 'toggles', name: 'marks', tools: marks })
-    const blocks = shown(GROUPS.blocks)
-    if (blocks.length) groups.push({ kind: 'toggles', name: 'blocks', tools: blocks })
-    const history = shown(GROUPS.history)
-    if (history.length) groups.push({ kind: 'actions', name: 'history', tools: history })
-    return groups
-  }
-
-  /** The toggles of a group that are on at the cursor. */
-  pressed = (group: { tools: ShownTool[] }, _revision: number): string[] =>
-    group.tools.filter(tool => tool.spec.isActive(this.args.editor)).map(tool => tool.spec.name)
-
-  /** A toggle group's new value: run each toggle whose state the press changed. */
-  toggle = (group: { tools: ShownTool[] }, value: string[]): void => {
-    const before = this.pressed(group, this.args.revision)
-    const changed = group.tools.filter(
-      tool => before.includes(tool.spec.name) !== value.includes(tool.spec.name),
-    )
-    for (const tool of changed) this.args.run(tool.spec.run)
-  }
-
-  canRun = (tool: ShownTool, _revision: number): boolean => tool.spec.can(this.args.editor)
-
-  runAction = (tool: ShownTool): void => {
-    if (this.args.disabled || !tool.spec.can(this.args.editor)) return
-    this.args.run(tool.spec.run)
-  }
-
   get blockTypes(): BlockTypeOption[] {
-    const { labels, headingLevels } = this.args
+    const { labels, headingLevels } = this.args.toolbar.args
     const option = (value: BlockType, label: string): BlockTypeOption => ({
       value,
       label,
@@ -152,187 +204,260 @@ export default class RichTextToolbar extends Component<RichTextToolbarSignature>
   }
 
   /** The text style at the cursor; `''` in a code block, which has none. */
-  blockType = (_revision: number): string => currentBlockType(this.args.editor) ?? ''
+  blockType = (_revision: number): string => currentBlockType(this.args.toolbar.args.editor) ?? ''
 
-  /** What the menu's trigger shows: the style at the cursor, or the menu's name in a code block. */
+  /** What the trigger shows: the style at the cursor, or the menu's name in a code block. */
   blockTypeText = (_revision: number): string => {
-    const current = currentBlockType(this.args.editor)
+    const { editor, labels } = this.args.toolbar.args
+    const current = currentBlockType(editor)
     const option = this.blockTypes.find(type => type.value === current)
-    return option?.label ?? (current ? this.headingLabel(current) : this.args.labels.blockType)
+    return option?.label ?? (current ? this.headingLabel(current) : labels.blockType)
   }
 
   /** The trigger's name: what it is for, then what it shows, so its text is in its name. */
   blockTypeName = (revision: number): string => {
     const text = this.blockTypeText(revision)
-    const name = this.args.labels.blockType
+    const name = this.args.toolbar.args.labels.blockType
     return text === name ? name : translate(this, messages.blockTypeName, { name, style: text })
   }
 
   headingLabel(type: BlockType): string {
-    if (type === 'paragraph') return this.args.labels.paragraph
-    return this.args.labels.heading(Number(type.slice('heading-'.length)) as HeadingLevel)
+    const { labels } = this.args.toolbar.args
+    if (type === 'paragraph') return labels.paragraph
+    return labels.heading(Number(type.slice('heading-'.length)) as HeadingLevel)
   }
 
-  chooseBlockType = (value: string): void => {
+  choose = (value: string): void => {
     this.#chose = true
-    this.args.run(chain => setBlockType(chain, value as BlockType))
+    this.args.toolbar.args.run(chain => setBlockType(chain, value as BlockType))
   }
 
   /** After a choice, focus goes back to the document, where the style was applied. */
-  afterBlockType = (event: Event): void => {
+  afterClose = (event: Event): void => {
     if (!this.#chose) return
     this.#chose = false
     event.preventDefault()
-    this.args.focusDocument()
+    this.args.toolbar.args.focusDocument()
   }
+
+  <template>
+    <DropdownMenu as |m|>
+      <Button
+        @variant="ghost"
+        @size="sm"
+        class="jn-rich-text-editor-block-type"
+        aria-label={{this.blockTypeName @toolbar.args.revision}}
+        disabled={{@toolbar.args.disabled}}
+        data-test-jn-value="block-type"
+        ...attributes
+        {{m.trigger}}
+        {{@toolbar.roving.item tabStopId="block-type" focusable=(not @toolbar.args.disabled)}}
+      >
+        {{this.blockTypeText @toolbar.args.revision}}
+        <Icon @icon={{ChevronDown}} data-icon="inline-end" />
+      </Button>
+      <m.Content @align="start" @onCloseAutoFocus={{this.afterClose}}>
+        <m.RadioGroup
+          @value={{this.blockType @toolbar.args.revision}}
+          @onValueChange={{this.choose}}
+          as |g|
+        >
+          {{#each this.blockTypes as |type|}}
+            <g.Item @value={{type.value}}>
+              {{type.label}}
+              <m.Shortcut>{{type.keys}}</m.Shortcut>
+            </g.Item>
+          {{/each}}
+        </m.RadioGroup>
+      </m.Content>
+    </DropdownMenu>
+  </template>
+}
+
+/** `tb.Group`: tools that belong together, such as the marks. */
+const ToolbarGroup: TOC<{ Element: HTMLDivElement; Blocks: { default: [] } }> = <template>
+  <div
+    role="group"
+    class="jn-rich-text-editor-group"
+    data-slot="rich-text-editor-group"
+    data-test-jn-part="group"
+    ...attributes
+  >{{yield}}</div>
+</template>
+
+/** `tb.Separator`: a vertical Separator between two groups. */
+const ToolbarSeparator: TOC<{ Element: HTMLElement }> = <template>
+  <Separator
+    @orientation="vertical"
+    class="jn-rich-text-editor-separator"
+    data-test-jn-part="separator"
+    ...attributes
+  />
+</template>
+
+/** One tool, bound to its toolbar. */
+export type RichTextToolPart = WithBoundArgs<typeof Tool, 'toolbar' | 'name'>
+
+/** What `<e.Toolbar as |tb|>` yields: one part for each tool, and `Group` and `Separator`. */
+export interface RichTextToolbarParts {
+  /** The text style menu. */
+  BlockType: WithBoundArgs<typeof BlockTypeTool, 'toolbar'>
+  Bold: RichTextToolPart
+  Italic: RichTextToolPart
+  Underline: RichTextToolPart
+  Strike: RichTextToolPart
+  Code: RichTextToolPart
+  BulletList: RichTextToolPart
+  OrderedList: RichTextToolPart
+  Blockquote: RichTextToolPart
+  CodeBlock: RichTextToolPart
+  Undo: RichTextToolPart
+  Redo: RichTextToolPart
+  /** Tools that belong together: `<tb.Group><tb.Bold /><tb.Italic /></tb.Group>`. */
+  Group: typeof ToolbarGroup
+  /** A vertical Separator between two groups. */
+  Separator: typeof ToolbarSeparator
+}
+
+export interface RichTextToolbarSignature {
+  Args: {
+    editor: Editor
+    /** Bumped on every transaction, so what the toolbar reads from the editor re-renders. */
+    revision: number
+    /** The tools of the default toolbar (`@toolbar`), when there is no block. */
+    tools: ReadonlySet<RichTextTool>
+    headingLevels: readonly HeadingLevel[]
+    labels: RichTextLabels
+    /** The document's id, which the toolbar controls (`aria-controls`). */
+    contentId: string
+    /** Whether every control is disabled (the editor is). */
+    disabled: boolean
+    /** Whether the editor is read-only: it shows no toolbar. */
+    readonly: boolean
+    /** Runs a command; focus stays in the toolbar when it is there. */
+    run: (command: (chain: ChainedCommands) => ChainedCommands) => void
+    /** Sends focus back to the document. */
+    focusDocument: () => void
+  }
+  Blocks: {
+    /** The tools, as parts, in the order the toolbar shows them. */
+    default: [RichTextToolbarParts]
+  }
+  Element: HTMLDivElement
+}
+
+/**
+ * The editor's toolbar, WAI-ARIA's toolbar pattern: one tab stop, the arrow keys (flipped right
+ * to left), Home and End moving between its controls. The text style is a Dropdown Menu, marks
+ * and blocks are toggles, and undo and redo are Buttons, each with a Tooltip naming it and its
+ * shortcut. With a block, the block gives the tools as parts; an app's own button in the
+ * toolbar joins the arrow keys. Without one, it shows the tools of `@toolbar` in their groups,
+ * with Separators between the groups, through the same parts.
+ */
+export default class RichTextToolbar extends Component<RichTextToolbarSignature> {
+  roving = new RovingFocus({ orientation: () => 'horizontal', loop: () => true })
+
+  /** The groups of the default toolbar: the text style menu, then the marks, blocks, history. */
+  get groups(): DefaultGroup[] {
+    const { tools } = this.args
+    const shown = (names: readonly RichTextTool[]): ButtonTool[] =>
+      names.filter((name): name is ButtonTool => name !== 'block-type' && tools.has(name))
+    const groups: DefaultGroup[] = []
+    if (tools.has('block-type')) groups.push({ tools: null })
+    for (const names of [GROUPS.marks, GROUPS.blocks, GROUPS.history]) {
+      const buttons = shown(names)
+      if (buttons.length) groups.push({ tools: buttons })
+    }
+    return groups
+  }
+
+  /** Whether it shows: a block shows unless the editor is read-only; else, any tool. */
+  shows = (hasBlock: boolean): boolean =>
+    hasBlock ? !this.args.readonly : this.args.tools.size > 0
 
   /** A press on a control keeps the document's selection: focus stays where it was. */
   keepSelection = (event: MouseEvent): void => event.preventDefault()
 
   /**
-   * Keeps a toggle's own `data-state` (`on`, `off`) on it while its tooltip opens and closes:
-   * the tooltip's trigger sets its own `data-state` on the same element, and the toggle's
-   * pressed look, and Radix's toggle contract, read this one. It reads the tooltip's state, so
-   * it runs after the trigger's part each time that changes, and wins. The part is the
-   * tooltip's (`trigger`), whose root is around it.
+   * Each button in the toolbar that is not a tool, such as an app's own, joins the tab stop and
+   * the arrow keys. It runs after the tools' own modifiers, and again when the block adds a
+   * button later.
    */
-  pinToggle = part<HTMLElement, { pressed: boolean; tooltip: string }>(named => {
-    void named.tooltip
-    return {
-      attributes: {
-        'data-state': named.pressed ? 'on' : 'off',
-        'data-test-jn-part': 'trigger',
-      },
+  adoptButtons = modifier((toolbar: HTMLElement) => {
+    const adopted = new Map<HTMLElement, () => void>()
+    const scan = () => {
+      for (const [element, release] of adopted) {
+        if (!toolbar.contains(element)) {
+          release()
+          adopted.delete(element)
+        }
+      }
+      for (const button of toolbar.querySelectorAll('button')) {
+        if (!adopted.has(button) && !this.roving.isItem(button)) {
+          adopted.set(button, this.roving.adopt(button))
+        }
+      }
+    }
+    const observer = new MutationObserver(scan)
+    observer.observe(toolbar, { childList: true, subtree: true })
+    queueMicrotask(scan)
+    return () => {
+      observer.disconnect()
+      for (const release of adopted.values()) release()
     }
   })
 
   <template>
-    <div
-      role="toolbar"
-      aria-label={{@labels.toolbar}}
-      aria-controls={{@contentId}}
-      aria-orientation="horizontal"
-      class="jn-rich-text-editor-toolbar jn-input-group-addon jn-input-group-addon-align-block-start border-b"
-      data-slot="rich-text-editor-toolbar"
-      data-align="block-start"
-      data-test-jn-part="toolbar"
-      ...attributes
-      {{this.roving.group}}
-    >
-      {{#each this.groups as |group index|}}
-        {{#if index}}
-          <Separator
-            @orientation="vertical"
-            class="jn-rich-text-editor-separator"
-            data-test-jn-part="separator"
-          />
-        {{/if}}
-        {{#if (isBlockTypeGroup group)}}
-          <DropdownMenu as |m|>
-            <Button
-              @variant="ghost"
-              @size="sm"
-              class="jn-rich-text-editor-block-type"
-              aria-label={{this.blockTypeName @revision}}
-              disabled={{@disabled}}
-              data-test-jn-value="block-type"
-              {{m.trigger}}
-              {{this.roving.item tabStopId="block-type" focusable=(not @disabled)}}
-            >
-              {{this.blockTypeText @revision}}
-              <Icon @icon={{ChevronDown}} data-icon="inline-end" />
-            </Button>
-            <m.Content @align="start" @onCloseAutoFocus={{this.afterBlockType}}>
-              <m.RadioGroup
-                @value={{this.blockType @revision}}
-                @onValueChange={{this.chooseBlockType}}
-                as |g|
-              >
-                {{#each this.blockTypes as |type|}}
-                  <g.Item @value={{type.value}}>
-                    {{type.label}}
-                    <m.Shortcut>{{type.keys}}</m.Shortcut>
-                  </g.Item>
+    {{#if (this.shows (has-block))}}
+      <div
+        role="toolbar"
+        aria-label={{@labels.toolbar}}
+        aria-controls={{@contentId}}
+        aria-orientation="horizontal"
+        class="jn-rich-text-editor-toolbar jn-input-group-addon jn-input-group-addon-align-block-start border-b"
+        data-slot="rich-text-editor-toolbar"
+        data-align="block-start"
+        data-test-jn-part="toolbar"
+        ...attributes
+        {{this.roving.group}}
+        {{this.adoptButtons}}
+      >
+        {{#if (has-block)}}
+          {{yield
+            (hash
+              BlockType=(component BlockTypeTool toolbar=this)
+              Bold=(component Tool toolbar=this name="bold")
+              Italic=(component Tool toolbar=this name="italic")
+              Underline=(component Tool toolbar=this name="underline")
+              Strike=(component Tool toolbar=this name="strike")
+              Code=(component Tool toolbar=this name="code")
+              BulletList=(component Tool toolbar=this name="bullet-list")
+              OrderedList=(component Tool toolbar=this name="ordered-list")
+              Blockquote=(component Tool toolbar=this name="blockquote")
+              CodeBlock=(component Tool toolbar=this name="code-block")
+              Undo=(component Tool toolbar=this name="undo")
+              Redo=(component Tool toolbar=this name="redo")
+              Group=ToolbarGroup
+              Separator=ToolbarSeparator
+            )
+          }}
+        {{else}}
+          {{#each this.groups as |group index|}}
+            {{#if index}}
+              <ToolbarSeparator />
+            {{/if}}
+            {{#if group.tools}}
+              <ToolbarGroup>
+                {{#each group.tools as |name|}}
+                  <Tool @toolbar={{this}} @name={{name}} />
                 {{/each}}
-              </m.RadioGroup>
-            </m.Content>
-          </DropdownMenu>
-        {{else if (isToggleGroup group)}}
-          <ToggleGroup
-            @type="multiple"
-            @size="sm"
-            @spacing={{1}}
-            @rovingFocus={{false}}
-            @disabled={{@disabled}}
-            @value={{this.pressed group @revision}}
-            @onValueChange={{fn this.toggle group}}
-            @name={{group.name}}
-            class="jn-rich-text-editor-group"
-            as |g|
-          >
-            {{#each group.tools as |tool|}}
-              <Tooltip @name={{tool.spec.name}} as |t|>
-                <button
-                  type="button"
-                  aria-label={{tool.label}}
-                  aria-keyshortcuts={{tool.ariaKeys}}
-                  {{t.trigger}}
-                  {{g.item value=tool.spec.name}}
-                  {{this.pinToggle pressed=(g.isPressed tool.spec.name) tooltip=t.state}}
-                  {{this.roving.item tabStopId=tool.spec.name focusable=(not @disabled)}}
-                  {{on "mousedown" this.keepSelection}}
-                >
-                  <Icon @icon={{tool.spec.icon}} />
-                </button>
-                <t.Content>
-                  {{tool.label}}
-                  <KbdGroup>
-                    {{#each tool.keys as |key|}}<Kbd>{{key}}</Kbd>{{/each}}
-                  </KbdGroup>
-                </t.Content>
-              </Tooltip>
-            {{/each}}
-          </ToggleGroup>
-        {{else if (isActionGroup group)}}
-          <div
-            role="group"
-            class="jn-rich-text-editor-group"
-            data-slot="rich-text-editor-group"
-            data-test-jn-part="group"
-            data-test-jn-value={{group.name}}
-          >
-            {{#each group.tools as |tool|}}
-              <Tooltip @name={{tool.spec.name}} as |t|>
-                <Button
-                  @variant="ghost"
-                  @size="icon-sm"
-                  aria-label={{tool.label}}
-                  aria-keyshortcuts={{tool.ariaKeys}}
-                  aria-disabled={{unless (this.canRun tool @revision) "true"}}
-                  disabled={{@disabled}}
-                  data-test-jn-value={{tool.spec.name}}
-                  {{t.trigger}}
-                  {{this.roving.item tabStopId=tool.spec.name focusable=(not @disabled)}}
-                  {{on "mousedown" this.keepSelection}}
-                  {{on "click" (fn this.runAction tool)}}
-                >
-                  <Icon @icon={{tool.spec.icon}} />
-                </Button>
-                <t.Content>
-                  {{tool.label}}
-                  <KbdGroup>
-                    {{#each tool.keys as |key|}}<Kbd>{{key}}</Kbd>{{/each}}
-                  </KbdGroup>
-                </t.Content>
-              </Tooltip>
-            {{/each}}
-          </div>
+              </ToolbarGroup>
+            {{else}}
+              <BlockTypeTool @toolbar={{this}} />
+            {{/if}}
+          {{/each}}
         {{/if}}
-      {{/each}}
-    </div>
+      </div>
+    {{/if}}
   </template>
-}
-
-function not(value: unknown): boolean {
-  return !value
 }

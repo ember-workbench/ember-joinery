@@ -5,6 +5,8 @@ import { a11yAudit } from 'ember-a11y-testing/test-support'
 import * as primitives from '@ember-joinery/primitives'
 import * as ember from '@ember-joinery/ember'
 import * as testSupport from '@ember-joinery/test-support'
+import { the } from '@ember-joinery/test-support'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
 
 /** Every cascade layer the page's style sheets declare. */
 function declaredLayers(): string[] {
@@ -25,34 +27,35 @@ function declaredLayers(): string[] {
 module('Integration | workspace', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('the packages build and load', function (assert) {
-    assert.strictEqual(typeof primitives, 'object', '@ember-joinery/primitives')
-    assert.strictEqual(typeof ember, 'object', '@ember-joinery/ember')
-    assert.strictEqual(typeof testSupport, 'object', '@ember-joinery/test-support')
+  test('the packages build and load', async function () {
+    // @ember-joinery/primitives
+    await the(typeof primitives).should.equal('object')
+    // @ember-joinery/ember
+    await the(typeof ember).should.equal('object')
+    // @ember-joinery/test-support
+    await the(typeof testSupport).should.equal('object')
   })
 
-  test('joinery.css is built and loaded, declaring the joinery layer', function (assert) {
-    assert.true(declaredLayers().includes('joinery'), 'the joinery cascade layer exists')
+  test('joinery.css is built and loaded, declaring the joinery layer', async function () {
+    // the joinery cascade layer exists
+    await the(declaredLayers()).should.include('joinery')
   })
 
-  test('the anchor-fallback flag reaches the page when the build sets it', function (assert) {
+  test('the anchor-fallback flag reaches the page when the build sets it', async function () {
     const forced = import.meta.env.JOINERY_ANCHOR_FALLBACK === '1'
-    assert.strictEqual(
-      globalThis.JOINERY_ANCHOR_FALLBACK === true,
-      forced,
-      forced ? 'CSS anchor positioning is forced off' : 'CSS anchor positioning is not forced off',
-    )
+    // CSS anchor positioning is forced off only when the build sets the flag
+    await the(globalThis.JOINERY_ANCHOR_FALLBACK === true).should.equal(forced)
   })
 
-  test('a rendered template passes the axe audit', async function (assert) {
+  test('a rendered template passes the axe audit', async function () {
     await render(
       <template>
         <main>
-          <h1>Joinery</h1>
+          <h1 data-test-heading>Joinery</h1>
         </main>
       </template>,
     )
-    assert.dom('h1').hasText('Joinery')
+    await new FixtureHarness('heading').textOf().should.equal('Joinery')
     await a11yAudit()
   })
 })

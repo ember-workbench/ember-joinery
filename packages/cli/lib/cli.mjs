@@ -389,7 +389,7 @@ export async function run(argv, io = {}) {
   if (!declared['@ember-joinery/ember']) {
     log(
       "\nJoinery's CSS styles the copies: install @ember-joinery/ember and import its CSS " +
-        '(https://joegaudet.com/ember-joinery/guide/getting-started/installation.md).\n',
+        '(https://ember-workbench.dev/joinery/guide/getting-started/installation.md).\n',
     )
   }
   if (!declared.typescript) {

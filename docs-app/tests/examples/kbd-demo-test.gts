@@ -8,14 +8,15 @@ import KbdDemo from 'docs-app/examples/kbd-demo'
 module('Example | kbd-demo', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('the modifier keys, and a shortcut with a plus between its keys', async function (assert) {
+  test('the modifier keys, and a shortcut with a plus between its keys', async function () {
     await render(<template><KbdDemo /></template>)
     const [modifiers, shortcut] = KbdGroupHarness.findAll()
-    assert.deepEqual(modifiers!.keys, ['⌘', '⇧', '⌥', '⌃'])
-    assert.deepEqual(shortcut!.keys, ['Ctrl', 'B'])
-    assert.strictEqual(shortcut!.label, 'Ctrl + B')
+    await modifiers!.read('keys').should.eql(['⌘', '⇧', '⌥', '⌃'])
+    await shortcut!.read('keys').should.eql(['Ctrl', 'B'])
+    await shortcut!.read('label').should.equal('Ctrl + B')
     for (const kbd of modifiers!.kbds) {
-      assert.strictEqual(getComputedStyle(kbd.element).height, '20px', 'styled: h-5')
+      // styled: h-5
+      await kbd.styleOf('element', 'height').should.equal('20px')
     }
     await a11yAudit()
   })

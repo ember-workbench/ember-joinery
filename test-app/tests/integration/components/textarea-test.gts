@@ -7,29 +7,28 @@ import { tracked } from '@glimmer/tracking'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
 import { Textarea, asTextarea, textareaAttributes, textareaClasses } from '@ember-joinery/ember'
-import { TextareaHarness, tab } from '@ember-joinery/test-support'
+import { TextareaHarness, tab, the } from '@ember-joinery/test-support'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
 
 const px = (value: string) => Number.parseFloat(value)
 
 module('Integration | components | textarea', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it renders a native textarea with upstream classes and data attributes', async function (assert) {
+  test('it renders a native textarea with upstream classes and data attributes', async function () {
     await render(<template><Textarea placeholder="Type your message here." /></template>)
     const harness = new TextareaHarness()
-    assert
-      .dom(harness.element)
-      .hasTagName('textarea')
-      .hasClass('jn-textarea')
-      .hasAttribute('data-slot', 'textarea')
-      .doesNotHaveAttribute('data-test-jn-name')
-    assert.strictEqual(harness.value, '')
-    assert.strictEqual(harness.placeholder, 'Type your message here.')
-    assert.strictEqual(harness.label, 'Type your message here.')
+    await harness.tagNameOf().should.equal('textarea')
+    await harness.classesOf().should.include('jn-textarea')
+    await harness.attributeOf('element', 'data-slot').should.equal('textarea')
+    await harness.attributeOf('element', 'data-test-jn-name').should.be.null()
+    await harness.read('value').should.equal('')
+    await harness.read('placeholder').should.equal('Type your message here.')
+    await harness.read('label').should.equal('Type your message here.')
     await a11yAudit()
   })
 
-  test('its style sheet sizes it, and it grows with its text', async function (assert) {
+  test('its style sheet sizes it, and it grows with its text', async function () {
     await render(
       <template>
         <Textarea @name="message" aria-label="Message" />
@@ -38,32 +37,43 @@ module('Integration | components | textarea', function (hooks) {
       </template>,
     )
     const message = new TextareaHarness('message')
-    const style = getComputedStyle(message.element)
-    assert.strictEqual(style.minHeight, '64px', 'min-h-16')
-    assert.strictEqual(style.display, 'flex')
-    assert.strictEqual(style.boxSizing, 'border-box')
-    assert.strictEqual(style.borderTopWidth, '1px')
-    assert.strictEqual(style.borderTopLeftRadius, '10px', "rounded-lg: the theme's --radius")
-    assert.strictEqual(style.paddingTop, '8px', 'py-2')
-    assert.strictEqual(style.paddingLeft, '10px', 'px-2.5')
-    assert.strictEqual(style.fontSize, '14px', 'md:text-sm, at this width')
-    assert.strictEqual(style.resize, 'vertical', 'it resizes only up and down, as preflight')
-    assert.strictEqual(style.outlineStyle, 'none')
+    const style = (property: string) => message.styleOf('element', property)
+    // min-h-16
+    await style('min-height').should.equal('64px')
+    await style('display').should.equal('flex')
+    await style('box-sizing').should.equal('border-box')
+    await style('border-top-width').should.equal('1px')
+    // rounded-lg: the theme's --radius
+    await style('border-top-left-radius').should.equal('10px')
+    // py-2
+    await style('padding-top').should.equal('8px')
+    // px-2.5
+    await style('padding-left').should.equal('10px')
+    // md:text-sm, at this width
+    await style('font-size').should.equal('14px')
+    // it resizes only up and down, as preflight
+    await style('resize').should.equal('vertical')
+    await style('outline-style').should.equal('none')
 
-    const empty = px(style.height)
+    const empty = px(await style('height'))
     await message.fillIn('One\nTwo\nThree\nFour\nFive\nSix')
-    assert.ok(px(getComputedStyle(message.element).height) > empty, 'field-sizing-content')
+    const border = await style('border-top-color')
+    // field-sizing-content
+    await the(px(await style('height'))).should.be.above(empty)
 
-    const invalid = getComputedStyle(new TextareaHarness('invalid').element)
-    assert.notStrictEqual(invalid.borderTopColor, style.borderTopColor, 'aria-invalid: its border')
-    assert.notStrictEqual(invalid.boxShadow, 'none', 'and a ring')
-    const disabled = getComputedStyle(new TextareaHarness('disabled').element)
-    assert.strictEqual(disabled.opacity, '0.5', 'disabled:opacity-50')
-    assert.strictEqual(disabled.cursor, 'not-allowed')
+    const invalid = new TextareaHarness('invalid')
+    // aria-invalid: its border
+    await invalid.styleOf('element', 'border-top-color').should.not.equal(border)
+    // and a ring
+    await invalid.styleOf('element', 'box-shadow').should.not.equal('none')
+    const disabled = new TextareaHarness('disabled')
+    // disabled:opacity-50
+    await disabled.styleOf('element', 'opacity').should.equal('0.5')
+    await disabled.styleOf('element', 'cursor').should.equal('not-allowed')
     await a11yAudit()
   })
 
-  test('uncontrolled from @defaultValue, or controlled with @value', async function (assert) {
+  test('uncontrolled from @defaultValue, or controlled with @value', async function () {
     class State {
       @tracked message = 'Hello'
     }
@@ -85,22 +95,25 @@ module('Integration | components | textarea', function (hooks) {
       </template>,
     )
     const own = new TextareaHarness('own')
-    assert.strictEqual(own.value, 'Draft')
+    await own.read('value').should.equal('Draft')
     await own.fillIn('Second draft')
-    assert.strictEqual(own.value, 'Second draft', 'it keeps its own value')
+    // it keeps its own value
+    await own.read('value').should.equal('Second draft')
 
     const controlled = new TextareaHarness('controlled')
-    assert.strictEqual(controlled.value, 'Hello')
+    await controlled.read('value').should.equal('Hello')
     await controlled.fillIn('Hello, how are you?')
-    assert.deepEqual(heard, ['Hello, how are you?'])
-    assert.strictEqual(controlled.value, 'Hello, how', 'it shows what the caller kept')
+    await the(heard).should.eql(['Hello, how are you?'])
+    // it shows what the caller kept
+    await controlled.read('value').should.equal('Hello, how')
     state.message = ''
     await settled()
-    assert.strictEqual(controlled.value, '', 'and follows @value')
+    // and follows @value
+    await controlled.read('value').should.equal('')
     await a11yAudit()
   })
 
-  test('attributes, listeners and the keyboard', async function (assert) {
+  test('attributes, listeners and the keyboard', async function () {
     let inputs = 0
     const count = () => inputs++
     await render(
@@ -119,44 +132,46 @@ module('Integration | components | textarea', function (hooks) {
       </template>,
     )
     const bio = new TextareaHarness('bio')
-    assert.dom(bio.element).hasAttribute('name', 'bio').hasAttribute('rows', '4').hasClass('mine')
-    assert.true(bio.isRequired)
+    await bio.attributeOf('element', 'name').should.equal('bio')
+    await bio.attributeOf('element', 'rows').should.equal('4')
+    await bio.classesOf().should.include('mine')
+    await bio.read('isRequired').should.be.true()
     await bio.focus()
     await bio.typeIn('Hi')
-    assert.strictEqual(bio.value, 'Hi')
-    assert.strictEqual(inputs, 2, 'one input event per key, to the caller’s listener too')
+    await bio.read('value').should.equal('Hi')
+    // one input event per key, to the caller’s listener too
+    await the(inputs).should.equal(2)
 
     await tab()
-    assert.true(new TextareaHarness('last').isFocused, 'Tab skips the disabled one')
-    assert.true(new TextareaHarness('last').isReadOnly)
-    assert.true(new TextareaHarness('off').isDisabled)
+    // Tab skips the disabled one
+    await new TextareaHarness('last').read('isFocused').should.be.true()
+    await new TextareaHarness('last').read('isReadOnly').should.be.true()
+    await new TextareaHarness('off').read('isDisabled').should.be.true()
     await a11yAudit()
   })
 
-  test('the asTextarea modifier makes your own textarea one, the same as the component', async function (assert) {
+  test('the asTextarea modifier makes your own textarea one, the same as the component', async function () {
     await render(
       <template>
         <Textarea @name="x" aria-label="x" data-case="component" />
         <textarea aria-label="x" data-case="modifier" {{asTextarea name="x"}}></textarea>
       </template>,
     )
-    const [component] = document.querySelectorAll('[data-case="component"]')
-    const [modifier] = document.querySelectorAll('[data-case="modifier"]')
-    assert.deepEqual(rendering(component!), rendering(modifier!))
-    assert.deepEqual([...component!.classList], textareaClasses().split(' '))
+    const component = FixtureHarness.byCase('component')
+    const modifier = FixtureHarness.byCase('modifier')
+    await the(rendering(component.element)).should.eql(rendering(modifier.element))
+    await component.classesOf().should.eql(textareaClasses().split(' '))
     for (const [name, value] of Object.entries(textareaAttributes({ name: 'x' }))) {
-      assert.strictEqual(component!.getAttribute(name), value ?? null, name)
+      // each attribute that textareaAttributes() gives
+      await component.attributeOf('element', name).should.equal(value ?? null)
     }
-    assert.strictEqual(
-      getComputedStyle(TextareaHarness.findAll('x')[1]!.element).minHeight,
-      '64px',
-      'styled as a textarea',
-    )
+    // styled as a textarea
+    await TextareaHarness.findAll('x')[1]!.styleOf('element', 'min-height').should.equal('64px')
     await rerender()
     await a11yAudit()
   })
 
-  test('RTL: it reads right to left, from the nearest dir', async function (assert) {
+  test('RTL: it reads right to left, from the nearest dir', async function () {
     await render(
       <template>
         <DirectionProvider @dir="rtl">
@@ -169,8 +184,8 @@ module('Integration | components | textarea', function (hooks) {
       </template>,
     )
     const rtl = new TextareaHarness('rtl')
-    assert.strictEqual(getComputedStyle(rtl.element).direction, 'rtl')
-    assert.strictEqual(rtl.label, 'التعليقات')
+    await rtl.styleOf('element', 'direction').should.equal('rtl')
+    await rtl.read('label').should.equal('التعليقات')
     await a11yAudit()
   })
 
@@ -184,14 +199,14 @@ module('Integration | components | textarea', function (hooks) {
       </template>,
     )
     const message = new TextareaHarness('message')
-    assert.strictEqual(message.label, 'Message')
-    assert.strictEqual(message.description, 'Enter your message below.')
-    assert.false(message.isInvalid)
-    assert.true(new TextareaHarness('invalid').isInvalid)
+    await message.read('label').should.equal('Message')
+    await message.read('description').should.equal('Enter your message below.')
+    await message.read('isInvalid').should.be.false()
+    await new TextareaHarness('invalid').read('isInvalid').should.be.true()
     await message.focus()
-    assert.true(message.isFocused)
+    await message.read('isFocused').should.be.true()
     await message.blur()
-    assert.false(message.isFocused)
+    await message.read('isFocused').should.be.false()
     assert.throws(() => new TextareaHarness('missing').element, /no textarea "missing" found/)
     await a11yAudit()
   })

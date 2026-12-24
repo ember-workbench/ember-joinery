@@ -1,5 +1,201 @@
 # @ember-joinery/test-support
 
+## 2.4.0
+
+### Minor Changes
+
+- fd770a5: `AppShell` is the shell of the device. The outermost one owns a `ShellMachine` and a `devicePosture()` reader, and has two stacks: the content (the page and the surfaces over it) and the rail (the controls). In the installed app on the iPhone Duo, the rail is in the system strip beside the page. On a phone with no strip, the same controls float on the content. On a desktop, they are standard controls in place.
+
+  - `@ember-joinery/ember`: `RailButton`, `RailGroup` (with a context menu, `group.Menu`), `RailTabs` and `RailAction`. `shell.Sheet`, `shell.TakeOver`, `shell.Modal` and `shell.Menu` (also `ShellSheet`, `ShellTakeOver`, `ShellModal`, `ShellMenu`), each opened and closed through the machine. `shell.Splash`, `SHELL_HEAD_SCRIPT` and `SHELL_VIEWPORT`. `<UseShell>`. `AppShell` takes `@ready`, `@railBackdrop` (`none` or `mirror`) and `@railBackdropSource`, and yields `machine`, `posture`, `chrome`, `captureStarted` and `captureStopped`. `@toolbar="auto"` now follows the device posture, not the safe areas.
+  - `<ShellMenuItems>` gives the menu's rail set its controls, from any route in the shell. They render after the trigger of the menu, and render nothing when the menu is not a surface of the shell. A control with the same name (or `@key`) in the same place in two sets does not move when the set changes (`data-keep`). The block of a surface also has `hasRailSet`.
+  - The context menu of a `RailGroup` (`group.Menu`) is in the document of the shell, not in the top layer. It takes the place of its group: it starts as the group and grows on the spring into its own shape. Its block has `Item` (`@onSelect`, `@variant="destructive"`, `@disabled`) and `Separator` (`RailMenuBlockParams`); it is not a `DropdownMenu`.
+  - `<ShellModalItems>` gives the rail set of a modal its controls from in the modal (the steps of a flow); it renders only with the rail in the strip. `RailAction` takes `@push={{false}}` to stay in its place in the order, such as at the top under the menu button. `AppShell` takes `@scrollFade`: the content fades at the top and the bottom of its scroll box (`--jn-shell-scroll-fade`).
+  - Open in landscape, the rail is in the strip, and the `Toolbar` block (the menu button) floats at the top left of the page, as in the reference. With no strip, the controls of the page are under an open surface, and a modal floats its own rail set in the modal. The main action is glass.
+  - With the rail in the strip and the phone closed, `Sidebar` is the menu surface of the shell, and its trigger stays in place in the rail. `Sidebar` takes `@triggerIcon` and `@triggerLabel` for that trigger: give the `@icon` and the `@label` of your own trigger, and the button keeps its icon, its name and its place when the menu opens. `CameraCapture` in a shell makes room for the larger island while the camera is on.
+  - Tokens: `--jn-spring-bouncy`, `--jn-spring-smooth`, `--jn-spring-full`, `--jn-spring-calm`, `--jn-rail-button-size`, `--jn-rail-action-size`, `--jn-rail-gap`, `--jn-shell-edge`, `--jn-shell-rail-mirror-tint`, `--jn-shell-rail-mirror-blur`, `--jn-shell-rail-mirror-saturate`. A `glass` material (`data-material="glass"`).
+  - `@ember-joinery/primitives/shell`: `ShellHost` and its modifiers (`shellRoot`, `railSets`, `shellSurfaceSync`, `shellContextMenu`, `shellCapture`), `mirrorContent`, `mirrorMedia`, `mirrorSelector`, `mirrorCrop`, `afterRender`, `later`. `devicePosture()` looks at the window each 400 ms for as long as its owner lives, also reads on `orientationchange`, on a `resize` of the visual viewport and when the document shows again, and ignores a reading while the document is hidden. `@ember-joinery/primitives/device-posture`: `devicePosture()`, `postureOf()`. `@ember-joinery/primitives/dom-context`: `provideAt()`.
+  - `@ember-joinery/primitives/system-rail` is deprecated: the safe areas do not describe the strip. The shells do not use it.
+  - `@ember-joinery/test-support`: `setupDevicePosture(hooks, POSTURE_INPUTS.x)`, `RailButtonHarness`, `RailActionHarness`, `RailGroupHarness` (with `menu`, the open context menu), `RailTabsHarness`, `ShellSurfaceHarness`, `ShellSplashHarness`, and the chrome, the sets, the mirror and `tap()` on `AppShellHarness` and `ShellToolbarHarness`. `setupSystemRail` is deprecated: it now puts the test on the closed Duo. The harnesses read names and press controls: `controlNames`, `itemNames`, `setControlNames()`, `keptNames` and `press(name)` on `ShellToolbarHarness`; `command(name)`, `run(name)`, `menuItems` and `pick(name)` on `RailGroupHarness`; `buttons` and `press(name)` on `ShellSurfaceHarness`.
+  - The shell animates only `transform`, `opacity` and `clip-path`. A surface (`shell.Sheet`, `shell.TakeOver`, `shell.Modal`) has its final box from the start and grows from the circle of its control with `clip-path` (`--jn-from-x`, `--jn-from-y`, `--jn-from-r`, `--jn-to-r`). The context menu of a `RailGroup` has its final box too, and its glass grows with `clip-path`. The shell measures the control at the press, and a new rail set grows with `@starting-style`, so a tap forces no layout.
+  - Each surface takes `@forceMount`: it stays rendered while closed (`data-idle`), hidden and inert, so the tap that opens it only changes attributes. `ShellSurfaceHarness.exists` is `false` for a surface at rest.
+  - `ShellStack` and `ShellPage`: the drill-down stack of a section. A pushed page moves in from the right and a popped page moves out; the page under the top one keeps its scroll position. While the stack that shows has depth, the rail and the floating controls start with a Back control (`Back to` and the title of the page before) in the place of the menu button, and each page over the root has a Back control over its title. Each section keeps its own stack (`@active`), and a press on the chosen tab of `RailTabs` goes to the root (`@onRoot`). `@ember-joinery/primitives/shell`: `ShellStackState`, `shellStack`, `shellStackPage`, `railTabs`, `shellSurfaceFocus`. The message `shellBackTo`.
+  - A touch in the system strip now sends the control `mousedown` and `mouseup` before its click, as a tap does: a tab of the rail is chosen on `mousedown`, so a touch in the strip did not choose it.
+  - `RailTabs` has one mark for the chosen tab in the rail and on the content: a circle with the same space to the pill on each side, which moves on the bouncy spring.
+  - `@scrollFade` is two gradients over the edges of the content, not a mask on the scroll box. A bar that stays at the top of the content is over the fade with `z-index: 2` or more. On a touch device the scroll bar of the content does not show.
+  - The mirror of the rail makes no new copy for a change of an attribute that follows focus, hover or a press, and waits while the shell moves. The mirror of a video draws 30 frames each second at most, and none while the video does not show.
+  - `@ember-joinery/test-support`: `ShellStackHarness`, `ShellPageHarness`; `backControl`, `back()` and `animatedProperties` on `ShellToolbarHarness`; `pill`, `mark`, `moved()` and `animatedProperties` on `RailTabsHarness`; `origin` and `animatedProperties` on `ShellSurfaceHarness`; `scrollFade` and `animatedProperties` on `AppShellHarness`.
+  - One press motion for each control of the shells and of `CameraCapture` and `CameraControls`, in the rail, on the content and in place: `--jn-press-scale` and `--jn-press-time`. The control stays down for the whole time of the press, also after a fast tap, and a control whose rail set goes with the same tap shows until its press is done. The shell keeps the circle and the colour of the pressed control for 3 seconds, so a surface that the app opens a moment later grows from it, also when the control is gone.
+  - A touch in the strip finds a row of an open context menu.
+  - `ShellReadout` is a debug line for a real device: in the content of an `AppShell`, it shows the posture, the surface on top, `innerWidth` and `outerWidth`, and for each rail set its name, whether it is on, the number of its buttons, the place of the first one, and its visibility and opacity. It reads them again each 500 ms. `@ember-joinery/primitives/shell`: `shellReadout`, `railReadout`. `@ember-joinery/test-support`: `ShellReadoutHarness` (`line`), and `stripFaults` on `ShellToolbarHarness`: the name of each control of the set that shows which is not in the strip, or is not the top element at its middle.
+  - A tab of `RailTabs` takes `@locked`: it is dim (`--jn-rail-tab-locked-opacity`, 0.32) and has `aria-disabled`, and a press, a touch in the strip, Enter and Space do not change the value. `RailTabs` takes `@onLocked(value)`, so the app can tell the user why. `RailTabsHarness` has `locked`.
+  - The `close` of the block of a surface gives a promise. It resolves when the exit motion of the surface and of its rail set is done. When a route owns a surface, close it first and then change the route: a route change removes the surface and its controls in one frame. `ShellHost` has `atRest()` for the same wait (1 second at most).
+  - The motion of a rail set is new. A button, a group and the tabs scale from 0.86 and fade, from their own centre. The main action only fades. The old set goes in 180 ms; the new set comes in 260 ms, 60 ms after the tap, with no stagger. Tokens: `--jn-rail-set-out`, `--jn-rail-set-in`, `--jn-rail-set-wait`, `--jn-rail-set-scale`, `--jn-rail-set-reduced` (the plain fade of reduced motion, 120 ms). `--jn-rail-wait` is gone. `AppShell` takes `@motion` (`auto`, `reduced` or `none`): with `none`, a rail set changes in one frame, a press has no spring, and the surfaces have the plain fade. `ShellHost` has `motion`, and `AppShellHarness` has `motion`.
+  - `ShellList`: a list in groups (`list.Group` with `@title` and `@count`, `group.Row`, `group.Text`). The header of a group sticks at the top of the box that scrolls. The list is as wide as the page and no more: a long name is cut with an ellipsis. With floating controls, the header keeps clear of the safe area and of the floating menu button. `ShellListHarness` (`titles`, `headers`, `rowNames`, `cutRows`, `press(name)`).
+  - `ShellSplit`: a list and a detail side by side on the open iPhone Duo in landscape (`split.List`, `split.Detail`, `isSplit`). Each side scrolls in its own box. A `ShellPage` in a side does not move in or out, and the rail has no Back control while the sides show. `AppShell` yields `isSplit`, and `ShellHost` has `isSplit`. `ShellSplitHarness` (`isSplit`, `list`, `detail`).
+  - Open in landscape, the floating menu button does not show while a `Sidebar` with a trigger of its own is open, so it does not cover the sidebar.
+  - With no strip, the floating controls have `z-index: 9` (it was 3): a bar of the page that stays at the top, with `z-index: 8` or less, does not take their touch. The menu button that floats on the page open in landscape has the same level. `floatingFaults` on `ShellToolbarHarness` names each floating control that is not the top element at its middle.
+  - `POSTURE_INPUTS.phoneInstalled`: a phone with no strip, as the installed app (390 × 844). `setControls()` and `backControl` of `ShellToolbarHarness` leave out a control that does not show.
+  - `AppShell` yields `railOffset`: the safe offset of the rail in the strip, `{ top, bottom }` in CSS pixels. `top` has the room for the larger island while the app captures (`captureStarted`). Each is 0 with no strip. `ShellHost` has the same getter, and the shell has the values in CSS as `--jn-rail-top` and `--jn-rail-bottom`.
+  - `@ember-joinery/test-support`: `setDefaultDevicePosture(input)` sets the posture of each test that sets none, and of `set(undefined)`. A browser with no mouse (a CI runner) is a phone, so a test app calls it with `POSTURE_INPUTS.desktop` before the tests start.
+
+- fd770a5: Shells get a toolbar rail for the iPhone Duo outer screen. `AppShell`, `WindowFrame` (with `@fill`), `SplitView` and `Inspector` take `@toolbar` (`auto`, `on` or `off`) and yield `Toolbar` and `hasToolbar`. On a screen with a system rail, the outermost shell that asks for a rail renders it at the physical right, also in a right-to-left page. Without a rail, each shell's layout does not change. In a server-side render, there is no rail and the items render in place. `<ShellToolbarItems>` puts a page's main actions in the rail, or in place when there is no rail. The guide's shells use it.
+
+  - `@ember-joinery/primitives/system-rail`: `systemRail()` and `isRailInset()`. The rail is the safe area at the right that Safari gives on the Duo, in portrait and in landscape.
+  - `@ember-joinery/primitives/dom-context`: `provided(node, key)` reads a provider's data from code. `<Provide>` renders its block without a node in a server-side render, which has no `document`.
+  - `@ember-joinery/test-support`: `ShellToolbarHarness`, `setupSystemRail(hooks)`, and `hasShellToolbar` and `shellToolbar` on the four shell harnesses.
+  - A fullscreen `AppShell` gives `<html>` its background and no overscroll bounce.
+  - Each `SplitView` column scroller is now in the tab order (`tabindex="0"`), so the keyboard can scroll a column that holds only text. It shows a focus ring.
+
+## 2.3.0
+
+No changes in this release.
+
+## 2.2.0
+
+No changes in this release.
+
+## 2.1.0
+
+### Minor Changes
+
+- bd67b62: New: `CallControls`, the controls of a video call. Its camera and microphone toggles
+  (`aria-pressed`) set `track.enabled` on the tracks of `@stream`. Its menus list the devices
+  from `enumerateDevices`, and report a choice to `@onDeviceChange`. "Leave" calls `@onLeave`.
+  It does no networking. Its buttons are a WAI-ARIA toolbar.
+
+  `CameraCapture` records video: "Record" and "Stop recording" give `@onRecord` a `Blob` from
+  `MediaRecorder`. The button shows only where the browser has `MediaRecorder`. `@audio` asks
+  for the microphone too.
+
+  New in `@ember-joinery/primitives/capture`: `listDevices(mediaDevices, kind?)`. `settled()` now
+  waits for a recording to be reported.
+
+  New in `@ember-joinery/test-support`: `CallControlsHarness`. `CameraCaptureHarness` gets
+  `record()`, `stopRecording()` and `isRecording`. `setupFakeCamera` lists a fake microphone too,
+  and gives an audio track when `getUserMedia` asks for `audio`.
+
+- bd67b62: New: `CameraCapture`, a device camera with a preview and a photo. It asks for the camera only
+  when the user presses "Start camera". It switches between cameras, and shows zoom and a light
+  only when the camera reports them. When the camera is blocked or missing, it tells the user what
+  to do, and offers "Choose a file" (`@onFile`). Its controls are a WAI-ARIA toolbar.
+
+  New in `@ember-joinery/primitives/capture`: `CaptureMachine` (`captureMachine(owner, host)`), a
+  Switchyard chart with the states `idle`, `requesting`, `live`, `recording`, `captured`,
+  `denied` and `no-device`; `photoOf(video)`; and the `srcObject` modifier.
+
+  New in `@ember-joinery/test-support`: `CameraCaptureHarness`, and `setupFakeCamera(hooks,
+options)`, which gives headless Chrome a camera from a canvas's `captureStream()`.
+
+- bd67b62: Add `CameraControls`, the controls of a 3D camera that orbits a target: drag, wheel, pinch,
+  keys, toolbar buttons and preset views, with the state as text for screen readers and no 3D
+  dependency. Add its `CameraControlsHarness`.
+
+  The toolbar of `CameraControls` is a WAI-ARIA toolbar: one tab stop, and the arrow keys move between
+  the buttons. A button at a limit is `aria-disabled`, so it keeps its focus.
+
+- bd67b62: Add `ImageEditor`, which crops (free or to a ratio), rotates, flips, draws, adds arrows and text,
+  and changes brightness and contrast, with undo and redo. Save gives the edited image as a
+  `Blob`. Each drag has a way with single clicks: number fields, arrow keys, and "Add" buttons.
+  Add `ImageEditorHarness`. Add the `@ember-joinery/primitives/image-edit` primitive: the edits as
+  plain data (`ImageEdit` and its functions), an undo history (`EditHistory`), and
+  `renderImageEdit()`, which encodes an edit as a `Blob`.
+- bd67b62: Add `PanZoom`, a view that pans and zooms its content by drag, wheel, pinch, keys and toolbar
+  buttons, and its `PanZoomHarness`. Add the `@ember-joinery/primitives/gesture` primitive: the
+  `GestureMachine` (a Switchyard chart), the `gesture` modifier, and the `Camera2D` and `Camera3D`
+  types with their clamp helpers.
+
+  The toolbar of `PanZoom` is a WAI-ARIA toolbar: one tab stop, and the arrow keys move between
+  the buttons. A button at a limit is `aria-disabled`, so it keeps its focus.
+
+### Patch Changes
+
+- f59c90e: `DrawerHarness.swipe()` sends its pointer events with no wait between them. The drawer measures a
+  flick with the wall clock, so on a slow machine the old waits could make a swipe too slow to close
+  it. `drag()` with `duration: 0` now also sends every event at once.
+
+## 2.0.0
+
+### Minor Changes
+
+- 48e66e2: Every Joinery harness is now a Harnessed `ComponentHarness` (from `@harnessed-ts/core`). The
+  class names, methods and return types do not change, so existing tests work as before.
+
+  New on every harness:
+
+  - `read(key, ...args)` gives a getter's value or a method's result as a promise, so a test can
+    use `@harnessed-ts/should`: `await dialog.read('label').should.equal('Edit profile')`.
+  - `textOf()`, `attributeOf()`, `classesOf()`, `tagNameOf()`, `styleOf()`, `boxOf()` and
+    `isFocusedAt()` read the root, an element getter such as `trigger`, or an element that a
+    harness method gives.
+  - `locate()` and `self` give a Harnessed query, so `await dialog.should.be.absent()` works.
+  - `nth()`, `first()`, `last()`, `all()` and `each()` address each instance.
+
+  New export: `DocumentHarness` reads the page's `<html>` and `<body>`, for example the classes
+  that a scroll lock or the color scheme puts there.
+
+  New export: `the(value)` gives a value that a test keeps (a submitted form, a recorded call) a
+  `should`: `await the(submitted).should.eql([...])`.
+
+  Import `@harnessed-ts/should/register` once in `tests/test-helper.ts` to use `should`.
+
+- 23d3bca: Split View and Inspector get a second breakpoint, so an app can have three layouts: one column,
+  two panes and the full layout. Each takes `@expandedBreakpoint`, yields `layout` (`compact`,
+  `medium` or `expanded`) and sets `data-layout`. Each calls `@onLayoutChange` with its first
+  layout, then with each new layout. By default, `@expandedBreakpoint` is `@compactBreakpoint`, so
+  a component has no medium layout and does not change.
+
+  - Split View: a medium view is too narrow for its columns side by side, so the sidebar shows as
+    `@mode` says. `@compactMode="overlay"` keeps the sidebar out of the stack of a compact view:
+    the view shows the detail, and `SidebarToggle` shows the sidebar over it as a menu. Each new
+    layout starts the columns at their default widths. The detail stays in the page, so it keeps
+    its scroll position and its focus.
+  - Split View: a sidebar over the detail now gives its text `--foreground`, the colour of its
+    `--background`. Before, its text had the colour of the page around it.
+  - Inspector: a medium inspector shows the pane in a sheet from the inline end. A compact one
+    shows it from `@compactSide`, as before. The two sheets share one open state.
+
+  `SplitViewHarness` gets `layout` and `compactMode`. `InspectorHarness` gets `layout` and
+  `isSheet`.
+
+### Patch Changes
+
+- 26f54c4: The homepage and the docs links are now on https://ember-workbench.dev/.
+- 23d3bca: The packages accept Harnessed 0.11 and Switchyard 0.8, and keep the versions that they accepted
+  before:
+
+  - `@ember-joinery/test-support`: `@harnessed-ts/core` and `@harnessed-ts/ember` are
+    `>=0.10.0 <0.12.0` (before, `^0.10.0`).
+  - `@ember-joinery/primitives`, `code-block`, `file-upload` and `power-calendar`:
+    `@switchyard-ts/core` and `@switchyard-ts/ember` are `>=0.3.0 <0.9.0` (before, `^0.3.0`).
+
+  The gate ran with Harnessed 0.11.0 and Switchyard 0.8.0. A range that keeps the old versions
+  lets an app move to the new ones when it is ready. It also lets the app keep one copy of each
+  package.
+
+## 1.1.0
+
+### Minor Changes
+
+- 9728270: `AppShell`: the frame of an app. It yields a header, a sidebar, the content, an aside and a
+  footer, each a landmark, and starts with a link that skips to the content. `@layout="alt"` runs
+  the sidebar the full height, and `@fullscreen` makes only the content scroll, below bars that
+  are materials. `AppShellHarness` drives it.
+- 9728270: Inspector is a new component: a pane after the content it inspects, as SwiftUI's `.inspector()`. A narrow inspector shows the pane in a sheet. `InspectorHarness` drives it.
+- 9728270: `NavigationBar` is new: the bar at the top of a screen on a phone, with `Leading`, `Title` and `Trailing` parts and a large title (`NavigationBarLargeTitle`) that scrolls under the bar. `NavigationBarHarness` drives it.
+- 9728270: `NavigationStack` is new: push and pop navigation where the nested routes are the stack, with a back button, a view transition for each change of depth, and an edge swipe that goes back in an installed app. `NavigationStackHarness` drives it.
+- 9728270: `Page`: one screen of an app. Its header has a nav, a title, a description, actions and a
+  footer row for tabs, over a body. `@variant="settings"` keeps the body in a readable column,
+  and a sticky header is a material. `PageHarness` drives it.
+- 9728270: A new component, `PullToRefresh`: it wraps scrolling content and calls `@onRefresh` when a touch or a pen pulls the content down from the top. It yields `refresh` and `isRefreshing` for a button, and a live region announces the refresh. `PullToRefreshHarness` drives it.
+- 9728270: SplitView is a new component: two or three resizable columns (a sidebar, an optional content list and a detail), as SwiftUI's `NavigationSplitView`. A narrow view shows one column at a time. `SplitViewHarness` drives it.
+- 9728270: A new component, `StatusBar`: the bar at the bottom of a window, with `Leading`, `Center`, `Trailing` and `Item` parts. `Item @live={{true}}` is a polite live region. `StatusBarHarness` reads it.
+- 9728270: A new component, `TabBar`: the tab bar of a phone or tablet app, a `<nav>` of links with `aria-current="page"` on the current one. It has a `bar` and a `floating` variant, a `top` placement, badges, a `Search` part, an `Accessory` part, and `@minimizeOnScroll`. `TabBarHarness` drives it.
+- 9728270: A new component, `TitleBar`: the bar at the top of a window, after the macOS window toolbar. It has `unified`, `unified-compact` and `expanded` variants, `Leading`, `Title`, `Center`, `Trailing`, `Toolbar` and `TrafficLights` parts, a drag region (`app-region`), room for the native window controls (`@controls="start"` or `"overlay"`), and an inactive look while the window has no focus. `TitleBarHarness` reads it.
+- 9728270: `Toolbar`: the WAI-ARIA toolbar. Its controls share one tab stop and the arrow keys move
+  between them. It has groups, a separator, a spacer, and `Leading`, `Center` and `Trailing`
+  thirds for a window's toolbar. `ToolbarHarness` drives it.
+- 9728270: A new component, `WindowFrame`: a frame that looks and behaves as a desktop window, with `TitleBar`, `Sidebar`, `Body` and `StatusBar` regions. It has `window`, `settings`, `panel` and `hud` variants, `@fill` for the root of an Electron, Tauri or installed PWA app, and `@fullHeightSidebar`. `WindowFrameHarness` reads it.
+
 ## 1.0.1
 
 No changes in this release.

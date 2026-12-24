@@ -8,20 +8,21 @@ import NativeSelectSize from 'docs-app/examples/native-select-size'
 module('Example | native-select-size', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a small select beside a default one, each from its @defaultValue', async function (assert) {
+  test('a small select beside a default one, each from its @defaultValue', async function () {
     await render(<template><NativeSelectSize /></template>)
     const small = new NativeSelectHarness('sm')
     const normal = new NativeSelectHarness('default')
 
-    assert.strictEqual(small.size, 'sm')
-    assert.strictEqual(normal.size, 'default')
-    assert.strictEqual(getComputedStyle(small.control).height, '28px')
-    assert.strictEqual(getComputedStyle(normal.control).height, '32px')
+    await small.read('size').should.equal('sm')
+    await normal.read('size').should.equal('default')
+    await small.styleOf('control', 'height').should.equal('28px')
+    await normal.styleOf('control', 'height').should.equal('32px')
 
-    assert.strictEqual(small.selectedText, 'This week')
+    await small.read('selectedText').should.equal('This week')
     await small.select('month')
-    assert.strictEqual(small.value, 'month', 'each keeps its own value')
-    assert.strictEqual(normal.value, 'week')
+    // each keeps its own value
+    await small.read('value').should.equal('month')
+    await normal.read('value').should.equal('week')
     await a11yAudit()
   })
 })

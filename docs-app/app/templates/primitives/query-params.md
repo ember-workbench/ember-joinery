@@ -1,7 +1,7 @@
 # Query Params
 
-Read and write the URL's query params from a template, with no controller or router injection:
-`{{qp "view"}}` is the current value, `{{withQP "view" "grid"}}` an `href` that sets it, and
+Read and write the URL's query params from a template, with no controller or router injection.
+`{{qp "view"}}` is the current value. `{{withQP "view" "grid"}}` is an `href` that sets it.
 `castToBoolean` reads a flag. They are ember-primitives' `qp` utilities.
 
 <Example @name="query-params-view" @title="A view kept in the URL" />
@@ -20,26 +20,25 @@ import { castToBoolean, qp, withQP } from '@ember-joinery/primitives/qp'
 ```
 
 `qp` reads the current route's query params from the router service, and updates when the URL
-does. `withQP` returns the current URL (with the app's `rootURL`) with the param set, or
-removed for `null`. For the link to be a transition rather than a page load, the app's router
-needs [`properLinks`](/primitives/proper-links.md), or the link a click handler (see the
+does. `withQP` returns the current URL (with the app's `rootURL`) with the param set, or removed
+for `null`. For a transition instead of a page load, the app's router needs
+[`properLinks`](/primitives/proper-links.md). Or else the link needs a click handler (see the
 [link helper](/primitives/link-helper.md)).
 
-A transition keeps a query param only where a controller declares it
-(`queryParams = ['view']`), as with any Ember query param; `qp` reads one from a URL you visit
-either way.
+As with any Ember query param, a transition keeps a query param only where a controller declares
+it (`queryParams = ['view']`). `qp` reads one from a URL that you visit in both cases.
 
 ## API
 
 | Export                 | What it returns                                                                                 |
 | ---------------------- | ----------------------------------------------------------------------------------------------- |
-| `(qp name)`            | The param as a string, or `undefined` when the URL doesn't have it                              |
+| `(qp name)`            | The param as a string, or `undefined` when the URL does not have it                             |
 | `(withQP name value)`  | An `href`: the current URL with `name` set to `value` (`null` removes)                          |
 | `castToBoolean(value)` | `false` for no value and `''`, `0`, `false`, `f`, `off`, `no`, `null`, `undefined`; else `true` |
 
 ### From ember-primitives
 
-The same names. `withQP` keeps the app's `rootURL` and can remove a param, and
+The names are the same. `withQP` keeps the app's `rootURL` and can remove a param.
 `castToBoolean` matches its words in any case (`FALSE` too).
 
 ## Testing

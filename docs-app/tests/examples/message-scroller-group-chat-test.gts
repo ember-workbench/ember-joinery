@@ -7,6 +7,7 @@ import {
   MarkerHarness,
   MessageHarness,
   MessageScrollerHarness,
+  the,
 } from '@ember-joinery/test-support'
 import MessageScrollerGroupChat from 'docs-app/examples/message-scroller-group-chat'
 
@@ -16,54 +17,58 @@ const near = (actual: number, expected: number) => Math.abs(actual - expected) <
 /** The button with this accessible name. */
 const button = (label: string) => ButtonHarness.findAll().find(button => button.label === label)!
 
+/** The chat, with the height of its viewport as the layout gives it. */
+class Chat extends MessageScrollerHarness {
+  get viewportHeight(): number {
+    return this.viewport.offsetHeight
+  }
+}
+
 module('Example | message-scroller-group-chat', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a join marker anchors the next turn, then the reply comes in below it', async function (assert) {
+  test('a join marker anchors the next turn, then the reply comes in below it', async function () {
     await render(<template><MessageScrollerGroupChat /></template>)
-    const chat = new MessageScrollerHarness()
+    const chat = new Chat()
     await chat.settle()
-    assert.deepEqual(chat.messageIds, ['group-1', 'group-2', 'group-3'])
+    await chat.read('messageIds').should.eql(['group-1', 'group-2', 'group-3'])
     const messages = MessageHarness.findAll()
-    assert.deepEqual(
-      messages.map(message => [message.align, message.headerText]),
-      [
-        ['end', ''],
-        ['start', 'Mary (Agent)'],
-        ['end', ''],
-      ],
-      "others' messages carry their name",
-    )
-    assert.deepEqual(
-      messages.map(message => message.bubbles[0]!.variant),
-      ['muted', 'ghost', 'muted'],
-    )
+    // others' messages carry their name
+    await the(messages.map(message => [message.align, message.headerText])).should.eql([
+      ['end', ''],
+      ['start', 'Mary (Agent)'],
+      ['end', ''],
+    ])
+    await the(messages.map(message => message.bubbles[0]!.variant)).should.eql([
+      'muted',
+      'ghost',
+      'muted',
+    ])
 
     await button('Add Rocky').click()
     await chat.settle()
     const marker = new MarkerHarness()
-    assert.strictEqual(marker.text, 'Rocky has joined the chat')
+    await marker.read('text').should.equal('Rocky has joined the chat')
     const row = chat.items.at(-1)!
-    assert
-      .dom(row)
-      .hasAttribute('data-scroll-anchor', 'true')
-      .doesNotHaveAttribute('data-message-id')
-    const padding = parseFloat(getComputedStyle(chat.content).paddingTop)
+    await chat.attributeOf(row, 'data-scroll-anchor').should.equal('true')
+    await chat.attributeOf(row, 'data-message-id').should.be.null()
+    const padding = parseFloat(await chat.styleOf('content', 'padding-top'))
+    const viewport = await chat.boxOf('viewport')
     const top =
-      (row.getBoundingClientRect().top - chat.viewport.getBoundingClientRect().top) /
-      (chat.viewport.getBoundingClientRect().height / chat.viewport.offsetHeight)
-    assert.true(near(top, padding + 64), 'the marker settles near the top')
+      ((await chat.boxOf(row)).top - viewport.top) / (viewport.height / chat.viewportHeight)
+    // the marker settles near the top
+    await the(near(top, padding + 64)).should.be.true()
 
     await button('Send Message as Rocky').click()
     await chat.settle()
     const rocky = MessageHarness.findAll().at(-1)!
-    assert.strictEqual(rocky.headerText, 'Rocky')
-    assert.strictEqual(rocky.bubbles[0]!.variant, 'tinted')
-    assert.true(button('Send Message as Rocky').isDisabled)
+    await rocky.read('headerText').should.equal('Rocky')
+    await rocky.bubbles[0]!.read('variant').should.equal('tinted')
+    await button('Send Message as Rocky').read('isDisabled').should.be.true()
 
     await button('Reset conversation').click()
     await chat.settle()
-    assert.deepEqual(chat.messageIds, ['group-1', 'group-2', 'group-3'])
+    await chat.read('messageIds').should.eql(['group-1', 'group-2', 'group-3'])
     await a11yAudit()
   })
 })

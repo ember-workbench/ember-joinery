@@ -1,4 +1,5 @@
 import { module, test } from 'qunit'
+import { the } from '@ember-joinery/test-support'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
@@ -8,21 +9,19 @@ import CodeBlockHighlightedLines from 'docs-app/examples/code-block-highlighted-
 module('Example | code-block-highlighted-lines', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('two lines called out', async function (assert) {
+  test('two lines called out', async function () {
     await render(<template><CodeBlockHighlightedLines /></template>)
     const block = new CodeBlockHarness()
-    assert.deepEqual(block.highlightedLines, [2, 3])
-    assert.deepEqual(
-      block.highlightedLines.map(index => block.lines[index]!.text.trim()),
-      ['reactCompiler: true,', 'viewTransition: true,'],
-    )
+    await block.read('highlightedLines').should.eql([2, 3])
+    await the(block.highlightedLines.map(index => block.lines[index]!.text.trim())).should.eql([
+      'reactCompiler: true,',
+      'viewTransition: true,',
+    ])
     const [, , look] = block.parts('line')
     const [plain] = block.parts('line')
-    assert.notStrictEqual(
-      getComputedStyle(look!).backgroundColor,
-      getComputedStyle(plain!).backgroundColor,
-      'tinted',
-    )
+    const plainBackground = await block.styleOf(plain!, 'background-color')
+    // tinted
+    await block.styleOf(look!, 'background-color').should.not.equal(plainBackground)
     await a11yAudit()
   })
 })

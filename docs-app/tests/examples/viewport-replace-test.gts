@@ -2,7 +2,7 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { Harness, scrollIntoView } from '@ember-joinery/test-support'
+import { Harness, scrollIntoView, the } from '@ember-joinery/test-support'
 import ViewportReplace from 'docs-app/examples/viewport-replace'
 
 class ScrollerHarness extends Harness {
@@ -28,19 +28,25 @@ class ScrollerHarness extends Harness {
 module('Example | viewport-replace', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('the content takes the place of the placeholder', async function (assert) {
+  test('the content takes the place of the placeholder', async function () {
     await render(<template><ViewportReplace /></template>)
     const scroller = new ScrollerHarness()
     await scroller.scrollToTop()
-    assert.notStrictEqual(scroller.placeholder, null, 'a placeholder, to be watched')
-    assert.strictEqual(scroller.content, null, 'nothing rendered below the fold')
+    // a placeholder, to be watched
+    await scroller.read('placeholder').should.not.be.null()
+    // nothing rendered below the fold
+    await scroller.read('content').should.be.null()
 
     await scroller.scrollDown()
-    assert.true(scroller.content!.textContent!.includes('This replaces the placeholder'))
-    assert.strictEqual(scroller.placeholder, null, 'the placeholder went')
+    await the(
+      scroller.content!.textContent!.includes('This replaces the placeholder'),
+    ).should.be.true()
+    // the placeholder went
+    await scroller.read('placeholder').should.be.null()
 
     await scroller.scrollToTop()
-    assert.notStrictEqual(scroller.content, null, 'and the content stays')
+    // and the content stays
+    await scroller.read('content').should.not.be.null()
     await a11yAudit()
   })
 })

@@ -1,0 +1,36 @@
+/*
+ * Joinery's own: shadcn/ui has no camera, so nothing here is ported from upstream's style
+ * sheets. A view (the preview, the photo, or a message), then the controls. Logical
+ * properties only, so it reads the same right to left.
+ */
+:where(.jn-camera-capture) {
+  @apply flex w-full max-w-xl flex-col gap-3;
+}
+
+:where(.jn-camera-capture-view) {
+  @apply bg-muted text-foreground relative flex aspect-video w-full items-center justify-center overflow-hidden rounded-lg border;
+}
+
+:where(.jn-camera-capture-video, .jn-camera-capture-photo) {
+  @apply size-full object-cover;
+}
+
+:where(.jn-camera-capture-video[hidden]) {
+  @apply hidden;
+}
+
+:where(.jn-camera-capture-message) {
+  @apply flex items-center gap-2 p-4 text-sm;
+}
+
+:where(.jn-camera-capture-alert) {
+  @apply m-4 w-auto;
+}
+
+:where(.jn-camera-capture-status) {
+  @apply bg-destructive absolute start-3 top-3 flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium text-white;
+}
+
+:where(.jn-camera-capture-zoom) {
+  @apply flex items-center gap-3 px-1;
+}

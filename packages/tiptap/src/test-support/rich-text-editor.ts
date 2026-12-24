@@ -22,6 +22,18 @@ function textOfIds(element: Element, attribute: string): string {
     .join(' ')
 }
 
+/**
+ * A toolbar control's name: a tool's (`bold`), or an app button's `data-test-jn-value`, else
+ * its accessible name.
+ */
+function toolName(tool: Element): string {
+  return (
+    tool.getAttribute('data-test-jn-value') ||
+    tool.getAttribute('aria-label')?.trim() ||
+    collapse(tool.textContent)
+  )
+}
+
 /** Where a command moves the cursor before it runs: the end, when the document isn't focused. */
 type FocusPosition = 'start' | 'end' | 'all' | number | null
 
@@ -193,9 +205,13 @@ export class RichTextEditorHarness extends Harness {
     return this.toolbar?.getAttribute('aria-label') ?? ''
   }
 
-  /** The toolbar's controls, by name, in order: `block-type`, `bold`, …, `redo`. */
+  /**
+   * The toolbar's controls, by name, in order: `block-type`, `bold`, …, `redo`. An app's own
+   * button in the toolbar (`<e.Toolbar as |tb|>`) is named by its `data-test-jn-value`, else
+   * its accessible name (`Mention`).
+   */
   get tools(): string[] {
-    return this.#tools().map(tool => tool.getAttribute('data-test-jn-value')!)
+    return this.#tools().map(toolName)
   }
 
   /** How many Separators the toolbar draws between its groups. */
@@ -205,7 +221,7 @@ export class RichTextEditorHarness extends Harness {
 
   /** A toolbar control by name: `bold`, `bullet-list`, `undo`, `block-type`. Throws without one. */
   tool(name: string): HTMLElement {
-    const tool = this.#tools().find(element => element.getAttribute('data-test-jn-value') === name)
+    const tool = this.#tools().find(element => toolName(element) === name)
     if (!tool) throw new Error(`Joinery harness: no "${name}" control in the toolbar of ${this}`)
     return tool
   }
@@ -245,14 +261,14 @@ export class RichTextEditorHarness extends Harness {
   /** The control Tab lands on in the toolbar (its roving tab stop), by name. */
   get tabStop(): string | null {
     const tool = this.#tools().find(element => element.getAttribute('tabindex') === '0')
-    return tool?.getAttribute('data-test-jn-value') ?? null
+    return tool ? toolName(tool) : null
   }
 
   /** The control that has focus, by name, or `null` when focus isn't in the toolbar. */
   get focusedTool(): string | null {
     const active = document.activeElement
     const tool = this.#tools().find(element => element === active)
-    return tool?.getAttribute('data-test-jn-value') ?? null
+    return tool ? toolName(tool) : null
   }
 
   /** Focuses a control, as Tab into the toolbar or a script would. */
@@ -319,6 +335,6 @@ export class RichTextEditorHarness extends Harness {
   #tools(): HTMLElement[] {
     const toolbar = this.toolbar
     if (!toolbar) return []
-    return [...toolbar.querySelectorAll<HTMLElement>('button[data-test-jn-value]')]
+    return [...toolbar.querySelectorAll<HTMLElement>('button')]
   }
 }

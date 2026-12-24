@@ -1,11 +1,5 @@
 import { Button, Questionnaire, toast } from '@ember-joinery/ember'
 
-const items = [
-  { name: 'change', required: true },
-  { name: 'verification', required: true },
-  { name: 'notes' },
-]
-
 function handleSubmit(event: SubmitEvent) {
   event.preventDefault()
 
@@ -27,7 +21,6 @@ const handleReset = () => toast('Saved answers restored')
   <Questionnaire
     class="mx-auto max-w-md"
     @defaultItem="verification"
-    @items={{items}}
     @onReset={{handleReset}}
     @onSubmit={{handleSubmit}}
     as |q|

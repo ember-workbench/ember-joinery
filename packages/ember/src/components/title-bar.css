@@ -1,0 +1,176 @@
+/*
+ * Joinery's own: shadcn/ui has no TitleBar, so nothing here is ported from upstream's style
+ * sheets, and it is the same in every style. The bar wraps the app's controls, so its elements
+ * are styled by `data-jn-title-bar-*` attributes, not `data-slot` (base.css resets every
+ * `[data-slot]` and all it holds). The bar at the top of a window: parts in a row,
+ * and for `expanded` a toolbar row under them. Each part is as tall as the row
+ * (`--title-bar-height`), so the bar is as tall as its rows, its safe area and its line.
+ */
+:where([data-jn-title-bar]) {
+  --title-bar-height: 3.25rem;
+  --title-bar-inset: 0.75rem;
+  --title-bar-close-color: var(--destructive);
+  --title-bar-minimize-color: oklch(0.8 0.16 85);
+  --title-bar-zoom-color: oklch(0.72 0.19 150);
+  --jn-title-bar-row: var(--title-bar-height);
+  --jn-title-bar-start: var(--title-bar-inset);
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.5rem;
+  min-width: 0;
+  padding-block-start: var(--jn-safe-top);
+  /* The safe areas are physical sides. The insets are logical: the rule below swaps them. */
+  padding-left: calc(var(--jn-safe-left) + var(--jn-title-bar-start));
+  padding-right: calc(var(--jn-safe-right) + var(--title-bar-inset));
+  color: var(--foreground);
+}
+
+:where([data-jn-title-bar]:dir(rtl)) {
+  padding-left: calc(var(--jn-safe-left) + var(--title-bar-inset));
+  padding-right: calc(var(--jn-safe-right) + var(--jn-title-bar-start));
+}
+
+:where([data-jn-title-bar][data-variant='unified-compact']) {
+  --title-bar-height: 2.375rem;
+  --title-bar-inset: 0.5rem;
+}
+
+/*
+ * The room for the window's own controls: the app's `--jn-window-controls-inset`, or 78px (the
+ * macOS traffic lights) while that is 0. The second term is below zero for any other value.
+ */
+:where([data-jn-title-bar][data-controls='start']) {
+  --jn-title-bar-start: max(
+    var(--jn-window-controls-inset),
+    calc(78px - var(--jn-window-controls-inset) * 1000)
+  );
+}
+
+/*
+ * The Window Controls Overlay: the bar takes the place and the size of the title bar area. In
+ * a browser tab the area has no height, so the row keeps its own, and the width is the full one.
+ */
+:where([data-jn-title-bar][data-controls='overlay']) {
+  --jn-title-bar-row: max(
+    var(--jn-titlebar-height),
+    calc(var(--title-bar-height) - var(--jn-titlebar-height) * 1000)
+  );
+  width: var(--jn-titlebar-width);
+  margin: var(--jn-titlebar-y) auto 0 var(--jn-titlebar-x);
+}
+
+/* The drag region. A browser tab ignores the property. */
+:where([data-jn-title-bar][data-draggable]) {
+  -webkit-app-region: drag;
+  app-region: drag;
+}
+
+:where([data-jn-title-bar][data-draggable])
+  :where(button, a, input, select, textarea, [role='button'], [tabindex], [data-no-drag]) {
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+
+:where(
+  [data-jn-title-bar-leading],
+  [data-jn-title-bar-center],
+  [data-jn-title-bar-trailing],
+  [data-jn-title-bar-heading],
+  [data-jn-title-bar-traffic-lights]
+) {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  height: var(--jn-title-bar-row);
+}
+
+:where([data-jn-title-bar-center]) {
+  flex: 1 1 0%;
+  justify-content: center;
+}
+
+:where([data-jn-title-bar-trailing]) {
+  margin-inline-start: auto;
+  justify-content: flex-end;
+}
+
+:where([data-jn-title-bar-heading]) {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0;
+}
+
+:where([data-jn-title-bar-title], [data-jn-title-bar-subtitle]) {
+  max-width: 100%;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:where([data-jn-title-bar-title]) {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+}
+
+:where([data-jn-title-bar-subtitle]) {
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+:where([data-jn-title-bar][data-variant='unified-compact'] [data-jn-title-bar-title]) {
+  font-size: 0.8125rem;
+  line-height: 1rem;
+}
+
+/* The toolbar row of `expanded`: a full row after the title row, wherever the caller wrote it. */
+:where([data-jn-title-bar-toolbar]) {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  order: 1;
+  flex: 0 0 100%;
+  min-width: 0;
+  padding-block-end: 0.375rem;
+}
+
+/* Mock window controls: 12px circles, 8px apart, in the 78px the native ones take. */
+:where([data-jn-title-bar-traffic-lights]) {
+  flex: none;
+  gap: 8px;
+  margin-inline-end: 0.5rem;
+}
+
+:where([data-jn-title-bar-traffic-lights] > *) {
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background-color: var(--title-bar-close-color);
+}
+
+:where([data-jn-title-bar-traffic-lights] > [data-light='minimize']) {
+  background-color: var(--title-bar-minimize-color);
+}
+
+:where([data-jn-title-bar-traffic-lights] > [data-light='zoom']) {
+  background-color: var(--title-bar-zoom-color);
+}
+
+/* Inactive: the window has no focus, or the bar is in an inactive WindowFrame. */
+:where(
+  [data-jn-title-bar][data-inactive],
+  [data-jn-window-frame][data-inactive] [data-jn-title-bar]
+) {
+  --title-bar-close-color: var(--border);
+  --title-bar-minimize-color: var(--input);
+  --title-bar-zoom-color: var(--muted);
+  color: var(--muted-foreground);
+}

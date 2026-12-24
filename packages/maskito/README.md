@@ -1,7 +1,7 @@
 # @ember-joinery/maskito
 
 Masked inputs in shadcn/ui's look for Ember, an opt-in add-on to
-[Joinery](https://joegaudet.com/ember-joinery/), on [Maskito](https://maskito.dev): a Masked
+[Joinery](https://ember-workbench.dev/joinery/), on [Maskito](https://maskito.dev): a Masked
 Input with number, date and time presets, a `{{maskito}}` modifier for inputs of your own, and a
 Phone Input with a country picker that stores E.164.
 
@@ -51,6 +51,6 @@ Its harnesses, `MaskedInputHarness` and `PhoneInputHarness`, are in
 events the mask answers, and paste, drop and fill in as a browser does too.
 
 Full documentation: the Masked Input and Phone Input pages of the guide at
-**https://joegaudet.com/ember-joinery/guide/**. Built on [Maskito](https://maskito.dev)
+**https://ember-workbench.dev/joinery/guide/**. Built on [Maskito](https://maskito.dev)
 (Apache 2.0) and [libphonenumber-js](https://gitlab.com/catamphetamine/libphonenumber-js) (MIT);
 design ported from [shadcn/ui](https://ui.shadcn.com/) (MIT).

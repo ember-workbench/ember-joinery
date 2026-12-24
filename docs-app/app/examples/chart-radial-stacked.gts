@@ -3,23 +3,11 @@ import { Card, Icon } from '@ember-joinery/ember'
 import {
   ChartContainer,
   ChartTooltipContent,
-  type ChartConfig,
   type PolarLabelContentSignature,
 } from '@ember-joinery/chart'
 import { TrendingUp } from 'lucide'
 
 const chartData = [{ month: 'january', mobile: 570, desktop: 1260 }]
-
-const chartConfig = {
-  desktop: {
-    label: 'Desktop',
-    color: 'var(--chart-1)',
-  },
-  mobile: {
-    label: 'Mobile',
-    color: 'var(--chart-2)',
-  },
-} satisfies ChartConfig
 
 const totalVisitors = (chartData[0]!.desktop + chartData[0]!.mobile).toLocaleString()
 const below = (cy: number, by: number) => (cy || 0) + by
@@ -45,11 +33,9 @@ const Total: TOC<PolarLabelContentSignature> = <template>
       <card.Description>January - June 2024</card.Description>
     </card.Header>
     <card.Content class="flex flex-1 items-center pb-0">
-      <ChartContainer
-        @config={{chartConfig}}
-        class="mx-auto aspect-square w-full max-w-[250px]"
-        as |chart|
-      >
+      <ChartContainer class="mx-auto aspect-square w-full max-w-[250px]" as |chart|>
+        <chart.Series @key="desktop" @label="Desktop" @color="var(--chart-1)" />
+        <chart.Series @key="mobile" @label="Mobile" @color="var(--chart-2)" />
         <chart.RadialBarChart
           @data={{chartData}}
           @endAngle={{180}}

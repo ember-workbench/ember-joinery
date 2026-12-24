@@ -5,29 +5,28 @@ import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { ButtonGroupHarness, PopoverHarness, TextareaHarness } from '@ember-joinery/test-support'
 import ButtonGroupPopover from 'docs-app/examples/button-group-popover'
 
-const style = (element: Element) => getComputedStyle(element)
-
 module('Example | button-group-popover', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('Copilot, and a popover to describe a task in', async function (assert) {
+  test('Copilot, and a popover to describe a task in', async function () {
     await render(<template><ButtonGroupPopover /></template>)
     const [copilot, open] = new ButtonGroupHarness().buttons
-    assert.strictEqual(copilot!.label, 'Copilot')
-    assert.strictEqual(style(copilot!.element).borderTopRightRadius, '0px', 'joined')
-    assert.strictEqual(style(open!.element).borderTopLeftRadius, '0px')
-    assert.strictEqual(style(open!.element).borderLeftWidth, '0px')
+    await copilot!.read('label').should.equal('Copilot')
+    // joined
+    await copilot!.styleOf('element', 'border-top-right-radius').should.equal('0px')
+    await open!.styleOf('element', 'border-top-left-radius').should.equal('0px')
+    await open!.styleOf('element', 'border-left-width').should.equal('0px')
 
     const popover = new PopoverHarness()
-    assert.strictEqual(popover.trigger, open!.element)
+    await popover.read('trigger').should.equal(open!.element)
     await popover.open()
-    assert.true(popover.isOpen)
-    assert.strictEqual(popover.label, 'Start a new task with Copilot')
-    assert.strictEqual(popover.description, 'Describe your task in natural language.')
+    await popover.read('isOpen').should.be.true()
+    await popover.read('label').should.equal('Start a new task with Copilot')
+    await popover.read('description').should.equal('Describe your task in natural language.')
     const task = new TextareaHarness()
-    assert.strictEqual(task.label, 'Task Description')
+    await task.read('label').should.equal('Task Description')
     await task.fillIn('Fix the flaky test')
-    assert.strictEqual(task.value, 'Fix the flaky test')
+    await task.read('value').should.equal('Fix the flaky test')
     await a11yAudit()
   })
 })

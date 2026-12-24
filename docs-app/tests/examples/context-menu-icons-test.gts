@@ -8,15 +8,16 @@ import ContextMenuIcons from 'docs-app/examples/context-menu-icons'
 module('Example | context-menu-icons', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('Copy, Cut and Paste with their icons, and Delete', async function (assert) {
+  test('Copy, Cut and Paste with their icons, and Delete', async function () {
     await render(<template><ContextMenuIcons /></template>)
     const menu = new ContextMenuHarness()
     await menu.open()
-    assert.deepEqual(menu.items, ['Copy', 'Cut', 'Paste', 'Delete'])
+    await menu.read('items').should.eql(['Copy', 'Cut', 'Paste', 'Delete'])
     for (const label of menu.items) {
-      assert.true(new IconHarness({ within: menu.item(label) }).isDecorative, `${label}'s icon`)
+      // `${label}'s icon`
+      await new IconHarness({ within: menu.item(label) }).read('isDecorative').should.be.true()
     }
-    assert.strictEqual(menu.variant('Delete'), 'destructive')
+    await menu.read('variant', 'Delete').should.equal('destructive')
     await a11yAudit()
   })
 })

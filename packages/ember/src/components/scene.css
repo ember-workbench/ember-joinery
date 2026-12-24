@@ -1,0 +1,16 @@
+/*
+ * The Scene of @ember-joinery/scene, an opt-in add-on. Joinery's own: shadcn/ui has no 3D
+ * scene, so nothing here is ported from upstream's style sheets, and it is the same in every
+ * style. It fills its container, as the view of CameraControls; the canvas fills it.
+ */
+:where(.jn-scene) {
+  @apply absolute inset-0 size-full;
+}
+
+:where(.jn-scene-canvas) {
+  @apply block size-full;
+}
+
+:where(.jn-scene-fallback) {
+  @apply flex size-full items-center justify-center p-4 text-center text-sm text-foreground;
+}

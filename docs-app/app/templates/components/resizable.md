@@ -6,11 +6,11 @@ Accessible resizable panel groups and layouts with keyboard support.
 
 ## About
 
-Upstream's `Resizable` is built on top of
+Upstream's `Resizable` uses
 [react-resizable-panels](https://github.com/bvaughn/react-resizable-panels) by
-[bvaughn](https://github.com/bvaughn). Joinery's is built on its own
-[`Resizable` primitive](/primitives/resizable.md), which follows react-resizable-panels' API
-(v4, the version upstream uses) and covers ember-primitives' `Resizable`.
+[bvaughn](https://github.com/bvaughn). Joinery's uses its own
+[`Resizable` primitive](/primitives/resizable.md). The primitive follows react-resizable-panels'
+API (v4, the version upstream uses), and covers ember-primitives' `Resizable`.
 
 ## Installation
 
@@ -18,18 +18,18 @@ Upstream's `Resizable` is built on top of
 pnpm add @ember-joinery/ember
 ```
 
-Or copy the source into your app, to change it as your own
+Or copy the source into your app, so that you can change it
 ([Copy components](/getting-started/copy.md)):
 
 ```bash
 npx ember-joinery add resizable
 ```
 
-Import Joinery's CSS once (see [Installation](/getting-started/installation.md)), then the
-components where you use them:
+Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). Then import
+the components where you use them:
 
 ```gts
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@ember-joinery/ember'
+import { Button, ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@ember-joinery/ember'
 ```
 
 ## Usage
@@ -43,11 +43,12 @@ import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@ember-joi
 ```
 
 Panels and handles are the group's children, in order: the handle between two panels resizes
-them. A panel's sizes are percentages (`@defaultSize="50%"`, or `"50"`), other units (`"200px"`,
-`"10rem"`, `"2em"`, `"50vh"`, `"50vw"`), or a number of pixels (`@defaultSize={{200}}`), as in
-react-resizable-panels. Panels without a size share the space that is left.
+them. A panel's sizes are as in react-resizable-panels. They are percentages
+(`@defaultSize="50%"`, or `"50"`), other units (`"200px"`, `"10rem"`, `"2em"`, `"50vh"`,
+`"50vw"`), or a number of pixels (`@defaultSize={{200}}`). Panels without a size share the space
+that is left.
 
-The group fills its container (`h-full w-full`), so a stacked (`vertical`) group needs a
+The group fills its container (`h-full w-full`). So a stacked (`vertical`) group needs a
 container with a height, or a height of its own (`class="min-h-[200px]"`).
 
 ## Composition
@@ -61,8 +62,8 @@ ResizablePanelGroup
 └── ResizablePanel
 ```
 
-The group also yields its parts (`<g.Panel>`, `<g.Handle>`), its layout (`g.layout`), and the
-parts as modifiers for elements of your own (`<section {{g.panel defaultSize="30%"}}>`).
+The group also yields its parts (`<g.Panel>`, `<g.Handle>`) and its layout (`g.layout`). It also
+yields the parts as modifiers for elements of your own (`<section {{g.panel defaultSize="30%"}}>`).
 
 ## Vertical
 
@@ -78,19 +79,19 @@ Use the `@withHandle` argument on `ResizableHandle` to show a visible handle.
 
 ## RTL
 
-Joinery's styles use logical properties, so a group lays itself out right to left inside any
-element with `dir="rtl"` (see [Direction](/components/direction.md)): the first panel is on the
-right, and the arrow keys and the pointer follow (Left moves a handle left).
+Joinery's styles use logical properties. Inside an element with `dir="rtl"`, the group lays out
+from right to left (see [Direction](/components/direction.md)). The first panel is on the right.
+The arrow keys and the pointer follow (Left moves a handle left).
 
 <Example @name="resizable-rtl" @title="RTL" @dir="rtl" />
 
 ## Collapsible panels and saved layouts
 
-These come from react-resizable-panels, which upstream's API Reference points to. A
-`@collapsible` panel collapses when it is resized past its `@minSize` (by half the distance to
-its collapsed size, or `@collapsedThreshold`), and Enter on its handle collapses or expands it.
-To keep a layout between visits, save the sizes `@onLayoutChanged` gives and pass them back as
-`@defaultLayout`:
+These features come from react-resizable-panels, which upstream's API Reference points to. A
+`@collapsible` panel collapses when the user resizes it past its `@minSize`. It must go past by
+half the distance to its collapsed size, or by `@collapsedThreshold`. Enter on its handle
+collapses or expands it. To keep a layout between visits, save the sizes that `@onLayoutChanged`
+gives. Pass them back as `@defaultLayout`:
 
 ```gts
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@ember-joinery/ember'
@@ -98,7 +99,7 @@ import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@ember-joi
 <template>
   <ResizablePanelGroup @defaultLayout={{this.saved}} @onLayoutChanged={{this.save}}>
     <ResizablePanel @id="nav" @minSize="15%" @collapsible={{true}} as |panel|>
-      <button type="button" {{on "click" panel.collapse}}>Hide</button>
+      <Button @variant="ghost" {{on "click" panel.collapse}}>Hide</Button>
     </ResizablePanel>
     <ResizableHandle aria-label="Resize the navigation" />
     <ResizablePanel @id="main">…</ResizablePanel>
@@ -115,17 +116,17 @@ arguments, with Ember's names for its callbacks and refs.
 
 ### ResizablePanelGroup
 
-| Argument           | Type                                             | Default        | What it does                                             |
-| ------------------ | ------------------------------------------------ | -------------- | -------------------------------------------------------- |
-| `@orientation`     | `"horizontal" \| "vertical"`                     | `"horizontal"` | Panels side by side, or stacked                          |
-| `@defaultLayout`   | `number[]` or `{ [id]: number }`                 |                | The first sizes in percent, in order or by panel `@id`   |
-| `@onLayoutChange`  | `(sizes, layout) => void`                        |                | Called while the layout changes, on every pointer move   |
-| `@onLayoutChanged` | `(sizes, layout, { isUserInteraction }) => void` |                | Called once a change is over: to save the layout         |
-| `@disabled`        | `boolean`                                        | `false`        | Nothing in the group resizes                             |
-| `@disableCursor`   | `boolean`                                        | `false`        | No resize cursor over the handles, or while dragging     |
-| `@dir`             | `"ltr" \| "rtl"`                                 | the document's | The text direction, when the document's shouldn't decide |
-| `@as`              | tag name                                         | `div`          | The tag to render                                        |
-| `@name`            | `string`                                         |                | Its name, for `ResizableHarness` (`data-test-jn-name`)   |
+| Argument           | Type                                             | Default        | What it does                                              |
+| ------------------ | ------------------------------------------------ | -------------- | --------------------------------------------------------- |
+| `@orientation`     | `"horizontal" \| "vertical"`                     | `"horizontal"` | Panels side by side, or stacked                           |
+| `@defaultLayout`   | `number[]` or `{ [id]: number }`                 |                | The first sizes in percent, in order or by panel `@id`    |
+| `@onLayoutChange`  | `(sizes, layout) => void`                        |                | Called while the layout changes, on every pointer move    |
+| `@onLayoutChanged` | `(sizes, layout, { isUserInteraction }) => void` |                | Called once a change is over: to save the layout          |
+| `@disabled`        | `boolean`                                        | `false`        | Nothing in the group resizes                              |
+| `@disableCursor`   | `boolean`                                        | `false`        | No resize cursor over the handles, or while dragging      |
+| `@dir`             | `"ltr" \| "rtl"`                                 | the document's | The text direction, when the document's should not decide |
+| `@as`              | tag name                                         | `div`          | The tag to render                                         |
+| `@name`            | `string`                                         |                | Its name, for `ResizableHarness` (`data-test-jn-name`)    |
 
 It yields `Panel`, `Handle`, `panel` and `handle` (modifiers), `layout` (the sizes in order),
 `getLayout()` (by id) and `setLayout(layout)`: react-resizable-panels' `groupRef`.
@@ -140,7 +141,7 @@ It yields `Panel`, `Handle`, `panel` and `handle` (modifiers), `layout` (the siz
 | `@collapsible`         | `boolean`                                            | `false`                    | It collapses when resized past its minimum           |
 | `@collapsedSize`       | size                                                 | `0%`                       | Its size when collapsed                              |
 | `@collapsedThreshold`  | size                                                 | half of min to collapsed   | How far past its minimum it must go to collapse      |
-| `@disabled`            | `boolean`                                            | `false`                    | It can't be resized, by its own handles or another's |
+| `@disabled`            | `boolean`                                            | `false`                    | It cannot be resized by its own handles or another's |
 | `@groupResizeBehavior` | `"preserve-relative-size" \| "preserve-pixel-size"`  | `"preserve-relative-size"` | When the group resizes, keep its share or its pixels |
 | `@onResize`            | `({ asPercentage, inPixels }, id, previous) => void` |                            | Called when its size changes                         |
 | `@id`                  | `string`                                             | one made for it            | Its key in a layout, and its element's `id`          |
@@ -153,12 +154,12 @@ A size is a percentage string (`"30%"`, `"30"`), a string with a unit (`"200px"`
 
 ### ResizableHandle
 
-| Argument              | Type      | Default | What it does                                                  |
-| --------------------- | --------- | ------- | ------------------------------------------------------------- |
-| `@withHandle`         | `boolean` | `false` | Shows a grip on the line                                      |
-| `@disabled`           | `boolean` | `false` | It can't be moved                                             |
-| `@disableDoubleClick` | `boolean` | `false` | A double-click doesn't put its panel back to its default size |
-| `@as`                 | tag name  | `div`   | The tag to render                                             |
+| Argument              | Type      | Default | What it does                                                |
+| --------------------- | --------- | ------- | ----------------------------------------------------------- |
+| `@withHandle`         | `boolean` | `false` | Shows a grip on the line                                    |
+| `@disabled`           | `boolean` | `false` | It cannot be moved                                          |
+| `@disableDoubleClick` | `boolean` | `false` | A double-click does not reset its panel to its default size |
+| `@as`                 | tag name  | `div`   | The tag to render                                           |
 
 ### Data attributes
 
@@ -177,7 +178,7 @@ A size is a percentage string (`"30%"`, `"30"`), a string with a unit (`"200px"`
 | handle | `data-test-jn-part`                                                | `handle`                                                       |
 
 The grip is `jn-resizable-handle-icon`. The group sets the panels' sizes as `flex-grow` in their
-style, through the CSSOM, which a strict Content Security Policy allows.
+style, through the CSSOM. A strict Content Security Policy allows this.
 
 ## Keyboard interactions
 
@@ -194,12 +195,12 @@ on a focused handle:
 
 ## Accessibility
 
-- Each handle is a focusable `role="separator"` whose value is the size of the panel before it,
-  which it names with `aria-controls`. Upstream's handles have no name; give yours one for what
-  it resizes (`aria-label="Resize the sidebar"`).
-- A collapsed panel's content doesn't scroll or take focus as a scroller.
-- Dragging also works with touch: the group handles the drag along its axis, and the content
-  still scrolls the other way.
+- Each handle is a focusable `role="separator"`. Its value is the size of the panel before it,
+  which it names with `aria-controls`. Upstream's handles have no name. Give yours a name that
+  says what it resizes (`aria-label="Resize the sidebar"`).
+- A collapsed panel's content does not scroll or take focus as a scroller.
+- A drag also works with touch. The group handles the drag along its axis, and the content still
+  scrolls the other way.
 
 ## Testing
 
@@ -212,7 +213,7 @@ import { ResizableHarness } from '@ember-joinery/test-support'
 const layout = new ResizableHarness('workspace') // <ResizablePanelGroup @name="workspace">
 await layout.press(0, 'ArrowRight')
 await layout.drag(0, 40)
-assert.deepEqual(layout.sizes, [65, 35])
+await layout.read('sizes').should.eql([65, 35])
 ```
 
 | Member                                         | What it is                                                     |

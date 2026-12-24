@@ -20,7 +20,7 @@ import { modifier } from 'ember-modifier'
 import type { ComponentLike, WithBoundArgs } from '@glint/template'
 import { idFor } from '@ember-joinery/primitives/id'
 import { resizeObserver } from '@ember-joinery/primitives/resize-observer'
-import { Registry } from './registry.ts'
+import { PartRegistry } from '@ember-joinery/primitives/part-registry'
 import {
   cartesianGeometry,
   defaultAxis,
@@ -779,7 +779,7 @@ export default class CartesianChart
   extends Component<CartesianChartSignature>
   implements ChartRegistrar
 {
-  readonly #parts = new Registry<ChartPart>()
+  readonly #parts = new PartRegistry<ChartPart>()
   readonly chartId = idFor(this, 'chart')
 
   @tracked containerSize: { width: number; height: number } | null = null

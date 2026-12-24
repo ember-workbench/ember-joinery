@@ -1,0 +1,124 @@
+/*
+ * Joinery's own: shadcn/ui has no Page, so nothing here is ported from upstream's style
+ * sheets, and it is the same in every style. A page wraps a screen's content, so its elements
+ * are styled by `data-jn-page-*` attributes, not `data-slot` (base.css resets every
+ * `[data-slot]` and all it holds).
+ */
+:where([data-jn-page]) {
+  --page-inset: 1.5rem;
+  --page-content-width: 48rem;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 100%;
+}
+
+:where([data-jn-page] > *, [data-jn-page-header] > *) {
+  box-sizing: border-box;
+}
+
+/*
+ * The header: the nav, then the title over the description, then the actions; the footer runs
+ * under them all. The nav and the actions keep their own space, so a header without them has
+ * no gap where they would be.
+ */
+:where([data-jn-page-header]) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'nav title actions'
+    'nav description actions'
+    'footer footer footer';
+  align-items: center;
+  padding: 1rem var(--page-inset);
+  border-block-end: 1px solid var(--border);
+}
+
+:where([data-jn-page-header][data-sticky]) {
+  position: sticky;
+  inset-block-start: var(--jn-app-shell-top, 0px);
+  z-index: 10;
+}
+
+:where([data-jn-page-nav]) {
+  grid-area: nav;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-inline-end: 0.75rem;
+}
+
+:where([data-jn-page-title]) {
+  grid-area: title;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.75rem;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:where([data-jn-page-description]) {
+  grid-area: description;
+  min-width: 0;
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+:where([data-jn-page-actions]) {
+  grid-area: actions;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-inline-start: 0.75rem;
+}
+
+:where([data-jn-page-header-footer]) {
+  grid-area: footer;
+  min-width: 0;
+  margin-block-start: 0.75rem;
+}
+
+:where([data-jn-page-body]) {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: var(--page-inset);
+}
+
+/* Settings: the body is a readable column, centred, and the header's text lines up with it. */
+:where([data-jn-page][data-variant='settings'] > [data-jn-page-body]) {
+  width: 100%;
+  max-width: calc(var(--page-content-width) + 2 * var(--page-inset));
+  margin-inline: auto;
+}
+
+:where([data-jn-page][data-variant='settings'] > [data-jn-page-header]) {
+  padding-inline: max(var(--page-inset), calc((100% - var(--page-content-width)) / 2));
+}
+
+/* A phone: the actions drop under the text, so a long title keeps its room. */
+@media (max-width: 40rem) {
+  :where([data-jn-page]) {
+    --page-inset: 1rem;
+  }
+
+  :where([data-jn-page-header]) {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      'nav title'
+      'nav description'
+      'actions actions'
+      'footer footer';
+  }
+
+  :where([data-jn-page-actions]) {
+    margin-block-start: 0.75rem;
+    margin-inline-start: 0;
+  }
+}

@@ -3,8 +3,9 @@ import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { Check, Copy } from 'lucide'
-import { ButtonHarness, InputGroupHarness, PopoverHarness } from '@ember-joinery/test-support'
+import { ButtonHarness, InputGroupHarness, PopoverHarness, the } from '@ember-joinery/test-support'
 import InputGroupButtonExample from 'docs-app/examples/input-group-button'
+import { IconButton } from 'docs-app/tests/helpers/harnesses/examples/input-group-button'
 
 type IconElement = [tag: string, attributes: Record<string, string>]
 
@@ -31,65 +32,65 @@ module('Example | input-group-button', function (hooks) {
     delete (navigator as { clipboard?: unknown }).clipboard
   })
 
-  test('a copy button, a favourite toggle, a popover on an addon and a search button', async function (assert) {
+  test('a copy button, a favourite toggle, a popover on an addon and a search button', async function () {
     await render(<template><InputGroupButtonExample /></template>)
     const [link, secure, search] = InputGroupHarness.findAll()
 
     // Copy: an icon button that shows a check once it has copied the link.
-    assert.strictEqual(link!.placeholder, 'https://x.com/shadcn')
-    assert.true((link!.control as HTMLInputElement).readOnly)
-    const copy = link!.find(ButtonHarness)
-    assert.strictEqual(copy.label, 'Copy')
-    assert.strictEqual(copy.size, 'icon-xs')
-    const icon = () => copy.element.querySelector('path')!.getAttribute('d')
-    assert.strictEqual(icon(), firstPath(Copy))
+    await link!.read('placeholder').should.equal('https://x.com/shadcn')
+    await link!.attributeOf('control', 'readonly').should.not.be.null()
+    const copy = link!.find(IconButton)
+    await copy.read('label').should.equal('Copy')
+    await copy.read('size').should.equal('icon-xs')
+    await copy.read('iconPath').should.equal(firstPath(Copy))
     await copy.click()
-    assert.deepEqual(copied, ['https://x.com/shadcn'])
-    assert.strictEqual(icon(), firstPath(Check), 'the check shows once it has copied')
+    await the(copied).should.eql(['https://x.com/shadcn'])
+    // the check shows once it has copied
+    await copy.read('iconPath').should.equal(firstPath(Check))
 
     // The secure group: rounded all the way, an info button that opens a popover, the scheme.
-    assert.strictEqual(getComputedStyle(secure!.element).borderTopLeftRadius, '9999px')
-    assert.deepEqual(secure!.aligns, ['inline-start', 'inline-end'], "the popover's addon aside")
-    assert.strictEqual(secure!.addonText('inline-start'), 'https://')
-    assert.strictEqual(secure!.label, 'URL')
+    await secure!.styleOf('element', 'border-top-left-radius').should.equal('9999px')
+    // the popover's addon aside
+    await secure!.read('aligns').should.eql(['inline-start', 'inline-end'])
+    await secure!.read('addonText', 'inline-start').should.equal('https://')
+    await secure!.read('label').should.equal('URL')
 
     const popover = secure!.find(PopoverHarness)
-    assert.strictEqual(
-      popover.trigger.getAttribute('data-slot'),
-      'input-group-addon',
-      'the addon is the trigger',
-    )
-    assert.strictEqual(popover.trigger.getAttribute('data-align'), 'inline-start')
+    // the addon is the trigger
+    await popover.attributeOf('trigger', 'data-slot').should.equal('input-group-addon')
+    await popover.attributeOf('trigger', 'data-align').should.equal('inline-start')
     const info = popover.find(ButtonHarness)
-    assert.strictEqual(info.label, 'Info')
-    assert.strictEqual(info.variant, 'secondary')
-    assert.false(popover.isOpen)
+    await info.read('label').should.equal('Info')
+    await info.read('variant').should.equal('secondary')
+    await popover.read('isOpen').should.be.false()
     await info.click()
-    assert.true(popover.isOpen, 'a click on its button opens it')
-    assert.strictEqual(
-      popover.text,
-      'Your connection is not secure. You should not enter any sensitive information on this site.',
-    )
-    assert.strictEqual(popover.align, 'start')
+    // a click on its button opens it
+    await popover.read('isOpen').should.be.true()
+    await popover
+      .read('text')
+      .should.equal(
+        'Your connection is not secure. You should not enter any sensitive information on this site.',
+      )
+    await popover.read('align').should.equal('start')
     await a11yAudit()
     await popover.pressEscape()
-    assert.false(popover.isOpen)
+    await popover.read('isOpen').should.be.false()
 
-    const favorite = secure!.findAll(ButtonHarness).find(button => button.label === 'Favorite')!
-    const star = () => favorite.element.querySelector('svg')!
-    assert.strictEqual(star().getAttribute('data-favorite'), 'false')
+    const favorite = secure!.findAll(IconButton).find(button => button.label === 'Favorite')!
+    await favorite.attributeOf('icon', 'data-favorite').should.equal('false')
     await favorite.click()
-    assert.strictEqual(star().getAttribute('data-favorite'), 'true')
-    assert.notStrictEqual(getComputedStyle(star()).fill, 'none', 'a favourite star is filled')
+    await favorite.attributeOf('icon', 'data-favorite').should.equal('true')
+    // a favourite star is filled
+    await favorite.styleOf('icon', 'fill').should.not.equal('none')
     await favorite.click()
-    assert.strictEqual(star().getAttribute('data-favorite'), 'false')
-    assert.strictEqual(getComputedStyle(star()).fill, 'none')
+    await favorite.attributeOf('icon', 'data-favorite').should.equal('false')
+    await favorite.styleOf('icon', 'fill').should.equal('none')
 
     // Search: a text button at the end.
-    assert.strictEqual(search!.placeholder, 'Type to search...')
+    await search!.read('placeholder').should.equal('Type to search...')
     const go = search!.find(ButtonHarness)
-    assert.strictEqual(go.label, 'Search')
-    assert.strictEqual(go.variant, 'secondary')
+    await go.read('label').should.equal('Search')
+    await go.read('variant').should.equal('secondary')
     await a11yAudit()
   })
 })

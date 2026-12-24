@@ -1,4 +1,5 @@
 import { module, test } from 'qunit'
+import { the } from '@ember-joinery/test-support'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
@@ -8,21 +9,18 @@ import ChartExampleLegend from 'docs-app/examples/chart-example-legend'
 module('Example | chart-example-legend', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a legend under the bars', async function (assert) {
+  test('a legend under the bars', async function () {
     await render(<template><ChartExampleLegend /></template>)
     const chart = new ChartHarness()
-    assert.deepEqual(
-      chart.series.map(series => [series.key, series.type, series.fill]),
-      [
-        ['desktop', 'bar', 'var(--color-desktop)'],
-        ['mobile', 'bar', 'var(--color-mobile)'],
-      ],
-    )
-    assert.strictEqual(chart.bars('desktop').length, 6)
-    assert.strictEqual(chart.color('desktop'), '#2563eb')
-    assert.deepEqual(chart.legend!.labels, ['Desktop', 'Mobile'])
+    await the(chart.series.map(series => [series.key, series.type, series.fill])).should.eql([
+      ['desktop', 'bar', 'var(--color-desktop)'],
+      ['mobile', 'bar', 'var(--color-mobile)'],
+    ])
+    await chart.read('bars', 'desktop').should.have.length(6)
+    await chart.read('color', 'desktop').should.equal('#2563eb')
+    await chart.legend!.read('labels').should.eql(['Desktop', 'Mobile'])
     await chart.hover(5)
-    assert.strictEqual(chart.tooltip!.label, 'June')
+    await chart.tooltip!.read('label').should.equal('June')
     await a11yAudit()
   })
 })

@@ -1,7 +1,7 @@
 # Menubar
 
-A visually persistent menu common in desktop applications that provides quick access to a
-consistent set of commands.
+A menu that is always visible, common in desktop applications. It gives quick access to a consistent
+set of commands.
 
 <Example @name="menubar-demo" @title="Menubar" />
 
@@ -11,17 +11,17 @@ consistent set of commands.
 pnpm add @ember-joinery/ember lucide
 ```
 
-Or copy the source into your app, to change it as your own
+Or copy the source into your app, so that you can change it
 ([Copy components](/getting-started/copy.md)):
 
 ```bash
 npx ember-joinery add menubar
 ```
 
-It copies the components it uses too: Icon.
+It also copies the components that it uses: Icon.
 
-Import Joinery's CSS once (see [Installation](/getting-started/installation.md)), then the
-component where you use it:
+Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). Then import
+the component where you use it:
 
 ```gts
 import { Menubar } from '@ember-joinery/ember'
@@ -57,10 +57,10 @@ import { Menubar } from '@ember-joinery/ember'
 </template>
 ```
 
-Each menu's content, items, checkbox and radio items, labels, separators, shortcuts and
-submenus are a [Dropdown Menu's](/components/dropdown-menu.md), with `menubar` in their classes
-and `data-slot`s. Which menu is open is the menubar's `@value` (a menu's own `@value`, or `''`
-for none), its own or yours with `@onValueChange`.
+The content, items, checkbox and radio items, labels, separators, shortcuts and submenus of each
+menu are a [Dropdown Menu's](/components/dropdown-menu.md). They have `menubar` in their classes and
+`data-slot`s. The menubar's `@value` tells which menu is open (a menu's own `@value`, or `''` for
+none). The menubar keeps this value itself, or you keep it with `@onValueChange`.
 
 ## Composition
 
@@ -108,10 +108,10 @@ Use `m.CheckboxItem` for toggleable options.
 
 <Example @name="menubar-checkbox" @title="Checkbox" />
 
-As on ui.shadcn.com, the items keep the state they start with: a checkbox item's state is only
-ever `@checked`, which `@onCheckedChange` asks you to change. To make one toggle, keep its state
-in a `@tracked` field of your own, as the
-[Dropdown Menu's checkboxes](/components/dropdown-menu.md#checkboxes) do.
+As on ui.shadcn.com, the items keep the state that they start with. A checkbox item's state is
+always `@checked`, which `@onCheckedChange` asks you to change. To make an item toggle, keep its
+state in a `@tracked` field of your own. The
+[Dropdown Menu's checkboxes](/components/dropdown-menu.md#checkboxes) do the same.
 
 ## Radio
 
@@ -131,10 +131,10 @@ Use `m.Sub`, its `s.Trigger` and `s.Content` for nested menus.
 
 ## RTL
 
-Joinery's components take their direction from the nearest `dir` (see
-[Direction](/primitives/direction.md)): right to left, ArrowLeft moves to the next menu and
-ArrowRight to the previous one, submenus open to the left, their chevrons point left, and each
-menu lines up with its trigger's right edge.
+Joinery's components get their direction from the nearest `dir` (see
+[Direction](/primitives/direction.md)). Right to left, ArrowLeft moves to the next menu. ArrowRight
+moves to the previous one. Submenus open to the left. Their chevrons point left. Each menu lines up
+with the right edge of its trigger.
 
 <Example @name="menubar-rtl" @title="RTL" @dir="rtl" />
 
@@ -148,7 +148,7 @@ menu lines up with its trigger's right edge.
 | `@defaultValue`  | `string`                  | `''`    | The menu open at first, uncontrolled                          |
 | `@onValueChange` | `(value: string) => void` |         | Called with each menu the user opens, and `''` when it closes |
 | `@loop`          | `boolean`                 | `true`  | The arrow keys go round from the last menu to the first       |
-| `@dir`           | `"ltr" \| "rtl"`          |         | The direction, when the document's shouldn't decide           |
+| `@dir`           | `"ltr" \| "rtl"`          |         | The direction, when the document's should not decide          |
 | `@name`          | `string`                  |         | Its name, for `MenubarHarness` (`data-test-jn-name`)          |
 | `@as`            | `string`                  | `div`   | The tag to render                                             |
 
@@ -163,23 +163,24 @@ close }`.
 
 ### m.Trigger
 
-A `<button>` in the bar (`@as` for another tag), a `role="menuitem"` that opens its menu;
-`@disabled` keeps it shut, and the arrow keys pass over it. `{{m.trigger}}` makes your own
-element the trigger, with the Trigger's classes and attributes: `<button {{m.trigger}}>`.
+A `<button>` in the bar (`@as` for another tag), a `role="menuitem"` that opens its menu.
+`@disabled` keeps it shut, and the arrow keys pass over it. `{{m.trigger}}` makes your own element
+the trigger, with the Trigger's classes and attributes: `<button {{m.trigger}}>`.
 
 ### m.Content
 
-It goes below its trigger, lined up with its start, 4px before it (`@alignOffset={{-4}}`) and
-8px off (`@sideOffset={{8}}`), as upstream's, flipping to stay in view. It takes Radix's Popper
-arguments and handlers, as a [Dropdown Menu's content](/components/dropdown-menu.md#mcontent)
-does, but isn't modal: the page around it stays as it is.
+It goes below its trigger, as upstream's does. It lines up with the start of the trigger, 4px before
+it (`@alignOffset={{-4}}`), and 8px off (`@sideOffset={{8}}`). It flips to stay in view. It takes
+Radix's Popper arguments and handlers, as a
+[Dropdown Menu's content](/components/dropdown-menu.md#mcontent) does. But it is not modal: the page
+around it stays as it is.
 
 ### Items
 
 The items, groups, labels, separators, shortcuts and submenus are the
-[Dropdown Menu's](/components/dropdown-menu.md#items), with `menubar` in their classes and
-`data-slot`s, and so are their modifiers (`{{m.item}}`, `{{m.checkboxItem}}`, a radio group's
-`{{g.item}}` and a submenu's `{{s.trigger}}`).
+[Dropdown Menu's](/components/dropdown-menu.md#items). They have `menubar` in their classes and
+`data-slot`s. Their modifiers are the Dropdown Menu's too (`{{m.item}}`, `{{m.checkboxItem}}`, a
+radio group's `{{g.item}}` and a submenu's `{{s.trigger}}`).
 
 ### Data attributes
 
@@ -188,7 +189,7 @@ The items, groups, labels, separators, shortcuts and submenus are the
 | root        | `class="jn-menubar"`, `data-slot="menubar"`, `role="menubar"`, `data-orientation="horizontal"`, `data-test-jn="menubar"`, `data-test-jn-name`                                                                            |
 | trigger     | `class="jn-menubar-trigger"`, `data-slot="menubar-trigger"`, `role="menuitem"`, `aria-haspopup`, `aria-expanded`, `data-state`, `data-highlighted`, `data-disabled`, `data-test-jn-part="trigger"`, `data-test-jn-value` |
 | content     | `class="jn-menubar-content jn-menu-target"`, `data-slot="menubar-content"`, `role="menu"`, `data-state`, `data-side`, `data-align`, `data-test-jn-part="content"`, `data-test-jn-owner`                                  |
-| items, etc. | as a Dropdown Menu's, with `menubar` for `dropdown-menu`; a checkbox or radio item's indicator `<span>` has no `data-slot`, as upstream's, and a class of its own (`jn-menubar-checkbox-item-indicator`)                 |
+| other parts | as a Dropdown Menu's, with `menubar` for `dropdown-menu`. A checkbox or radio item's indicator `<span>` has no `data-slot`, as upstream's, and a class of its own (`jn-menubar-checkbox-item-indicator`)                 |
 
 ## Keyboard interactions
 
@@ -203,37 +204,37 @@ The items, groups, labels, separators, shortcuts and submenus are the
 | `Space`, `Enter`                         | On an item, selects it                                                          |
 | `ArrowRight` (`ArrowLeft` right to left) | On a submenu's trigger, opens the submenu instead of the next menu              |
 | `ArrowLeft` (`ArrowRight` right to left) | In a submenu, closes it and goes back to its trigger                            |
-| A letter or digit                        | Moves to the next item whose text starts with what has been typed               |
+| A letter or digit                        | Moves to the next item whose text starts with what the user typed               |
 | `Esc`                                    | Closes the menu, and moves focus back to its trigger                            |
 
 ## Accessibility
 
-- It follows the [Menubar](https://www.w3.org/WAI/ARIA/apg/patterns/menubar/) pattern: a
-  `role="menubar"` whose triggers are `menuitem`s with `aria-haspopup="menu"` and
-  `aria-expanded`, and one tab stop between them (a roving tabindex). Each menu is a
-  `role="menu"` named by its trigger.
-- Opened from its trigger's keys, a menu moves focus to its first item; opened by the pointer,
-  or by ArrowLeft and ArrowRight from another menu, focus goes to the menu itself, and the arrow
-  keys start from there, as Radix's. Closing it brings focus back to its trigger.
+- It follows the [Menubar](https://www.w3.org/WAI/ARIA/apg/patterns/menubar/) pattern. It is a
+  `role="menubar"` whose triggers are `menuitem`s with `aria-haspopup="menu"` and `aria-expanded`.
+  The triggers share one tab stop (a roving tabindex). Each menu is a `role="menu"`, and its trigger
+  names it.
+- When the keys of its trigger open a menu, focus moves to its first item. When the pointer opens
+  it, or ArrowLeft and ArrowRight from another menu, focus goes to the menu itself. The arrow keys
+  then start from there, as in Radix. When the menu closes, focus goes back to its trigger.
 - While a menu is open, the pointer resting on another trigger opens that one.
-- Its menus aren't modal, as Radix's: the page stays as it is, and focus or a press outside
+- Like Radix's menus, its menus are not modal. The page stays as it is, and focus or a press outside
   closes the menu.
 
 ## Testing
 
-`MenubarHarness` from `@ember-joinery/test-support` drives a menubar, finding its menus by their
-triggers' text:
+`MenubarHarness` from `@ember-joinery/test-support` drives a menubar. It finds its menus by the text
+of their triggers:
 
 ```ts
 import { MenubarHarness, pressKey } from '@ember-joinery/test-support'
 
 const menubar = new MenubarHarness()
-assert.deepEqual(menubar.menus, ['File', 'Edit', 'View'])
+await menubar.read('menus').should.eql(['File', 'Edit', 'View'])
 const file = menubar.menu('File')
 await file.openWithKeyboard()
-assert.strictEqual(file.highlighted, 'New Tab')
+await file.read('highlighted').should.equal('New Tab')
 await pressKey('ArrowRight')
-assert.strictEqual(menubar.openMenu, 'Edit')
+await menubar.read('openMenu').should.equal('Edit')
 await menubar.menu('Edit').select('Undo')
 ```
 
@@ -246,8 +247,9 @@ await menubar.menu('Edit').select('Undo')
 | `focusedTrigger`, `tabStop`       | The trigger that has focus, and the one Tab lands on |
 | `pressEscape()`, `pressOutside()` | Escape, or a press outside it                        |
 
-A menu has a [Dropdown Menu harness's](/components/dropdown-menu.md#testing) members for its
-content and items (`items`, `highlighted`, `isChecked()`, `select()`, `sub()`…), with these:
+For its content and items, a menu has a
+[Dropdown Menu harness's](/components/dropdown-menu.md#testing) members. These include `items`,
+`highlighted`, `isChecked()`, `select()` and `sub()`. A menu also has these:
 
 | Member                          | What it is                                                         |
 | ------------------------------- | ------------------------------------------------------------------ |

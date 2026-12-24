@@ -2,7 +2,7 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { BubbleHarness, ButtonHarness, PopoverHarness } from '@ember-joinery/test-support'
+import { BubbleHarness, ButtonHarness, PopoverHarness, the } from '@ember-joinery/test-support'
 import BubblePopover from 'docs-app/examples/bubble-popover'
 
 /** The audits, but for the destructive bubble's text (see bubble-variants-test.gts). */
@@ -15,30 +15,30 @@ const BUT_THE_DESTRUCTIVE_TEXT = {
 module('Example | bubble-popover', function (hooks) {
   setupRenderingTest(hooks)
 
-  test("a failed command's bubble opens the full error in a popover", async function (assert) {
+  test("a failed command's bubble opens the full error in a popover", async function () {
     await render(<template><BubblePopover /></template>)
     const [, failed] = BubbleHarness.findAll()
-    assert.strictEqual(failed!.variant, 'destructive')
-    assert.strictEqual(failed!.text, 'Failed to run the command.')
+    await failed!.read('variant').should.equal('destructive')
+    await failed!.read('text').should.equal('Failed to run the command.')
 
     const details = failed!.find(ButtonHarness)
-    assert.strictEqual(details.label, 'Show error details')
+    await details.read('label').should.equal('Show error details')
     const popover = new PopoverHarness()
-    assert.false(popover.isOpen)
+    await popover.read('isOpen').should.be.false()
 
     await details.click()
-    assert.true(popover.isOpen)
-    assert.strictEqual(popover.title, 'Command failed with exit code 1')
-    assert.strictEqual(
-      popover.description,
-      'ENOENT: no such file or directory, open pnpm-lock.yaml',
-    )
-    assert.strictEqual(details.element.getAttribute('aria-expanded'), 'true')
+    await popover.read('isOpen').should.be.true()
+    await popover.read('title').should.equal('Command failed with exit code 1')
+    await popover
+      .read('description')
+      .should.equal('ENOENT: no such file or directory, open pnpm-lock.yaml')
+    await the(details.element.getAttribute('aria-expanded')).should.equal('true')
     await a11yAudit(ALL_BUT_CONTRAST)
     await a11yAudit(BUT_THE_DESTRUCTIVE_TEXT, { runOnly: ['color-contrast'] })
 
     await popover.pressEscape()
-    assert.false(popover.isOpen)
-    assert.true(details.isFocused, 'focus is back on the button')
+    await popover.read('isOpen').should.be.false()
+    // focus is back on the button
+    await details.read('isFocused').should.be.true()
   })
 })

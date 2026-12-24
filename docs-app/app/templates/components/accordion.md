@@ -10,17 +10,17 @@ A vertically stacked set of interactive headings that each reveal a section of c
 pnpm add @ember-joinery/ember lucide
 ```
 
-Or copy the source into your app, to change it as your own
+Or copy the source into your app, so that you can change it
 ([Copy components](/getting-started/copy.md)):
 
 ```bash
 npx ember-joinery add accordion
 ```
 
-It copies the components it uses too: Icon.
+It also copies the components that it uses: Icon.
 
-Import Joinery's CSS once (see [Installation](/getting-started/installation.md)), then the
-component where you use it:
+Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). Then import
+the component where you use it:
 
 ```gts
 import { Accordion } from '@ember-joinery/ember'
@@ -37,8 +37,8 @@ import { Accordion } from '@ember-joinery/ember'
 </Accordion>
 ```
 
-Name the block parameters after what they are, as here: `as |a|` would turn every `<a>` link
-inside into a call to it.
+Name the block parameters after what they are, as here. With `as |a|`, every `<a>` link inside
+becomes a call to that parameter.
 
 ## Composition
 
@@ -78,8 +78,8 @@ Use `@disabled` on an item to disable it.
 ## Borders
 
 Add `border` to the `Accordion` and `border-b last:border-b-0` to the item to add borders to
-the items. Without Tailwind, set the same in your own CSS, which wins over Joinery's (its rules
-are in the `joinery` layer).
+the items. Without Tailwind, set the same styles in your own CSS. Your CSS wins over Joinery's,
+because Joinery's rules are in the `joinery` layer.
 
 <Example @name="accordion-borders" @title="Borders" @align="start" />
 
@@ -91,9 +91,9 @@ Wrap the `Accordion` in a [`Card`](/components/card.md) component.
 
 ## RTL
 
-Joinery's styles use logical properties, so an accordion lays itself out right to left inside
-any element with `dir="rtl"` (see [Direction](/primitives/direction.md)): the questions start
-on the right and the chevrons sit at the left. Its arrow keys follow the direction too.
+Joinery's styles use logical properties. Inside an element with `dir="rtl"`, the accordion lays
+out from right to left (see [Direction](/primitives/direction.md)). The questions start on the
+right, and the chevrons are on the left. Its arrow keys follow the direction too.
 
 <Example @name="accordion-rtl" @title="RTL" @dir="rtl" @align="start" />
 
@@ -108,7 +108,7 @@ on the right and the chevrons sit at the left. Its arrow keys follow the directi
 | `@defaultValue`  | `string` (single), `string[]` (multiple) |            | The first value, when uncontrolled                          |
 | `@onValueChange` | `(value) => void`                        |            | Called with each new value; `''` when a single one closes   |
 | `@collapsible`   | `boolean`                                | `false`    | For `single`: whether the open item can close, leaving none |
-| `@disabled`      | `boolean`                                | `false`    | Whether no item can be opened or closed                     |
+| `@disabled`      | `boolean`                                | `false`    | Whether the user cannot open or close any item              |
 | `@orientation`   | `"vertical" \| "horizontal"`             | `vertical` | Which arrow keys move between the triggers                  |
 | `@dir`           | `"ltr" \| "rtl"`                         | the page's | The direction the left and right arrows follow              |
 | `@as`            | tag name                                 | `div`      | The tag to render                                           |
@@ -121,12 +121,12 @@ It yields `Item` and `value`.
 | Argument    | Type      | Default | What it does                              |
 | ----------- | --------- | ------- | ----------------------------------------- |
 | `@value`    | `string`  |         | The item's value, unique in its accordion |
-| `@disabled` | `boolean` | `false` | Whether it can't be opened or closed      |
+| `@disabled` | `boolean` | `false` | Whether the user cannot open or close it  |
 | `@as`       | tag name  | `div`   | The tag to render                         |
 
-It yields `Trigger`, `Content`, `trigger` (the trigger's behaviour, classes and `data-slot` as
-a modifier for your own element, without the heading or chevrons), `isOpen`, `isDisabled` and
-`toggle`.
+It yields `Trigger`, `Content`, `trigger` (a modifier for your own element), `isOpen`,
+`isDisabled` and `toggle`. The modifier gives the trigger's behaviour, classes and `data-slot`,
+without the heading or chevrons.
 
 ### Trigger
 
@@ -139,10 +139,10 @@ a modifier for your own element, without the heading or chevrons), `isOpen`, `is
 
 ### Content
 
-As upstream's `className`, its `class` and attributes go on the inner element, which holds the
-padding; the outer one is the `region`, and animates. `@forceMount={{true}}` keeps it rendered
-and shown while closed. Its height animates from `--radix-accordion-content-height`, measured
-each time it opens or closes.
+Like upstream's `className`, its `class` and attributes go on the inner element, which holds the
+padding. The outer element is the `region`, and it animates. `@forceMount={{true}}` keeps it
+rendered and shown while closed. Its height animates from `--radix-accordion-content-height`,
+measured each time it opens or closes.
 
 ### Data attributes
 
@@ -156,8 +156,8 @@ each time it opens or closes.
 | content   | `class`, `data-slot`                              | `jn-accordion-content`, `accordion-content`; inside it, `jn-accordion-content-inner` |
 | all parts | `data-state`, `data-disabled`, `data-orientation` | `open` or `closed`; present while disabled; the orientation                          |
 
-For the harness: `data-test-jn="accordion"` on the root, and `data-test-jn-part` (`item`,
-`header`, `trigger`, `content`) with `data-test-jn-value` (the item's `@value`) on each part.
+For the harness, the root has `data-test-jn="accordion"`. Each part has `data-test-jn-part`
+(`item`, `header`, `trigger`, `content`) and `data-test-jn-value` (the item's `@value`).
 
 ## Keyboard interactions
 
@@ -170,50 +170,50 @@ For the harness: `data-test-jn="accordion"` on the root, and `data-test-jn-part`
 | `Home`, `End`             | Moves to the first or last trigger                                 |
 
 That is the [APG accordion pattern](https://www.w3.org/WAI/ARIA/apg/patterns/accordion/), as
-Radix's accordion has it. Disabled triggers are passed over.
+Radix's accordion has it. Focus skips disabled triggers.
 
 ## Accessibility
 
 - Each trigger is a `<button>` in a heading, with `aria-expanded` and `aria-controls`.
-- Each content is a `region` labelled by its trigger (`aria-labelledby`), and is `hidden` while
-  closed, so nothing in it takes focus or is read.
-- In a `single` accordion that isn't `@collapsible`, the open item's trigger is
-  `aria-disabled="true"`: it can't close the item.
+- Each content is a `region`, and its trigger labels it (`aria-labelledby`). While the item is
+  closed, the content is `hidden`. Nothing in it takes focus, and a screen reader does not read it.
+- In a `single` accordion that is not `@collapsible`, the open item's trigger is
+  `aria-disabled="true"`. It cannot close the item.
 - Pick the heading level that fits the page with `@headingAs` on each trigger.
 
 ## Testing
 
 `AccordionHarness` from `@ember-joinery/test-support` drives an `<Accordion>`, styled or
-headless, finding items by their `@value`:
+headless. It finds items by their `@value`:
 
 ```ts
 import { AccordionHarness } from '@ember-joinery/test-support'
 
 const faq = new AccordionHarness('faq') // <Accordion @name="faq">
 await faq.toggle('returns')
-assert.deepEqual(faq.openValues, ['returns'])
+await faq.read('openValues').should.eql(['returns'])
 await faq.focus('returns')
 await faq.press('ArrowDown')
-assert.strictEqual(faq.focused, 'support')
+await faq.read('focused').should.equal('support')
 ```
 
-| Member                                                             | What it is                                                      |
-| ------------------------------------------------------------------ | --------------------------------------------------------------- |
-| `itemValues`                                                       | Each item's value, in order                                     |
-| `openValues`                                                       | The open items' values, in order                                |
-| `titles`                                                           | Each trigger's text, in order                                   |
-| `item(value)`, `header(value)`, `trigger(value)`, `content(value)` | An item's parts                                                 |
-| `title(value)`                                                     | An item's trigger text                                          |
-| `text(value)`                                                      | An item's content text, `''` while closed                       |
-| `isOpen(value)`                                                    | Whether an item is open, from its trigger's `aria-expanded`     |
-| `isShown(value)`                                                   | Whether an item's content shows: open, or still animating out   |
-| `isDisabled(value)`                                                | Whether an item can't be opened or closed                       |
-| `isLocked(value)`                                                  | Whether an open item's trigger can't close it (`aria-disabled`) |
-| `orientation`                                                      | `vertical` or `horizontal`                                      |
-| `focused`                                                          | The value of the item whose trigger has focus, or `null`        |
-| `toggle(value)`, `open(value)`, `close(value)`                     | Clicks an item's trigger (`open` and `close` only when needed)  |
-| `focus(value)`                                                     | Focuses an item's trigger                                       |
-| `press(key)`                                                       | Presses a key on the focused trigger                            |
+| Member                                                             | What it is                                                       |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| `itemValues`                                                       | Each item's value, in order                                      |
+| `openValues`                                                       | The open items' values, in order                                 |
+| `titles`                                                           | Each trigger's text, in order                                    |
+| `item(value)`, `header(value)`, `trigger(value)`, `content(value)` | An item's parts                                                  |
+| `title(value)`                                                     | An item's trigger text                                           |
+| `text(value)`                                                      | An item's content text, `''` while closed                        |
+| `isOpen(value)`                                                    | Whether an item is open, from its trigger's `aria-expanded`      |
+| `isShown(value)`                                                   | Whether an item's content shows: open, or still animating out    |
+| `isDisabled(value)`                                                | Whether the user cannot open or close an item                    |
+| `isLocked(value)`                                                  | Whether an open item's trigger cannot close it (`aria-disabled`) |
+| `orientation`                                                      | `vertical` or `horizontal`                                       |
+| `focused`                                                          | The value of the item whose trigger has focus, or `null`         |
+| `toggle(value)`, `open(value)`, `close(value)`                     | Clicks an item's trigger (`open` and `close` only when needed)   |
+| `focus(value)`                                                     | Focuses an item's trigger                                        |
+| `press(key)`                                                       | Presses a key on the focused trigger                             |
 
 ## Upstream
 

@@ -1,8 +1,8 @@
 # Collapsible
 
-A trigger that shows and hides a panel: Radix's `Collapsible`, headless. It has no styles; the
-styled [Collapsible](/components/collapsible.md) is the same with shadcn's `data-slot`s, and
-each item of an [Accordion](/primitives/accordion.md) is one.
+A trigger that shows and hides a panel: Radix's `Collapsible`, headless. It has no styles. The
+styled [Collapsible](/components/collapsible.md) is the same, with shadcn's `data-slot`s. Each
+item of an [Accordion](/primitives/accordion.md) is a collapsible.
 
 <Example @name="collapsible-headless" @title="A disclosure" @align="start" />
 
@@ -19,28 +19,28 @@ import { Collapsible } from '@ember-joinery/primitives/collapsible'
 </template>
 ```
 
-- **The trigger** is a `<button type="button">` with `aria-expanded` and `aria-controls`, or
-  the yielded `c.trigger` modifier on an element of your own (a `<button>` without a `type`
-  becomes `type="button"`).
-- **The content** is always in the document, so `aria-controls` always names it: `hidden` and
-  empty while closed. Closing, it stays shown until its exit animation, on
-  `data-state="closed"`, ends (through [Presence](/primitives/presence.md)).
-- **Its size** is measured into `--radix-collapsible-content-height` and `-width` each time it
-  opens or closes, with its animation paused for the moment, so a keyframe can animate the
-  height to or from it, as the example does. Content open from the start doesn't animate in,
-  and isn't measured until it first changes, as in Radix.
+- **The trigger** is a `<button type="button">` with `aria-expanded` and `aria-controls`. Or put
+  the yielded `c.trigger` modifier on an element of your own. A `<button>` without a `type`
+  becomes `type="button"`.
+- **The content** is always in the document, so `aria-controls` always names it. While closed,
+  it is `hidden` and empty. When it closes, it stays shown until its exit animation on
+  `data-state="closed"` ends. [Presence](/primitives/presence.md) does this.
+- **Its size** goes into `--radix-collapsible-content-height` and `-width` each time it opens or
+  closes. The collapsible pauses its animation while it measures. Thus a keyframe can animate
+  the height to or from that size, as the example does. Content that is open from the start does
+  not animate in. As in Radix, the collapsible does not measure it until it first changes.
 - **State**: `@open` with `@onOpenChange` to control it, or `@defaultOpen` to start it open.
   `@disabled` disables the trigger.
 
-`@forceMount={{true}}` on `c.Content` keeps it rendered and shown while closed, for animating it
-yourself. Every part takes `@as` for another tag, and attributes.
+`@forceMount={{true}}` on `c.Content` keeps it rendered and shown while closed, so you can
+animate it yourself. Every part takes `@as` for another tag, and attributes.
 
 ### In a component
 
 `CollapsibleState` is the behaviour, for a component that renders its own parts, as the styled
 one does. Its `triggerSpec()` and `contentSpec({ shown })` are what the parts put on their
-elements, so a component can add its own attributes in a `part()` of its own, and
-`CollapsibleContent` renders the content with its presence, given the state and that part:
+elements. Thus a component can add its own attributes in a `part()` of its own. Given the state
+and that part, `CollapsibleContent` renders the content with its presence:
 
 ```ts
 import { CollapsibleState } from '@ember-joinery/primitives/collapsible'
@@ -57,18 +57,19 @@ class Disclosure extends Component {
 
 ## API
 
-| Argument        | Type                      | Default | What it does                               |
-| --------------- | ------------------------- | ------- | ------------------------------------------ |
-| `@open`         | `boolean`                 |         | The controlled open state                  |
-| `@defaultOpen`  | `boolean`                 | `false` | Whether it starts open, when uncontrolled  |
-| `@onOpenChange` | `(open: boolean) => void` |         | Called with each new open state            |
-| `@disabled`     | `boolean`                 | `false` | Whether the trigger can't open or close it |
-| `@as`           | tag name                  | `div`   | The tag to render                          |
-| `@name`         | `string`                  |         | Its name, for `CollapsibleHarness`         |
+| Argument        | Type                      | Default | What it does                                |
+| --------------- | ------------------------- | ------- | ------------------------------------------- |
+| `@open`         | `boolean`                 |         | The controlled open state                   |
+| `@defaultOpen`  | `boolean`                 | `false` | Whether it starts open, when uncontrolled   |
+| `@onOpenChange` | `(open: boolean) => void` |         | Called with each new open state             |
+| `@disabled`     | `boolean`                 | `false` | Whether the trigger cannot open or close it |
+| `@as`           | tag name                  | `div`   | The tag to render                           |
+| `@name`         | `string`                  |         | Its name, for `CollapsibleHarness`          |
 
 It yields `Trigger`, `Content`, `trigger` (the modifier), `isOpen` and `toggle`. Every part has
-`data-state` (`open` or `closed`) and, while disabled, `data-disabled`.
+`data-state` (`open` or `closed`). A disabled part also has `data-disabled`.
 
 ## Testing
 
-`CollapsibleHarness` drives it; see [Collapsible](/components/collapsible.md#testing).
+`CollapsibleHarness` drives the collapsible. See
+[Collapsible](/components/collapsible.md#testing).

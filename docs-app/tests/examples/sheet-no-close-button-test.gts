@@ -8,19 +8,19 @@ import SheetNoCloseButton from 'docs-app/examples/sheet-no-close-button'
 module('Example | sheet-no-close-button', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a press outside closes it', async function (assert) {
+  test('a press outside closes it', async function () {
     await render(<template><SheetNoCloseButton /></template>)
     const sheet = new SheetHarness()
-    assert.dom(sheet.trigger).hasText('Open Sheet')
+    await sheet.textOf('trigger').should.equal('Open Sheet')
     await sheet.open()
-    assert.strictEqual(sheet.side, 'right')
-    assert.strictEqual(sheet.closeButton, null)
-    assert.strictEqual(sheet.label, 'No Close Button')
+    await sheet.read('side').should.equal('right')
+    await sheet.read('closeButton').should.be.null()
+    await sheet.read('label').should.equal('No Close Button')
     await a11yAudit()
 
     await sheet.pressOutside()
-    assert.false(sheet.isOpen)
-    assert.dom(sheet.trigger).isFocused()
+    await sheet.read('isOpen').should.be.false()
+    await sheet.isFocusedAt('trigger').should.be.true()
     await a11yAudit()
   })
 })

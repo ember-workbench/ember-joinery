@@ -1,10 +1,10 @@
 # Resize Observer
 
-`resizeObserver(this)` is the app's one `ResizeObserver`, for watching an element's size from
-JavaScript. One observer for every element is much cheaper than one each, and the browser's
-harmless "ResizeObserver loop" message doesn't fail tests or reach error trackers. In a
-template, [`{{onResize}}`](/primitives/on-resize.md) uses it for you. It is ember-primitives'
-`resizeObserver`.
+`resizeObserver(this)` is the app's one `ResizeObserver`, to watch an element's size from
+JavaScript. One observer for every element costs much less than one for each element. Also, the
+browser's harmless "ResizeObserver loop" message does not fail tests or get to error trackers.
+In a template, [`{{onResize}}`](/primitives/on-resize.md) uses it for you. It is
+ember-primitives' `resizeObserver`.
 
 <Example @name="resize-observer-demo" @title="An element that shows its size" />
 
@@ -28,9 +28,10 @@ class Chart extends Component {
 }
 ```
 
-The callback hears the element's size once at the start, once it has one, and on each change.
+The callback gets the element's size once at the start, when it has one, and on each change.
 Pass `unobserve` the same function, as with `removeEventListener`. A second callback for an
-element already observed hears its current size too, and the first hears nothing new.
+element that is already observed also gets its current size. The first callback gets nothing
+new.
 
 ## API
 
@@ -46,9 +47,10 @@ element already observed hears its current size too, and the first hears nothing
 
 ### From ember-primitives
 
-The same. Joinery's `ignoreROError` also catches the message as an `error` event on `window`,
-not only through `window.onerror`, and a new callback for an element already observed hears
-its current size, where ember-primitives' waits for the next change.
+It is the same, with two differences. Joinery's `ignoreROError` also catches the message as an
+`error` event on `window`, not only through `window.onerror`. Also, a new callback for an
+element that is already observed gets its current size. ember-primitives' waits for the next
+change.
 
 ## Testing
 

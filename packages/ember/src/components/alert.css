@@ -21,3 +21,16 @@
 :where(.jn-alert-description) {
   @apply [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-foreground;
 }
+
+/*
+ * Written by hand, after the extracted rules: a deviation from upstream, for WCAG AA. Each
+ * style sheet gives a destructive alert's description 90% of --destructive
+ * (`*:data-[slot=alert-description]:text-destructive/90`). On --card in the light themes, axe
+ * measures 4.49:1, under the 4.5:1 that AA asks of small text. This rule gives it the full
+ * colour: 4.76:1 in the light themes, and 5.86:1 to 6.2:1 in the dark ones, in every style. It
+ * has the same selector as the sheets' rule, so it wins because it comes later. See the
+ * deviations in the plan's Summary.
+ */
+:where(.jn-alert-variant-destructive) {
+  @apply *:data-[slot=alert-description]:text-destructive;
+}

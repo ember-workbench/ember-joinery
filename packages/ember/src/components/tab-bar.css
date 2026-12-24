@@ -1,0 +1,282 @@
+/*
+ * Joinery's own: shadcn/ui has no tab bar, so nothing here is ported from upstream's style
+ * sheets, and it is the same in every style.
+ *
+ * The `<nav>` holds the bar at its edge and is a size container. The surface inside it is the
+ * material: the full-width bar, or the capsule. The search and the accessory are in the surface
+ * and are placed from its edges; `100cqi` is the width of the `<nav>`.
+ */
+:where(.jn-tab-bar) {
+  --tab-bar-height: 3.0625rem;
+  --tab-bar-minimized-height: 2.75rem;
+  --tab-bar-gap: 0.5rem;
+  --jn-tab-bar-size: var(--tab-bar-height);
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 20;
+  box-sizing: border-box;
+  display: block;
+  min-inline-size: 0;
+  container-type: inline-size;
+}
+
+:where(.jn-tab-bar[data-variant='floating']) {
+  --tab-bar-height: 3.5rem;
+  padding-block-end: calc(var(--jn-safe-bottom) + var(--tab-bar-gap));
+  /* The safe areas are physical sides: left is left in each text direction. */
+  padding-left: calc(var(--jn-safe-left) + 1rem);
+  padding-right: calc(var(--jn-safe-right) + 1rem);
+  /* The room beside the capsule lets a press through to the content. */
+  pointer-events: none;
+}
+
+:where(.jn-tab-bar[data-placement='top']) {
+  inset-block: 0 auto;
+  padding-block: calc(var(--jn-safe-top) + var(--tab-bar-gap)) 0;
+}
+
+:where(.jn-tab-bar[data-minimized]) {
+  --jn-tab-bar-size: var(--tab-bar-minimized-height);
+}
+
+:where(.jn-tab-bar-surface) {
+  box-sizing: border-box;
+  display: flex;
+  align-items: stretch;
+  block-size: calc(var(--jn-tab-bar-size) + var(--jn-safe-bottom));
+  padding-block-end: var(--jn-safe-bottom);
+  padding-left: var(--jn-safe-left);
+  padding-right: var(--jn-safe-right);
+  transition: block-size 200ms ease;
+}
+
+:where(.jn-tab-bar[data-variant='floating'] .jn-tab-bar-surface) {
+  block-size: var(--jn-tab-bar-size);
+  padding: 0;
+  border-radius: calc(var(--tab-bar-height) / 2);
+  box-shadow:
+    0 0 0 1px var(--border),
+    0 4px 16px -4px rgb(0 0 0 / 0.2);
+  pointer-events: auto;
+}
+
+/* The search is a capsule of its own, after the main one. */
+:where(.jn-tab-bar[data-variant='floating'] .jn-tab-bar-surface:has(> .jn-tab-bar-search)) {
+  margin-inline-end: calc(var(--jn-tab-bar-size) + var(--tab-bar-gap));
+}
+
+:where(.jn-tab-bar[data-placement='top'] .jn-tab-bar-surface),
+:where(.jn-tab-bar[data-placement='bottom'][data-variant='floating'][data-minimized])
+  :where(.jn-tab-bar-surface) {
+  inline-size: max-content;
+  max-inline-size: 100%;
+  margin-inline: 0;
+}
+
+:where(.jn-tab-bar[data-placement='top'] .jn-tab-bar-surface) {
+  margin-inline: auto;
+}
+
+:where(.jn-tab-bar-item) {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex: 1 1 0%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.125rem;
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+  padding: 0 0.25rem;
+  border-radius: 0.75rem;
+  color: var(--muted-foreground);
+  font-size: 0.625rem;
+  font-weight: 500;
+  line-height: 0.75rem;
+  text-decoration: none;
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:where(.jn-tab-bar[data-variant='floating'] .jn-tab-bar-item) {
+  min-inline-size: 4rem;
+  border-radius: calc(var(--tab-bar-height) / 2);
+}
+
+:where(.jn-tab-bar[data-variant='floating'][data-minimized] .jn-tab-bar-item) {
+  flex: 0 0 2.75rem;
+  min-inline-size: 2.75rem;
+}
+
+:where(.jn-tab-bar-item, .jn-tab-bar-search) > :where(svg) {
+  flex: none;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+}
+
+/* The label: a `<span>` with no class. */
+:where(.jn-tab-bar-item > span:not([class])) {
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Minimized, the label has no room, but assistive technology still reads it. */
+:where(.jn-tab-bar[data-minimized] .jn-tab-bar-item > span:not([class])),
+:where(.jn-tab-bar-badge-label) {
+  @apply sr-only;
+}
+
+:where(
+  .jn-tab-bar-item.active,
+  .jn-tab-bar-item[aria-current='page'],
+  .jn-tab-bar-search[aria-current='page']
+) {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+:where(.jn-tab-bar-item:focus-visible, .jn-tab-bar-search:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+:where(.jn-tab-bar-badge) {
+  position: absolute;
+  inset-block-start: 0.1875rem;
+  inset-inline-start: calc(50% + 0.25rem);
+  box-sizing: border-box;
+  min-inline-size: 1rem;
+  block-size: 1rem;
+  padding-inline: 0.25rem;
+  border-radius: 9999px;
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 0.625rem;
+  font-weight: 600;
+  line-height: 1rem;
+  text-align: center;
+}
+
+:where(.jn-tab-bar-badge[data-dot]) {
+  inset-block-start: 0.375rem;
+  inset-inline-start: calc(50% + 0.5rem);
+  min-inline-size: 0.5rem;
+  block-size: 0.5rem;
+  padding: 0;
+}
+
+:where(.jn-tab-bar-search) {
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--jn-tab-bar-size);
+  min-block-size: 2.75rem;
+  padding: 0;
+  border-radius: 9999px;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:where(.jn-tab-bar[data-variant='floating'] .jn-tab-bar-search) {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: calc(100% + var(--tab-bar-gap));
+  block-size: var(--jn-tab-bar-size);
+  min-block-size: 0;
+  color: var(--foreground);
+  box-shadow:
+    0 0 0 1px var(--border),
+    0 4px 16px -4px rgb(0 0 0 / 0.2);
+  transition: block-size 200ms ease;
+}
+
+/* Minimized, the search goes to the inline end of the `<nav>`, after the accessory. */
+:where(.jn-tab-bar[data-placement='bottom'][data-variant='floating'][data-minimized])
+  :where(.jn-tab-bar-search) {
+  inset-inline-start: calc(100cqi - var(--jn-tab-bar-size));
+}
+
+/* The accessory: a strip over the bar. It takes no room of its own. */
+:where(.jn-tab-bar-accessory) {
+  position: absolute;
+  z-index: 1;
+  inset-block-end: 100%;
+  inset-inline-start: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  inline-size: 100%;
+  inline-size: 100cqi;
+  min-block-size: 2.75rem;
+  /* The safe areas are physical sides: left is left in each text direction. */
+  padding-left: calc(var(--jn-safe-left) + 1rem);
+  padding-right: calc(var(--jn-safe-right) + 1rem);
+  border-block-start: 1px solid var(--border);
+  color: var(--foreground);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+:where(.jn-tab-bar[data-variant='floating'] .jn-tab-bar-accessory) {
+  inset-block-end: calc(100% + var(--tab-bar-gap));
+  padding-inline: 1rem;
+  border: 0;
+  border-radius: 1.375rem;
+  box-shadow:
+    0 0 0 1px var(--border),
+    0 4px 16px -4px rgb(0 0 0 / 0.2);
+}
+
+:where(.jn-tab-bar[data-placement='top'] .jn-tab-bar-accessory) {
+  inset-block: calc(100% + var(--tab-bar-gap)) auto;
+  inline-size: 100%;
+}
+
+/* Minimized, the accessory is in the row of the bar, between the bar and the search. */
+:where(.jn-tab-bar[data-placement='bottom'][data-variant='floating'][data-minimized])
+  :where(.jn-tab-bar-accessory) {
+  inset-block: 0;
+  inset-inline-start: calc(100% + var(--tab-bar-gap));
+  inline-size: calc(100cqi - 100% - var(--tab-bar-gap));
+  min-block-size: 0;
+}
+
+:where(.jn-tab-bar[data-placement='bottom'][data-variant='floating'][data-minimized])
+  :where(.jn-tab-bar-surface:has(> .jn-tab-bar-search) > .jn-tab-bar-accessory) {
+  inline-size: calc(100cqi - 100% - var(--tab-bar-gap) * 2 - var(--jn-tab-bar-size));
+}
+
+/*
+ * In an app shell's footer: the footer already keeps clear of the safe areas, so the bar goes
+ * back over that room and its surface fills the footer.
+ */
+:where([data-jn-app-shell-footer] > .jn-tab-bar) {
+  flex: 1 1 0%;
+  align-self: flex-start;
+  margin-left: calc(var(--jn-safe-left) * -1);
+  margin-right: calc(var(--jn-safe-right) * -1);
+}
+
+:where([data-jn-app-shell-footer] > .jn-tab-bar[data-variant='floating']) {
+  padding-block-end: var(--tab-bar-gap);
+}
+
+/* In an app shell's header: the header already keeps clear of the top safe area. */
+:where([data-jn-app-shell-header] > .jn-tab-bar[data-placement='top']) {
+  padding-block-start: var(--tab-bar-gap);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(.jn-tab-bar-surface, .jn-tab-bar-search) {
+    transition: none;
+  }
+}

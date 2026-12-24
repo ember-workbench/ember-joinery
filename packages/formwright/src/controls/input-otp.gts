@@ -1,9 +1,9 @@
 import Component from '@glimmer/component'
-import type { ControlSignature } from '@ember-formwright/ember'
+import type { ControlSignature, LengthArgs } from '@ember-formwright/ember'
 import { InputOTP, type InputOTPParts } from '@ember-joinery/ember'
 
 export interface InputOTPControlSignature {
-  Args: ControlSignature<string>['Args'] & {
+  Args: ControlSignature<string, Pick<LengthArgs, 'maxLength'>>['Args'] & {
     /**
      * How many slots each group holds, with a separator between groups: `[3, 3]` shows two
      * groups of three. Default: one group of `@maxLength` slots.

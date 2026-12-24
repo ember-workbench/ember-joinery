@@ -1,0 +1,183 @@
+/*
+ * Joinery's own: shadcn/ui has no split view, so nothing here is ported from upstream's style
+ * sheets, and it is the same in every style. The view wraps the app, so its elements are styled
+ * by `data-jn-split-view-*` attributes, not `data-slot` (base.css resets every `[data-slot]` and
+ * all it holds).
+ *
+ * The root is the box the view measures. The group in it holds the columns: the Resizable
+ * primitive lays it out as a flex row and sets each tiled column's share in its inline style.
+ * `--jn-split-view-sidebar` is the sidebar's default width, which the component sets.
+ */
+:where([data-jn-split-view]) {
+  --jn-split-view-sidebar: 16rem;
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  overflow: clip;
+}
+
+:where([data-jn-split-view-group]) {
+  flex: none;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* A column takes focus only from the view (it is not a control), so it shows no ring. */
+:where([data-jn-split-view-column]) {
+  box-sizing: border-box;
+  outline: none;
+}
+
+/* What a column holds: a block that fills the column and scrolls. */
+:where([data-jn-split-view-scroller]) {
+  box-sizing: border-box;
+  flex: 1 1 0%;
+  min-width: 0;
+  max-width: 100%;
+  max-height: 100%;
+  overflow: auto;
+}
+
+/* It is in the tab order, so the keyboard can scroll a column that holds only text. */
+:where([data-jn-split-view-scroller]:focus) {
+  outline: none;
+}
+
+:where([data-jn-split-view-scroller]:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+/* The line between two columns. Its hit area is wider than the line. */
+:where([data-jn-split-view-separator]) {
+  position: relative;
+  z-index: 1;
+  width: 1px;
+  background-color: var(--border);
+  outline: none;
+}
+
+:where([data-jn-split-view-separator])::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline: -3px;
+}
+
+:where([data-jn-split-view-separator]:focus-visible) {
+  background-color: var(--ring);
+  box-shadow: 0 0 0 1px var(--ring);
+}
+
+/*
+ * Overlay: the sidebar is over the detail, at the inline start, with a backdrop behind it. It is
+ * positioned from the root, so the group does not cut it.
+ */
+:where([data-jn-split-view-column][data-floating]) {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  z-index: 3;
+  display: flex;
+  width: var(--jn-split-view-sidebar);
+  max-width: 85%;
+  border-inline-end: 1px solid var(--border);
+  box-shadow: 0 0 2rem rgb(0 0 0 / 0.15);
+  outline: none;
+}
+
+/* A floating sidebar paints its own surface, so it gives its text the colour of that surface. */
+:where([data-jn-split-view-column][data-floating]:not(.jn-material)) {
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
+:where([data-jn-split-view-backdrop]) {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background-color: rgb(0 0 0 / 0.2);
+}
+
+/* Displace: the group is wider than the root by the sidebar, so the detail keeps its width. */
+:where([data-jn-split-view][data-sidebar='displaced'] > [data-jn-split-view-group]) {
+  width: calc(100% + var(--jn-split-view-sidebar));
+}
+
+/*
+ * Compact: one column at a time. The primitive sets `display` in each column's inline style, so
+ * only `!important` hides a column here. A sidebar over the column (`@compactMode="overlay"`)
+ * is not a column of the stack, so it stays.
+ */
+:where(
+  [data-jn-split-view][data-compact] > [data-jn-split-view-group] > [data-jn-split-view-separator]
+),
+:where(
+  [data-compact][data-compact-column='sidebar']
+    > [data-jn-split-view-group]
+    > [data-jn-split-view-column]:not([data-jn-split-view-column='sidebar'], [data-floating])
+),
+:where(
+  [data-compact][data-compact-column='content']
+    > [data-jn-split-view-group]
+    > [data-jn-split-view-column]:not([data-jn-split-view-column='content'], [data-floating])
+),
+:where(
+  [data-compact][data-compact-column='detail']
+    > [data-jn-split-view-group]
+    > [data-jn-split-view-column]:not([data-jn-split-view-column='detail'], [data-floating])
+) {
+  display: none !important;
+}
+
+/* The overlaid sidebar slides in, where the browser has `@starting-style`. */
+@media (prefers-reduced-motion: no-preference) {
+  :where([data-jn-split-view-column][data-floating]) {
+    transition: translate 200ms ease-out;
+  }
+
+  :where([data-jn-split-view-backdrop]) {
+    transition: opacity 200ms ease-out;
+  }
+
+  @starting-style {
+    :where([data-jn-split-view-column][data-floating]) {
+      translate: -100% 0;
+    }
+
+    :where([data-jn-split-view-column][data-floating]:dir(rtl)) {
+      translate: 100% 0;
+    }
+
+    :where([data-jn-split-view-backdrop]) {
+      opacity: 0;
+    }
+  }
+}
+
+/*
+ * With the shell toolbar, the rail is over the root's padding at the right, so the columns (and
+ * a displaced sidebar's push) keep the room beside it, as without a rail.
+ */
+:where([data-jn-split-view]:has(> [data-jn-shell-toolbar])) {
+  padding-right: var(--shell-toolbar-width);
+}
+
+:where([data-jn-split-view] > [data-jn-shell-toolbar]) {
+  position: absolute;
+  inset-block: 0;
+  right: 0;
+  z-index: 3;
+}
+
+/* The backdrop leaves the rail free, so its controls work while the sidebar is open. */
+:where([data-jn-split-view]:has(> [data-jn-shell-toolbar]) > [data-jn-split-view-backdrop]) {
+  right: var(--shell-toolbar-width);
+}

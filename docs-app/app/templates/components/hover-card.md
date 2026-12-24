@@ -1,6 +1,6 @@
 # Hover Card
 
-For sighted users to preview content available behind a link.
+Shows sighted users a preview of the content behind a link.
 
 <Example @name="hover-card-demo" @title="Hover Card" />
 
@@ -10,15 +10,15 @@ For sighted users to preview content available behind a link.
 pnpm add @ember-joinery/ember
 ```
 
-Or copy the source into your app, to change it as your own
+Or copy the source into your app, so that you can change it
 ([Copy components](/getting-started/copy.md)):
 
 ```bash
 npx ember-joinery add hover-card
 ```
 
-Import Joinery's CSS once (see [Installation](/getting-started/installation.md)), then the
-component where you use it:
+Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). Then import
+the component where you use it:
 
 ```gts
 import { HoverCard } from '@ember-joinery/ember'
@@ -39,8 +39,8 @@ import { HoverCard } from '@ember-joinery/ember'
 </template>
 ```
 
-`h.Trigger` is an `<a>`, as Radix's; the `trigger` modifier makes your own element or
-component the trigger, as upstream's `asChild` does (`<Button @variant="link" {{h.trigger}}>`).
+`h.Trigger` is an `<a>`, as Radix's is. The `trigger` modifier makes your own element or component
+the trigger, as upstream's `asChild` does (`<Button @variant="link" {{h.trigger}}>`).
 
 ## Composition
 
@@ -87,9 +87,9 @@ Use `@side` and `@align` on `h.Content` to control placement.
 
 ## RTL
 
-Joinery's components take their direction from the nearest `dir` (see
-[Direction](/primitives/direction.md)). `@side` is a physical side, as Radix's: `left` is on
-the left in both directions.
+Joinery's components get their direction from the nearest `dir` (see
+[Direction](/primitives/direction.md)). `@side` is a physical side, as Radix's is. `left` is on the
+left in both directions.
 
 <Example @name="hover-card-rtl" @title="RTL" @dir="rtl" />
 
@@ -129,17 +129,17 @@ isOpen, setOpen }`.
 
 ## Keyboard interactions
 
-| Key   | What it does                                      |
-| ----- | ------------------------------------------------- |
-| `Tab` | Focusing the trigger opens it, after `@openDelay` |
-| `Esc` | Closes it                                         |
+| Key   | What it does                                                    |
+| ----- | --------------------------------------------------------------- |
+| `Tab` | When the trigger gets focus, the card opens, after `@openDelay` |
+| `Esc` | Closes it                                                       |
 
 ## Accessibility
 
-- A hover card is for sighted users with a pointer: what it shows must also be behind its
-  link. Its links and buttons are taken out of the tab order, and a touch doesn't open it.
-- Focusing the trigger opens it too, so keyboard users see the preview.
-- Selecting text in it keeps it open.
+- A hover card is for sighted users with a pointer. What it shows must also be behind its link. The
+  card takes its links and buttons out of the tab order, and a touch does not open it.
+- When the trigger gets focus, the card opens too, so keyboard users see the preview.
+- When you select text in the card, the card stays open.
 
 ## Testing
 
@@ -150,7 +150,7 @@ import { HoverCardHarness } from '@ember-joinery/test-support'
 
 const card = new HoverCardHarness()
 await card.hover() // waits out the open delay
-assert.true(card.isOpen)
+await card.read('isOpen').should.be.true()
 await card.unhover() // and the close delay
 ```
 

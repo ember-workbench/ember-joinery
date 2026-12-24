@@ -1,5 +1,5 @@
 import { Card, Icon } from '@ember-joinery/ember'
-import { ChartContainer, ChartTooltipContent, type ChartConfig } from '@ember-joinery/chart'
+import { ChartContainer, ChartTooltipContent } from '@ember-joinery/chart'
 import { TrendingUp } from 'lucide'
 
 const chartData = [
@@ -11,12 +11,6 @@ const chartData = [
   { month: 'June', visitors: 214 },
 ]
 
-const chartConfig = {
-  visitors: {
-    label: 'Visitors',
-  },
-} satisfies ChartConfig
-
 const cellFill = (visitors: number) => (visitors > 0 ? 'var(--chart-1)' : 'var(--chart-2)')
 
 <template>
@@ -26,7 +20,8 @@ const cellFill = (visitors: number) => (visitors > 0 ? 'var(--chart-1)' : 'var(-
       <card.Description>January - June 2024</card.Description>
     </card.Header>
     <card.Content>
-      <ChartContainer @config={{chartConfig}} as |chart|>
+      <ChartContainer as |chart|>
+        <chart.Series @key="visitors" @label="Visitors" />
         <chart.BarChart @accessibilityLayer={{true}} @data={{chartData}} as |c|>
           <c.CartesianGrid @vertical={{false}} />
           <c.ChartTooltip

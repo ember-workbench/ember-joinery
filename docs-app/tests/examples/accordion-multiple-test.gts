@@ -8,20 +8,19 @@ import AccordionMultiple from 'docs-app/examples/accordion-multiple'
 module('Example | accordion-multiple', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('several items open at once', async function (assert) {
+  test('several items open at once', async function () {
     await render(<template><AccordionMultiple /></template>)
     const settings = new AccordionHarness()
-    assert.deepEqual(settings.titles, [
-      'Notification Settings',
-      'Privacy & Security',
-      'Billing & Subscription',
-    ])
-    assert.deepEqual(settings.openValues, ['notifications'])
+    await settings
+      .read('titles')
+      .should.eql(['Notification Settings', 'Privacy & Security', 'Billing & Subscription'])
+    await settings.read('openValues').should.eql(['notifications'])
 
     await settings.open('billing')
-    assert.deepEqual(settings.openValues, ['notifications', 'billing'], 'both stay open')
+    // both stay open
+    await settings.read('openValues').should.eql(['notifications', 'billing'])
     await settings.close('notifications')
-    assert.deepEqual(settings.openValues, ['billing'])
+    await settings.read('openValues').should.eql(['billing'])
     await a11yAudit()
   })
 })

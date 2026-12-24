@@ -10,8 +10,8 @@ packages imports. Its installation is [Power Calendar's](/components/power-calen
 
 </div>
 
-`PowerCalendarMultiple` is ember-power-calendar's multiple calendar drawn as shadcn's Calendar
-with `mode="multiple"`: each press adds a day, or removes one already chosen, and the chosen days
+`PowerCalendarMultiple` is ember-power-calendar's multiple calendar, drawn as shadcn's Calendar
+with `mode="multiple"`. Each press adds a day, or removes a day already chosen. The chosen days
 are filled.
 
 <Example @name="power-calendar-multiple-demo" @title="Power Calendar Multiple" />
@@ -24,10 +24,10 @@ import { PowerCalendarMultiple } from '@ember-joinery/power-calendar'
 <PowerCalendarMultiple @value={{this.days}} @onValueChange={{this.setDays}} @maxLength={{3}} />
 ```
 
-The value is an array of `Date`s at local midnight, in the order they were chosen. With
-`@maxLength` days chosen, only those can be pressed (the rest are disabled) until one is removed.
-It is controlled or not, as [Power Calendar](/components/power-calendar.md) is, and takes all of
-its arguments.
+The value is an array of `Date`s at local midnight, in the order that the user chose them. With
+`@maxLength` days chosen, the user can press only those (the rest are disabled), until the user
+removes one. Like [Power Calendar](/components/power-calendar.md), it works controlled or
+uncontrolled. It takes all of Power Calendar's arguments.
 
 ## API Reference
 
@@ -44,23 +44,23 @@ and:
 | `@maxLength`     | `number`          |                | The most days that can be chosen                          |
 | `@label`         | `string`          | `Choose dates` | The calendar's accessible name                            |
 
-Its root is `data-test-jn="power-calendar-multiple"`, its grid `aria-multiselectable`, and each
-chosen day `aria-selected` and `data-selected-single="true"`.
+Its root is `data-test-jn="power-calendar-multiple"`, and its grid is `aria-multiselectable`.
+Each chosen day has `aria-selected` and `data-selected-single="true"`.
 
 ## Keyboard interactions
 
-As [Power Calendar's](/components/power-calendar.md#keyboard-interactions); Enter or Space adds
+As [Power Calendar's](/components/power-calendar.md#keyboard-interactions). Enter or Space adds
 or removes the focused day.
 
 ## Testing
 
-`PowerCalendarHarness` drives it, with `selectDays(...dates)` to press several days in turn;
+`PowerCalendarHarness` drives it, with `selectDays(...dates)` to press several days in turn.
 `kind` is `multiple`.
 
 ```ts
 const days = new PowerCalendarHarness('days')
 await days.selectDays('2026-03-03', '2026-03-10')
-assert.deepEqual(days.selected, ['2026-03-03', '2026-03-10'])
+await days.read('selected').should.eql(['2026-03-03', '2026-03-10'])
 ```
 
 ## Built on

@@ -13,6 +13,7 @@ import {
   ButtonHarness,
   MessageHarness,
   tab,
+  the,
 } from '@ember-joinery/test-support'
 
 const VARIANTS: BubbleVariant[] = [
@@ -51,7 +52,7 @@ const TRANSPARENT = 'rgba(0, 0, 0, 0)'
 module('Integration | components | bubble', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it renders upstream classes and data attributes on every part', async function (assert) {
+  test('it renders upstream classes and data attributes on every part', async function () {
     await render(
       <template>
         <Bubble @name="hello" as |b|>
@@ -61,41 +62,43 @@ module('Integration | components | bubble', function (hooks) {
       </template>,
     )
     const bubble = new BubbleHarness('hello')
-    assert
-      .dom(bubble.element)
-      .hasTagName('div')
-      .hasClass('jn-bubble')
-      .hasClass('group/bubble', 'the marker its content looks for')
-      .hasClass('jn-bubble-variant-default')
-      .hasAttribute('data-slot', 'bubble')
-      .hasAttribute('data-variant', 'default', "upstream's default")
-      .hasAttribute('data-align', 'start', "upstream's default")
-    assert
-      .dom(bubble.content)
-      .hasTagName('div')
-      .hasClass('jn-bubble-content')
-      .hasAttribute('data-slot', 'bubble-content')
-    assert
-      .dom(bubble.reactions)
-      .hasClass('jn-bubble-reactions')
-      .hasClass('jn-bubble-reactions-side-bottom', "upstream's default side")
-      .hasClass('jn-bubble-reactions-align-end', "upstream's default alignment")
-      .hasAttribute('data-slot', 'bubble-reactions')
-      .hasAttribute('data-side', 'bottom')
-      .hasAttribute('data-align', 'end')
-      .hasAttribute('role', 'img', 'your attributes')
-    assert.strictEqual(bubble.text, 'I checked the registry output and removed the stale route.')
-    assert.strictEqual(bubble.variant, 'default')
-    assert.strictEqual(bubble.align, 'start')
-    assert.true(bubble.hasReactions)
-    assert.strictEqual(bubble.reactionsLabel, 'Reaction: thumbs up')
-    assert.strictEqual(bubble.reactionsSide, 'bottom')
-    assert.strictEqual(bubble.reactionsAlign, 'end')
-    assert.false(bubble.isInteractive)
+    await bubble.tagNameOf().should.equal('div')
+    await bubble.classesOf().should.include('jn-bubble')
+    // the marker its content looks for
+    await bubble.classesOf().should.include('group/bubble')
+    await bubble.classesOf().should.include('jn-bubble-variant-default')
+    await bubble.attributeOf('element', 'data-slot').should.equal('bubble')
+    // upstream's default
+    await bubble.attributeOf('element', 'data-variant').should.equal('default')
+    // upstream's default
+    await bubble.attributeOf('element', 'data-align').should.equal('start')
+    await bubble.tagNameOf('content').should.equal('div')
+    await bubble.classesOf('content').should.include('jn-bubble-content')
+    await bubble.attributeOf('content', 'data-slot').should.equal('bubble-content')
+    await bubble.classesOf('reactions').should.include('jn-bubble-reactions')
+    // upstream's default side
+    await bubble.classesOf('reactions').should.include('jn-bubble-reactions-side-bottom')
+    // upstream's default alignment
+    await bubble.classesOf('reactions').should.include('jn-bubble-reactions-align-end')
+    await bubble.attributeOf('reactions', 'data-slot').should.equal('bubble-reactions')
+    await bubble.attributeOf('reactions', 'data-side').should.equal('bottom')
+    await bubble.attributeOf('reactions', 'data-align').should.equal('end')
+    // your attributes
+    await bubble.attributeOf('reactions', 'role').should.equal('img')
+    await bubble
+      .read('text')
+      .should.equal('I checked the registry output and removed the stale route.')
+    await bubble.read('variant').should.equal('default')
+    await bubble.read('align').should.equal('start')
+    await bubble.read('hasReactions').should.be.true()
+    await bubble.read('reactionsLabel').should.equal('Reaction: thumbs up')
+    await bubble.read('reactionsSide').should.equal('bottom')
+    await bubble.read('reactionsAlign').should.equal('end')
+    await bubble.read('isInteractive').should.be.false()
     await a11yAudit()
   })
 
-  test('every variant renders its classes, and the style sheet styles each', async function (assert) {
+  test('every variant renders its classes, and the style sheet styles each', async function () {
     await render(
       <template>
         <div style="width: 400px">
@@ -110,52 +113,70 @@ module('Integration | components | bubble', function (hooks) {
     const content = (name: string) => getComputedStyle(new BubbleHarness(name).content)
     for (const variant of VARIANTS) {
       const bubble = new BubbleHarness(variant)
-      assert.strictEqual(bubble.variant, variant)
-      assert.dom(bubble.element).hasClass(`jn-bubble-variant-${variant}`)
+      await bubble.read('variant').should.equal(variant)
+      await bubble.classesOf().should.include(`jn-bubble-variant-${variant}`)
     }
     const primary = content('default')
-    assert.notStrictEqual(primary.backgroundColor, TRANSPARENT, 'bg-primary')
-    assert.notStrictEqual(primary.color, content('muted').color, 'text-primary-foreground')
-    assert.notStrictEqual(content('secondary').backgroundColor, TRANSPARENT, 'bg-secondary')
-    assert.notStrictEqual(content('muted').backgroundColor, TRANSPARENT, 'bg-muted')
-    assert.notStrictEqual(content('tinted').backgroundColor, TRANSPARENT, 'a tint of the primary')
-    assert.notStrictEqual(
-      content('tinted').backgroundColor,
-      primary.backgroundColor,
-      'softer than the primary',
-    )
-    assert.strictEqual(content('outline').borderTopWidth, '1px')
-    assert.notStrictEqual(content('outline').borderTopColor, TRANSPARENT, 'border-border')
-    assert.strictEqual(content('default').borderTopColor, TRANSPARENT, 'a border, transparent')
-    assert.notStrictEqual(content('destructive').backgroundColor, TRANSPARENT, 'a tint of red')
-    assert.notStrictEqual(content('destructive').color, content('muted').color, 'text-destructive')
+    // bg-primary
+    await the(primary.backgroundColor).should.not.equal(TRANSPARENT)
+    // text-primary-foreground
+    await the(primary.color).should.not.equal(content('muted').color)
+    // bg-secondary
+    await the(content('secondary').backgroundColor).should.not.equal(TRANSPARENT)
+    // bg-muted
+    await the(content('muted').backgroundColor).should.not.equal(TRANSPARENT)
+    // a tint of the primary
+    await the(content('tinted').backgroundColor).should.not.equal(TRANSPARENT)
+    // softer than the primary
+    await the(content('tinted').backgroundColor).should.not.equal(primary.backgroundColor)
+    await the(content('outline').borderTopWidth).should.equal('1px')
+    // border-border
+    await the(content('outline').borderTopColor).should.not.equal(TRANSPARENT)
+    // a border, transparent
+    await the(content('default').borderTopColor).should.equal(TRANSPARENT)
+    // a tint of red
+    await the(content('destructive').backgroundColor).should.not.equal(TRANSPARENT)
+    // text-destructive
+    await the(content('destructive').color).should.not.equal(content('muted').color)
 
     // Nova's content: rounded-xl, px-3 py-2, text-sm leading-relaxed.
-    assert.strictEqual(primary.paddingInlineStart, '12px', 'px-3')
-    assert.strictEqual(primary.paddingTop, '8px', 'py-2')
-    assert.strictEqual(primary.fontSize, '14px', 'text-sm')
-    assert.strictEqual(primary.lineHeight, '22.75px', 'leading-relaxed')
-    assert.strictEqual(primary.borderTopLeftRadius, '14px', 'rounded-xl')
-    assert.strictEqual(primary.overflow, 'hidden')
-    assert.strictEqual(primary.overflowWrap, 'break-word', 'wrap-break-word')
+    // px-3
+    await the(primary.paddingInlineStart).should.equal('12px')
+    // py-2
+    await the(primary.paddingTop).should.equal('8px')
+    // text-sm
+    await the(primary.fontSize).should.equal('14px')
+    // leading-relaxed
+    await the(primary.lineHeight).should.equal('22.75px')
+    // rounded-xl
+    await the(primary.borderTopLeftRadius).should.equal('14px')
+    await the(primary.overflow).should.equal('hidden')
+    // wrap-break-word
+    await the(primary.overflowWrap).should.equal('break-word')
 
     const ghost = content('ghost')
-    assert.strictEqual(ghost.backgroundColor, TRANSPARENT, 'unframed')
-    assert.strictEqual(ghost.paddingTop, '0px', 'p-0')
-    assert.strictEqual(ghost.borderTopLeftRadius, '0px', 'rounded-none')
+    // unframed
+    await the(ghost.backgroundColor).should.equal(TRANSPARENT)
+    // p-0
+    await the(ghost.paddingTop).should.equal('0px')
+    // rounded-none
+    await the(ghost.borderTopLeftRadius).should.equal('0px')
 
     const root = (name: string) => getComputedStyle(new BubbleHarness(name).element)
-    assert.strictEqual(root('default').display, 'flex')
-    assert.strictEqual(root('default').flexDirection, 'column')
-    assert.strictEqual(root('default').rowGap, '4px', 'gap-1')
-    assert.strictEqual(root('default').position, 'relative')
-    assert.strictEqual(root('default').maxWidth, '80%', 'up to 80% of the row')
-    assert.strictEqual(root('ghost').maxWidth, '100%', 'data-[variant=ghost]:max-w-full')
+    await the(root('default').display).should.equal('flex')
+    await the(root('default').flexDirection).should.equal('column')
+    // gap-1
+    await the(root('default').rowGap).should.equal('4px')
+    await the(root('default').position).should.equal('relative')
+    // up to 80% of the row
+    await the(root('default').maxWidth).should.equal('80%')
+    // data-[variant=ghost]:max-w-full
+    await the(root('ghost').maxWidth).should.equal('100%')
     await a11yAudit(ALL_BUT_CONTRAST)
     await a11yAudit(BUT_THE_DESTRUCTIVE_TEXT, { runOnly: ['color-contrast'] })
   })
 
-  test("the Bubble page's CSS brings the destructive bubble's text up to AA", async function (assert) {
+  test("the Bubble page's CSS brings the destructive bubble's text up to AA", async function () {
     await render(
       <template>
         <style>
@@ -168,12 +189,12 @@ module('Integration | components | bubble', function (hooks) {
         </Bubble>
       </template>,
     )
-    assert.strictEqual(new BubbleHarness('failed').variant, 'destructive')
+    await new BubbleHarness('failed').read('variant').should.equal('destructive')
     // Its contrast passes with nothing left out.
     await a11yAudit({ include: [['#ember-testing-container']] }, { runOnly: ['color-contrast'] })
   })
 
-  test('a bubble sizes to its content, up to 80% of the row', async function (assert) {
+  test('a bubble sizes to its content, up to 80% of the row', async function () {
     await render(
       <template>
         <div style="width: 400px; display: flex; flex-direction: column">
@@ -194,13 +215,16 @@ module('Integration | components | bubble', function (hooks) {
       </template>,
     )
     const width = (name: string) => new BubbleHarness(name).element.offsetWidth
-    assert.ok(width('short') < 60, 'w-fit: as wide as its text')
-    assert.strictEqual(Math.round(width('long')), 320, 'max-w-[80%]')
-    assert.strictEqual(Math.round(width('ghost')), 400, 'a ghost bubble takes the row')
+    // w-fit: as wide as its text
+    await the(width('short') < 60).should.be.true()
+    // max-w-[80%]
+    await the(Math.round(width('long'))).should.equal(320)
+    // a ghost bubble takes the row
+    await the(Math.round(width('ghost'))).should.equal(400)
     await a11yAudit()
   })
 
-  test('@align="end" puts the bubble and its content at the end, and so does the message around it', async function (assert) {
+  test('@align="end" puts the bubble and its content at the end, and so does the message around it', async function () {
     class State {
       @tracked align: 'start' | 'end' = 'end'
     }
@@ -220,44 +244,35 @@ module('Integration | components | bubble', function (hooks) {
       </template>,
     )
     const mine = new BubbleHarness('mine')
-    assert.strictEqual(mine.align, 'end')
-    assert.strictEqual(
-      flexAlignment(getComputedStyle(mine.element).alignSelf),
-      'flex-end',
-      'data-[align=end]:self-end',
-    )
-    assert.strictEqual(
-      flexAlignment(getComputedStyle(mine.content).alignSelf),
-      'flex-end',
-      'group-data-[align=end]/bubble:self-end',
-    )
+    await mine.read('align').should.equal('end')
+    // data-[align=end]:self-end
+    await the(flexAlignment(getComputedStyle(mine.element).alignSelf)).should.equal('flex-end')
+    // group-data-[align=end]/bubble:self-end
+    await the(flexAlignment(getComputedStyle(mine.content).alignSelf)).should.equal('flex-end')
     const parent = mine.element.parentElement!.getBoundingClientRect()
-    assert.strictEqual(
-      Math.round(mine.element.getBoundingClientRect().right),
+    // at the end of the row
+    await the(Math.round(mine.element.getBoundingClientRect().right)).should.equal(
       Math.round(parent.right),
-      'at the end of the row',
     )
 
     state.align = 'start'
     await settled()
-    assert.strictEqual(mine.align, 'start', 'the attribute follows')
-    assert.strictEqual(
-      Math.round(mine.element.getBoundingClientRect().left),
+    // the attribute follows
+    await mine.read('align').should.equal('start')
+    // back at the start
+    await the(Math.round(mine.element.getBoundingClientRect().left)).should.equal(
       Math.round(parent.left),
-      'back at the start',
     )
 
     const inside = new MessageHarness('row').find(BubbleHarness)
-    assert.strictEqual(inside.align, 'start', 'its own @align is left alone')
-    assert.strictEqual(
-      flexAlignment(getComputedStyle(inside.element).alignSelf),
-      'flex-end',
-      "group-data-[align=end]/message:self-end: the message's side wins",
-    )
+    // its own @align is left alone
+    await inside.read('align').should.equal('start')
+    // group-data-[align=end]/message:self-end: the message's side wins
+    await the(flexAlignment(getComputedStyle(inside.element).alignSelf)).should.equal('flex-end')
     await a11yAudit()
   })
 
-  test('reactions overlap the bubble edge, at the side and end they are given', async function (assert) {
+  test('reactions overlap the bubble edge, at the side and end they are given', async function () {
     await render(
       <template>
         <div
@@ -283,45 +298,52 @@ module('Integration | components | bubble', function (hooks) {
     )
     const bottomEnd = new BubbleHarness('bottom-end')
     const reactions = getComputedStyle(bottomEnd.reactions)
-    assert.strictEqual(reactions.position, 'absolute')
-    assert.strictEqual(reactions.zIndex, '10', 'z-10')
-    assert.strictEqual(reactions.display, 'flex')
-    assert.strictEqual(reactions.bottom, '0px', 'bottom-0')
-    assert.strictEqual(reactions.insetInlineEnd, '12px', 'end-3')
-    assert.ok(px(reactions.borderTopLeftRadius) >= px(reactions.height) / 2, 'rounded-full')
-    assert.notStrictEqual(reactions.backgroundColor, TRANSPARENT, 'bg-muted')
-    assert.notStrictEqual(reactions.boxShadow, 'none', 'ring-3 ring-card')
-    assert.strictEqual(reactions.paddingInlineStart, '6px', 'px-1.5')
+    await the(reactions.position).should.equal('absolute')
+    // z-10
+    await the(reactions.zIndex).should.equal('10')
+    await the(reactions.display).should.equal('flex')
+    // bottom-0
+    await the(reactions.bottom).should.equal('0px')
+    // end-3
+    await the(reactions.insetInlineEnd).should.equal('12px')
+    // rounded-full
+    await the(px(reactions.borderTopLeftRadius) >= px(reactions.height) / 2).should.be.true()
+    // bg-muted
+    await the(reactions.backgroundColor).should.not.equal(TRANSPARENT)
+    // ring-3 ring-card
+    await the(reactions.boxShadow).should.not.equal('none')
+    // px-1.5
+    await the(reactions.paddingInlineStart).should.equal('6px')
     const bubble = bottomEnd.element.getBoundingClientRect()
     const row = bottomEnd.reactions.getBoundingClientRect()
-    assert.ok(row.top < bubble.bottom && row.bottom > bubble.bottom, 'over the bottom edge')
+    // over the bottom edge
+    await the(row.top < bubble.bottom && row.bottom > bubble.bottom).should.be.true()
     const scale = scaleOf(bottomEnd.element)
-    assert.strictEqual(Math.round(row.right), Math.round(bubble.right - 12 * scale), 'at the end')
+    // at the end
+    await the(Math.round(row.right)).should.equal(Math.round(bubble.right - 12 * scale))
 
     const topStart = new BubbleHarness('top-start')
-    assert.strictEqual(topStart.reactionsSide, 'top')
-    assert.strictEqual(topStart.reactionsAlign, 'start')
-    assert
-      .dom(topStart.reactions)
-      .hasClass('jn-bubble-reactions-side-top')
-      .hasClass('jn-bubble-reactions-align-start')
+    await topStart.read('reactionsSide').should.equal('top')
+    await topStart.read('reactionsAlign').should.equal('start')
+    await topStart.classesOf('reactions').should.include('jn-bubble-reactions-side-top')
+    await topStart.classesOf('reactions').should.include('jn-bubble-reactions-align-start')
     const top = topStart.reactions.getBoundingClientRect()
     const edge = topStart.element.getBoundingClientRect()
-    assert.ok(top.top < edge.top && top.bottom > edge.top, 'over the top edge')
-    assert.strictEqual(Math.round(top.left), Math.round(edge.left + 12 * scale), 'start-3')
+    // over the top edge
+    await the(top.top < edge.top && top.bottom > edge.top).should.be.true()
+    // start-3
+    await the(Math.round(top.left)).should.equal(Math.round(edge.left + 12 * scale))
 
     const withButton = new BubbleHarness('button')
-    assert.strictEqual(
-      getComputedStyle(withButton.reactions).paddingTop,
-      '0px',
-      'has-[button]:p-0: the button brings its own',
-    )
-    assert.strictEqual(withButton.reactionsLabel, 'Yes, run it', 'without a label, its text')
-    assert.strictEqual(withButton.find(ButtonHarness).label, 'Yes, run it')
+    // has-[button]:p-0: the button brings its own
+    await the(getComputedStyle(withButton.reactions).paddingTop).should.equal('0px')
+    // without a label, its text
+    await withButton.read('reactionsLabel').should.equal('Yes, run it')
+    await withButton.find(ButtonHarness).read('label').should.equal('Yes, run it')
     await a11yAudit()
   })
 
-  test('content as a button: in the tab order, a focus ring, and a click', async function (assert) {
+  test('content as a button: in the tab order, a focus ring, and a click', async function () {
     let clicks = 0
     const reply = () => clicks++
     await render(
@@ -333,36 +355,38 @@ module('Integration | components | bubble', function (hooks) {
       </template>,
     )
     const bubble = new BubbleHarness('reply')
-    assert.dom(bubble.content).hasTagName('button').hasClass('jn-bubble-content')
-    assert.true(bubble.isInteractive)
+    await bubble.tagNameOf('content').should.equal('button')
+    await bubble.classesOf('content').should.include('jn-bubble-content')
+    await bubble.read('isInteractive').should.be.true()
     const style = getComputedStyle(bubble.content)
-    assert.strictEqual(style.textAlign, 'start', '[button]:text-start, not centred')
-    assert.strictEqual(style.outlineStyle, 'none', '[button,a]:outline-none: the ring replaces it')
-    assert.ok(style.transitionProperty.includes('color'), '[button,a]:transition-colors')
-    assert.strictEqual(style.fontSize, '14px', 'the bubble text, not the browser button font')
+    // [button]:text-start, not centred
+    await the(style.textAlign).should.equal('start')
+    // [button,a]:outline-none: the ring replaces it
+    await the(style.outlineStyle).should.equal('none')
+    // [button,a]:transition-colors
+    await the(style.transitionProperty.includes('color')).should.be.true()
+    // the bubble text, not the browser button font
+    await the(style.fontSize).should.equal('14px')
 
     await new ButtonHarness('before').focus()
     await tab()
-    assert.true(bubble.isFocused, 'Tab reaches it')
+    // Tab reaches it
+    await bubble.read('isFocused').should.be.true()
     if (bubble.content.matches(':focus-visible')) {
-      assert.notStrictEqual(
-        getComputedStyle(bubble.content).boxShadow,
-        'none',
-        '[button,a]:focus-visible:ring-3',
-      )
+      // [button,a]:focus-visible:ring-3
+      await the(getComputedStyle(bubble.content).boxShadow).should.not.equal('none')
     } else {
-      assert.ok(true, 'this browser gave programmatic focus no focus ring')
+      // this browser gave programmatic focus no focus ring
+      await the(true).should.be.true()
     }
-    assert.ok(
-      bubble.content instanceof HTMLButtonElement,
-      'a native <button>: the browser presses it on Enter and Space',
-    )
+    // a native <button>: the browser presses it on Enter and Space
+    await the(bubble.content instanceof HTMLButtonElement).should.be.true()
     await bubble.click()
-    assert.strictEqual(clicks, 1)
+    await the(clicks).should.equal(1)
     await a11yAudit()
   })
 
-  test('the content modifier makes your own element or component the content', async function (assert) {
+  test('the content modifier makes your own element or component the content', async function () {
     ;(this.owner as unknown as { setupRouter(): void }).setupRouter()
     await render(
       <template>
@@ -378,28 +402,24 @@ module('Integration | components | bubble', function (hooks) {
       </template>,
     )
     const link = new BubbleHarness('link')
-    assert
-      .dom(link.content)
-      .hasTagName('a')
-      .hasAttribute('href', '/')
-      .hasClass('mine')
-      .hasClass('jn-bubble-content')
-      .hasAttribute('data-slot', 'bubble-content')
-    assert.true(link.isInteractive)
-    assert.strictEqual(link.text, 'Open the dashboard')
-    assert.notStrictEqual(
-      getComputedStyle(link.content).backgroundColor,
-      TRANSPARENT,
-      "the variant's background reaches it",
-    )
+    await link.tagNameOf('content').should.equal('a')
+    await link.attributeOf('content', 'href').should.equal('/')
+    await link.classesOf('content').should.include('mine')
+    await link.classesOf('content').should.include('jn-bubble-content')
+    await link.attributeOf('content', 'data-slot').should.equal('bubble-content')
+    await link.read('isInteractive').should.be.true()
+    await link.read('text').should.equal('Open the dashboard')
+    // the variant's background reaches it
+    await the(getComputedStyle(link.content).backgroundColor).should.not.equal(TRANSPARENT)
     const reactions = new BubbleHarness('reactions')
-    assert.dom(reactions.reactions).hasTagName('ul').hasAttribute('data-side', 'top')
-    assert.strictEqual(reactions.reactionsAlign, 'start')
-    assert.strictEqual(getComputedStyle(reactions.reactions).position, 'absolute')
+    await reactions.tagNameOf('reactions').should.equal('ul')
+    await reactions.attributeOf('reactions', 'data-side').should.equal('top')
+    await reactions.read('reactionsAlign').should.equal('start')
+    await the(getComputedStyle(reactions.reactions).position).should.equal('absolute')
     await a11yAudit()
   })
 
-  test('a group stacks bubbles closer, each on its own side', async function (assert) {
+  test('a group stacks bubbles closer, each on its own side', async function () {
     await render(
       <template>
         <BubbleGroup @name="mine">
@@ -410,20 +430,23 @@ module('Integration | components | bubble', function (hooks) {
       </template>,
     )
     const group = new BubbleGroupHarness('mine')
-    assert.dom(group.element).hasClass('jn-bubble-group').hasAttribute('data-slot', 'bubble-group')
+    await group.classesOf().should.include('jn-bubble-group')
+    await group.attributeOf('element', 'data-slot').should.equal('bubble-group')
     const style = getComputedStyle(group.element)
-    assert.strictEqual(style.display, 'flex')
-    assert.strictEqual(style.flexDirection, 'column')
-    assert.strictEqual(style.rowGap, '8px', 'gap-2')
-    assert.deepEqual(
-      group.bubbles.map(bubble => bubble.text),
-      ['You tell me!', 'It worked yesterday. You broke it!', 'Find the bug and fix it.'],
-    )
-    assert.true(group.bubbles.every(bubble => bubble.align === 'end'))
+    await the(style.display).should.equal('flex')
+    await the(style.flexDirection).should.equal('column')
+    // gap-2
+    await the(style.rowGap).should.equal('8px')
+    await the(group.bubbles.map(bubble => bubble.text)).should.eql([
+      'You tell me!',
+      'It worked yesterday. You broke it!',
+      'Find the bug and fix it.',
+    ])
+    await the(group.bubbles.every(bubble => bubble.align === 'end')).should.be.true()
     await a11yAudit()
   })
 
-  test('every part takes @as', async function (assert) {
+  test('every part takes @as', async function () {
     await render(
       <template>
         <BubbleGroup @as="section" @name="section" aria-label="Thread">
@@ -434,16 +457,19 @@ module('Integration | components | bubble', function (hooks) {
         </BubbleGroup>
       </template>,
     )
-    assert.dom(new BubbleGroupHarness('section').element).hasTagName('section')
+    await new BubbleGroupHarness('section').tagNameOf().should.equal('section')
     const bubble = new BubbleHarness('article')
-    assert.dom(bubble.element).hasTagName('article').hasClass('jn-bubble')
-    assert.dom(bubble.content).hasTagName('p').hasClass('jn-bubble-content')
-    assert.dom(bubble.reactions).hasTagName('span').hasClass('jn-bubble-reactions')
-    assert.strictEqual(getComputedStyle(bubble.reactions).display, 'flex')
+    await bubble.tagNameOf().should.equal('article')
+    await bubble.classesOf().should.include('jn-bubble')
+    await bubble.tagNameOf('content').should.equal('p')
+    await bubble.classesOf('content').should.include('jn-bubble-content')
+    await bubble.tagNameOf('reactions').should.equal('span')
+    await bubble.classesOf('reactions').should.include('jn-bubble-reactions')
+    await the(getComputedStyle(bubble.reactions).display).should.equal('flex')
     await a11yAudit()
   })
 
-  test('RTL: an end bubble sits on the left, and its reactions at its left end', async function (assert) {
+  test('RTL: an end bubble sits on the left, and its reactions at its left end', async function () {
     await render(
       <template>
         <DirectionProvider @dir="rtl">
@@ -461,18 +487,17 @@ module('Integration | components | bubble', function (hooks) {
     )
     const start = new BubbleHarness('start')
     const row = start.element.parentElement!.getBoundingClientRect()
-    assert.strictEqual(
-      Math.round(start.element.getBoundingClientRect().right),
+    // the start is on the right
+    await the(Math.round(start.element.getBoundingClientRect().right)).should.equal(
       Math.round(row.right),
-      'the start is on the right',
     )
     const end = new BubbleHarness('end')
     const bubble = end.element.getBoundingClientRect()
-    assert.strictEqual(Math.round(bubble.left), Math.round(row.left), 'the end is on the left')
-    assert.strictEqual(
-      Math.round(end.reactions.getBoundingClientRect().left),
+    // the end is on the left
+    await the(Math.round(bubble.left)).should.equal(Math.round(row.left))
+    // end-3: the reactions at the left
+    await the(Math.round(end.reactions.getBoundingClientRect().left)).should.equal(
       Math.round(bubble.left + 12 * scaleOf(end.element)),
-      'end-3: the reactions at the left',
     )
     await a11yAudit()
   })
@@ -484,11 +509,11 @@ module('Integration | components | bubble', function (hooks) {
       </template>,
     )
     const bare = new BubbleHarness('bare')
-    assert.false(bare.hasReactions)
-    assert.strictEqual(bare.reactionsLabel, '')
-    assert.strictEqual(bare.reactionsSide, null)
-    assert.strictEqual(bare.reactionsAlign, null)
-    assert.false(bare.isFocused)
+    await bare.read('hasReactions').should.be.false()
+    await bare.read('reactionsLabel').should.equal('')
+    await bare.read('reactionsSide').should.be.null()
+    await bare.read('reactionsAlign').should.be.null()
+    await bare.read('isFocused').should.be.false()
     assert.throws(() => bare.reactions, /no "reactions" part found in bubble "bare"/)
     await a11yAudit()
   })

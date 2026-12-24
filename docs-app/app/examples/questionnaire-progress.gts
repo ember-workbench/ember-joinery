@@ -1,12 +1,5 @@
 import { Questionnaire, toast } from '@ember-joinery/ember'
 
-const items = [
-  { name: 'scope', required: true },
-  { name: 'strategy', required: true },
-  { name: 'tests', required: true },
-  { name: 'delivery', required: true },
-]
-
 function handleSubmit(event: SubmitEvent) {
   event.preventDefault()
 
@@ -22,13 +15,7 @@ const segments = (current: number, total: number) =>
   Array.from({ length: total }, (_, index) => index < current)
 
 <template>
-  <Questionnaire
-    class="mx-auto max-w-md"
-    @defaultItem="scope"
-    @items={{items}}
-    @onSubmit={{handleSubmit}}
-    as |q|
-  >
+  <Questionnaire class="mx-auto max-w-md" @defaultItem="scope" @onSubmit={{handleSubmit}} as |q|>
     <q.Progress class="w-full" as |p|>
       <div class="mb-2 flex gap-1.5" aria-hidden="true">
         {{#each (segments p.current p.total) as |filled|}}

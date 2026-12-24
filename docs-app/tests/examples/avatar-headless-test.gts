@@ -2,28 +2,31 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { AvatarHarness } from '@ember-joinery/test-support'
+import { AvatarHarness, the } from '@ember-joinery/test-support'
 import AvatarHeadless from 'docs-app/examples/avatar-headless'
 
 module('Example | avatar-headless', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('an image, a broken one with a delayed fallback, and the status yielded', async function (assert) {
+  test('an image, a broken one with a delayed fallback, and the status yielded', async function () {
     // render() waits for the images, and for the fallback's 600ms delay.
     await render(<template><AvatarHeadless /></template>)
     const [github, broken, shadcn] = AvatarHarness.findAll()
-    assert.strictEqual(github!.size, null, 'headless: no size, no styles of its own')
-    assert.true(github!.isLoaded || github!.isError)
-    assert.strictEqual(
-      github!.label,
-      github!.isLoaded ? 'GitHub profile picture of NullVoxPopuli' : 'NVP',
-    )
+    // headless: no size, no styles of its own
+    await github!.read('size').should.be.null()
+    await the(github!.isLoaded || github!.isError).should.be.true()
+    await github!
+      .read('label')
+      .should.equal(github!.isLoaded ? 'GitHub profile picture of NullVoxPopuli' : 'NVP')
 
-    assert.true(broken!.isError, 'a broken URL fails')
-    assert.dom(broken!.element).hasAttribute('data-error')
-    assert.strictEqual(broken!.fallbackText, 'NVP', 'shown after its delay')
+    // a broken URL fails
+    await broken!.read('isError').should.be.true()
+    await broken!.attributeOf('element', 'data-error').should.not.be.null()
+    // shown after its delay
+    await broken!.read('fallbackText').should.equal('NVP')
 
-    assert.strictEqual(shadcn!.label, shadcn!.isLoaded ? '@shadcn' : 'CN', 'its own @src')
+    // its own @src
+    await shadcn!.read('label').should.equal(shadcn!.isLoaded ? '@shadcn' : 'CN')
     await a11yAudit()
   })
 })

@@ -8,7 +8,7 @@ import Component from '@glimmer/component'
 import { hash } from '@ember/helper'
 import type Owner from '@ember/owner'
 import type { ComponentLike, WithBoundArgs } from '@glint/template'
-import { Registry } from './registry.ts'
+import { PartRegistry } from '@ember-joinery/primitives/part-registry'
 import type { DataKey, DomainBound } from './cartesian.ts'
 import type { DotArgs } from './parts.gts'
 import type { PolarPosition, PolarTick, PolarViewBox } from './polar-geometry.ts'
@@ -238,7 +238,7 @@ export interface PolarRadiusAxisSignature {
 /** The axis out from a polar chart's centre: recharts' `PolarRadiusAxis`. */
 export class PolarRadiusAxis extends Part<PolarRadiusAxisSignature> {
   readonly kind = 'radius-axis'
-  readonly labels = new Registry<RadiusAxisLabel>()
+  readonly labels = new PartRegistry<RadiusAxisLabel>()
 
   registerLabel = (label: RadiusAxisLabel): void => this.labels.add(label)
   unregisterLabel = (label: RadiusAxisLabel): void => this.labels.remove(label)
@@ -372,7 +372,7 @@ export interface RadialBarSignature {
 /** A bar round the chart for each row: recharts' `RadialBar`. */
 export class RadialBar extends Part<RadialBarSignature> {
   readonly kind = 'radial-bar'
-  readonly labels = new Registry<PolarLabelList>()
+  readonly labels = new PartRegistry<PolarLabelList>()
 
   registerLabel = (label: PolarLabelList): void => this.labels.add(label)
   unregisterLabel = (label: PolarLabelList): void => this.labels.remove(label)

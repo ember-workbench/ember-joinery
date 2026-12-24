@@ -8,12 +8,14 @@ import AspectRatioHeadless from 'docs-app/examples/aspect-ratio-headless'
 module('Example | aspect-ratio-headless', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a box held to 16:9 at the width of its container', async function (assert) {
+  test('a box held to 16:9 at the width of its container', async function () {
     await render(<template><AspectRatioHeadless /></template>)
     const box = new AspectRatioHarness()
-    assert.strictEqual(box.width, 256, 'w-64')
-    assert.strictEqual(box.height, 144, '256 × 9 / 16')
-    assert.dom(box.element).hasText('16 : 9')
+    // w-64
+    await box.read('width').should.equal(256)
+    // 256 × 9 / 16
+    await box.read('height').should.equal(144)
+    await box.textOf().should.equal('16 : 9')
     await a11yAudit()
   })
 })

@@ -1,5 +1,5 @@
 import { Card, Icon } from '@ember-joinery/ember'
-import { ChartContainer, ChartTooltipContent, type ChartConfig } from '@ember-joinery/chart'
+import { ChartContainer, ChartTooltipContent } from '@ember-joinery/chart'
 import { TrendingUp } from 'lucide'
 
 const chartData = [
@@ -10,33 +10,17 @@ const chartData = [
   { browser: 'other', visitors: 90, fill: 'var(--color-other)' },
 ]
 
-const chartConfig = {
-  visitors: {
-    label: 'Visitors',
-  },
-  chrome: {
-    label: 'Chrome',
-    color: 'var(--chart-1)',
-  },
-  safari: {
-    label: 'Safari',
-    color: 'var(--chart-2)',
-  },
-  firefox: {
-    label: 'Firefox',
-    color: 'var(--chart-3)',
-  },
-  edge: {
-    label: 'Edge',
-    color: 'var(--chart-4)',
-  },
-  other: {
-    label: 'Other',
-    color: 'var(--chart-5)',
-  },
-} satisfies ChartConfig
+// The labels: the series declare them, and the label list shows them.
+const labels = {
+  visitors: 'Visitors',
+  chrome: 'Chrome',
+  safari: 'Safari',
+  firefox: 'Firefox',
+  edge: 'Edge',
+  other: 'Other',
+}
 
-const browserLabel = (value: string) => chartConfig[value as keyof typeof chartConfig]?.label
+const browserLabel = (value: string) => labels[value as keyof typeof labels]
 
 <template>
   <Card class="flex flex-col" as |card|>
@@ -46,10 +30,15 @@ const browserLabel = (value: string) => chartConfig[value as keyof typeof chartC
     </card.Header>
     <card.Content class="flex-1 pb-0">
       <ChartContainer
-        @config={{chartConfig}}
         class="mx-auto aspect-square max-h-[250px] [&_.recharts-text]:fill-background"
         as |chart|
       >
+        <chart.Series @key="visitors" @label={{labels.visitors}} />
+        <chart.Series @key="chrome" @label={{labels.chrome}} @color="var(--chart-1)" />
+        <chart.Series @key="safari" @label={{labels.safari}} @color="var(--chart-2)" />
+        <chart.Series @key="firefox" @label={{labels.firefox}} @color="var(--chart-3)" />
+        <chart.Series @key="edge" @label={{labels.edge}} @color="var(--chart-4)" />
+        <chart.Series @key="other" @label={{labels.other}} @color="var(--chart-5)" />
         <chart.PieChart as |c|>
           <c.ChartTooltip
             @content={{component ChartTooltipContent nameKey="visitors" hideLabel=true}}

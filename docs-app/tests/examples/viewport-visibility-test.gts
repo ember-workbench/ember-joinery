@@ -24,17 +24,18 @@ class FeedHarness extends Harness {
 module('Example | viewport-visibility', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('the video plays while half of it is in view', async function (assert) {
+  test('the video plays while half of it is in view', async function () {
     await render(<template><ViewportVisibility /></template>)
     const feed = new FeedHarness()
     await feed.scrollToTop()
-    assert.strictEqual(feed.status, 'Paused')
+    await feed.read('status').should.equal('Paused')
 
     await feed.scrollToVideo()
-    assert.strictEqual(feed.status, 'Playing')
+    await feed.read('status').should.equal('Playing')
 
     await feed.scrollToTop()
-    assert.strictEqual(feed.status, 'Paused', 'paused again out of view')
+    // paused again out of view
+    await feed.read('status').should.equal('Paused')
     await a11yAudit()
   })
 })

@@ -8,17 +8,18 @@ import MarkerShimmer from 'docs-app/examples/marker-shimmer'
 module('Example | marker-shimmer', function (hooks) {
   setupRenderingTest(hooks)
 
-  test("streaming status text, with shadcn's shimmer utility on the content", async function (assert) {
+  test("streaming status text, with shadcn's shimmer utility on the content", async function () {
     await render(<template><MarkerShimmer /></template>)
     const [thinking, reading] = MarkerHarness.findAll()
-    assert.strictEqual(thinking!.text, 'Thinking...')
-    assert.strictEqual(reading!.text, 'Reading 4 files')
-    assert.strictEqual(reading!.variant, 'separator')
+    await thinking!.read('text').should.equal('Thinking...')
+    await reading!.read('text').should.equal('Reading 4 files')
+    await reading!.read('variant').should.equal('separator')
     for (const marker of [thinking!, reading!]) {
-      assert.true(marker.isStatus)
-      const style = getComputedStyle(marker.content)
-      assert.notStrictEqual(style.animationName, 'none', 'the shimmer animates')
-      assert.notStrictEqual(style.backgroundImage, 'none', 'a gradient, clipped to the text')
+      await marker.read('isStatus').should.be.true()
+      // the shimmer animates
+      await marker.styleOf('content', 'animation-name').should.not.equal('none')
+      // a gradient, clipped to the text
+      await marker.styleOf('content', 'background-image').should.not.equal('none')
     }
     await a11yAudit()
   })

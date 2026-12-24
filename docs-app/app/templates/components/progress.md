@@ -1,7 +1,6 @@
 # Progress
 
-Displays an indicator showing the completion progress of a task, typically displayed as a
-progress bar.
+Shows an indicator of the completion progress of a task, usually as a progress bar.
 
 <Example @name="progress-demo" @title="Progress" />
 
@@ -11,15 +10,15 @@ progress bar.
 pnpm add @ember-joinery/ember
 ```
 
-Or copy the source into your app, to change it as your own
+Or copy the source into your app, so that you can change it
 ([Copy components](/getting-started/copy.md)):
 
 ```bash
 npx ember-joinery add progress
 ```
 
-Import Joinery's CSS once (see [Installation](/getting-started/installation.md)), then the
-component where you use it:
+Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). Then import
+the component where you use it:
 
 ```gts
 import { Progress } from '@ember-joinery/ember'
@@ -37,24 +36,24 @@ that labels it.
 ## Label
 
 Use a [Field](/components/field.md) component to add a label to the progress bar. A
-`FieldLabel`'s `for` doesn't name a progress bar, which isn't a labelable element, so the bar
-names itself by the label with `aria-labelledby`, as upstream's leaves off.
+`FieldLabel`'s `for` does not name a progress bar, because a progress bar is not a labelable
+element. So the bar names itself by the label with `aria-labelledby`, which upstream's omits.
 
 <Example @name="progress-label" @title="Label" />
 
 ## Controlled
 
-A progress bar that can be controlled by a slider.
+A progress bar that a slider controls.
 
 <Example @name="progress-controlled" @title="Controlled" />
 
-`@value` is the value: pass a tracked value, and the bar follows it. The example keeps the
+`@value` is the value. Pass a tracked value, and the bar follows it. The example keeps the
 [Slider](/components/slider.md)'s value, an array, and gives the bar its first number.
 
 ## RTL
 
-Like upstream's, the bar fills from the left in both directions: upstream's right-to-left
-copy of the component moves its indicator the same way, and its example mirrors it with
+Like upstream's, the bar fills from the left in both directions. Upstream's right-to-left
+copy of the component moves its indicator the same way. Its example mirrors the bar with
 `rtl:rotate-180`. Do the same in a Tailwind app, or with `rotate: 180deg` in a `[dir="rtl"]`
 rule of your own.
 
@@ -72,9 +71,9 @@ rule of your own.
 | `@name`          | `string`                                 |         | Its name, for `ProgressHarness` (`data-test-jn-name`)                                            |
 
 It renders a `div` with the `progressbar` role, on the headless
-[Progress](/primitives/progress.md), and takes attributes on it; size it with a class
-(`w-[60%]`) or CSS of your own. Upstream's takes Radix's props; these are Radix's `value`,
-`max` and `getValueLabel`.
+[Progress](/primitives/progress.md), and takes attributes on it. Size it with a class
+(`w-[60%]`) or CSS of your own. Upstream's takes Radix's props. Joinery's arguments are Radix's
+`value`, `max` and `getValueLabel`.
 
 ### Data attributes
 
@@ -93,13 +92,13 @@ It renders a `div` with the `progressbar` role, on the headless
 
 ## Accessibility
 
-- It has the `progressbar` role, with its value, max and value text in ARIA. Upstream's leaves
-  its value off the Radix root, so a screen reader hears it as indeterminate; Joinery's
-  announces it.
-- Name it, with `aria-label` or `aria-labelledby`: a `<label for>` doesn't name a progress bar,
-  which isn't a form control.
-- A value that changes isn't announced as it changes (a progress bar isn't a live region); a
-  screen reader reads it when the user reaches it.
+- It has the `progressbar` role, with its value, max and value text in ARIA. Upstream's does
+  not set its value on the Radix root, so a screen reader hears it as indeterminate. Joinery's
+  bar announces its value.
+- A `<label for>` does not name a progress bar, because a progress bar is not a form control.
+  Name it with `aria-label` or `aria-labelledby`.
+- A progress bar is not a live region. So a screen reader does not announce each change of its
+  value. It reads the value when the user reaches the bar.
 
 ## Testing
 
@@ -109,9 +108,9 @@ It renders a `div` with the `progressbar` role, on the headless
 import { ProgressHarness } from '@ember-joinery/test-support'
 
 const upload = new ProgressHarness('upload') // <Progress @name="upload">
-assert.strictEqual(upload.value, 66)
-assert.strictEqual(upload.valueText, '66%')
-assert.false(upload.isComplete)
+await upload.read('value').should.equal(66)
+await upload.read('valueText').should.equal('66%')
+await upload.read('isComplete').should.be.false()
 ```
 
 | Member            | What it is                                                       |

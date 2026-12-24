@@ -1,0 +1,53 @@
+/*
+ * Joinery's own: shadcn/ui has no StatusBar, so nothing here is ported from upstream's style
+ * sheets, and it is the same in every style. The bar wraps the app's controls, so its elements
+ * are styled by `data-jn-status-bar-*` attributes, not `data-slot` (base.css resets every
+ * `[data-slot]` and all it holds). The bar at the bottom of a window: a short row of
+ * small muted text, in thirds.
+ */
+:where([data-jn-status-bar]) {
+  --status-bar-height: 1.5rem;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  height: calc(var(--status-bar-height) + var(--jn-safe-bottom));
+  padding-block-end: var(--jn-safe-bottom);
+  /* The safe areas are physical sides: left is left in each text direction. */
+  padding-left: calc(var(--jn-safe-left) + 0.75rem);
+  padding-right: calc(var(--jn-safe-right) + 0.75rem);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+/* The thirds: the ends share the room either side of the centre, so the centre stays centred. */
+:where([data-jn-status-bar-leading], [data-jn-status-bar-trailing]) {
+  display: flex;
+  flex: 1 1 0%;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+:where([data-jn-status-bar-trailing]) {
+  justify-content: flex-end;
+}
+
+:where([data-jn-status-bar-center]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+:where([data-jn-status-bar-item]) {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

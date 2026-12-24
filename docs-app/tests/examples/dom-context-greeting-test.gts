@@ -17,9 +17,9 @@ class GreetingHarness extends Harness {
 module('Example | dom-context-greeting', function (hooks) {
   setupRenderingTest(hooks)
 
-  test("the consumer reads the provider's data", async function (assert) {
+  test("the consumer reads the provider's data", async function () {
     await render(<template><DomContextGreeting /></template>)
-    assert.strictEqual(new GreetingHarness().text, 'hello, world!')
+    await new GreetingHarness().read('text').should.equal('hello, world!')
     await a11yAudit()
   })
 })

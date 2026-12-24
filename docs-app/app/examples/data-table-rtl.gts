@@ -1,38 +1,8 @@
-import Component from '@glimmer/component'
 import { fn } from '@ember/helper'
 import { on } from '@ember/modifier'
-import type { TOC } from '@ember/component/template-only'
-import { ArrowUpDown, ChevronDown, MoreHorizontal } from 'lucide'
-import { Button, Checkbox, DropdownMenu, Icon, Input, Table } from '@ember-joinery/ember'
-import type { CheckedState } from '@ember-joinery/primitives/checkbox'
-import {
-  DataTable,
-  columnFilteringFeature,
-  columnVisibilityFeature,
-  createColumnHelper,
-  createFilteredRowModel,
-  createPaginatedRowModel,
-  createSortedRowModel,
-  createTable,
-  filterFn_includesString,
-  flexComponent,
-  rowPaginationFeature,
-  rowSelectionFeature,
-  rowSortingFeature,
-  sortFn_alphanumeric,
-  sortFn_text,
-  tableFeatures,
-  tableState,
-  type CellComponentSignature,
-  type Column,
-  type ColumnFiltersState,
-  type ColumnVisibilityState,
-  type HeaderComponentSignature,
-  type Row,
-  type RowSelectionState,
-  type SortingState,
-  type Table as TanStackTable,
-} from '@ember-joinery/data-table'
+import { ChevronDown, MoreHorizontal } from 'lucide'
+import { Button, DropdownMenu, Icon, Input } from '@ember-joinery/ember'
+import { DataTable, type DefaultFeatures, type Table } from '@ember-joinery/data-table'
 
 // Shown right to left (the frame's RTL switch, or dir="rtl" on any ancestor), in upstream's
 // Arabic: its preview opens in Arabic, and the frame has no language picker. These are its
@@ -61,23 +31,6 @@ const text = {
   pending: 'قيد الانتظار',
 }
 const language = 'ar'
-
-// New in v9: declare the features this table uses — anything you don't
-// register is tree-shaken out of the bundle.
-const features = tableFeatures({
-  columnFilteringFeature,
-  columnVisibilityFeature,
-  rowPaginationFeature,
-  rowSelectionFeature,
-  rowSortingFeature,
-  filteredRowModel: createFilteredRowModel(),
-  paginatedRowModel: createPaginatedRowModel(),
-  sortedRowModel: createSortedRowModel(),
-  filterFns: { includesString: filterFn_includesString },
-  sortFns: { alphanumeric: sortFn_alphanumeric, text: sortFn_text },
-})
-
-const columnHelper = createColumnHelper<typeof features, Payment>()
 
 const data: Payment[] = [
   {
@@ -119,22 +72,14 @@ type Payment = {
   email: string
 }
 
-type Features = typeof features
+type Payments = Table<DefaultFeatures, Payment>
 
-// What upstream writes inline in each column's JSX: a template calls them.
-const pageSelection = (table: TanStackTable<Features, Payment>): CheckedState =>
-  table.getIsAllPageRowsSelected() || (table.getIsSomePageRowsSelected() && 'indeterminate')
-const toggleAllPageRows = (table: TanStackTable<Features, Payment>, value: CheckedState) =>
-  table.toggleAllPageRowsSelected(!!value)
-const toggleRow = (row: Row<Features, Payment>, value: CheckedState) => row.toggleSelected(!!value)
-const toggleSorting = (column: Column<Features, Payment>) =>
-  column.toggleSorting(column.getIsSorted() === 'asc')
 const copyPaymentId = (payment: Payment) => navigator.clipboard.writeText(payment.id)
-const formatted = (amount: unknown) =>
+const formatted = (amount: number) =>
   new Intl.NumberFormat('ar-SA', {
     style: 'currency',
     currency: 'USD',
-  }).format(parseFloat(String(amount)))
+  }).format(amount)
 const statusMap: Record<string, string> = {
   success: text.success,
   processing: text.processing,
@@ -142,146 +87,60 @@ const statusMap: Record<string, string> = {
   pending: text.pending,
 }
 const statusOf = (status: unknown) => statusMap[String(status)]
+const emailFilter = (table: Payments) =>
+  (table.getColumn('email')?.getFilterValue() as string) ?? ''
+const filterEmails = (table: Payments, value: string) =>
+  table.getColumn('email')?.setFilterValue(value)
+const hideableColumns = (table: Payments) =>
+  table.getAllColumns().filter(column => column.getCanHide())
 const not = (value: boolean) => !value
 
-const SelectAll: TOC<HeaderComponentSignature<Features, Payment>> = <template>
-  <Checkbox
-    @checked={{pageSelection @table}}
-    @onCheckedChange={{fn toggleAllPageRows @table}}
-    aria-label={{text.selectAll}}
-  />
-</template>
-
-const SelectRow: TOC<CellComponentSignature<Features, Payment>> = <template>
-  <Checkbox
-    @checked={{(@row.getIsSelected)}}
-    @onCheckedChange={{fn toggleRow @row}}
-    aria-label={{text.selectRow}}
-  />
-</template>
-
-const StatusCell: TOC<CellComponentSignature<Features, Payment>> = <template>
-  <div class="capitalize">{{statusOf (@row.getValue "status")}}</div>
-</template>
-
-const EmailHeader: TOC<HeaderComponentSignature<Features, Payment>> = <template>
-  <Button @variant="ghost" {{on "click" (fn toggleSorting @column)}}>
-    {{text.email}}
-    <Icon @icon={{ArrowUpDown}} />
-  </Button>
-</template>
-
-const EmailCell: TOC<CellComponentSignature<Features, Payment>> = <template>
-  <div class="lowercase">{{@row.getValue "email"}}</div>
-</template>
-
-const AmountHeader = <template>
-  <div class="text-start">{{text.amount}}</div>
-</template>
-
-const AmountCell: TOC<CellComponentSignature<Features, Payment>> = <template>
-  <div class="text-start font-medium">{{formatted (@row.getValue "amount")}}</div>
-</template>
-
-// Upstream's actions column has no header; a visually hidden one names its cells' column, as
-// a header cell must have a name (axe's empty-table-header).
-const ActionsHeader = <template>
-  <span class="sr-only">{{text.actions}}</span>
-</template>
-
-const Actions: TOC<CellComponentSignature<Features, Payment>> = <template>
-  {{#let @row.original as |payment|}}
-    <DropdownMenu as |m|>
-      <Button @variant="ghost" @size="icon-xs" {{m.trigger}}>
-        <span class="sr-only">{{text.openMenu}}</span>
-        <Icon @icon={{MoreHorizontal}} />
-      </Button>
-      <m.Content @align="end" class="w-40" data-lang={{language}}>
-        <m.Group>
-          <m.Label>{{text.actions}}</m.Label>
-          <m.Item {{on "click" (fn copyPaymentId payment)}}>
-            {{text.copyPaymentId}}
-          </m.Item>
-        </m.Group>
-        <m.Separator />
-        <m.Group>
-          <m.Item>{{text.viewCustomer}}</m.Item>
-          <m.Item>{{text.viewPaymentDetails}}</m.Item>
-        </m.Group>
-      </m.Content>
-    </DropdownMenu>
-  {{/let}}
-</template>
-
-const columns = columnHelper.columns([
-  columnHelper.display({
-    id: 'select',
-    header: flexComponent(SelectAll),
-    cell: flexComponent(SelectRow),
-    enableSorting: false,
-    enableHiding: false,
-  }),
-  columnHelper.accessor('status', {
-    header: text.status,
-    cell: flexComponent(StatusCell),
-  }),
-  columnHelper.accessor('email', {
-    header: flexComponent(EmailHeader),
-    cell: flexComponent(EmailCell),
-  }),
-  columnHelper.accessor('amount', {
-    header: flexComponent(AmountHeader),
-    cell: flexComponent(AmountCell),
-  }),
-  columnHelper.display({
-    id: 'actions',
-    enableHiding: false,
-    header: flexComponent(ActionsHeader),
-    cell: flexComponent(Actions),
-  }),
-])
-
-// DataTable marks each part for DataTableHarness (dt.filter, dt.head, dt.row…), and gives the
-// header cells the aria-sort upstream's leave out.
-export default class DataTableRtl extends Component {
-  sorting = tableState<SortingState>([])
-  columnFilters = tableState<ColumnFiltersState>([])
-  columnVisibility = tableState<ColumnVisibilityState>({})
-  rowSelection = tableState<RowSelectionState>({})
-
-  table = createTable(() => ({
-    features,
-    data,
-    columns,
-    onSortingChange: this.sorting.set,
-    onColumnFiltersChange: this.columnFilters.set,
-    onColumnVisibilityChange: this.columnVisibility.set,
-    onRowSelectionChange: this.rowSelection.set,
-    state: {
-      sorting: this.sorting.value,
-      columnFilters: this.columnFilters.value,
-      columnVisibility: this.columnVisibility.value,
-      rowSelection: this.rowSelection.value,
-    },
-  }))
-
-  get emailFilter(): string {
-    return (this.table.getColumn('email')?.getFilterValue() as string) ?? ''
-  }
-
-  filterEmails = (value: string) => this.table.getColumn('email')?.setFilterValue(value)
-
-  get hideableColumns() {
-    return this.table.getAllColumns().filter(column => column.getCanHide())
-  }
-
-  <template>
-    <DataTable @table={{this.table}} class="w-full" as |dt|>
+// The columns are in the template, as in the Data Table example, with upstream's Arabic. The
+// selection column takes the names of its checkboxes, and <:empty> says "No results.".
+<template>
+  <DataTable @data={{data}} @tableClass="overflow-hidden rounded-md border" class="w-full">
+    <:columns as |t|>
+      <t.SelectionColumn @selectAllLabel={{text.selectAll}} @selectRowLabel={{text.selectRow}} />
+      <t.Column @id="status" @label={{text.status}}>
+        <:cell as |c|><div class="capitalize">{{statusOf c.value}}</div></:cell>
+      </t.Column>
+      <t.Column @id="email" @label={{text.email}} @sortable={{true}} @filter="includesString">
+        <:cell as |c|><div class="lowercase">{{c.value}}</div></:cell>
+      </t.Column>
+      <t.Column @id="amount" @label={{text.amount}}>
+        <:cell as |c|><div class="font-medium">{{formatted c.value}}</div></:cell>
+      </t.Column>
+      <t.Column @id="actions" @label={{text.actions}} @sortable={{false}} @hideable={{false}}>
+        <:header as |h|><span class="sr-only">{{h.label}}</span></:header>
+        <:cell as |c|>
+          <DropdownMenu as |m|>
+            <Button @variant="ghost" @size="icon-xs" {{m.trigger}}>
+              <span class="sr-only">{{text.openMenu}}</span>
+              <Icon @icon={{MoreHorizontal}} />
+            </Button>
+            <m.Content @align="end" class="w-40" data-lang={{language}}>
+              <m.Group>
+                <m.Label>{{text.actions}}</m.Label>
+                <m.Item {{on "click" (fn copyPaymentId c.row)}}>
+                  {{text.copyPaymentId}}
+                </m.Item>
+              </m.Group>
+              <m.Separator />
+              <m.Group>
+                <m.Item>{{text.viewCustomer}}</m.Item>
+                <m.Item>{{text.viewPaymentDetails}}</m.Item>
+              </m.Group>
+            </m.Content>
+          </DropdownMenu>
+        </:cell>
+      </t.Column>
+    </:columns>
+    <:toolbar as |dt|>
       <div class="flex items-center gap-2 py-4">
         <Input
           placeholder={{text.filterEmails}}
-          @value={{this.emailFilter}}
-          @onValueChange={{this.filterEmails}}
+          @value={{emailFilter dt.table}}
+          @onValueChange={{fn filterEmails dt.table}}
           class="max-w-sm"
           {{dt.filter "email"}}
         />
@@ -292,7 +151,7 @@ export default class DataTableRtl extends Component {
           </Button>
           <m.Content @align="start" data-lang={{language}}>
             <m.Group>
-              {{#each this.hideableColumns key="id" as |column|}}
+              {{#each (hideableColumns dt.table) key="id" as |column|}}
                 <m.CheckboxItem
                   class="capitalize"
                   @checked={{(column.getIsVisible)}}
@@ -305,46 +164,13 @@ export default class DataTableRtl extends Component {
           </m.Content>
         </DropdownMenu>
       </div>
-      <div class="overflow-hidden rounded-md border">
-        <Table as |t|>
-          <t.Header>
-            {{#each (this.table.getHeaderGroups) key="id" as |headerGroup|}}
-              <t.Row>
-                {{#each headerGroup.headers key="id" as |header|}}
-                  <t.Head {{dt.head header}}>
-                    {{#unless header.isPlaceholder}}
-                      <this.table.FlexRender @header={{header}} />
-                    {{/unless}}
-                  </t.Head>
-                {{/each}}
-              </t.Row>
-            {{/each}}
-          </t.Header>
-          <t.Body>
-            {{#let (this.table.getRowModel) as |rowModel|}}
-              {{#each rowModel.rows key="id" as |row|}}
-                <t.Row data-state={{if (row.getIsSelected) "selected"}} {{dt.row row}}>
-                  {{#each (row.getVisibleCells) key="id" as |cell|}}
-                    <t.Cell>
-                      <this.table.FlexRender @cell={{cell}} />
-                    </t.Cell>
-                  {{/each}}
-                </t.Row>
-              {{else}}
-                <t.Row>
-                  <t.Cell colspan={{columns.length}} class="h-24 text-center">
-                    {{text.noResults}}
-                  </t.Cell>
-                </t.Row>
-              {{/each}}
-            {{/let}}
-          </t.Body>
-        </Table>
-      </div>
+    </:toolbar>
+    <:empty>{{text.noResults}}</:empty>
+    <:footer as |dt|>
       <div class="flex items-center justify-end gap-2 py-4">
         <div class="flex-1 text-sm text-muted-foreground">
           {{#let
-            (this.table.getFilteredSelectedRowModel) (this.table.getFilteredRowModel)
+            (dt.table.getFilteredSelectedRowModel) (dt.table.getFilteredRowModel)
             as |selected filtered|
           }}
             {{selected.rows.length}}
@@ -357,8 +183,8 @@ export default class DataTableRtl extends Component {
           <Button
             @variant="outline"
             @size="sm"
-            disabled={{not (this.table.getCanPreviousPage)}}
-            {{on "click" this.table.previousPage}}
+            disabled={{not (dt.table.getCanPreviousPage)}}
+            {{on "click" dt.table.previousPage}}
             {{dt.previousPage}}
           >
             {{text.previous}}
@@ -366,14 +192,14 @@ export default class DataTableRtl extends Component {
           <Button
             @variant="outline"
             @size="sm"
-            disabled={{not (this.table.getCanNextPage)}}
-            {{on "click" this.table.nextPage}}
+            disabled={{not (dt.table.getCanNextPage)}}
+            {{on "click" dt.table.nextPage}}
             {{dt.nextPage}}
           >
             {{text.next}}
           </Button>
         </div>
       </div>
-    </DataTable>
-  </template>
-}
+    </:footer>
+  </DataTable>
+</template>

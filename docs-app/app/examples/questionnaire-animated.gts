@@ -1,11 +1,5 @@
 import { Questionnaire, toast } from '@ember-joinery/ember'
 
-const items = [
-  { name: 'task', required: true },
-  { name: 'review', required: true },
-  { name: 'delivery', required: true },
-]
-
 function handleSubmit(event: SubmitEvent) {
   event.preventDefault()
 
@@ -17,13 +11,7 @@ function handleSubmit(event: SubmitEvent) {
 }
 
 <template>
-  <Questionnaire
-    class="mx-auto max-w-md"
-    @defaultItem="task"
-    @items={{items}}
-    @onSubmit={{handleSubmit}}
-    as |q|
-  >
+  <Questionnaire class="mx-auto max-w-md" @defaultItem="task" @onSubmit={{handleSubmit}} as |q|>
     <q.Progress />
 
     <q.Item

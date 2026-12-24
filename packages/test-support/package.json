@@ -1,6 +1,6 @@
 {
   "name": "@ember-joinery/test-support",
-  "version": "1.0.1",
+  "version": "2.4.0",
   "description": "A test harness for every Joinery primitive and component, driven through data-test-jn selectors and ARIA.",
   "keywords": [
     "ember-addon",
@@ -13,11 +13,11 @@
   "author": "Joe Gaudet <joe@joegaudet.com>",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/joegaudet/ember-joinery.git",
+    "url": "git+https://github.com/ember-workbench/ember-joinery.git",
     "directory": "packages/test-support"
   },
-  "homepage": "https://joegaudet.com/ember-joinery/",
-  "bugs": "https://github.com/joegaudet/ember-joinery/issues",
+  "homepage": "https://ember-workbench.dev/joinery/",
+  "bugs": "https://github.com/ember-workbench/ember-joinery/issues",
   "type": "module",
   "exports": {
     ".": {
@@ -42,7 +42,10 @@
   },
   "dependencies": {
     "@embroider/addon-shim": "^1.10.3",
-    "@sindresorhus/is": "^8.1.0"
+    "@harnessed-ts/core": ">=0.10.0 <0.12.0",
+    "@harnessed-ts/ember": ">=0.10.0 <0.12.0",
+    "@sindresorhus/is": "^8.1.0",
+    "@testing-library/dom": "^10.4.2"
   },
   "peerDependencies": {
     "@ember/test-helpers": ">= 5.0.0"

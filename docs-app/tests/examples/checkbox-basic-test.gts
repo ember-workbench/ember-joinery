@@ -8,17 +8,17 @@ import CheckboxBasic from 'docs-app/examples/checkbox-basic'
 module('Example | checkbox-basic', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a checkbox beside its field label', async function (assert) {
+  test('a checkbox beside its field label', async function () {
     await render(<template><CheckboxBasic /></template>)
     const field = new FieldHarness()
     const terms = field.find(CheckboxHarness)
 
-    assert.strictEqual(field.orientation, 'horizontal')
-    assert.strictEqual(terms.label, 'Accept terms and conditions')
+    await field.read('orientation').should.equal('horizontal')
+    await terms.read('label').should.equal('Accept terms and conditions')
     await field.find(LabelHarness).click()
-    assert.true(terms.isChecked)
+    await terms.read('isChecked').should.be.true()
     await terms.uncheck()
-    assert.false(terms.isChecked)
+    await terms.read('isChecked').should.be.false()
     await a11yAudit()
   })
 })

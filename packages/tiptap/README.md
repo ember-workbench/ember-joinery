@@ -1,7 +1,7 @@
 # @ember-joinery/tiptap
 
 A rich-text editor in shadcn/ui's look for Ember, an opt-in add-on to
-[Joinery](https://joegaudet.com/ember-joinery/): a document with a formatting toolbar (a text
+[Joinery](https://ember-workbench.dev/joinery/): a document with a formatting toolbar (a text
 style menu, toggles for the marks and blocks, undo and redo, each with a tooltip), stored as
 HTML or JSON, on [Tiptap](https://tiptap.dev) 3 and its StarterKit.
 
@@ -15,12 +15,10 @@ core packages imports this one, so an app that doesn't install it doesn't load T
 no CSS of its own: `@ember-joinery/ember`'s `joinery.css` (or any of its styles) styles its
 parts, as it does every Joinery component. shadcn/ui has no rich-text editor, so it is drawn
 from the nearest shadcn parts: an Input Group holding the toolbar (a block-start addon) and the
-document, with a Dropdown Menu, Toggle Groups, Buttons, Tooltips and Separators in the toolbar.
+document, with a Dropdown Menu, toggles, Buttons, Tooltips and Separators in the toolbar.
 
 ```gts
 import { RichTextEditor } from '@ember-joinery/tiptap'
-
-const TOOLS = ['bold', 'italic', 'bullet-list']
 
 <template>
   {{! stores HTML; '' when empty }}
@@ -30,16 +28,25 @@ const TOOLS = ['bold', 'italic', 'bullet-list']
     @placeholder="Write something"
   />
 
-  {{! a trimmed toolbar, storing Tiptap's JSON; null when empty }}
-  <RichTextEditor @toolbar={{TOOLS}} @output="json" @onValueChange={{this.setComment}} />
+  {{! the toolbar in the template, with a button of the app; stores Tiptap's JSON }}
+  <RichTextEditor @output="json" @onValueChange={{this.setComment}} as |e|>
+    <e.Toolbar as |tb|>
+      <tb.Group><tb.Bold /><tb.Italic /></tb.Group>
+      <tb.Separator />
+      <InsertMention @editor={{e.editor}} />
+    </e.Toolbar>
+  </RichTextEditor>
 </template>
 ```
 
 The value is controlled or not (`@value`, `@defaultValue`, `@onValueChange`); a new `@value`
-from outside replaces the document without a change. `@toolbar` picks the controls
-(`block-type`, `bold`, `italic`, `underline`, `strike`, `code`, `bullet-list`, `ordered-list`,
-`blockquote`, `code-block`, `undo`, `redo`), or `false` hides it; `@headingLevels` the headings
-the text style menu offers. `@starterKit`, `@extensions` and `@onCreate` reach Tiptap itself.
+from outside replaces the document without a change. In the block, `e.Toolbar` gives the tools
+as parts, in template order: `tb.BlockType`, `tb.Bold`, `tb.Italic`, `tb.Underline`, `tb.Strike`,
+`tb.Code`, `tb.BulletList`, `tb.OrderedList`, `tb.Blockquote`, `tb.CodeBlock`, `tb.Undo`,
+`tb.Redo`, with `tb.Group` and `tb.Separator`. A button of the app in the toolbar joins its arrow
+keys. Without a block, `@toolbar` picks the tools of the default toolbar (`block-type`, `bold`,
+…, `redo`), or `false` hides it. `@headingLevels` picks the headings that the text style menu
+offers. `@starterKit`, `@extensions` and `@onCreate` reach Tiptap itself.
 The document is a `textbox` that a `<label for>` with its `@id` names; the toolbar is WAI-ARIA's
 toolbar (one tab stop, the arrow keys between its controls, flipped right to left), and every
 string is an argument (`@labels`). `toPlainText(value)` reads HTML and JSON alike.
@@ -53,8 +60,8 @@ const body = new RichTextEditorHarness('body')
 await body.typeText('Shipping today')
 await body.selectAll()
 await body.press('bold')
-assert.true(body.isActive('bold'))
-assert.strictEqual(body.html, '<p><strong>Shipping today</strong></p>')
+await body.read('isActive', 'bold').should.be.true()
+await body.read('html').should.equal('<p><strong>Shipping today</strong></p>')
 await body.setBlockType('Heading 2')
 ```
 
@@ -62,5 +69,5 @@ The HTML is whatever Tiptap's schema allows, but it is still user input: sanitiz
 server before rendering it anywhere else.
 
 Full documentation: the Rich Text Editor page of the guide at
-**https://joegaudet.com/ember-joinery/guide/**. Built on [Tiptap](https://github.com/ueberdosis/tiptap)
+**https://ember-workbench.dev/joinery/guide/**. Built on [Tiptap](https://github.com/ueberdosis/tiptap)
 (MIT); design from [shadcn/ui](https://ui.shadcn.com/) (MIT).

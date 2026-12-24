@@ -1,9 +1,9 @@
 # Rating
 
-A rating, such as stars out of five, as ember-primitives' Rating: a
-`<fieldset role="radiogroup">` of native radios, one per item, controlled or not, with half
-ratings, a readonly and a display-only mode. It has no styles; the styled
-[Rating](/components/rating.md) is built on it.
+A rating, such as stars out of five, as ember-primitives' Rating. It is a
+`<fieldset role="radiogroup">` of native radios, one for each item. You can control it, or leave
+it to keep its own value. It has half ratings, a readonly mode and a display-only mode. It has
+no styles. The styled [Rating](/components/rating.md) uses it.
 
 <Example @name="rating-headless" @title="A rating of your own" />
 
@@ -19,29 +19,31 @@ import { Rating } from '@ember-joinery/primitives/rating'
 </template>
 ```
 
-- **State.** `@value` with `@onValueChange` controls it; `@defaultValue` starts it and lets it
-  keep its own. Picking the rating it already has clears it to `0`.
+- **State.** `@value` with `@onValueChange` controls it. `@defaultValue` starts it, and then it
+  keeps its own value. A pick of the rating that it already has clears it to `0`.
 - **Items.** `@max` (default 5) and `@step` (default 1) make the items: `@step={{0.5}}` gives an
-  item to each half. Each is a `<span>` with `data-number`, `data-selected` while the rating
-  reaches it and `data-percent-selected`, holding a `<label>` (its name, and the icon hidden
-  from assistive technology) and its radio.
+  item to each half. Each item is a `<span>` with `data-number` and `data-percent-selected`. It
+  also has `data-selected` while the rating reaches it. The span holds its radio and a
+  `<label>`: its name, and the icon hidden from assistive technology.
 - **Icons.** `@icon` is a string (default `★`), or a component given `@value`, `@isSelected`,
   `@percentSelected` and `@readonly` (`RatingIconSignature`).
 - **Your own layout.** With a block it yields `{ value, max, total, values, name, isReadonly,
-isChangeable, needsSummary, summary, Stars, Item, Range }`: `<r.Stars @icon={{MyStar}} />`
-  renders every item, `<r.Item @value={{n}} as |item|>` one, and `<r.Range />` a range input
-  for finer values.
-- **Readonly and display only.** `@readonly` cancels every pick, the arrow keys' included.
-  `@interactive={{false}}` shows `@value` only, and summarises it for assistive technology
-  with `@summary` (default "Rated 3 out of 5") unless the `<:label>` block shows it.
+isChangeable, needsSummary, summary, Stars, Item, Range }`. `<r.Stars @icon={{MyStar}} />`
+  renders every item, and `<r.Item @value={{n}} as |item|>` renders one. `<r.Range />` renders a
+  range input for finer values.
+- **Readonly and display only.** `@readonly` cancels every pick, also a pick with the arrow
+  keys. `@interactive={{false}}` shows `@value` only. Assistive technology gets a summary of it
+  from `@summary` (default "Rated 3 out of 5"). If the `<:label>` block shows the value, there
+  is no summary.
 - **Forms.** Its radios share a name of their own, or `@formName`, so a form submits the
   rating.
 
 ## Display only
 
-ember-primitives' display-only demo, three ways: a rating that only says its value for
-assistive technology, one whose `<:label>` block shows it, and one whose own block lays out
-`rating.Stars` beside it. A display-only rating is readonly, so a click changes nothing.
+ember-primitives' display-only demo, in three ways. The first rating only says its value for
+assistive technology. The `<:label>` block of the second shows the value. The third has its own
+block, which lays out `rating.Stars` beside the value. A display-only rating is readonly, so a
+click changes nothing.
 
 <Example @name="rating-headless-display" @title="Display only" />
 
@@ -56,8 +58,8 @@ turns over while the rating reaches it.
 ## No styles
 
 The block lays the rating out: `{{rating.value}} of {{rating.total}}` above `rating.Stars`,
-which draws every item with the `@icon` it is given. Nothing styles it but the layout of the
-items. The block form has no label of its own, so name it with `aria-label` or a `<legend>`.
+which draws every item with the `@icon` that it gets. Only the layout of the items styles it.
+The block form has no label of its own, so name it with `aria-label` or a `<legend>`.
 
 <Example @name="rating-headless-no-styles" @title="No styles" />
 
@@ -70,7 +72,7 @@ items. The block form has no label of its own, so name it with `aria-label` or a
 | `@onValueChange` | `(value: number) => void`      |                     | Called with each rating picked  |
 | `@max`           | `number`                       | `5`                 | The highest rating              |
 | `@step`          | `number`                       | `1`                 | What each item adds             |
-| `@readonly`      | `boolean`                      | `false`             | Whether it can't be changed     |
+| `@readonly`      | `boolean`                      | `false`             | Whether it cannot be changed    |
 | `@interactive`   | `boolean`                      | `true`              | Whether it is a control at all  |
 | `@disabled`      | `boolean`                      | `false`             | A `<fieldset disabled>`         |
 | `@icon`          | `string` or a component        | `★`                 | What each item shows            |
@@ -80,17 +82,17 @@ items. The block form has no label of its own, so name it with `aria-label` or a
 | `@name`          | `string`                       |                     | Its name, for `RatingHarness`   |
 
 The root renders `role="radiogroup"`, `aria-readonly`, `data-value`, `data-total`,
-`data-readonly`, `data-disabled` and `data-test-jn="rating"`. `ratingValues(max, step)` and
-`ratingPercent(item, value, step)` are exported, for a layout of your own.
+`data-readonly`, `data-disabled` and `data-test-jn="rating"`. For a layout of your own, the
+module exports `ratingValues(max, step)` and `ratingPercent(item, value, step)`.
 
 ## Accessibility
 
-Name it with the `<:label>` block (a `<legend>`) or `aria-label`; each radio is named by its
-value. A `rating.Range` needs its own `aria-label`. The keyboard is the browser's, as for any
-group of native radios: see the styled [Rating](/components/rating.md#keyboard-interactions)'s
-table. Each item's icon is inside its label but hidden from assistive technology, so a
-component given as `@icon` needs no name of its own. A display-only rating says its rating,
-as `@summary` words it, unless its `<:label>` block or its own block shows it.
+Name it with the `<:label>` block (a `<legend>`) or `aria-label`. Each radio gets its name from
+its value. A `rating.Range` needs its own `aria-label`. The keyboard is the browser's, as for
+any group of native radios: see the styled
+[Rating](/components/rating.md#keyboard-interactions)'s table. Each item's icon is in its label
+but hidden from assistive technology, so an `@icon` component needs no name. A display-only
+rating says its rating with `@summary`, unless its `<:label>` block or own block shows it.
 
 ## Testing
 
@@ -99,8 +101,8 @@ import { RatingHarness } from '@ember-joinery/test-support'
 
 const rating = new RatingHarness()
 await rating.select(3)
-assert.strictEqual(rating.stars, '★ ★ ★ ☆ ☆')
-assert.strictEqual(rating.starTexts, '★ ★ ★ ★ ★') // each item's icon, as it is drawn
+await rating.read('stars').should.equal('★ ★ ★ ☆ ☆')
+await rating.read('starTexts').should.equal('★ ★ ★ ★ ★') // each item's icon, as it is drawn
 ```
 
 The [Rating](/components/rating.md#testing) page lists its members.

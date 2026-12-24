@@ -20,30 +20,33 @@ const BUT_THE_INITIALS = {
 module('Example | empty-avatar', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('an offline user’s avatar, in grey, with a message to leave', async function (assert) {
+  test('an offline user’s avatar, in grey, with a message to leave', async function () {
     await render(<template><EmptyAvatar /></template>)
     const empty = new EmptyHarness()
-    assert.strictEqual(empty.title, 'User Offline')
-    assert.strictEqual(
-      empty.description,
-      'This user is currently offline. You can leave a message to notify them or try again later.',
-    )
-    assert.strictEqual(empty.mediaVariant, 'default')
+    await empty.read('title').should.equal('User Offline')
+    await empty
+      .read('description')
+      .should.equal(
+        'This user is currently offline. You can leave a message to notify them or try again later.',
+      )
+    await empty.read('mediaVariant').should.equal('default')
 
     const avatar = empty.find(AvatarHarness)
-    assert.strictEqual(getComputedStyle(avatar.element).width, '48px', 'size-12')
-    assert.strictEqual(getComputedStyle(avatar.element).height, '48px')
+    // size-12
+    await avatar.styleOf('element', 'width').should.equal('48px')
+    await avatar.styleOf('element', 'height').should.equal('48px')
     if (avatar.isLoaded) {
-      assert.strictEqual(avatar.label, '@shadcn')
-      assert.dom(avatar.image).hasClass('grayscale')
+      await avatar.read('label').should.equal('@shadcn')
+      await avatar.classesOf('image').should.include('grayscale')
     } else {
-      assert.true(avatar.isError, 'no network: the image failed')
-      assert.strictEqual(avatar.fallbackText, 'LR')
+      // no network: the image failed
+      await avatar.read('isError').should.be.true()
+      await avatar.read('fallbackText').should.equal('LR')
     }
 
     const leave = empty.find(ButtonHarness)
-    assert.strictEqual(leave.label, 'Leave Message')
-    assert.strictEqual(leave.size, 'sm')
+    await leave.read('label').should.equal('Leave Message')
+    await leave.read('size').should.equal('sm')
     await a11yAudit(ALL_BUT_CONTRAST)
     await a11yAudit(BUT_THE_INITIALS, { runOnly: ['color-contrast'] })
   })

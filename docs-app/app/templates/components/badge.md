@@ -1,6 +1,6 @@
 # Badge
 
-Displays a badge or a component that looks like a badge.
+Shows a badge or a component that looks like a badge.
 
 <Example @name="badge-demo" @title="Badge" />
 
@@ -10,15 +10,15 @@ Displays a badge or a component that looks like a badge.
 pnpm add @ember-joinery/ember
 ```
 
-Or copy the source into your app, to change it as your own
+Or copy the source into your app, so that you can change it
 ([Copy components](/getting-started/copy.md)):
 
 ```bash
 npx ember-joinery add badge
 ```
 
-Import Joinery's CSS once (see [Installation](/getting-started/installation.md)), then the
-component where you use it:
+Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). Then import
+the component where you use it:
 
 ```gts
 import { Badge } from '@ember-joinery/ember'
@@ -39,14 +39,14 @@ Use `@variant` to change the variant of the badge.
 ## With Icon
 
 You can render an icon inside the badge. Use `data-icon="inline-start"` to render the icon on
-the left and `data-icon="inline-end"` to render the icon on the right (on the right and the
-left, right to left).
+the left. Use `data-icon="inline-end"` to render the icon on the right. Right to left, the two
+sides change places.
 
 <Example @name="badge-icon" @title="With Icon" />
 
 ## With Spinner
 
-You can render a [`<Spinner />`](/components/spinner.md) inside the badge. Remember to add
+You can render a [`<Spinner />`](/components/spinner.md) inside the badge. Add
 `data-icon="inline-start"` or `data-icon="inline-end"` to the spinner.
 
 <Example @name="badge-spinner" @title="With Spinner" />
@@ -54,7 +54,7 @@ You can render a [`<Spinner />`](/components/spinner.md) inside the badge. Remem
 ## Link
 
 Upstream's `asChild` renders a link as a badge. In Joinery, put the `asBadge` modifier on your
-own link or component, such as `LinkTo`, or give `@as` a tag:
+own link or component, such as `LinkTo`. Or give `@as` a tag:
 
 ```gts
 import { Badge, asBadge } from '@ember-joinery/ember'
@@ -70,17 +70,17 @@ import { Badge, asBadge } from '@ember-joinery/ember'
 
 ## Custom Colors
 
-You can customize the colors of a badge by adding custom classes such as
-`bg-green-50 dark:bg-green-800` to the `Badge` component. In a Tailwind app, a utility class
-on the badge wins over its style, as here; without Tailwind, set the colours in your own CSS,
-which wins too (Joinery's rules are in the `joinery` layer, below your own).
+To customize the colors of a badge, add custom classes such as `bg-green-50 dark:bg-green-800`
+to the `Badge` component. In a Tailwind app, a utility class on the badge wins over its style,
+as here. Without Tailwind, set the colours in your own CSS, which also wins. Joinery's rules are
+in the `joinery` layer, below your own.
 
 <Example @name="badge-colors" @title="Custom Colors" />
 
 ## RTL
 
-Joinery's styles use logical properties, so a badge lays itself out right to left inside any
-element with `dir="rtl"` (see [Direction](/primitives/direction.md)): an icon marked
+Joinery's styles use logical properties. Inside an element with `dir="rtl"`, the badge lays out
+from right to left (see [Direction](/primitives/direction.md)). An icon marked
 `data-icon="inline-end"` moves to the left, and the narrower padding moves with it.
 
 <Example @name="badge-rtl" @title="RTL" @dir="rtl" />
@@ -99,7 +99,7 @@ It yields nothing but its block, and takes attributes on its element.
 
 ### The `asBadge` modifier
 
-`{{asBadge variant=… name=…}}` makes any element or component a badge: it adds the classes and
+`{{asBadge variant=… name=…}}` makes any element or component a badge. It adds the classes and
 attributes below, and keeps them current as its arguments change. `badgeClasses(options)` and
 `badgeAttributes(options)` return the same, for code of your own.
 
@@ -117,19 +117,19 @@ An icon or spinner inside takes `data-icon="inline-start"` or `"inline-end"` for
 
 ## Keyboard interactions
 
-A badge is a `<span>`: it takes no focus and has no keys. A link badge (`@as="a"` with an
-`href`, or the modifier on a link) is a link, in the tab order, and `Enter` follows it.
+A badge is a `<span>`. It takes no focus and has no keys. A link badge (`@as="a"` with an
+`href`, or the modifier on a link) is a link. It is in the tab order, and `Enter` follows it.
 
 ## Accessibility
 
-- A badge is text, read where it stands. Its icons are hidden from assistive technology; give a
-  badge that is only an icon a name with `aria-label`.
-- Colour alone doesn't carry meaning to everyone: keep the text (`Destructive`, `Verified`)
+- A badge is text, and a screen reader reads it in place. Its icons are hidden from assistive
+  technology. Give a badge that is only an icon a name with `aria-label`.
+- Colour alone does not carry meaning to everyone. Keep the text (`Destructive`, `Verified`)
   that says what the colour means.
-- For a count or status that changes while the page is open, put the badge in a live region
-  (`role="status"`) of your own.
-- Upstream's destructive badge sets `--destructive` on its own 10% tint: about 4:1 in the light
-  themes, under the 4.5:1 WCAG AA asks of its 12px text (the dark themes pass). Joinery keeps
+- A count or a status can change while the page is open. For such a badge, put it in a live
+  region (`role="status"`) of your own.
+- Upstream's destructive badge sets `--destructive` on its own 10% tint. In the light themes, the
+  contrast is about 4:1. WCAG AA asks 4.5:1 of its 12px text. The dark themes pass. Joinery keeps
   upstream's colours. To meet AA, darken the text in your CSS, which wins over Joinery's:
 
   ```css
@@ -147,8 +147,8 @@ A badge is a `<span>`: it takes no focus and has no keys. A link badge (`@as="a"
 import { BadgeHarness } from '@ember-joinery/test-support'
 
 const status = new BadgeHarness('status') // <Badge @name="status">
-assert.strictEqual(status.text, 'Verified')
-assert.strictEqual(status.variant, 'secondary')
+await status.read('text').should.equal('Verified')
+await status.read('variant').should.equal('secondary')
 ```
 
 | Member      | What it is                                   |

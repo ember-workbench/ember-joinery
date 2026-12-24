@@ -61,7 +61,7 @@ export const PIXEL_TOLERANCE = 0.03
 export const VIEWPORT = { width: 1280, height: 800 }
 export const THEMES = ['light', 'dark']
 /** Where the Joinery guide is served from, as `pnpm guide:build` builds it. */
-export const GUIDE_BASE = '/ember-joinery/guide/'
+export const GUIDE_BASE = '/joinery/guide/'
 
 // ---------------------------------------------------------------------------------------------
 // The map: parity/map/<component>.json
@@ -946,7 +946,7 @@ async function startJoinery(root) {
   }
   return staticServer([
     { prefix: GUIDE_BASE, dir: guide, fallback: join(guide, 'index.html') },
-    { prefix: '/ember-joinery/', dir: site },
+    { prefix: '/joinery/', dir: site },
   ])
 }
 

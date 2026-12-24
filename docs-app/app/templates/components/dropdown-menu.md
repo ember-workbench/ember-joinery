@@ -1,6 +1,6 @@
 # Dropdown Menu
 
-Displays a menu to the user — such as a set of actions or functions — triggered by a button.
+Shows a menu to the user, such as a set of actions or functions, that a button opens.
 
 <Example @name="dropdown-menu-demo" @title="Dropdown Menu" />
 
@@ -10,17 +10,17 @@ Displays a menu to the user — such as a set of actions or functions — trigge
 pnpm add @ember-joinery/ember lucide
 ```
 
-Or copy the source into your app, to change it as your own
+Or copy the source into your app, so that you can change it
 ([Copy components](/getting-started/copy.md)):
 
 ```bash
 npx ember-joinery add dropdown-menu
 ```
 
-It copies the components it uses too: Icon.
+It also copies the components that it uses: Icon.
 
-Import Joinery's CSS once (see [Installation](/getting-started/installation.md)), then the
-component where you use it:
+Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). Then import
+the component where you use it:
 
 ```gts
 import { DropdownMenu } from '@ember-joinery/ember'
@@ -53,8 +53,8 @@ import { Button, DropdownMenu } from '@ember-joinery/ember'
 </template>
 ```
 
-Its state is its own, or yours: pass `@open` with `@onOpenChange` to control it, or
-`@defaultOpen` to start it open.
+Its state is its own, or yours. To control it, pass `@open` with `@onOpenChange`. To start it open,
+pass `@defaultOpen`.
 
 ## Composition
 
@@ -88,8 +88,8 @@ DropdownMenu
                 └── m.Item
 ```
 
-A submenu's items are the menu's own parts (`m.Item`), at any depth: an item belongs to the
-menu content it is rendered in.
+A submenu's items are the menu's own parts (`m.Item`), at any depth. An item belongs to the menu
+content that it renders in.
 
 ## Basic
 
@@ -99,8 +99,8 @@ A basic dropdown menu with labels and separators.
 
 ## Submenu
 
-Use `m.Sub` to nest secondary actions. It yields its `Trigger` and `Content`; `m.Portal`, as
-upstream's markup has it, renders its block in place, since the top layer needs no portal.
+Use `m.Sub` to nest secondary actions. It yields its `Trigger` and `Content`. `m.Portal` is in
+upstream's markup. It renders its block in place, because the top layer needs no portal.
 
 <Example @name="dropdown-menu-submenu" @title="Submenu" />
 
@@ -148,22 +148,22 @@ Use `@variant="destructive"` for irreversible actions.
 
 ## Avatar
 
-An account switcher dropdown triggered by an avatar.
+An account switcher dropdown that an avatar opens.
 
 <Example @name="dropdown-menu-avatar" @title="Avatar" />
 
 ## Complex
 
-A richer example combining groups, icons, and submenus.
+A richer example with groups, icons, and submenus.
 
 <Example @name="dropdown-menu-complex" @title="Complex" />
 
 ## RTL
 
-Joinery's components take their direction from the nearest `dir` (see
-[Direction](/primitives/direction.md)): right to left, `@align="start"` lines the content up
-with the trigger's right edge, submenus open to the left, their chevrons point left, and
-ArrowLeft opens a submenu while ArrowRight closes it.
+Joinery's components get their direction from the nearest `dir` (see
+[Direction](/primitives/direction.md)). Right to left, `@align="start"` aligns the content with the
+trigger's right edge. Submenus open to the left, and their chevrons point left. ArrowLeft opens a
+submenu, and ArrowRight closes it.
 
 <Example @name="dropdown-menu-rtl" @title="RTL" @dir="rtl" />
 
@@ -171,27 +171,27 @@ ArrowLeft opens a submenu while ArrowRight closes it.
 
 ### DropdownMenu
 
-| Argument        | Type                      | Default | What it does                                                         |
-| --------------- | ------------------------- | ------- | -------------------------------------------------------------------- |
-| `@open`         | `boolean`                 |         | Whether it is open, controlled                                       |
-| `@defaultOpen`  | `boolean`                 | `false` | Whether it starts open, uncontrolled                                 |
-| `@onOpenChange` | `(open: boolean) => void` |         | Called with each state the user asks for                             |
-| `@modal`        | `boolean`                 | `true`  | Keep focus and the pointer in the menu, and the page inert           |
-| `@dir`          | `"ltr" \| "rtl"`          |         | The direction, when the document's (at the trigger) shouldn't decide |
-| `@name`         | `string`                  |         | Its name, for `DropdownMenuHarness` (`data-test-jn-name`)            |
+| Argument        | Type                      | Default | What it does                                               |
+| --------------- | ------------------------- | ------- | ---------------------------------------------------------- |
+| `@open`         | `boolean`                 |         | Whether it is open, controlled                             |
+| `@defaultOpen`  | `boolean`                 | `false` | Whether it starts open, uncontrolled                       |
+| `@onOpenChange` | `(open: boolean) => void` |         | Called with each state the user asks for                   |
+| `@modal`        | `boolean`                 | `true`  | Keep focus and the pointer in the menu, and the page inert |
+| `@dir`          | `"ltr" \| "rtl"`          |         | The direction, in place of the document's (at the trigger) |
+| `@name`         | `string`                  |         | Its name, for `DropdownMenuHarness` (`data-test-jn-name`)  |
 
-It renders an element with `display: contents` and yields `{ Trigger, Content, Portal, Group,
+It renders an element with `display: contents`. It yields `{ Trigger, Content, Portal, Group,
 Label, Item, LinkItem, CheckboxItem, RadioGroup, Separator, Shortcut, Sub, Arrow, trigger, item,
 checkboxItem, isOpen, open, close, toggle, setOpen }`. It also takes ember-primitives' Menu's
 positioning arguments (`@placement`, `@offsetOptions`, `@flipOptions`, `@shiftOptions`,
-`@middleware`, `@strategy`): see [the primitive](/primitives/dropdown-menu.md). A `@placement`
-decides the Content's side and its alignment (`@placement="top-end"` lines it up with the
-trigger's end, above it), unless the Content's own `@side` or `@align` says otherwise.
+`@middleware`, `@strategy`). See [the primitive](/primitives/dropdown-menu.md). A `@placement`
+decides the Content's side and its alignment, unless the Content's own `@side` or `@align` says
+otherwise. For example, `@placement="top-end"` aligns it with the trigger's end, above it.
 
 ### m.Trigger
 
 A `<button>` (`@as` for another tag) that opens and closes the menu: a press, Enter, Space or
-ArrowDown. `@disabled` turns it off. For your own element or component, use `{{m.trigger}}`.
+ArrowDown. `@disabled` disables it. For your own element or component, use `{{m.trigger}}`.
 
 ### m.Content
 
@@ -212,10 +212,10 @@ ArrowDown. `@disabled` turns it off. For your own element or component, use `{{m
 | `@onPointerDownOutside`, `@onFocusOutside`, `@onInteractOutside` | `(event) => void`                        |            | `preventDefault()` keeps it open                        |
 | `@as`                                                            | tag name                                 | `div`      | The tag to render                                       |
 
-Its width is its trigger's (`--radix-dropdown-menu-trigger-width`), but never less than 8rem
-(the style's `min-w-32`): a long item doesn't widen it. Its height is at most the
-room below it (`--radix-dropdown-menu-content-available-height`). Both are upstream's. Give the
-Content a `class` with a width of its own to change it, as upstream's examples do (`w-40`).
+Its width is its trigger's (`--radix-dropdown-menu-trigger-width`), but never less than 8rem (the
+style's `min-w-32`). A long item does not widen it. Its height is at most the room below it
+(`--radix-dropdown-menu-content-available-height`). Both are upstream's. To change the width, give
+the Content a `class` with its own width, as upstream's examples do (`w-40`).
 
 ### Items
 
@@ -231,19 +231,21 @@ Content a `class` with a width of its own to change it, as upstream's examples d
 | `s.Trigger`      | `@inset`, `@disabled`, `@icon` (its chevron)                                                                            |
 | `s.Content`      | the Content's, but `@side` and `@align`: it goes beside its trigger, aligned with its top                               |
 
-Selecting an item calls `@onSelect` with a cancelable event and closes the menu;
-`event.preventDefault()` keeps it open. A checkbox or radio item's state is yours, as Radix's
-is: the menu's content is gone while it is closed, so it has nowhere to keep one of its own.
-`m.Group` is a `role="group"`, `m.Separator` a horizontal `role="separator"`, and `m.Shortcut` a
-`<span>` at the item's end (`@as` renders another tag). A submenu closes, calling
-`@onOpenChange(false)`, when the menu it is in closes, as Radix's does, so one your state holds
-open isn't open again the next time the menu opens.
+When you select an item, the menu calls `@onSelect` with a cancelable event and closes.
+`event.preventDefault()` keeps it open. A checkbox or radio item's state is yours, as in Radix.
+While the menu is closed, its content is gone. So the item has nowhere to keep its own state.
 
-`{{m.item}}` makes your own element or component an item, styled as one (`variant`, `inset`
-and the Item's other arguments are its named arguments): `<LinkTo @route="profile" {{m.item}}>`.
-`{{m.checkboxItem}}` does the same for a checkbox item, a radio group's `{{g.item value="top"}}`
-for a radio item, and a submenu's `{{s.trigger}}` for its trigger. Each renders the classes and
-data attributes its part does; the check mark, or the chevron, is then yours.
+`m.Group` is a `role="group"`, and `m.Separator` is a horizontal `role="separator"`. `m.Shortcut` is
+a `<span>` at the item's end (`@as` renders another tag). When the menu that a submenu is in closes,
+the submenu also closes and calls `@onOpenChange(false)`, as Radix's does. So a submenu that your
+state holds open is not open again the next time the menu opens.
+
+`{{m.item}}` makes your own element or component an item, with an item's styles:
+`<LinkTo @route="profile" {{m.item}}>`. Its named arguments are `variant`, `inset` and the Item's
+other arguments. `{{m.checkboxItem}}` does the same for a checkbox item. A radio group's
+`{{g.item value="top"}}` does it for a radio item, and a submenu's `{{s.trigger}}` for its trigger.
+Each renders the classes and data attributes of its part. You then add the check mark or the chevron
+yourself.
 
 ### Data attributes
 
@@ -258,10 +260,10 @@ data attributes its part does; the check mark, or the chevron, is then yours.
 | sub-content                | `role="menu"`, `aria-labelledby` (its trigger), `data-state`, `data-side`, `data-test-jn-part="sub-content"`                                                                                                           |
 | label, separator, shortcut | `class="jn-dropdown-menu-label"` (`-separator`, `-shortcut`), `data-slot`, `data-test-jn-part`                                                                                                                         |
 
-A Button of your own keeps its own `data-slot="button"`, as upstream's `asChild` does; the
-Trigger part renders `data-slot="dropdown-menu-trigger"`. Upstream also gives the content
-`cn-menu-translucent`, which shadcn's default menu colour takes away; add
-`class="jn-menu-translucent"` to a Content for its translucent menus.
+A Button of your own keeps its own `data-slot="button"`, as upstream's `asChild` does. The Trigger
+part renders `data-slot="dropdown-menu-trigger"`. Upstream also gives the content
+`cn-menu-translucent`, but shadcn's default menu colour cancels it. For translucent menus, add
+`class="jn-menu-translucent"` to a Content.
 
 ## Keyboard interactions
 
@@ -279,33 +281,35 @@ Trigger part renders `data-slot="dropdown-menu-trigger"`. Upstream also gives th
 
 ## Accessibility
 
-- It follows the [Menu Button](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/) pattern:
-  the trigger has `aria-haspopup="menu"` and `aria-expanded`, and the content is a `role="menu"`
-  named by its trigger, whose items are `menuitem`, `menuitemcheckbox` and `menuitemradio`.
-- Opened from the keyboard, focus goes to the first item; opened by the pointer, it goes to the
-  menu itself, and the arrow keys start from there. Closing it brings focus back to the trigger.
-- A submenu opens when the pointer rests on its trigger, and stays open while the pointer crosses
-  other items on its way there (Radix's grace area).
-- Modal, the default, it keeps focus in the menu and the pointer off the page, which it makes
-  inert and stops scrolling until it closes. Radix hides the page with `aria-hidden` instead,
-  which leaves its buttons focusable but hidden; `inert` is what a modal dialog does.
+- It follows the [Menu Button](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/) pattern. The
+  trigger has `aria-haspopup="menu"` and `aria-expanded`. The content is a `role="menu"` that its
+  trigger names. Its items are `menuitem`, `menuitemcheckbox` and `menuitemradio`.
+- When the keyboard opens it, focus goes to the first item. When the pointer opens it, focus goes to
+  the menu itself, and the arrow keys start from there. When it closes, focus goes back to the
+  trigger.
+- A submenu opens when the pointer rests on its trigger. It stays open while the pointer crosses
+  other items on its way to the submenu (Radix's grace area).
+- When it is modal (the default), it keeps focus in the menu and the pointer off the page. Until the
+  menu closes, the page is inert and does not scroll. Radix hides the page with `aria-hidden`
+  instead, which leaves its buttons focusable but hidden. Joinery uses `inert`, as a modal dialog
+  does.
 - It is in the browser's top layer while open, so no ancestor's `overflow` clips it.
 
 ## Testing
 
-`DropdownMenuHarness` from `@ember-joinery/test-support` drives a dropdown menu, finding items by
-their text (their shortcut left out):
+`DropdownMenuHarness` from `@ember-joinery/test-support` drives a dropdown menu. It finds items by
+their text, without their shortcut:
 
 ```ts
 import { DropdownMenuHarness } from '@ember-joinery/test-support'
 
 const menu = new DropdownMenuHarness()
 await menu.open()
-assert.deepEqual(menu.items, ['Profile', 'Billing', 'Log out'])
+await menu.read('items').should.eql(['Profile', 'Billing', 'Log out'])
 const invite = menu.sub('Invite users')
 await invite.open()
 await invite.select('Email')
-assert.false(menu.isOpen)
+await menu.read('isOpen').should.be.false()
 ```
 
 | Member                                                                          | What it is                                                                                       |

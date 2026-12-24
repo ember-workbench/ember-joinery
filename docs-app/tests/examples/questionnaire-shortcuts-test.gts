@@ -14,7 +14,7 @@ module('Example | questionnaire-shortcuts', function (hooks) {
   setupRenderingTest(hooks)
   setupToaster(hooks)
 
-  test('letters, numbers or no shortcuts', async function (assert) {
+  test('letters, numbers or no shortcuts', async function () {
     await render(
       <template>
         <QuestionnaireShortcuts />
@@ -22,15 +22,15 @@ module('Example | questionnaire-shortcuts', function (hooks) {
       </template>,
     )
     const q = new QuestionnaireHarness()
-    assert.strictEqual(q.shortcut('patch'), 'C')
+    await q.read('shortcut', 'patch').should.equal('C')
     const style = new NativeSelectHarness()
     await style.select('numbers')
-    assert.strictEqual(q.shortcut('patch'), '3')
+    await q.read('shortcut', 'patch').should.equal('3')
     await q.focusChoice('inspect')
     await q.press('2')
-    assert.true(q.isChecked('tests'))
+    await q.read('isChecked', 'tests').should.be.true()
     await style.select('none')
-    assert.strictEqual(q.shortcut('patch'), null)
+    await q.read('shortcut', 'patch').should.be.null()
     await a11yAudit()
   })
 })

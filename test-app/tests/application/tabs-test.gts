@@ -7,7 +7,7 @@ import { service } from '@ember/service'
 import type RouterService from '@ember/routing/router-service'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { Tabs } from '@ember-joinery/primitives/tabs'
-import { TabsHarness, setupRouting } from '@ember-joinery/test-support'
+import { TabsHarness, setupRouting, the } from '@ember-joinery/test-support'
 
 /** Link tabs, as an app writes them: each a LinkTo, the selection the current route. */
 class SettingsNav extends Component<{ Blocks: { default: [] } }> {
@@ -31,7 +31,7 @@ class SettingsNav extends Component<{ Blocks: { default: [] } }> {
 module('Application | primitives | tabs', function (hooks) {
   setupApplicationTest(hooks)
 
-  test('link tabs follow the route: a click navigates, and the selection comes back from the URL', async function (assert) {
+  test('link tabs follow the route: a click navigates, and the selection comes back from the URL', async function () {
     setupRouting(this.owner, function () {
       this.route('profile')
       this.route('billing')
@@ -47,24 +47,28 @@ module('Application | primitives | tabs', function (hooks) {
 
     await visit('/profile')
     const settings = new TabsHarness('settings')
-    assert.true(settings.isLink('profile'))
-    assert.dom(settings.trigger('profile')).hasAttribute('href', '/profile')
-    assert.strictEqual(settings.selected, 'profile')
-    assert.strictEqual(settings.panelText, 'Your profile', 'the outlet, in the one panel')
+    await settings.read('isLink', 'profile').should.be.true()
+    await settings.attributeOf(settings.trigger('profile'), 'href').should.equal('/profile')
+    await settings.read('selected').should.equal('profile')
+    // the outlet, in the one panel
+    await settings.read('panelText').should.equal('Your profile')
 
     await settings.focus('profile')
     await settings.press('ArrowRight')
-    assert.strictEqual(settings.focused, 'billing')
-    assert.strictEqual(currentURL(), '/profile', 'moving focus does not navigate')
-    assert.strictEqual(settings.selected, 'profile')
+    await settings.read('focused').should.equal('billing')
+    // moving focus does not navigate
+    await the(currentURL()).should.equal('/profile')
+    await settings.read('selected').should.equal('profile')
 
     await settings.select('billing')
-    assert.strictEqual(currentURL(), '/billing')
-    assert.strictEqual(settings.selected, 'billing', 'from the route')
-    assert.strictEqual(settings.panelText, 'Your plan')
+    await the(currentURL()).should.equal('/billing')
+    // from the route
+    await settings.read('selected').should.equal('billing')
+    await settings.read('panelText').should.equal('Your plan')
 
     await visit('/profile')
-    assert.strictEqual(settings.selected, 'profile', 'and back, as the URL changes')
+    // and back, as the URL changes
+    await settings.read('selected').should.equal('profile')
     await a11yAudit()
   })
 })

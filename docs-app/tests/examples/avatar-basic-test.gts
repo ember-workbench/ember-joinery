@@ -20,17 +20,18 @@ const BUT_THE_INITIALS = {
 module('Example | avatar-basic', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('the image, in grey, or its initials if it fails', async function (assert) {
+  test('the image, in grey, or its initials if it fails', async function () {
     await render(<template><AvatarBasic /></template>)
     const avatar = new AvatarHarness()
-    assert.strictEqual(avatar.size, 'default')
+    await avatar.read('size').should.equal('default')
     if (avatar.isLoaded) {
-      assert.strictEqual(avatar.label, '@shadcn')
-      assert.dom(avatar.image).hasClass('grayscale')
-      assert.strictEqual(avatar.fallback, null)
+      await avatar.read('label').should.equal('@shadcn')
+      await avatar.classesOf('image').should.include('grayscale')
+      await avatar.read('fallback').should.be.null()
     } else {
-      assert.true(avatar.isError, 'no network: the image failed')
-      assert.strictEqual(avatar.fallbackText, 'CN')
+      // no network: the image failed
+      await avatar.read('isError').should.be.true()
+      await avatar.read('fallbackText').should.equal('CN')
     }
     await a11yAudit(ALL_BUT_CONTRAST)
     await a11yAudit(BUT_THE_INITIALS, { runOnly: ['color-contrast'] })

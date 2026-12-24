@@ -1,8 +1,8 @@
 # Keys
 
-Keyboard shortcuts, written down: `Key` is one key, a `<kbd>`, and `KeyCombo` is a shortcut of
-several, with a separator between them and the Mac's keys on a Mac. They are ember-primitives'
-`Key` and `KeyCombo`.
+Keyboard shortcuts, written down. `Key` is one key, a `<kbd>`. `KeyCombo` is a shortcut of
+several keys, with a separator between them. On a Mac, it shows the Mac's keys. They are
+ember-primitives' `Key` and `KeyCombo`.
 
 <Example @name="keys-shortcuts" @title="A key and a shortcut" />
 
@@ -21,11 +21,11 @@ import { Key, KeyCombo } from '@ember-joinery/primitives/keys'
 </template>
 ```
 
-In the string form, keys are joined with `+`, and the plus key itself is `++`: `"ctrl++"` is
-Ctrl and +. The array form takes each key as given.
+In the string form, `+` joins the keys, and the plus key itself is `++`. Thus `"ctrl++"` is Ctrl
+and +. The array form takes each key as you give it.
 
-`isMac()` says whether the page runs on a Mac (or an iPad or iPhone), for handling shortcuts
-the same way you show them.
+`isMac()` tells if the page runs on a Mac (or an iPad or iPhone). Use it to handle shortcuts the
+same way that you show them.
 
 ## API
 

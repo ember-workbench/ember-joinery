@@ -302,10 +302,7 @@ export default class Calendar extends Component<CalendarSignature> {
                             data-range-middle={{bool day.modifiers.range_middle}}
                             data-test-jn-part="day-button"
                             data-test-jn-value={{day.iso}}
-                            {{on "click" (fn this.state.clickDay day)}}
-                            {{on "focus" (fn this.state.focusDay day)}}
-                            {{on "blur" (fn this.state.blurDay day)}}
-                            {{on "keydown" (fn this.state.keyDay day)}}
+                            {{this.state.dayEvents day}}
                             {{this.state.focusWhen day.modifiers.focused}}
                           >
                             {{#if (has-block "day")}}

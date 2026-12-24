@@ -8,18 +8,18 @@ import SliderVertical from 'docs-app/examples/slider-vertical'
 module('Example | slider-vertical', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('two vertical sliders, which up and down move', async function (assert) {
+  test('two vertical sliders, which up and down move', async function () {
     await render(<template><SliderVertical /></template>)
     const [first, second] = SliderHarness.findAll()
-    assert.strictEqual(first!.orientation, 'vertical')
-    assert.strictEqual(second!.orientation, 'vertical')
-    assert.deepEqual(first!.value, [50])
-    assert.deepEqual(second!.value, [25])
-    assert.dom(first!.thumb()).hasAttribute('aria-orientation', 'vertical')
+    await first!.read('orientation').should.equal('vertical')
+    await second!.read('orientation').should.equal('vertical')
+    await first!.read('value').should.eql([50])
+    await second!.read('value').should.eql([25])
+    await first!.attributeOf(first!.thumb(), 'aria-orientation').should.equal('vertical')
     await first!.press('ArrowUp')
-    assert.deepEqual(first!.value, [51])
+    await first!.read('value').should.eql([51])
     await second!.press('ArrowDown')
-    assert.deepEqual(second!.value, [24])
+    await second!.read('value').should.eql([24])
     await a11yAudit()
   })
 })

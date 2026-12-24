@@ -1,8 +1,8 @@
 # Progress
 
 Shows how far along a task is. It is ember-primitives' and Radix's `Progress`: a `div` with the
-`progressbar` role, its value in ARIA and data attributes, and an `Indicator` to draw. It has no
-styles; the styled [Progress](/components/progress.md) is built on it.
+`progressbar` role, and an `Indicator` to draw. Its value is in ARIA and data attributes. It has
+no styles. The styled [Progress](/components/progress.md) uses it.
 
 <Example @name="progress-headless" @title="Seven of twelve files" />
 
@@ -19,13 +19,13 @@ import { Progress } from '@ember-joinery/primitives/progress'
 ```
 
 Without a value (or with `null`) it is indeterminate, as Radix's: no `aria-valuenow`, and
-`data-state="indeterminate"`. A value outside `[0, @max]` is clamped into it, as
-ember-primitives' is, and a value that isn't a finite number is 0. A `@max` that isn't a number
-above 0 is 100.
+`data-state="indeterminate"`. As ember-primitives does, it clamps a value outside `[0, @max]`
+into that range. A value that is not a finite number is 0. A `@max` that is not a number above 0
+is 100.
 
-`resolveProgress(value, max)` returns what it renders (the value, max, percent, decimal and
-state), `progressState(value, max)` the state, and `defaultProgressLabel(value, max)` its
-default value text, for an element of your own.
+For an element of your own, `resolveProgress(value, max)` returns what it renders: the value,
+max, percent, decimal and state. `progressState(value, max)` returns the state.
+`defaultProgressLabel(value, max)` returns its default value text.
 
 ## API
 
@@ -53,9 +53,9 @@ attributes.
 
 ## Accessibility
 
-Name it, with `aria-label` or `aria-labelledby`: a `<label for>` doesn't name a progress bar,
-which isn't a form control. Give `@getValueLabel` when a percentage isn't what the value means
-(`7 of 12 files`).
+Name it with `aria-label` or `aria-labelledby`. A `<label for>` does not name a progress bar,
+because a progress bar is not a form control. Give `@getValueLabel` when a percentage is not
+what the value means (`7 of 12 files`).
 
 ## Testing
 

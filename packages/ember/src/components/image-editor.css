@@ -1,0 +1,165 @@
+/*
+ * Joinery's own: shadcn/ui has no image editor, so nothing here is ported from upstream's style
+ * sheets, and it is the same in every style. The parts take the theme's tokens. Logical
+ * properties only, so it reads the same right to left.
+ *
+ * The stage is the oriented image at its own size, in the pan and zoom view. The crop box, its
+ * handles and the selected mark's box are placed over it in percentages. The handles divide
+ * their size by the view's zoom (`--jn-image-editor-zoom`), so they keep their size on screen.
+ */
+:where(.jn-image-editor) {
+  @apply flex w-full flex-col gap-3 text-sm;
+}
+
+:where(.jn-image-editor-toolbar) {
+  @apply flex-wrap rounded-lg border bg-muted/50 p-1;
+}
+
+:where(.jn-image-editor [aria-disabled='true']) {
+  @apply cursor-default opacity-50;
+}
+
+:where(.jn-image-editor-body) {
+  @apply flex flex-wrap items-start gap-3;
+}
+
+:where(.jn-image-editor-view) {
+  @apply min-w-0 flex-[3_1_24rem];
+}
+
+:where(.jn-image-editor-stage) {
+  @apply relative;
+}
+
+/* The shade darkens what the crop leaves out; its own box clips it to the image. */
+:where(.jn-image-editor-shade) {
+  @apply pointer-events-none absolute inset-0 overflow-hidden;
+}
+
+:where(.jn-image-editor-shade-hole) {
+  @apply absolute;
+  box-shadow: 0 0 0 100000px rgb(0 0 0 / 0.45);
+}
+
+:where(.jn-image-editor[data-tool='draw'] .jn-image-editor-stage),
+:where(.jn-image-editor[data-tool='arrow'] .jn-image-editor-stage) {
+  @apply cursor-crosshair;
+}
+
+:where(.jn-image-editor[data-tool='text'] .jn-image-editor-stage) {
+  @apply cursor-text;
+}
+
+:where(.jn-image-editor-canvas) {
+  @apply block size-full;
+}
+
+:where(.jn-image-editor-crop) {
+  @apply pointer-events-none absolute outline-2 outline-white outline-dashed;
+}
+
+:where(.jn-image-editor-crop[data-active]) {
+  @apply pointer-events-auto;
+}
+
+:where(.jn-image-editor-crop-move) {
+  @apply absolute inset-0 size-full cursor-move bg-transparent outline-none focus-visible:ring-[3px] focus-visible:ring-ring;
+}
+
+:where(.jn-image-editor-handle) {
+  @apply absolute rounded-sm border border-foreground/60 bg-background outline-none focus-visible:ring-[3px] focus-visible:ring-ring;
+  --jn-image-editor-handle: calc(0.875rem / var(--jn-image-editor-zoom, 1));
+  width: var(--jn-image-editor-handle);
+  height: var(--jn-image-editor-handle);
+  margin: calc(var(--jn-image-editor-handle) / -2);
+}
+
+:where(.jn-image-editor-handle[data-handle='nw']) {
+  @apply top-0 left-0 cursor-nwse-resize;
+}
+
+:where(.jn-image-editor-handle[data-handle='n']) {
+  @apply top-0 left-1/2 cursor-ns-resize;
+}
+
+:where(.jn-image-editor-handle[data-handle='ne']) {
+  @apply top-0 left-full cursor-nesw-resize;
+}
+
+:where(.jn-image-editor-handle[data-handle='e']) {
+  @apply top-1/2 left-full cursor-ew-resize;
+}
+
+:where(.jn-image-editor-handle[data-handle='se']) {
+  @apply top-full left-full cursor-nwse-resize;
+}
+
+:where(.jn-image-editor-handle[data-handle='s']) {
+  @apply top-full left-1/2 cursor-ns-resize;
+}
+
+:where(.jn-image-editor-handle[data-handle='sw']) {
+  @apply top-full left-0 cursor-nesw-resize;
+}
+
+:where(.jn-image-editor-handle[data-handle='w']) {
+  @apply top-1/2 left-0 cursor-ew-resize;
+}
+
+:where(.jn-image-editor-mark-box) {
+  @apply absolute cursor-move rounded-sm bg-transparent outline-2 outline-ring outline-dashed focus-visible:outline-solid;
+}
+
+:where(.jn-image-editor-panel) {
+  @apply flex min-w-0 flex-[1_1_14rem] flex-col gap-4;
+}
+
+:where(.jn-image-editor-fieldset) {
+  @apply m-0 grid min-w-0 grid-cols-2 gap-2 border-0 p-0;
+}
+
+:where(.jn-image-editor-legend) {
+  @apply mb-1 p-0 text-sm font-medium;
+}
+
+:where(.jn-image-editor-field) {
+  @apply flex min-w-0 flex-col gap-1.5;
+}
+
+:where(
+  .jn-image-editor-field-wide,
+  .jn-image-editor-actions,
+  .jn-image-editor-marks,
+  .jn-image-editor-empty,
+  .jn-image-editor-mark-fields
+) {
+  @apply col-span-2;
+}
+
+:where(.jn-image-editor-actions) {
+  @apply flex flex-wrap gap-2;
+}
+
+:where(.jn-image-editor-marks) {
+  @apply m-0 flex list-none flex-col gap-1 p-0;
+}
+
+:where(.jn-image-editor-mark) {
+  @apply flex items-center gap-1;
+}
+
+:where(.jn-image-editor-mark-name) {
+  @apply flex-1 justify-start;
+}
+
+:where(.jn-image-editor-mark-fields) {
+  @apply grid grid-cols-2 gap-2;
+}
+
+:where(.jn-image-editor-empty) {
+  @apply m-0 text-muted-foreground;
+}
+
+:where(.jn-image-editor-loading) {
+  @apply flex min-h-64 items-center justify-center gap-2 rounded-lg border bg-muted p-4;
+}

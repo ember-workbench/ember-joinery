@@ -1,6 +1,6 @@
 # Skeleton
 
-Use to show a placeholder while content is loading.
+Use it to show a placeholder while content loads.
 
 <Example @name="skeleton-demo" @title="Skeleton" />
 
@@ -10,15 +10,15 @@ Use to show a placeholder while content is loading.
 pnpm add @ember-joinery/ember
 ```
 
-Or copy the source into your app, to change it as your own
+Or copy the source into your app, so that you can change it
 ([Copy components](/getting-started/copy.md)):
 
 ```bash
 npx ember-joinery add skeleton
 ```
 
-Import Joinery's CSS once (see [Installation](/getting-started/installation.md)), then the
-component where you use it:
+Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). Then import
+the component where you use it:
 
 ```gts
 import { Skeleton } from '@ember-joinery/ember'
@@ -30,8 +30,8 @@ import { Skeleton } from '@ember-joinery/ember'
 <Skeleton class="h-[20px] w-[100px] rounded-full" />
 ```
 
-A skeleton has no size of its own: give it one with utility classes in a Tailwind app, as
-here, or with your own CSS, which wins over Joinery's (its rules are in the `joinery` layer).
+A skeleton has no size of its own. In a Tailwind app, give it a size with utility classes, as here.
+Or use your own CSS, which wins over Joinery's (its rules are in the `joinery` layer).
 
 ## Avatar
 
@@ -39,7 +39,7 @@ here, or with your own CSS, which wins over Joinery's (its rules are in the `joi
 
 ## Card
 
-Skeletons in a [card](/components/card.md), standing in for its title, description and image.
+Skeletons in a [card](/components/card.md), in place of its title, description and image.
 
 <Example @name="skeleton-card" @title="Card" />
 
@@ -57,7 +57,7 @@ Skeletons in a [card](/components/card.md), standing in for its title, descripti
 
 ## RTL
 
-Skeletons lay themselves out right to left inside any element with `dir="rtl"` (see
+Inside an element with `dir="rtl"`, skeletons lay out from right to left (see
 [Direction](/primitives/direction.md)).
 
 <Example @name="skeleton-rtl" @title="RTL" @dir="rtl" />
@@ -83,7 +83,7 @@ It yields its block and takes attributes. Upstream's has no `asChild`, so there 
 | `data-test-jn-name` | its `@name`   |
 
 It is a rounded block in the theme's `--muted` (`rounded-md` in Nova; each style has its own
-radius), pulsing with `animate-pulse`.
+radius). It pulses with `animate-pulse`.
 
 ## Keyboard interactions
 
@@ -91,10 +91,10 @@ A skeleton takes no focus and has no keys.
 
 ## Accessibility
 
-- A skeleton is a picture of the layout to come, and says nothing to assistive technology. Mark
-  the region that is loading with `aria-busy="true"` while it shows skeletons, and take it off
-  (or announce the result in a live region) when the content arrives.
-- The pulse is a CSS animation; add your own `prefers-reduced-motion` rule to stop it.
+- A skeleton is a picture of the layout to come. It says nothing to assistive technology. While the
+  region that is loading shows skeletons, mark it with `aria-busy="true"`. When the content arrives,
+  remove that attribute (or announce the result in a live region).
+- The pulse is a CSS animation. To stop it, add your own `prefers-reduced-motion` rule.
 
 ## Testing
 
@@ -104,8 +104,8 @@ A skeleton takes no focus and has no keys.
 ```ts
 import { SkeletonHarness } from '@ember-joinery/test-support'
 
-assert.strictEqual(SkeletonHarness.findAll().length, 3)
-assert.strictEqual(new SkeletonHarness('avatar').width, 48)
+await SkeletonHarness.read('findAll').should.have.length(3)
+await new SkeletonHarness('avatar').read('width').should.equal(48)
 ```
 
 | Member      | What it is                         |

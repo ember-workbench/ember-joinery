@@ -434,21 +434,20 @@ test('layoutFor and pageUrls carry the docs page layout to both pages', () => {
   assert.deepEqual(
     pageUrls({
       referenceUrl: 'http://127.0.0.1:1/',
-      joineryUrl: 'http://127.0.0.1:2/ember-joinery/guide/',
+      joineryUrl: 'http://127.0.0.1:2/joinery/guide/',
       entry: { id: 'button-rtl', example: 'button-rtl' },
       theme: 'dark',
       layout: { dir: 'rtl', align: 'center' },
     }),
     {
       upstream: 'http://127.0.0.1:1/button-rtl?theme=dark&dir=rtl&align=center',
-      joinery:
-        'http://127.0.0.1:2/ember-joinery/guide/parity/button-rtl?theme=dark&dir=rtl&align=center',
+      joinery: 'http://127.0.0.1:2/joinery/guide/parity/button-rtl?theme=dark&dir=rtl&align=center',
     },
   )
   assert.deepEqual(
     pageUrls({
       referenceUrl: 'http://127.0.0.1:1',
-      joineryUrl: 'http://127.0.0.1:2/ember-joinery/guide',
+      joineryUrl: 'http://127.0.0.1:2/joinery/guide',
       entry: { id: 'chart-demo', example: 'chart-demo', fullWidth: true },
       theme: 'light',
       layout: { dir: 'ltr', align: 'center' },
@@ -456,7 +455,7 @@ test('layoutFor and pageUrls carry the docs page layout to both pages', () => {
     {
       upstream: 'http://127.0.0.1:1/chart-demo?theme=light&dir=ltr&align=center&fullWidth=true',
       joinery:
-        'http://127.0.0.1:2/ember-joinery/guide/parity/chart-demo?theme=light&dir=ltr&align=center&fullWidth=true',
+        'http://127.0.0.1:2/joinery/guide/parity/chart-demo?theme=light&dir=ltr&align=center&fullWidth=true',
     },
     'a full-width entry stretches the example on both stages',
   )

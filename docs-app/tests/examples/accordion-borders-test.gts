@@ -8,21 +8,25 @@ import AccordionBorders from 'docs-app/examples/accordion-borders'
 module('Example | accordion-borders', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a bordered, rounded accordion with padded items', async function (assert) {
+  test('a bordered, rounded accordion with padded items', async function () {
     await render(<template><AccordionBorders /></template>)
     const faq = new AccordionHarness()
-    const style = getComputedStyle(faq.element)
-    assert.strictEqual(style.borderTopWidth, '1px', 'border')
-    assert.notStrictEqual(style.borderTopLeftRadius, '0px', 'rounded-lg')
+    // border
+    await faq.styleOf('element', 'border-top-width').should.equal('1px')
+    // rounded-lg
+    await faq.styleOf('element', 'border-top-left-radius').should.not.equal('0px')
 
-    const [first, , last] = faq.itemValues.map(value => getComputedStyle(faq.item(value)))
-    assert.strictEqual(first!.borderBottomWidth, '1px', 'border-b')
-    assert.strictEqual(last!.borderBottomWidth, '0px', 'last:border-b-0')
-    assert.strictEqual(first!.paddingLeft, '16px', 'px-4')
+    const [first, , last] = faq.itemValues.map(value => faq.item(value))
+    // border-b
+    await faq.styleOf(first!, 'border-bottom-width').should.equal('1px')
+    // last:border-b-0
+    await faq.styleOf(last!, 'border-bottom-width').should.equal('0px')
+    // px-4
+    await faq.styleOf(first!, 'padding-left').should.equal('16px')
 
-    assert.deepEqual(faq.openValues, ['billing'])
+    await faq.read('openValues').should.eql(['billing'])
     await faq.open('security')
-    assert.deepEqual(faq.openValues, ['security'])
+    await faq.read('openValues').should.eql(['security'])
     await a11yAudit()
   })
 })

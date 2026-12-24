@@ -5,23 +5,31 @@ import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { FileDropHarness, tab } from '@ember-joinery/test-support'
 import FileDropHeadless from 'docs-app/examples/file-drop-headless'
 
+/** The zone, with the element around it that says which files were picked. */
+class ImageDrop extends FileDropHarness {
+  get wrapper(): HTMLElement | null {
+    return this.element.parentElement
+  }
+}
+
 const cat = new File(['cat'], 'cat.png', { type: 'image/png' })
 
 module('Example | file-drop-headless', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a dashed zone of its own, reached by Tab, that takes images', async function (assert) {
+  test('a dashed zone of its own, reached by Tab, that takes images', async function () {
     await render(<template><FileDropHeadless /></template>)
-    const zone = new FileDropHarness()
+    const zone = new ImageDrop()
 
-    assert.strictEqual(zone.text, 'Drop images here, or click to choose')
+    await zone.read('text').should.equal('Drop images here, or click to choose')
     await tab()
-    assert.true(zone.isFocused, 'Tab reaches its hidden input')
+    // Tab reaches its hidden input
+    await zone.read('isFocused').should.be.true()
     await zone.drag([cat])
-    assert.true(zone.isDragging)
-    assert.strictEqual(getComputedStyle(zone.element).borderTopStyle, 'solid')
+    await zone.read('isDragging').should.be.true()
+    await zone.styleOf('element', 'border-top-style').should.equal('solid')
     await zone.drop([cat])
-    assert.dom(zone.element.parentElement!).containsText('Picked: cat.png')
+    await zone.textOf('wrapper').should.include('Picked: cat.png')
     await a11yAudit()
   })
 })

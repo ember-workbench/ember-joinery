@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body{margin:0;background:var(--background);color:var(--foreground);font:14px/1.5 ui-sans-serif,system-ui,sans-serif}
+  .demo{max-width:880px;margin:0 auto;padding:24px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;min-width:32px;padding:0 10px;border:1px solid var(--border);border-radius:calc(var(--radius) - 2px);background:var(--background);color:var(--foreground);font:inherit;cursor:pointer}
+  .btn.primary{background:var(--primary);color:var(--primary-foreground);border-color:var(--primary)}
+  .btn.destructive{background:var(--destructive);color:#fff;border-color:var(--destructive)}
+  .card{border:1px solid var(--border);border-radius:var(--radius);background:var(--card);color:var(--card-foreground);overflow:hidden}
+  .toolbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px;border-top:1px solid var(--border);background:var(--muted)}
+  .muted{color:var(--muted-foreground)}
+  .stage{position:relative;height:320px;background:var(--muted);display:grid;place-items:center}
+  .badge{display:inline-block;padding:0 8px;border-radius:999px;border:1px solid var(--border);font-size:12px}
+  .alert{border:1px solid var(--destructive);color:var(--destructive);border-radius:var(--radius);padding:12px;margin:12px}
+</style>
+<!-- skillsaw:design -->
+<meta name="skillsaw:design" content="Joinery (Nova style, Neutral base colour)">
+<title>Device camera capture</title>
+<style>
+/*
+ * The Neutral base colour, ported from shadcn-ui/ui@8ab2771
+ * apps/v4/registry/themes.ts by scripts/port-styles.mjs. Do not edit it: change the script, or
+ * move upstream.json forward and run it again.
+ */
+
+:root {
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --radius: 0.625rem;
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
+}
+
+.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.556 0 0);
+}
+</style>
+<!-- /skillsaw:design -->
+</head>
+<body>
+<div class="demo">
+<!-- skillsaw:content -->
+<h2>Profile photo</h2>
+<div class="card">
+  <div class="stage" style="background:#111;color:#ddd" aria-label="Camera preview">Live preview: Front camera</div>
+  <div class="toolbar" role="toolbar" aria-label="Camera controls">
+    <button class="btn primary" aria-label="Take photo">Take photo</button>
+    <button class="btn" aria-pressed="false">Record</button>
+    <button class="btn" aria-label="Switch camera">Switch camera</button>
+    <label class="muted">Zoom <input type="range" min="1" max="4" step="0.1" value="1" aria-valuetext="1x"></label>
+    <button class="btn" aria-pressed="false">Torch</button>
+  </div>
+</div>
+<!-- /skillsaw:content -->
+</div>
+</body>
+</html>

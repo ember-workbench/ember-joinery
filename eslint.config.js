@@ -17,9 +17,16 @@ export default tseslint.config(
       '.claude/**',
       'docs/**',
       'examples/**',
+      // The guide's shells, copied in by scripts/copy-shells.mjs: docs-app lints the originals.
+      'test-app/app/shells/**',
+      'test-app/app/stories/shells/**',
       'test-app/config/**',
       'docs-app/config/**',
       '**/*.cjs',
+      // The shared Ember Workbench footer: the kit and its component, written by its script.
+      'scripts/workbench-footer/**',
+      'scripts/release-kit/**',
+      'docs-app/app/components/workbench-footer.gts',
     ],
   },
   js.configs.recommended,

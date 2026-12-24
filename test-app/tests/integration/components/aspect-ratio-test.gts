@@ -4,7 +4,11 @@ import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
 import { AspectRatio } from '@ember-joinery/ember'
-import { AspectRatioHarness } from '@ember-joinery/test-support'
+import { AspectRatioHarness, the } from '@ember-joinery/test-support'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
+
+/** The test's own element with `data-test-<id>`. */
+const fixture = (id: string) => new FixtureHarness(id)
 
 const WIDESCREEN = 16 / 9
 const PORTRAIT = 9 / 16
@@ -12,32 +16,35 @@ const PORTRAIT = 9 / 16
 module('Integration | components | aspect-ratio', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it renders the primitive with upstream data attributes', async function (assert) {
+  test('it renders the primitive with upstream data attributes', async function () {
     await render(
       <template>
         <div style="width: 384px">
           <AspectRatio @name="photo" @ratio={{WIDESCREEN}} class="mine">
-            <div id="fill" style="width: 100%; height: 100%"></div>
+            <div id="fill" data-test-fill style="width: 100%; height: 100%"></div>
           </AspectRatio>
         </div>
       </template>,
     )
     const photo = new AspectRatioHarness('photo')
-    assert
-      .dom(photo.element)
-      .hasTagName('div')
-      .hasClass('jn-aspect-ratio')
-      .hasClass('mine')
-      .hasAttribute('data-slot', 'aspect-ratio')
-      .hasAttribute('data-test-jn', 'aspect-ratio')
-    assert.dom(photo.wrapper).hasAttribute('data-jn-aspect-ratio-wrapper')
-    assert.deepEqual([photo.width, photo.height], [384, 216], '384 × 9 / 16')
-    const fill = getComputedStyle(document.querySelector('#fill')!)
-    assert.deepEqual([fill.width, fill.height], ['384px', '216px'], 'its content fills it')
+    await photo.tagNameOf().should.equal('div')
+    await photo.classesOf().should.include('jn-aspect-ratio')
+    await photo.classesOf().should.include('mine')
+    await photo.attributeOf('element', 'data-slot').should.equal('aspect-ratio')
+    await photo.attributeOf('element', 'data-test-jn').should.equal('aspect-ratio')
+    await photo.attributeOf('wrapper', 'data-jn-aspect-ratio-wrapper').should.not.be.null()
+    // 384 × 9 / 16
+    await the([photo.width, photo.height]).should.eql([384, 216])
+    const fill = fixture('fill')
+    // its content fills it
+    await the([
+      await fill.styleOf('element', 'width'),
+      await fill.styleOf('element', 'height'),
+    ]).should.eql(['384px', '216px'])
     await a11yAudit()
   })
 
-  test('square and portrait, and an image inside that fills it', async function (assert) {
+  test('square and portrait, and an image inside that fills it', async function () {
     await render(
       <template>
         <div style="width: 192px">
@@ -46,6 +53,7 @@ module('Integration | components | aspect-ratio', function (hooks) {
         <div style="width: 160px">
           <AspectRatio @name="portrait" @ratio={{PORTRAIT}}>
             <img
+              data-test-image
               alt="A placeholder"
               src="data:image/gif;base64,R0lGODlhAQABAAAAACw="
               style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"
@@ -55,21 +63,20 @@ module('Integration | components | aspect-ratio', function (hooks) {
       </template>,
     )
     const square = new AspectRatioHarness('square')
-    assert.deepEqual([square.width, square.height], [192, 192])
-    assert.strictEqual(square.ratio, 1)
+    await the([square.width, square.height]).should.eql([192, 192])
+    await square.read('ratio').should.equal(1)
     const portrait = new AspectRatioHarness('portrait')
-    assert.strictEqual(Math.round(portrait.height * 100) / 100, 284.44, '160 × 16 / 9')
-    const image = getComputedStyle(portrait.element.querySelector('img')!)
-    assert.strictEqual(
-      Math.round(Number.parseFloat(image.height) * 100) / 100,
-      284.44,
-      'the image fills it',
-    )
-    assert.strictEqual(image.width, '160px')
+    // 160 × 16 / 9
+    await the(Math.round(portrait.height * 100) / 100).should.equal(284.44)
+    const image = fixture('image')
+    const height = Number.parseFloat(await image.styleOf('element', 'height'))
+    // the image fills it
+    await the(Math.round(height * 100) / 100).should.equal(284.44)
+    await image.styleOf('element', 'width').should.equal('160px')
     await a11yAudit()
   })
 
-  test('RTL: it lays out the same, and fills its container from the right', async function (assert) {
+  test('RTL: it lays out the same, and fills its container from the right', async function () {
     await render(
       <template>
         <DirectionProvider @dir="rtl">
@@ -80,12 +87,10 @@ module('Integration | components | aspect-ratio', function (hooks) {
       </template>,
     )
     const rtl = new AspectRatioHarness('rtl')
-    assert.deepEqual([rtl.width, rtl.height], [320, 180])
-    assert.strictEqual(
-      rtl.element.getBoundingClientRect().left,
-      rtl.wrapper.getBoundingClientRect().left,
-      'the inner box covers the outer one',
-    )
+    await the([rtl.width, rtl.height]).should.eql([320, 180])
+    const { left } = await rtl.boxOf('wrapper')
+    // the inner box covers the outer one
+    await the((await rtl.boxOf()).left).should.equal(left)
     await a11yAudit()
   })
 })

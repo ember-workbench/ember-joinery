@@ -9,16 +9,17 @@ import TraceCollapsibleDemo from 'docs-app/examples/trace-collapsible'
 module('Example | trace-collapsible', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a closed row that opens onto the command output', async function (assert) {
+  test('a closed row that opens onto the command output', async function () {
     await render(<template><TraceCollapsibleDemo /></template>)
     const row = new TraceCollapsibleHarness()
-    assert.false(row.isOpen, 'rows start closed')
-    assert.strictEqual(row.label, 'Ran node --version')
+    // rows start closed
+    await row.read('isOpen').should.be.false()
+    await row.read('label').should.equal('Ran node --version')
     await row.open()
     const output = row.find(CodeBlockHarness)
-    assert.strictEqual(output.size, 'sm')
-    assert.true(output.isWrapped)
-    assert.strictEqual(output.code, '$ node --version\nv24.18.0')
+    await output.read('size').should.equal('sm')
+    await output.read('isWrapped').should.be.true()
+    await output.read('code').should.equal('$ node --version\nv24.18.0')
     await a11yAudit()
   })
 })

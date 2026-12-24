@@ -58,11 +58,13 @@ export default class FormwrightRadiogroup extends Component {
               @label="Plan"
               @hint="You can upgrade or downgrade your plan at any time."
               @options={{plans}}
-              @optionLabel="title"
               @storeKey={{true}}
               as |field|
             >
-              <field.Control @variant="card" />
+              <field.Control @variant="card" as |option plan|>
+                <option.Title>{{plan.title}}</option.Title>
+                <option.Description>{{plan.description}}</option.Description>
+              </field.Control>
             </f.Field>
           </FieldGroup>
         </c.Content>

@@ -26,34 +26,38 @@ const BUT_THE_INITIALS = {
 module('Example | dropdown-menu-avatar', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('an avatar opens an account menu lined up with its end', async function (assert) {
+  test('an avatar opens an account menu lined up with its end', async function () {
     // render() waits for the image to load, or to fail where there is no network.
     await render(<template><DropdownMenuAvatar /></template>)
     const menu = new DropdownMenuHarness()
     const button = new ButtonHarness()
-    assert.strictEqual(menu.trigger, button.element, 'the button is the trigger')
-    assert.strictEqual(button.variant, 'ghost')
-    assert.strictEqual(button.size, 'icon')
-    assert.dom(button.element).hasClass('rounded-full')
+    // the button is the trigger
+    await menu.read('trigger').should.equal(button.element)
+    await button.read('variant').should.equal('ghost')
+    await button.read('size').should.equal('icon')
+    await button.classesOf().should.include('rounded-full')
     const avatar = button.find(AvatarHarness)
     // The avatar names the button (the audit's button-name rule checks it has one).
-    assert.strictEqual(avatar.label, avatar.isLoaded ? 'shadcn' : 'LR')
+    await avatar.read('label').should.equal(avatar.isLoaded ? 'shadcn' : 'LR')
 
     await menu.openWithKeyboard()
-    assert.true(menu.isShown)
-    assert.strictEqual(menu.align, 'end')
-    assert.deepEqual(menu.items, ['Account', 'Billing', 'Notifications', 'Sign Out'])
-    assert.strictEqual(menu.separators, 1)
-    assert.strictEqual(menu.highlighted, 'Account', 'the keyboard starts on the first item')
+    await menu.read('isShown').should.be.true()
+    await menu.read('align').should.equal('end')
+    await menu.read('items').should.eql(['Account', 'Billing', 'Notifications', 'Sign Out'])
+    await menu.read('separators').should.equal(1)
+    // the keyboard starts on the first item
+    await menu.read('highlighted').should.equal('Account')
     for (const label of menu.items) {
       const icon = new IconHarness({ within: menu.item(label) })
-      assert.true(icon.isDecorative, `${label}'s icon is decorative`)
+      // `${label}'s icon is decorative`
+      await icon.read('isDecorative').should.be.true()
     }
     await a11yAudit(ALL_BUT_CONTRAST)
     await a11yAudit(BUT_THE_INITIALS)
 
     await menu.pressEscape()
-    assert.false(menu.isOpen)
-    assert.dom(button.element).isFocused('focus goes back to the avatar')
+    await menu.read('isOpen').should.be.false()
+    // focus goes back to the avatar
+    await button.isFocusedAt().should.be.true()
   })
 })

@@ -8,15 +8,15 @@ import ToggleOutline from 'docs-app/examples/toggle-outline'
 module('Example | toggle-outline', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('two outline toggles with an icon and a label', async function (assert) {
+  test('two outline toggles with an icon and a label', async function () {
     await render(<template><ToggleOutline /></template>)
     const [italic, bold] = ToggleHarness.findAll()
-    assert.strictEqual(italic!.label, 'Toggle italic')
-    assert.strictEqual(italic!.text, 'Italic')
-    assert.strictEqual(bold!.variant, 'outline')
+    await italic!.read('label').should.equal('Toggle italic')
+    await italic!.read('text').should.equal('Italic')
+    await bold!.read('variant').should.equal('outline')
     await bold!.toggle()
-    assert.true(bold!.isPressed)
-    assert.false(italic!.isPressed)
+    await bold!.read('isPressed').should.be.true()
+    await italic!.read('isPressed').should.be.false()
     await a11yAudit()
   })
 })

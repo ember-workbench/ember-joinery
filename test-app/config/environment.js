@@ -4,7 +4,7 @@ module.exports = function (environment) {
   const ENV = {
     modulePrefix: 'test-app',
     environment,
-    rootURL: process.env.JOINERY_DEMO ? '/ember-joinery/demo/' : '/',
+    rootURL: process.env.JOINERY_DEMO ? '/joinery/demo/' : '/',
     // Pages has no SPA fallback, so the demo uses hash URLs.
     locationType: process.env.JOINERY_DEMO ? 'hash' : 'history',
     EmberENV: {

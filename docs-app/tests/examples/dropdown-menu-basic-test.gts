@@ -8,24 +8,23 @@ import DropdownMenuBasic from 'docs-app/examples/dropdown-menu-basic'
 module('Example | dropdown-menu-basic', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a labelled group, a separator, and a disabled item the keys pass over', async function (assert) {
+  test('a labelled group, a separator, and a disabled item the keys pass over', async function () {
     await render(<template><DropdownMenuBasic /></template>)
     const menu = new DropdownMenuHarness()
     await menu.open()
-    assert.deepEqual(menu.labels, ['My Account'])
-    assert.deepEqual(menu.items, ['Profile', 'Billing', 'Settings', 'GitHub', 'Support', 'API'])
-    assert.strictEqual(menu.separators, 1)
-    assert.true(menu.isDisabled('API'))
+    await menu.read('labels').should.eql(['My Account'])
+    await menu
+      .read('items')
+      .should.eql(['Profile', 'Billing', 'Settings', 'GitHub', 'Support', 'API'])
+    await menu.read('separators').should.equal(1)
+    await menu.read('isDisabled', 'API').should.be.true()
     await a11yAudit()
 
     await pressKey('ArrowUp')
-    assert.strictEqual(
-      menu.highlighted,
-      'Support',
-      'from the menu, ArrowUp skips the disabled last item',
-    )
+    // from the menu, ArrowUp skips the disabled last item
+    await menu.read('highlighted').should.equal('Support')
     await menu.select('GitHub')
-    assert.false(menu.isOpen)
+    await menu.read('isOpen').should.be.false()
     await a11yAudit()
   })
 })

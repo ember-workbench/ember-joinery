@@ -147,6 +147,8 @@ export class RovingFocus {
   /** The tab stop: the id of the item that is in the tab order. */
   readonly tabStop: ControllableState<string | null>
   readonly #items = new Set<RovingFocusItemState>()
+  /** The items that `adopt` made, whose `tabindex` it keeps. */
+  readonly #adopted = new Set<RovingFocusItemState>()
   #group: HTMLElement | undefined
   #isTabbingBackOut = false
   #isClickFocus = false
@@ -280,6 +282,58 @@ export class RovingFocus {
   /** @internal */
   onItemFocus(id: string): void {
     this.tabStop.set(id)
+    for (const item of this.#adopted) this.#writeTabIndex(item)
+  }
+
+  /** Whether an element is an item of this group, by the modifier or by `adopt`. */
+  isItem(element: Element): boolean {
+    return [...this.#items].some(item => item.element === element)
+  }
+
+  /**
+   * Makes an element an item without the `item` modifier: an element that the component does
+   * not render, such as an app's own button in a toolbar. The element takes part in the tab
+   * stop and the arrow keys as an item does. `focusable` is read at each key press; by default
+   * a disabled element is passed over. Call the function it returns to let the element go: it
+   * gets its own `tabindex` back.
+   */
+  adopt(
+    element: HTMLElement,
+    {
+      tabStopId = idFor(element),
+      focusable = () => !element.matches(':disabled'),
+    }: { tabStopId?: string; focusable?: () => boolean } = {},
+  ): () => void {
+    const tabindex = element.getAttribute('tabindex')
+    const item: RovingFocusItemState = {
+      element,
+      id: tabStopId,
+      get focusable() {
+        return focusable()
+      },
+      active: false,
+    }
+    const onMouseDown = (event: MouseEvent) => this.onItemMouseDown(event, item)
+    const onFocusIn = () => this.onItemFocus(item.id)
+    const onKeyDown = (event: KeyboardEvent) => this.onItemKeyDown(event, item)
+    element.addEventListener('mousedown', onMouseDown)
+    element.addEventListener('focusin', onFocusIn)
+    element.addEventListener('keydown', onKeyDown)
+    const unregister = this.register(item)
+    this.#adopted.add(item)
+    this.#writeTabIndex(item)
+    return () => {
+      this.#adopted.delete(item)
+      unregister()
+      element.removeEventListener('mousedown', onMouseDown)
+      element.removeEventListener('focusin', onFocusIn)
+      element.removeEventListener('keydown', onKeyDown)
+      write(element, 'tabindex', tabindex)
+    }
+  }
+
+  #writeTabIndex(item: RovingFocusItemState): void {
+    write(item.element, 'tabindex', this.currentTabStopId === item.id ? '0' : '-1')
   }
 
   /** @internal */

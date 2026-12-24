@@ -9,6 +9,7 @@ import {
   CardHarness,
   ToasterHarness,
   setupToaster,
+  the,
 } from '@ember-joinery/test-support'
 import { InputFieldHarness, form } from '@ember-joinery/formwright/test-support'
 import FormwrightArray from 'docs-app/examples/formwright-array'
@@ -39,7 +40,7 @@ module('Example | formwright-array', function (hooks) {
   setupRenderingTest(hooks)
   setupToaster(hooks)
 
-  test('addresses are added, removed and checked one by one, up to five', async function (assert) {
+  test('addresses are added, removed and checked one by one, up to five', async function () {
     await render(
       <template>
         <FormwrightArray />
@@ -48,28 +49,31 @@ module('Example | formwright-array', function (hooks) {
     )
     const card = new ContactEmails()
     const { emails } = card
-    assert.dom(emails.email(0).control).hasAttribute('aria-label', 'Email address 1')
+    await card.attributeOf(emails.email(0).control, 'aria-label').should.equal('Email address 1')
 
     await emails.email(0).fillIn('ada@example.com')
     await emails.email(1).fillIn('not an email')
     await emails.submit()
-    assert.deepEqual(emails.email(1).errors, ['Enter a valid email address.'])
-    assert.deepEqual(emails.email(0).errors, [])
+    await the(emails.email(1).errors).should.eql(['Enter a valid email address.'])
+    await the(emails.email(0).errors).should.eql([])
     await a11yAudit()
 
     await card.remove(1)!.click()
-    assert.strictEqual(card.remove(0), undefined, 'the last address has no remove button')
+    // the last address has no remove button
+    await card.read('remove', 0).should.be.undefined()
     for (let i = 0; i < 4; i++) await card.add.click()
-    assert.true(card.add.isDisabled, 'five is the most')
+    // five is the most
+    await card.add.read('isDisabled').should.be.true()
     for (let i = 4; i > 0; i--) await card.remove(i)!.click()
 
     await emails.submit()
-    assert.deepEqual(JSON.parse(new ToasterHarness().toast().description!), {
+    await the(JSON.parse(new ToasterHarness().toast().description!)).should.eql({
       emails: [{ address: 'ada@example.com' }],
     })
 
     await emails.reset()
-    assert.strictEqual(emails.email(1).value, '', 'Reset brings back two empty addresses')
+    // Reset brings back two empty addresses
+    await the(emails.email(1).value).should.equal('')
     await a11yAudit()
   })
 })

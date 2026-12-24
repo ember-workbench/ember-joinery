@@ -8,18 +8,19 @@ import ContextMenuBasic from 'docs-app/examples/context-menu-basic'
 module('Example | context-menu-basic', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('Back, a disabled Forward, and Reload', async function (assert) {
+  test('Back, a disabled Forward, and Reload', async function () {
     await render(<template><ContextMenuBasic /></template>)
     const menu = new ContextMenuHarness()
     await menu.open()
-    assert.deepEqual(menu.items, ['Back', 'Forward', 'Reload'])
-    assert.true(menu.isDisabled('Forward'))
+    await menu.read('items').should.eql(['Back', 'Forward', 'Reload'])
+    await menu.read('isDisabled', 'Forward').should.be.true()
     await a11yAudit()
     await pressKey('ArrowDown')
     await pressKey('ArrowDown')
-    assert.strictEqual(menu.highlighted, 'Reload', 'past Forward')
+    // past Forward
+    await menu.read('highlighted').should.equal('Reload')
     await pressKey('Enter')
-    assert.false(menu.isOpen)
+    await menu.read('isOpen').should.be.false()
     await a11yAudit()
   })
 })

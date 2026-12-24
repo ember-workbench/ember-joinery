@@ -8,16 +8,13 @@ import ToggleGroupSpacing from 'docs-app/examples/toggle-group-spacing'
 module('Example | toggle-group-spacing', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('items two steps apart', async function (assert) {
+  test('items two steps apart', async function () {
     await render(<template><ToggleGroupSpacing /></template>)
     const group = new ToggleGroupHarness()
-    assert.strictEqual(group.spacing, 2)
-    assert.strictEqual(getComputedStyle(group.element).columnGap, '8px')
-    assert.strictEqual(
-      getComputedStyle(group.item('bottom')).borderTopLeftRadius,
-      '8px',
-      'each its own corners',
-    )
+    await group.read('spacing').should.equal(2)
+    await group.styleOf('element', 'column-gap').should.equal('8px')
+    // each its own corners
+    await group.styleOf(group.item('bottom'), 'border-top-left-radius').should.equal('8px')
     await a11yAudit()
   })
 })

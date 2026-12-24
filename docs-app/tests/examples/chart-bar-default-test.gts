@@ -2,31 +2,35 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { CardHarness } from '@ember-joinery/test-support'
+import { CardHarness, the } from '@ember-joinery/test-support'
 import { ChartHarness } from '@ember-joinery/chart/test-support'
 import ChartBarDefault from 'docs-app/examples/chart-bar-default'
 
 module('Example | chart-bar-default', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a bar per month, rounded, with a label-less tooltip', async function (assert) {
+  test('a bar per month, rounded, with a label-less tooltip', async function () {
     await render(<template><ChartBarDefault /></template>)
     const card = new CardHarness()
-    assert.strictEqual(card.title, 'Bar Chart')
-    assert.strictEqual(card.description, 'January - June 2024')
+    await card.read('title').should.equal('Bar Chart')
+    await card.read('description').should.equal('January - June 2024')
     const chart = card.find(ChartHarness)
     const bars = chart.bars('desktop')
-    assert.strictEqual(bars.length, 6)
-    assert.dom(bars[0]).hasAttribute('fill', 'var(--color-desktop)')
-    assert.true(bars[0]!.getAttribute('d')!.includes('A 8,8'), 'radius 8')
-    assert.deepEqual(chart.xTicks, ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'])
-    assert.deepEqual(chart.gridLines.vertical, [], 'no vertical grid lines')
+    await chart.read('bars', 'desktop').should.have.length(6)
+    await chart.attributeOf(bars[0]!, 'fill').should.equal('var(--color-desktop)')
+    // radius 8
+    await chart.attributeOf(bars[0]!, 'd').should.include('A 8,8')
+    await chart.read('xTicks').should.eql(['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'])
+    // no vertical grid lines
+    await the(chart.gridLines.vertical).should.eql([])
 
     await chart.hover(1)
-    assert.strictEqual(chart.tooltip!.label, null, 'hideLabel')
-    assert.deepEqual(chart.tooltip!.names, ['Desktop'])
-    assert.deepEqual(chart.tooltip!.entryValues, ['305'])
-    assert.strictEqual(chart.cursor, null, 'no cursor')
+    // hideLabel
+    await chart.tooltip!.read('label').should.be.null()
+    await chart.tooltip!.read('names').should.eql(['Desktop'])
+    await chart.tooltip!.read('entryValues').should.eql(['305'])
+    // no cursor
+    await chart.read('cursor').should.be.null()
     await a11yAudit()
   })
 })

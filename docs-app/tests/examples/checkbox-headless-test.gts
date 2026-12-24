@@ -8,18 +8,20 @@ import CheckboxHeadless from 'docs-app/examples/checkbox-headless'
 module('Example | checkbox-headless', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a checkbox with styles of its own, whose mark shows while checked', async function (assert) {
+  test('a checkbox with styles of its own, whose mark shows while checked', async function () {
     await render(<template><CheckboxHeadless /></template>)
     const terms = new CheckboxHarness()
 
-    assert.strictEqual(terms.label, 'Accept terms and conditions')
-    assert.dom(terms.element).doesNotHaveAttribute('data-slot', 'no styled part')
-    assert.strictEqual(terms.indicator, null)
-    assert.strictEqual(getComputedStyle(terms.element).width, '20px', 'its own size-5')
+    await terms.read('label').should.equal('Accept terms and conditions')
+    // no styled part
+    await terms.attributeOf('element', 'data-slot').should.be.null()
+    await terms.read('indicator').should.be.null()
+    // its own size-5
+    await terms.styleOf('element', 'width').should.equal('20px')
 
     await terms.toggle()
-    assert.true(terms.isChecked)
-    assert.dom(terms.indicator).hasText('✓')
+    await terms.read('isChecked').should.be.true()
+    await terms.textOf('indicator').should.equal('✓')
     await a11yAudit()
   })
 })

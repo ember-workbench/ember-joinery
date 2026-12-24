@@ -143,6 +143,66 @@
     color: var(--g-fg);
   }
 
+  /* ---- the Scribe palette (guide-palette.gts) ----------------------------------------- */
+
+  .guide-header nav {
+    align-items: center;
+  }
+
+  /*
+   * The palette's own preview scope (data-style="nova" in application.gts). Joinery's tokens
+   * take the guide's colours here only, so the example previews keep their own.
+   */
+  .guide-search-scope {
+    display: contents;
+    --background: var(--g-bg);
+    --foreground: var(--g-fg);
+    --popover: var(--g-bg);
+    --popover-foreground: var(--g-fg);
+    --muted: var(--g-surface);
+    --muted-foreground: var(--g-muted);
+    --accent: var(--g-accent-soft);
+    --accent-foreground: var(--g-fg);
+    --primary: var(--g-accent);
+    --border: var(--g-border);
+    --input: var(--g-border);
+    --ring: var(--g-accent);
+  }
+
+  .guide-search {
+    gap: 0.75rem;
+    color: var(--g-muted);
+  }
+
+  .guide-search-keys {
+    display: inline-flex;
+    gap: 0.15rem;
+  }
+
+  /* A phone has no keyboard shortcut to show. */
+  @media (max-width: 760px) {
+    .guide-search-keys,
+    .guide-search-more {
+      display: none;
+    }
+
+    .guide-header nav {
+      gap: 0.75rem;
+    }
+  }
+
+  /* A phone has no room for the tag beside the search button and the links. */
+  @media (max-width: 480px) {
+    .guide-tag {
+      display: none;
+    }
+  }
+
+  /* The header's backdrop-filter holds fixed children in its box: let the backdrop cover the page. */
+  .guide-header:has(.scribe-palette-backdrop) {
+    backdrop-filter: none;
+  }
+
   .guide-layout {
     display: grid;
     grid-template-columns: 15rem minmax(0, 1fr);
@@ -215,21 +275,10 @@
     padding: 1.5rem 0 5rem;
   }
 
-  /* The sibling projects, as on the project site's footer. */
-  .guide-footer {
-    padding: 1.5rem clamp(var(--g-gutter), 3vw, 2rem);
-    border-top: 1px solid var(--g-border);
-    color: var(--g-muted);
-    font-size: 0.875rem;
-  }
-
-  .guide-footer a {
-    color: inherit;
-  }
-
-  .guide-footer [aria-current='page'] {
-    font-weight: 600;
-    text-decoration: none;
+  /* The shared Ember Workbench footer (workbench-footer.css): the guide's accent and width. */
+  .wb-footer {
+    --wb-accent: var(--g-accent);
+    --wb-max: 1240px;
   }
 
   @media (max-width: 860px) {
@@ -989,11 +1038,14 @@
     background: var(--g-surface);
   }
 
+  /* An h2 (see theme-builder.gts), styled as the small card title that it is. */
   .guide-prose .tb-demo-title {
     margin: 0;
     padding: 0.5rem 0.85rem;
+    border-top: 0;
     border-bottom: 1px solid var(--g-border);
     font-size: 0.85rem;
+    letter-spacing: normal;
   }
 
   .tb-demo-stage.example-preview {
@@ -1019,6 +1071,12 @@
 
   .parity-stage[data-align='end'] {
     align-items: flex-end;
+  }
+
+  /* A whole screen, as an app shows a shell: the page is the example's, with no padding. */
+  .parity-stage[data-block='true'] {
+    display: block;
+    padding: 0;
   }
 
   .parity-missing {

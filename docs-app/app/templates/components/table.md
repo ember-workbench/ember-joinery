@@ -10,15 +10,15 @@ A responsive table component.
 pnpm add @ember-joinery/ember
 ```
 
-Or copy the source into your app, to change it as your own
+Or copy the source into your app, so that you can change it
 ([Copy components](/getting-started/copy.md)):
 
 ```bash
 npx ember-joinery add table
 ```
 
-Import Joinery's CSS once (see [Installation](/getting-started/installation.md)), then the
-component where you use it:
+Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). Then import
+the component where you use it:
 
 ```gts
 import { Table } from '@ember-joinery/ember'
@@ -48,7 +48,7 @@ import { Table } from '@ember-joinery/ember'
 </Table>
 ```
 
-Each part is the native element (`<t.Row>` is a `tr`, `<t.Cell>` a `td`), so `colspan`, `scope`
+Each part is the native element (`<t.Row>` is a `tr`, `<t.Cell>` a `td`). So `colspan`, `scope`
 and listeners go on it as attributes.
 
 ## Composition
@@ -86,7 +86,7 @@ Use `<t.Footer>` to add a footer to the table.
 
 ## Actions
 
-A table showing actions for each row using a [`<DropdownMenu />`](/components/dropdown-menu.md)
+A table with actions for each row, in a [`<DropdownMenu />`](/components/dropdown-menu.md)
 component.
 
 <Example @name="table-actions" @title="Actions" />
@@ -95,14 +95,16 @@ component.
 
 You can use the `<Table />` component to build more complex data tables. Combine it with
 [TanStack Table](https://tanstack.com/table/latest) to create tables with sorting, filtering and
-pagination. Joinery's Data Table, on Lattice's port of TanStack Table's core, comes in its own
-package, `@ember-joinery/data-table`: see [Data Table](/components/data-table.md).
+pagination. Joinery's Data Table uses `@ember-lattice/core`, Lattice's port of TanStack Table's
+core. It comes in its own package,
+`@ember-joinery/data-table`. Give it the rows, and declare the columns in the template. See
+[Data Table](/components/data-table.md).
 
 ## RTL
 
-Joinery's styles use logical properties, so a table lays itself out right to left inside any
-element with `dir="rtl"` (see [Direction](/primitives/direction.md)): the first column is on the
-right, and a header cell's text starts there.
+Joinery's styles use logical properties. Inside an element with `dir="rtl"`, the table lays out from
+right to left (see [Direction](/primitives/direction.md)). The first column is on the right. A
+header cell's text starts on the right.
 
 <Example @name="table-rtl" @title="RTL" @dir="rtl" />
 
@@ -114,10 +116,10 @@ right, and a header cell's text starts there.
 | -------- | -------- | ------- | -------------------------------------------------- |
 | `@name`  | `string` |         | Its name, for `TableHarness` (`data-test-jn-name`) |
 
-It renders a `<table>` inside a `div` that scrolls it sideways when it is too wide for its
-place, and takes attributes on the table. While the table is wider than its container and has
-nothing inside that takes focus, the container joins the tab order (`tabindex="0"`), so the
-keyboard can scroll it.
+It renders a `<table>` inside a `div`. This container scrolls the table sideways when the table is
+too wide for its place. Attributes go on the table. Sometimes the table is wider than its container
+and has nothing inside that takes focus. Then the container joins the tab order (`tabindex="0"`), so
+the keyboard can scroll it.
 
 It yields its parts, each a component and a modifier for an element of your own
 (`<tr {{t.row}}>`):
@@ -153,15 +155,15 @@ A row shades on hover, with `data-state="selected"`, and while something in it i
 
 ## Keyboard interactions
 
-A table has no keyboard interactions of its own: `Tab` moves through the links, buttons and
+A table has no keyboard interactions of its own. `Tab` moves through the links, buttons and
 fields in its cells. When the table scrolls sideways and has none, `Tab` stops on its container,
 and the arrow keys scroll it.
 
 ## Accessibility
 
-- It is a native `<table>`, so screen readers announce its rows and columns, and read each cell
-  with its column's header. Put the header cells in `<t.Header>`, and give a cell that heads its
-  row `@as="th"` and `scope="row"`.
+- It is a native `<table>`, so screen readers announce its rows and columns. They read each cell
+  with its column's header. Put the header cells in `<t.Header>`. Give a cell that heads its row
+  `@as="th"` and `scope="row"`.
 - `<t.Caption>` names the table. Without one, give the table `aria-label` or
   `aria-labelledby`.
 - A table wider than its place scrolls in its container, which the keyboard can reach (see
@@ -176,9 +178,9 @@ structure:
 import { TableHarness } from '@ember-joinery/test-support'
 
 const invoices = new TableHarness('invoices') // <Table @name="invoices">
-assert.deepEqual(invoices.columns, ['Invoice', 'Status', 'Method', 'Amount'])
-assert.deepEqual(invoices.column('Status'), ['Paid', 'Pending', 'Unpaid'])
-assert.dom(invoices.cell(0, 'Amount')).hasText('$250.00')
+await invoices.read('columns').should.eql(['Invoice', 'Status', 'Method', 'Amount'])
+await invoices.read('column', 'Status').should.eql(['Paid', 'Pending', 'Unpaid'])
+await invoices.textOf(invoices.cell(0, 'Amount')).should.equal('$250.00')
 ```
 
 | Member                | What it is                                                      |

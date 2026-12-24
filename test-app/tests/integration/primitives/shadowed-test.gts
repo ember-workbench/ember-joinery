@@ -1,18 +1,23 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
-import { click, render, settled } from '@ember/test-helpers'
+import { render, settled } from '@ember/test-helpers'
 import { on } from '@ember/modifier'
 import { tracked } from '@glimmer/tracking'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { Shadowed } from '@ember-joinery/primitives/shadowed'
 import { Zoetrope } from '@ember-joinery/primitives/zoetrope'
 import {
-  ShadowedHarness,
   findInFirstShadow,
   findInShadow,
   findShadow,
   hasShadowRoot,
+  the,
 } from '@ember-joinery/test-support'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
+import { Preview } from 'test-app/tests/helpers/harnesses/primitives/shadowed'
+
+/** The test's own element with `data-test-<id>`. */
+const fixture = (id: string) => new FixtureHarness(id)
 
 class Include {
   @tracked on = true
@@ -26,27 +31,31 @@ class Counter {
 module('Integration | primitives | shadowed', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('its content renders in a shadow root', async function (assert) {
+  test('its content renders in a shadow root', async function () {
     await render(
       <template>
-        out of shadow
-        <Shadowed @name="preview" class="preview">
-          <p class="note">in shadow</p>
-        </Shadowed>
+        <div data-test-page>
+          out of shadow
+          <Shadowed @name="preview" class="preview">
+            <p class="note">in shadow</p>
+          </Shadowed>
+        </div>
       </template>,
     )
-    const preview = new ShadowedHarness('preview')
-    assert.dom().hasText('out of shadow')
-    assert.dom().doesNotContainText('in shadow', 'the light DOM doesn’t have it')
-    assert.dom(preview.element).hasClass('preview', 'the attributes go on the outer element')
-    assert.strictEqual(preview.shadowRoot.mode, 'open')
-    assert.strictEqual(preview.text, 'in shadow')
-    assert.dom(preview.query('p.note')).hasText('in shadow')
-    assert.strictEqual(preview.queryAll('p').length, 1)
+    const preview = new Preview('preview')
+    await fixture('page').textOf('element').should.equal('out of shadow')
+    // the light DOM doesn’t have it
+    await fixture('page').textOf('element').should.not.include('in shadow')
+    // the attributes go on the outer element
+    await preview.classesOf('element').should.include('preview')
+    await the(preview.shadowRoot.mode).should.equal('open')
+    await preview.read('text').should.equal('in shadow')
+    await preview.textOf('note').should.equal('in shadow')
+    await preview.read('paragraphs').should.have.length(1)
     await a11yAudit()
   })
 
-  test('the app’s styles don’t reach it', async function (assert) {
+  test('the app’s styles don’t reach it', async function () {
     await render(
       <template>
         <style>
@@ -54,19 +63,19 @@ module('Integration | primitives | shadowed', function (hooks) {
             transform: skew(5deg, 5deg);
           }
         </style>
-        <p class="skewed" id="outside">affected by the global styles</p>
+        <p class="skewed" id="outside" data-test-outside>affected by the global styles</p>
         <Shadowed>
           <p class="skewed">not affected</p>
         </Shadowed>
       </template>,
     )
-    const preview = new ShadowedHarness()
-    assert.notStrictEqual(getComputedStyle(document.querySelector('#outside')!).transform, 'none')
-    assert.strictEqual(getComputedStyle(preview.query('p')!).transform, 'none')
+    const preview = new Preview()
+    await fixture('outside').styleOf('element', 'transform').should.not.equal('none')
+    await preview.styleOf('paragraph', 'transform').should.equal('none')
     await a11yAudit()
   })
 
-  test('@includeStyles brings the page’s style sheets in', async function (assert) {
+  test('@includeStyles brings the page’s style sheets in', async function () {
     const style = document.createElement('style')
     style.textContent = '.from-head { color: rgb(255, 0, 0); }'
     document.head.append(style)
@@ -81,20 +90,22 @@ module('Integration | primitives | shadowed', function (hooks) {
           </Shadowed>
         </template>,
       )
-      const withStyles = new ShadowedHarness('with')
-      const without = new ShadowedHarness('without')
-      assert.strictEqual(getComputedStyle(withStyles.query('p')!).color, 'rgb(255, 0, 0)')
-      assert.notStrictEqual(getComputedStyle(without.query('p')!).color, 'rgb(255, 0, 0)')
-      assert.true(withStyles.styleSheetCount > without.styleSheetCount)
-      assert.ok(withStyles.query('style'), 'the copies are in the content’s element')
-      assert.strictEqual(withStyles.text, 'styled', 'their CSS isn’t text')
+      const withStyles = new Preview('with')
+      const without = new Preview('without')
+      await withStyles.styleOf('paragraph', 'color').should.equal('rgb(255, 0, 0)')
+      await without.styleOf('paragraph', 'color').should.not.equal('rgb(255, 0, 0)')
+      await the(withStyles.styleSheetCount > without.styleSheetCount).should.be.true()
+      // the copies are in the content’s element
+      await withStyles.locate('styleCopy').should.not.be.absent()
+      // their CSS isn’t text
+      await withStyles.read('text').should.equal('styled')
       await a11yAudit()
     } finally {
       style.remove()
     }
   })
 
-  test('@includeStyles turned off takes the page’s sheets out again, and leaves its own', async function (assert) {
+  test('@includeStyles turned off takes the page’s sheets out again, and leaves its own', async function () {
     const sheet = new CSSStyleSheet()
     sheet.replaceSync('.adopted { color: rgb(0, 128, 0); }')
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet]
@@ -110,29 +121,33 @@ module('Integration | primitives | shadowed', function (hooks) {
           </Shadowed>
         </template>,
       )
-      const preview = new ShadowedHarness()
-      const color = () => getComputedStyle(preview.query('p')!).color
-      const track = () => getComputedStyle(preview.query('[data-jn-zoetrope-scroller]')!)
-      assert.strictEqual(color(), 'rgb(0, 128, 0)', 'the page’s adopted sheet applies')
-      assert.true(preview.shadowRoot.adoptedStyleSheets.includes(sheet))
+      const preview = new Preview()
+      const color = () => preview.styleOf('paragraph', 'color')
+      // the page’s adopted sheet applies
+      await color().should.equal('rgb(0, 128, 0)')
+      await the(preview.shadowRoot.adoptedStyleSheets.includes(sheet)).should.be.true()
 
       state.on = false
       await settled()
-      assert.notStrictEqual(color(), 'rgb(0, 128, 0)', 'not any more')
-      assert.false(preview.shadowRoot.adoptedStyleSheets.includes(sheet))
-      assert.strictEqual(preview.query('style'), null, 'nor the copies')
-      assert.strictEqual(track().display, 'flex', 'the Zoetrope’s own rules stay')
+      // not any more
+      await color().should.not.equal('rgb(0, 128, 0)')
+      await the(preview.shadowRoot.adoptedStyleSheets.includes(sheet)).should.be.false()
+      // nor the copies
+      await preview.read('styleCopy').should.be.null()
+      // the Zoetrope’s own rules stay
+      await preview.styleOf('zoetropeTrack', 'display').should.equal('flex')
 
       state.on = true
       await settled()
-      assert.strictEqual(color(), 'rgb(0, 128, 0)', 'and back')
+      // and back
+      await color().should.equal('rgb(0, 128, 0)')
       await a11yAudit()
     } finally {
       document.adoptedStyleSheets = document.adoptedStyleSheets.filter(other => other !== sheet)
     }
   })
 
-  test('the content is still the component’s: its state and actions', async function (assert) {
+  test('the content is still the component’s: its state and actions', async function () {
     const counter = new Counter()
     await render(
       <template>
@@ -141,16 +156,16 @@ module('Integration | primitives | shadowed', function (hooks) {
         </Shadowed>
       </template>,
     )
-    const preview = new ShadowedHarness()
-    await click(preview.query('button')!)
-    assert.strictEqual(preview.text, 'Clicked 1')
+    const preview = new Preview()
+    await preview.locate('button').click()
+    await preview.read('text').should.equal('Clicked 1')
     counter.count = 5
     await settled()
-    assert.strictEqual(preview.text, 'Clicked 5')
+    await preview.read('text').should.equal('Clicked 5')
     await a11yAudit()
   })
 
-  test('a layout primitive inside it gets its rules there', async function (assert) {
+  test('a layout primitive inside it gets its rules there', async function () {
     await render(
       <template>
         <Shadowed>
@@ -160,25 +175,28 @@ module('Integration | primitives | shadowed', function (hooks) {
         </Shadowed>
       </template>,
     )
-    const track = new ShadowedHarness().query('[data-jn-zoetrope-scroller]')!
-    assert.strictEqual(getComputedStyle(track).display, 'flex', 'adopted by the shadow root')
+    const preview = new Preview()
+    // adopted by the shadow root
+    await preview.styleOf('zoetropeTrack', 'display').should.equal('flex')
     await a11yAudit()
   })
 
-  test('the shadow DOM helpers', async function (assert) {
+  test('the shadow DOM helpers', async function () {
     await render(
       <template>
-        <div id="plain"></div>
+        <div id="plain" data-test-plain></div>
         <Shadowed id="first"><h2>First</h2></Shadowed>
         <Shadowed id="second"><h2>Second</h2></Shadowed>
       </template>,
     )
     const host = findShadow()!
-    assert.true(hasShadowRoot(host))
-    assert.false(hasShadowRoot(document.querySelector('#plain')!))
-    assert.dom(findInFirstShadow('h2')).hasText('First')
-    assert.dom(findInShadow(findShadow('#second')!, 'h2')).hasText('Second')
-    assert.strictEqual(findInShadow('#plain', 'h2'), null, 'no shadow root: nothing')
+    const first = new Preview()
+    await the(hasShadowRoot(host)).should.be.true()
+    await the(hasShadowRoot(fixture('plain').element)).should.be.false()
+    await first.textOf(findInFirstShadow('h2')).should.equal('First')
+    await first.textOf(findInShadow(findShadow('#second')!, 'h2')).should.equal('Second')
+    // no shadow root: nothing
+    await the(findInShadow('#plain', 'h2')).should.be.null()
     await a11yAudit()
   })
 })

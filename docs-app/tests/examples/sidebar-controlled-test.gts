@@ -8,21 +8,22 @@ import SidebarControlled from 'docs-app/examples/sidebar-controlled'
 module('Example | sidebar-controlled', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a button of its own opens and closes the sidebar, through @open', async function (assert) {
+  test('a button of its own opens and closes the sidebar, through @open', async function () {
     await render(<template><SidebarControlled /></template>)
     const sidebar = new SidebarHarness()
     const button = new ButtonHarness({ within: sidebar.inset! })
-    assert.true(sidebar.isOpen)
-    assert.strictEqual(button.label, 'Close Sidebar')
+    await sidebar.read('isOpen').should.be.true()
+    await button.read('label').should.equal('Close Sidebar')
 
     await button.click()
-    assert.false(sidebar.isOpen)
-    assert.strictEqual(button.label, 'Open Sidebar')
+    await sidebar.read('isOpen').should.be.false()
+    await button.read('label').should.equal('Open Sidebar')
     await a11yAudit()
 
     await sidebar.pressShortcut()
-    assert.true(sidebar.isOpen, 'the shortcut tells @onOpenChange, which opens it')
-    assert.strictEqual(button.label, 'Close Sidebar')
+    // the shortcut tells @onOpenChange, which opens it
+    await sidebar.read('isOpen').should.be.true()
+    await button.read('label').should.equal('Close Sidebar')
     await a11yAudit()
   })
 })

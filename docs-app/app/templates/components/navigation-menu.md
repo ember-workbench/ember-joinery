@@ -1,6 +1,6 @@
 # Navigation Menu
 
-A collection of links for navigating websites.
+A collection of links for website navigation.
 
 <Example @name="navigation-menu-demo" @title="Navigation Menu" @previewClass="h-96" @overflow="visible" />
 
@@ -10,17 +10,17 @@ A collection of links for navigating websites.
 pnpm add @ember-joinery/ember lucide
 ```
 
-Or copy the source into your app, to change it as your own
+Or copy the source into your app, so that you can change it
 ([Copy components](/getting-started/copy.md)):
 
 ```bash
 npx ember-joinery add navigation-menu
 ```
 
-It copies the components it uses too: Icon.
+It also copies the components that it uses: Icon.
 
-Import Joinery's CSS once (see [Installation](/getting-started/installation.md)), then the
-component where you use it:
+Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). Then import
+the component where you use it:
 
 ```gts
 import { NavigationMenu } from '@ember-joinery/ember'
@@ -47,12 +47,16 @@ import { NavigationMenu } from '@ember-joinery/ember'
 </template>
 ```
 
-A trigger opens its content on a click, or when the pointer rests on it for a moment (at once
-when another has just been open), and the content closes when the pointer has left both. The
-contents show in one viewport below the list, which takes the open one's size and animates as
-one content gives way to another, sliding in from the side of the trigger it replaces;
-`@viewport={{false}}` puts each content below its own trigger instead. Which content is open is
-`@value` (its item's `@value`, or `''` for none), its own or yours with `@onValueChange`.
+A trigger opens its content on a click, or when the pointer rests on it for a moment. It opens at
+once when another content was open a moment before. The content closes when the pointer leaves the
+trigger and the content.
+
+The contents show in one viewport below the list. The viewport takes the size of the open content.
+It animates as one content replaces another. The new content slides in from the side of the trigger
+that it replaces. `@viewport={{false}}` puts each content below its own trigger instead.
+
+`@value` is the open content: its item's `@value`, or `''` for none. The menu keeps its own value,
+or you control it with `@onValueChange`.
 
 ## Composition
 
@@ -75,8 +79,8 @@ NavigationMenu (as |n|)
 ## Link Component
 
 Upstream composes a custom link component, such as Next.js's `Link`, with `asChild`. In Ember,
-`n.Link` is an `<a>` already (give it `href`), and `{{n.link}}` makes your own element a link,
-such as `LinkTo`. `navigationMenuTriggerStyle()` gives one the trigger's look:
+`n.Link` is already an `<a>` (give it `href`). `{{n.link}}` makes your own element a link, such as
+`LinkTo`. `navigationMenuTriggerStyle()` gives a link the trigger's look:
 
 ```gts
 import { LinkTo } from '@ember/routing'
@@ -95,16 +99,15 @@ import { NavigationMenu, navigationMenuTriggerStyle } from '@ember-joinery/ember
 </template>
 ```
 
-Upstream merges the two looks with tailwind-merge, so where they conflict the trigger's wins:
-its padding over the link's (in Nova, 10px by 6px rather than 8px all round). Joinery's styles
-do the same for an element with both classes.
+Upstream merges the two looks with tailwind-merge. Where they conflict, the trigger's look overrides
+the link's. For example, in Nova the padding is the trigger's 10px by 6px, not the link's 8px all
+round. Joinery's styles do the same for an element with both classes.
 
 ## RTL
 
-Joinery's components take their direction from the nearest `dir` (see
-[Direction](/primitives/direction.md)): right to left, ArrowLeft moves to the next trigger or
-link, the viewport starts at the right, and the contents slide in from the side their triggers
-are on.
+Joinery's components get their direction from the nearest `dir` (see
+[Direction](/primitives/direction.md)). Right to left, ArrowLeft moves to the next trigger or link.
+The viewport starts at the right. The contents slide in from the side that their triggers are on.
 
 <Example @name="navigation-menu-rtl" @title="RTL" @dir="rtl" @previewClass="h-96" @overflow="visible" />
 
@@ -121,27 +124,26 @@ are on.
 | `@delayDuration`     | `number`                     | `200`        | How long the pointer rests on a trigger before it opens, in ms     |
 | `@skipDelayDuration` | `number`                     | `300`        | How long after one closes that another opens without the delay, ms |
 | `@orientation`       | `"horizontal" \| "vertical"` | `horizontal` | Which way the list runs (and which arrow enters a content)         |
-| `@dir`               | `"ltr" \| "rtl"`             |              | The direction, when the document's shouldn't decide                |
+| `@dir`               | `"ltr" \| "rtl"`             |              | The direction, when the document's should not decide               |
 | `@name`              | `string`                     |              | Its name, for `NavigationMenuHarness` (`data-test-jn-name`)        |
 | `@as`                | `string`                     | `nav`        | The tag to render                                                  |
 
-It renders a `<nav aria-label="Main">` (give it an `aria-label` of your own where a page has
-more than one) and yields `{ List, Item, Link, Indicator, Viewport, link, value, isOpen,
-setValue }`.
+It renders a `<nav aria-label="Main">`. Where a page has more than one, give it an `aria-label` of
+your own. It yields `{ List, Item, Link, Indicator, Viewport, link, value, isOpen, setValue }`.
 
 ### n.List and n.Item
 
-The list is a `<ul>` (in a `<div>` the indicator is placed in) and an item an `<li>`; `@value`
-names an item for the menu's `@value` (an id of its own without it). An item yields `{ Trigger,
-Content, trigger, value, isOpen }`.
+The list is a `<ul>` (in a `<div>` that holds the indicator). An item is an `<li>`. `@value` names
+an item for the menu's `@value` (an id of its own without it). An item yields
+`{ Trigger, Content, trigger, value, isOpen }`.
 
 ### item.Trigger
 
-A `<button>` (`@as` for another tag) with a chevron after its text that turns while its content
-is open; `@icon` replaces it, and `@disabled` keeps it shut. `{{item.trigger}}` makes your own
-element the trigger, with the Trigger's classes and attributes (the chevron is yours). While its
-content is open, the item puts the focus proxy and the `aria-owns` after it, as the Trigger has
-them: keep it the item's only element besides its content.
+A `<button>` (`@as` for another tag) with a chevron after its text. The chevron turns while the
+content is open, and `@icon` replaces it. `@disabled` keeps the trigger shut. `{{item.trigger}}`
+makes your own element the trigger, with the Trigger's classes and attributes (the chevron is
+yours). When the content opens, the item puts the focus proxy and `aria-owns` after your element, as
+with the Trigger. So keep your element the item's only element besides its content.
 
 ### item.Content
 
@@ -151,10 +153,10 @@ and the handlers `@onEscapeKeyDown`, `@onPointerDownOutside`, `@onFocusOutside` 
 
 ### n.Link
 
-An `<a>` (`@as` for another tag): `@active` marks the current page (`data-active`,
-`aria-current="page"`), and `@onSelect` is called when it is selected, with a cancelable event:
-`preventDefault()` keeps the content it is in open. `{{n.link}}` makes your own element a link,
-styled as one: `<LinkTo @route="docs" {{n.link active=true}}>`.
+An `<a>` (`@as` for another tag). `@active` marks the current page (`data-active`,
+`aria-current="page"`). When the user selects the link, it calls `@onSelect` with a cancelable
+event. `preventDefault()` keeps open the content that holds the link. `{{n.link}}` makes your own
+element a link, styled as one: `<LinkTo @route="docs" {{n.link active=true}}>`.
 
 ### navigationMenuTriggerStyle
 
@@ -163,8 +165,8 @@ as upstream's function does.
 
 ### n.Indicator
 
-A small arrow under the open trigger, as wide as it and moved along to it (`data-state` is
-`visible` while a content is open); `@forceMount` keeps it rendered.
+A small arrow under the open trigger, as wide as the trigger. It moves along to the open trigger.
+`data-state` is `visible` while a content is open. `@forceMount` keeps it rendered.
 
 ### n.Viewport
 
@@ -185,8 +187,8 @@ itself; with `@viewport={{false}}`, `<n.Viewport />` places one where you put it
 | link      | `class="jn-navigation-menu-link"`, `data-slot="navigation-menu-link"`, `data-active`, `aria-current`, `data-test-jn-part="link"`                                    |
 | indicator | `class="jn-navigation-menu-indicator"`, `data-slot="navigation-menu-indicator"`, `data-state`, `aria-hidden`                                                        |
 
-`data-motion` is `from-start` or `from-end` on the content coming in, and `to-start` or `to-end`
-on the one going out, as one replaces another.
+As one content replaces another, `data-motion` is `from-start` or `from-end` on the incoming
+content. It is `to-start` or `to-end` on the outgoing one.
 
 ## Keyboard interactions
 
@@ -202,20 +204,20 @@ on the one going out, as one replaces another.
 
 ## Accessibility
 
-- It is a `<nav>` landmark of links, as Radix's, not a menu: its triggers are buttons with
-  `aria-expanded` and `aria-controls`, and each content is named by its trigger.
-- With a viewport, the contents render after the list; an `aria-owns` after the open trigger
-  puts its content there for assistive technology, and Tab goes from the trigger into it and,
-  from its last link, on to the next trigger.
-- Radix marks the focus proxy that sends Tab into the content `aria-hidden`, which axe reports
-  (a focusable element hidden from assistive technology); Joinery leaves that off. The proxy is
-  empty, and moves focus on as soon as it gets it.
+- It is a `<nav>` landmark of links, as Radix's is, not a menu. Its triggers are buttons with
+  `aria-expanded` and `aria-controls`. Each trigger names its content.
+- With a viewport, the contents render after the list. An `aria-owns` after the open trigger puts
+  its content there for assistive technology. Tab goes from the trigger into the content. From its
+  last link, Tab goes on to the next trigger.
+- Radix marks the focus proxy that sends Tab into the content `aria-hidden`. Axe reports this as a
+  focusable element hidden from assistive technology. Joinery leaves that attribute off. The proxy
+  is empty, and moves focus on as soon as it gets it.
 - Escape, a press outside or focus leaving the menu closes the open content.
 
 ## Testing
 
-`NavigationMenuHarness` from `@ember-joinery/test-support` drives a navigation menu, finding
-items by their triggers' text and links by theirs:
+`NavigationMenuHarness` from `@ember-joinery/test-support` drives a navigation menu. It finds items
+by their triggers' text, and links by their own text:
 
 ```ts
 import { NavigationMenuHarness, tab } from '@ember-joinery/test-support'
@@ -224,9 +226,9 @@ const nav = new NavigationMenuHarness()
 const start = nav.item('Getting started')
 await start.openWithKeyboard()
 await tab()
-assert.strictEqual(nav.focused, 'Introduction')
+await nav.read('focused').should.equal('Introduction')
 await start.select('Introduction')
-assert.false(start.isOpen)
+await start.read('isOpen').should.be.false()
 ```
 
 | Member                                  | What it is                                                |
@@ -240,9 +242,9 @@ assert.false(start.isOpen)
 | `focused`                               | The text of the trigger or link that has focus            |
 | `pressEscape()`, `pressOutside()`       | Escape, or a press outside it                             |
 
-An item has `trigger`, `value`, `isOpen`, `content`, `label`, `motion`, `links`,
-`linkElements` and `link(label)` (a link by its text, or by the start of it, for a link with a
-title and a description), and acts with `open()`, `close()`, `toggle()` (a click), `hover()`,
+An item has `trigger`, `value`, `isOpen`, `content`, `label`, `motion`, `links`, `linkElements` and
+`link(label)`. The last one finds a link by its text. For a link with a title and a description, the
+start of the text is enough. An item acts with `open()`, `close()`, `toggle()` (a click), `hover()`,
 `unhover()`, `openWithKeyboard()` and `select(label)`.
 
 ## Upstream

@@ -8,15 +8,16 @@ import InputBasic from 'docs-app/examples/input-basic'
 module('Example | input-basic', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a text input, named by its placeholder, that takes what you type', async function (assert) {
+  test('a text input, named by its placeholder, that takes what you type', async function () {
     await render(<template><InputBasic /></template>)
     const input = new InputHarness()
 
-    assert.strictEqual(input.type, 'text')
-    assert.strictEqual(input.placeholder, 'Enter text')
-    assert.strictEqual(input.label, 'Enter text', 'with nothing else, the placeholder names it')
+    await input.read('type').should.equal('text')
+    await input.read('placeholder').should.equal('Enter text')
+    // with nothing else, the placeholder names it
+    await input.read('label').should.equal('Enter text')
     await input.fillIn('Hello')
-    assert.strictEqual(input.value, 'Hello')
+    await input.read('value').should.equal('Hello')
     await a11yAudit()
   })
 })

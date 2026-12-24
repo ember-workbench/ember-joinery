@@ -8,16 +8,17 @@ import ItemIcon from 'docs-app/examples/item-icon'
 module('Example | item-icon', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('an alert with an icon and a review button', async function (assert) {
+  test('an alert with an icon and a review button', async function () {
     await render(<template><ItemIcon /></template>)
     const item = new ItemHarness()
-    assert.strictEqual(item.title, 'Security Alert')
-    assert.strictEqual(item.description, 'New login detected from unknown device.')
-    assert.strictEqual(item.mediaVariant, 'icon')
+    await item.read('title').should.equal('Security Alert')
+    await item.read('description').should.equal('New login detected from unknown device.')
+    await item.read('mediaVariant').should.equal('icon')
     const icon = item.find(IconHarness)
-    assert.true(icon.isDecorative)
-    assert.strictEqual(getComputedStyle(icon.element).width, '16px', 'size-4 in icon media')
-    assert.strictEqual(item.find(ButtonHarness).label, 'Review')
+    await icon.read('isDecorative').should.be.true()
+    // size-4 in icon media
+    await icon.styleOf('element', 'width').should.equal('16px')
+    await item.find(ButtonHarness).read('label').should.equal('Review')
     await a11yAudit()
   })
 })

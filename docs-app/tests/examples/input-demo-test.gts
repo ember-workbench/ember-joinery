@@ -8,17 +8,17 @@ import InputDemo from 'docs-app/examples/input-demo'
 module('Example | input-demo', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a password input for an API key, with its label and description', async function (assert) {
+  test('a password input for an API key, with its label and description', async function () {
     await render(<template><InputDemo /></template>)
     const field = new FieldHarness()
     const key = field.find(InputHarness)
 
-    assert.strictEqual(key.label, 'API Key')
-    assert.strictEqual(key.type, 'password')
-    assert.strictEqual(key.placeholder, 'sk-...')
-    assert.strictEqual(field.description, 'Your API key is encrypted and stored securely.')
+    await key.read('label').should.equal('API Key')
+    await key.read('type').should.equal('password')
+    await key.read('placeholder').should.equal('sk-...')
+    await field.read('description').should.equal('Your API key is encrypted and stored securely.')
     await key.fillIn('sk-123')
-    assert.strictEqual(key.value, 'sk-123')
+    await key.read('value').should.equal('sk-123')
     await a11yAudit()
   })
 })

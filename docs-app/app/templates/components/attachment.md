@@ -1,15 +1,15 @@
 # Attachment
 
-Displays a file or image attachment with media, metadata, upload state, and actions.
+Shows a file or image attachment with media, metadata, upload state, and actions.
 
 <Example @name="attachment-demo" @title="Attachment" />
 
-The `Attachment` component displays a file or image attachment, its media, name, and metadata,
-with optional actions and upload state. Use it for files and images in chat composers, message
-threads, and upload lists.
+The `Attachment` component shows a file or image attachment: its media, name, and metadata. It
+can also have actions and an upload state. Use it for files and images in chat composers,
+message threads, and upload lists.
 
-ui.shadcn.com shows these examples in the Rhea style; pick Rhea in an example's style switcher to
-see them as there.
+ui.shadcn.com shows these examples in the Rhea style. To see them as ui.shadcn.com shows them,
+pick Rhea in an example's style switcher.
 
 ## Installation
 
@@ -17,17 +17,17 @@ see them as there.
 pnpm add @ember-joinery/ember
 ```
 
-Or copy the source into your app, to change it as your own
+Or copy the source into your app, so that you can change it
 ([Copy components](/getting-started/copy.md)):
 
 ```bash
 npx ember-joinery add attachment
 ```
 
-It copies the components it uses too: Button.
+It also copies the components that it uses: Button.
 
-Import Joinery's CSS once (see [Installation](/getting-started/installation.md)), then the
-components where you use them:
+Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). Then import
+the components where you use them:
 
 ```gts
 import { Attachment, AttachmentGroup } from '@ember-joinery/ember'
@@ -57,8 +57,8 @@ import { Attachment, Icon } from '@ember-joinery/ember'
 </template>
 ```
 
-The examples name the attachment's parts `at` rather than `a`: in a template, a block parameter
-named `a` would turn every `<a>` element inside it into a call to it.
+The examples name the attachment's parts `at`, not `a`. In a template, a block parameter named
+`a` turns each `<a>` element inside into a call to the parameter.
 
 ## Composition
 
@@ -140,13 +140,13 @@ the actions, so the actions stay clickable.
 
 ## Accessibility
 
-The `Action` part renders a [`Button`](/components/button.md), and the `Trigger` part renders a
-real `<button>` (or a link, with `@as="a"`, or your element, with the `at.trigger` modifier).
-Follow the guidance below so both are operable and announced.
+The `Action` part renders a [`Button`](/components/button.md). The `Trigger` part renders a real
+`<button>` (or a link, with `@as="a"`, or your element, with the `at.trigger` modifier). Follow
+the guidance below, so that both are operable and a screen reader announces them.
 
 ### Label icon-only actions
 
-An action is usually icon-only, so give each one an `aria-label` describing the action and its
+An action is usually icon-only. Give each one an `aria-label` that describes the action and its
 target.
 
 ```gts
@@ -157,8 +157,8 @@ target.
 
 ### Label the trigger
 
-The `Trigger` covers the card with no text of its own, so give it an `aria-label` for what
-activating it does.
+The `Trigger` covers the card and has no text of its own. Give it an `aria-label` that says what
+it does.
 
 ```gts
 <at.Trigger
@@ -170,24 +170,24 @@ activating it does.
 />
 ```
 
-The trigger sits behind the actions in the stacking order, so an action and the trigger never
-trap each other — both remain separately focusable and clickable.
+The trigger is behind the actions in the stacking order. Thus an action and the trigger never
+block each other: each one stays focusable and clickable on its own.
 
 ### Keyboard scrolling
 
-An `AttachmentGroup` scrolls horizontally. When its attachments are interactive: a trigger or
-actions, keyboard users reach off-screen items by tabbing to them. For a row of presentational
-attachments, make the group itself focusable and scrollable by adding `tabindex="0"`,
-`role="group"`, and an `aria-label`.
+An `AttachmentGroup` scrolls horizontally. When its attachments are interactive (they have a
+trigger or actions), keyboard users reach off-screen items with Tab. For a row of presentational
+attachments, make the group itself focusable and scrollable. To do this, add `tabindex="0"`,
+`role="group"`, and an `aria-label` to it.
 
 ### Meaning beyond color
 
-The `error` state uses a destructive color. Keep the failure reason in the `Description` part so
-the state is not conveyed by color alone.
+The `error` state uses a destructive color. Keep the failure reason in the `Description` part, so
+that color is not the only signal of the state.
 
-That colour is upstream's: a failed upload's description is `--destructive` at 80%, which falls
-short of the 4.5:1 WCAG AA asks of its small text. Joinery keeps it, as ui.shadcn.com shows it;
-an app that needs AA can draw it at full strength:
+That colour is upstream's. A failed upload's description is `--destructive` at 80%. That is less
+than the 4.5:1 that WCAG AA asks of its small text. Joinery keeps it, as ui.shadcn.com shows it.
+An app that needs AA can draw it at full strength:
 
 ```css
 [data-slot='attachment'][data-state='error'] [data-slot='attachment-description'] {
@@ -209,9 +209,9 @@ The root attachment container. It is a layout, with no role of its own.
 | `@as`          | tag name                                                     | `div`          | The tag to render, such as `li` in a list         |
 | `@name`        | `string`                                                     |                | Its name, for `AttachmentHarness`                 |
 
-It yields its parts, each as a component (`at.Title`) and as a modifier for your own element
-(`<h3 {{at.title}}>`): `Media`, `Content`, `Title`, `Description`, `Actions`, `Action` and
-`Trigger`. Each takes `@as`, and attributes.
+It yields its parts: `Media`, `Content`, `Title`, `Description`, `Actions`, `Action` and
+`Trigger`. Each one is a component (`at.Title`) and also a modifier for your own element
+(`<h3 {{at.title}}>`). Each takes `@as`, and attributes.
 
 ### Media
 
@@ -251,7 +251,7 @@ An action button. Renders a [`Button`](/components/button.md) and takes its argu
 | `@as`      | tag name         | `button`    | `a` for a link, such as a download |
 | `@name`    | `string`         |             | Its name, for `ButtonHarness`      |
 
-Like upstream's (and Button), it sets no `type`: in a form, give it `type="button"`. As a
+Like upstream's (and Button), it sets no `type`. In a form, give it `type="button"`. As a
 modifier, `{{at.action variant="secondary" size="icon-sm"}}`.
 
 ### Trigger
@@ -263,7 +263,7 @@ default.
 | -------- | -------- | -------- | ------------------------------------------------- |
 | `@as`    | tag name | `button` | `a` for a link (upstream's `asChild` on an `<a>`) |
 
-A dialog's or a popover's trigger modifier goes on it (`<at.Trigger {{d.trigger}} />`), and the
+A dialog's or a popover's trigger modifier goes on it (`<at.Trigger {{d.trigger}} />`). The
 `at.trigger` modifier makes a component of your own the trigger (`<LinkTo {{at.trigger}}>`).
 
 ### AttachmentGroup
@@ -290,9 +290,9 @@ The attachment also has `data-state`, `data-size` and `data-orientation`, and th
 
 ## Keyboard interactions
 
-An attachment isn't focusable; its actions and its trigger are, in that order, in the tab order.
-The trigger is a native button (or link): Enter (and, for a button, Space) activates it. Tabbing
-to an attachment out of view in an `AttachmentGroup` scrolls the row to it.
+An attachment is not focusable. Its actions and its trigger are in the tab order, in that order.
+The trigger is a native button (or link). Enter (and, for a button, Space) activates it. When you
+tab to an attachment out of view in an `AttachmentGroup`, the row scrolls to it.
 
 ## Testing
 
@@ -303,8 +303,8 @@ to an attachment out of view in an `AttachmentGroup` scrolls the row to it.
 import { AttachmentHarness } from '@ember-joinery/test-support'
 
 const upload = new AttachmentHarness('report') // <Attachment @name="report">
-assert.strictEqual(upload.title, 'sales-dashboard.pdf')
-assert.strictEqual(upload.state, 'uploading')
+await upload.read('title').should.equal('sales-dashboard.pdf')
+await upload.read('state').should.equal('uploading')
 await upload.action('Cancel upload').click()
 ```
 

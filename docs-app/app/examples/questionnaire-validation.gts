@@ -2,11 +2,6 @@ import Component from '@glimmer/component'
 import { tracked } from '@glimmer/tracking'
 import { Card, Questionnaire, toast } from '@ember-joinery/ember'
 
-const items = [
-  { name: 'detail', required: true },
-  { name: 'audience', required: true },
-]
-
 type ItemName = 'detail' | 'audience'
 type Errors = Partial<Record<ItemName, string>>
 
@@ -80,7 +75,6 @@ export default class QuestionnaireValidation extends Component {
     <Questionnaire
       class="mx-auto max-w-md"
       @item={{this.item}}
-      @items={{items}}
       @onItemChange={{this.setItem}}
       @onSubmit={{this.handleSubmit}}
       as |q|

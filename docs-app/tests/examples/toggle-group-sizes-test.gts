@@ -8,17 +8,19 @@ import ToggleGroupSizes from 'docs-app/examples/toggle-group-sizes'
 module('Example | toggle-group-sizes', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a small group and a default one', async function (assert) {
+  test('a small group and a default one', async function () {
     await render(<template><ToggleGroupSizes /></template>)
     const [small, normal] = ToggleGroupHarness.findAll()
-    assert.strictEqual(small!.size, 'sm')
-    assert.strictEqual(normal!.size, null, 'no @size: each item is the default')
-    assert.strictEqual(getComputedStyle(small!.item('top')).height, '28px')
-    assert.strictEqual(getComputedStyle(normal!.item('top')).height, '32px')
-    assert.deepEqual(small!.value, ['top'])
+    await small!.read('size').should.equal('sm')
+    // no @size: each item is the default
+    await normal!.read('size').should.be.null()
+    await small!.styleOf(small!.item('top'), 'height').should.equal('28px')
+    await normal!.styleOf(normal!.item('top'), 'height').should.equal('32px')
+    await small!.read('value').should.eql(['top'])
     await small!.toggle('left')
-    assert.deepEqual(small!.value, ['left'])
-    assert.deepEqual(normal!.value, ['top'], 'each group has its own value')
+    await small!.read('value').should.eql(['left'])
+    // each group has its own value
+    await normal!.read('value').should.eql(['top'])
     await a11yAudit()
   })
 })

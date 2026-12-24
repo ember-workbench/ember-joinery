@@ -8,13 +8,13 @@ import ComboboxDisabled from 'docs-app/examples/combobox-disabled'
 module('Example | combobox-disabled', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('the input and its chevron are disabled, and the group fades', async function (assert) {
+  test('the input and its chevron are disabled, and the group fades', async function () {
     await render(<template><ComboboxDisabled /></template>)
     const combobox = new ComboboxHarness()
-    assert.true(combobox.isDisabled)
-    assert.dom(combobox.trigger).isDisabled()
-    assert.strictEqual(getComputedStyle(combobox.part('input-group')).opacity, '0.5')
-    assert.false(combobox.isOpen)
+    await combobox.read('isDisabled').should.be.true()
+    await combobox.attributeOf('trigger', 'disabled').should.not.be.null()
+    await combobox.styleOf(combobox.part('input-group'), 'opacity').should.equal('0.5')
+    await combobox.read('isOpen').should.be.false()
     await a11yAudit()
   })
 })

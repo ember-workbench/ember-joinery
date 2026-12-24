@@ -8,16 +8,17 @@ import SliderDemo from 'docs-app/examples/slider-demo'
 module('Example | slider-demo', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('one thumb at 75, which the arrow keys step by one', async function (assert) {
+  test('one thumb at 75, which the arrow keys step by one', async function () {
     await render(<template><SliderDemo /></template>)
     const slider = new SliderHarness()
-    assert.deepEqual(slider.value, [75])
-    assert.strictEqual(slider.max, 100)
-    assert.deepEqual(slider.labels, ['Value'], 'named, though upstream names it nothing')
+    await slider.read('value').should.eql([75])
+    await slider.read('max').should.equal(100)
+    // named, though upstream names it nothing
+    await slider.read('labels').should.eql(['Value'])
     await slider.press('ArrowRight')
-    assert.deepEqual(slider.value, [76])
+    await slider.read('value').should.eql([76])
     await slider.press('Home')
-    assert.deepEqual(slider.value, [0])
+    await slider.read('value').should.eql([0])
     await a11yAudit()
   })
 })

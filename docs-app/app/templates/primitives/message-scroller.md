@@ -1,9 +1,10 @@
 # Message Scroller
 
-A chat transcript's scroll container, headless: it anchors turns, opens saved transcripts,
-follows streamed responses, loads history without jumping, and jumps to any message. It is
-`@shadcn/react`'s `MessageScroller` (which shadcn's [Message Scroller](/components/message-scroller.md)
-wraps), and owns all of the scroll behaviour, with no styles of its own.
+A chat transcript's scroll container, headless. It anchors turns, opens saved transcripts and
+follows streamed responses. It loads history without a jump, and it jumps to any message. It is
+`@shadcn/react`'s `MessageScroller`, which shadcn's [Message
+Scroller](/components/message-scroller.md) wraps. It owns all of the scroll behaviour, with no
+styles of its own.
 
 <Example @name="message-scroller-headless" @title="A transcript with markup of your own" />
 
@@ -30,11 +31,11 @@ import { MessageScrollerProvider } from '@ember-joinery/primitives/message-scrol
 </template>
 ```
 
-The parts are components of their own too (`MessageScrollerRoot`, `MessageScrollerViewport`,
+The parts are also components of their own (`MessageScrollerRoot`, `MessageScrollerViewport`,
 `MessageScrollerContent`, `MessageScrollerItem`, `MessageScrollerButton`,
-`MessageScrollerVisibility`), and `<MessageScrollerConsumer as |s|>` gives what the provider
-yields to a component of yours that isn't handed it. They find the provider through the DOM, so
-they can go anywhere inside it. The styled parts are the same, with upstream's classes.
+`MessageScrollerVisibility`). `<MessageScrollerConsumer as |s|>` gives what the provider yields
+to a component of yours that does not get it otherwise. The parts find the provider through the
+DOM, so they can go anywhere inside it. The styled parts are the same, with upstream's classes.
 
 | Styled component          | Unstyled part                                                           |
 | ------------------------- | ----------------------------------------------------------------------- |
@@ -48,9 +49,9 @@ they can go anywhere inside it. The styled parts are the same, with upstream's c
 ### Avoiding a flash on reload
 
 When `@defaultScrollPosition` is `"end"` or `"last-anchor"`, the viewport (and the root) has
-`data-pending-scroll` until that position is applied. Hide the viewport while it is set, with
-`visibility: hidden` so its layout still exists for the opening scroll. Scope the rule to the
-viewport, so you don't hide the root:
+`data-pending-scroll` until the scroller applies that position. Hide the viewport while it is
+set, with `visibility: hidden`. Then its layout still exists for the opening scroll. Scope the
+rule to the viewport, so you do not hide the root:
 
 ```css
 #messages[data-pending-scroll] {
@@ -60,21 +61,23 @@ viewport, so you don't hide the root:
 
 ### The button
 
-`MessageScrollerButton` is a `<button>` (`@as` for another tag). Without a block it shows its
-`@label`, "Scroll to end" (or "Scroll to start"). While there is nothing to scroll toward it is
-`inert`, out of the tab order and `data-active="false"`; style that state with `inert:` or
-`[data-active=false]`. A `tabindex` of your own comes back while it is active, and a click
-listener of yours that comes before it (`{{on "click"}}` on the button) runs first and can stop
-the scroll with `event.preventDefault()`. The `messageScrollerButton` modifier makes your own
-element the button, given the scroller (`s.state`):
+`MessageScrollerButton` is a `<button>` (`@as` for another tag). Without a block, it shows its
+`@label`, "Scroll to end" (or "Scroll to start"). While there is nothing to scroll toward, it is
+`inert`, out of the tab order and `data-active="false"`. Style that state with `inert:` or
+`[data-active=false]`. A `tabindex` of your own comes back while it is active.
+
+A click listener of yours that comes before it (`{{on "click"}}` on the button) runs first. It
+can stop the scroll with `event.preventDefault()`. Give the `messageScrollerButton` modifier the
+scroller (`s.state`), and it makes your own element the button:
 `<Button {{messageScrollerButton scroller=s.state}}>`. That is how the styled button renders
 Joinery's Button.
 
 ### In a scaled ancestor
 
-Upstream measures the rows on screen (`getBoundingClientRect()`) and scrolls in CSS pixels, so a
-scroller inside a `transform: scale()` lands in the wrong place. Joinery's turns each
-measurement back into CSS pixels by the viewport's scale, so it lands where it would unscaled.
+Upstream measures the rows on screen (`getBoundingClientRect()`) and scrolls in CSS pixels. Thus
+a scroller inside a `transform: scale()` lands in the wrong place. Joinery's scroller uses the
+viewport's scale to turn each measurement back into CSS pixels. Thus it lands where it would
+with no scale.
 
 ## API
 
@@ -88,11 +91,11 @@ measurement back into CSS pixels by the viewport's scale, so it lands where it w
 | `<s.Button>`                       | `@direction` (`end`), `@behavior` (`smooth`), `@label`, `@as`                                               |
 | `<s.Visibility as \|visibility\|>` | yields `currentAnchorId` and `visibleMessageIds`                                                            |
 
-The provider also yields `s.scrollToMessage`, `s.scrollToEnd`, `s.scrollToStart`,
-`s.scrollable` and `s.state`; the [component's page](/components/message-scroller.md#api-reference)
-describes each, and the data attributes. `MessageScrollerState` is the engine the parts register
-with; `s.state.observeVisibility()` starts tracking the reader's place from JavaScript, until the
-function it returns is called.
+The provider also yields `s.scrollToMessage`, `s.scrollToEnd`, `s.scrollToStart`, `s.scrollable`
+and `s.state`. The [component's page](/components/message-scroller.md#api-reference) describes
+each, and the data attributes. `MessageScrollerState` is the engine that the parts register
+with. From JavaScript, `s.state.observeVisibility()` starts to track the reader's place. It
+stops when you call the function that it returns.
 
 ## Testing
 

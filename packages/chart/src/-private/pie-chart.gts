@@ -17,7 +17,7 @@ import { htmlSafe, type SafeString } from '@ember/template'
 import { modifier } from 'ember-modifier'
 import type { ComponentLike, WithBoundArgs } from '@glint/template'
 import { idFor } from '@ember-joinery/primitives/id'
-import { Registry } from './registry.ts'
+import { PartRegistry } from '@ember-joinery/primitives/part-registry'
 import { defaultAxis, plotArea, valueOf, type Box, type Margin } from './cartesian.ts'
 import { legendStyleFor, observeSize, tooltipStyleFor } from './cartesian-chart.gts'
 import { linePath } from './paths.ts'
@@ -231,7 +231,7 @@ const Surface: TOC<SurfaceSignature> = <template>
     >
       <title>{{@chart.args.title}}</title>
       <desc>{{@chart.args.desc}}</desc>
-      {{! The block registers the chart's parts. Nothing above it may read them (see Registry). }}
+      {{! The block registers the chart's parts. Nothing above it may read them (see PartRegistry). }}
       {{yield}}
       {{#if @chart.geometry}}
         <defs>
@@ -406,7 +406,7 @@ const Surface: TOC<SurfaceSignature> = <template>
 </template>
 
 export default class PieChart extends Component<PieChartSignature> implements ChartRegistrar {
-  readonly #parts = new Registry<ChartPart>()
+  readonly #parts = new PartRegistry<ChartPart>()
   readonly chartId = idFor(this, 'chart')
 
   @tracked containerSize: { width: number; height: number } | null = null

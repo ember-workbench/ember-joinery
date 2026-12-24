@@ -1,7 +1,6 @@
 # Dialog
 
-A window overlaid on either the primary window or another dialog window, rendering the content
-underneath inert.
+A window over the primary window or another dialog window. It makes the content under it inert.
 
 <Example @name="dialog-demo" @title="Dialog" />
 
@@ -11,17 +10,17 @@ underneath inert.
 pnpm add @ember-joinery/ember lucide
 ```
 
-Or copy the source into your app, to change it as your own
+Or copy the source into your app, so that you can change it
 ([Copy components](/getting-started/copy.md)):
 
 ```bash
 npx ember-joinery add dialog
 ```
 
-It copies the components it uses too: Button and Icon.
+It also copies the components that it uses: Button and Icon.
 
-Import Joinery's CSS once (see [Installation](/getting-started/installation.md)), then the
-component where you use it:
+Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). Then import
+the component where you use it:
 
 ```gts
 import { Dialog } from '@ember-joinery/ember'
@@ -67,14 +66,14 @@ import { Button, Dialog } from '@ember-joinery/ember'
 </template>
 ```
 
-Its state is its own, or yours: pass `@open` and `@onOpenChange` to control it, or
-`@defaultOpen` to start it open. It also yields `isOpen`, and `open`, `toggle` and `setOpen` to
-open and close it from your own code, such as a keyboard shortcut.
+Its state is its own, or yours. To control it, pass `@open` and `@onOpenChange`. To start it open,
+pass `@defaultOpen`. It also yields `isOpen`, `open`, `toggle` and `setOpen`. With the last three,
+your own code can open and close it, for example on a keyboard shortcut.
 
-The content is rendered where you put it, and shown in the browser's top layer, above
-everything else on the page, so it needs no portal. Its ancestors' `dir`, theme and CSS
-variables reach it, and a `<form>` around the dialog holds the content's fields too (upstream's
-portal moves them out of it), so a submit button in the content submits that form.
+The content renders where you put it. It shows in the browser's top layer, above everything else on
+the page, so it needs no portal. Its ancestors' `dir`, theme and CSS variables reach it. A `<form>`
+around the dialog also holds the content's fields (upstream's portal moves them out of it). So a
+submit button in the content submits that form.
 
 ## Composition
 
@@ -111,8 +110,8 @@ Keep actions visible while the content scrolls.
 
 <Example @name="dialog-sticky-footer" @title="Sticky Footer" />
 
-The scrolling region takes focus (`tabindex="0"`), so a keyboard can scroll it; upstream's
-doesn't, and the accessibility audit every example runs asks for it.
+The scrolling region takes focus (`tabindex="0"`), so a keyboard can scroll it. Upstream's region
+does not. The accessibility audit that every example runs asks for it.
 
 ## Scrollable Content
 
@@ -122,9 +121,9 @@ Long content can scroll while the header stays in view.
 
 ## RTL
 
-Joinery's styles use logical properties, so a dialog lays itself out right to left inside any
-element with `dir="rtl"` (see [Direction](/primitives/direction.md)): the close button moves to
-the top left, and the dialog stays centred.
+Joinery's styles use logical properties. Inside an element with `dir="rtl"`, the dialog lays out
+from right to left (see [Direction](/primitives/direction.md)). The close button moves to the top
+left. The dialog stays centred.
 
 <Example @name="dialog-rtl" @title="RTL" @dir="rtl" />
 
@@ -162,7 +161,7 @@ It renders an element with `display: contents`, and yields:
 | `returnValue` | The `value` of the button that submitted a `<form method="dialog">` inside it |
 
 A modifier on a `<button>` of yours that has no `type` gives it `type="button"`, as Radix's parts
-do, so it doesn't submit a form around it.
+do. So the button does not submit a form around it.
 
 ### Content
 
@@ -180,7 +179,7 @@ do, so it doesn't submit a form around it.
 | `@forceMount`           | `boolean`                        |              | Keep it rendered while closed, to animate it yourself           |
 | `@as`                   | tag name                         | `div`        | The tag to render                                               |
 
-Its attributes, such as `class`, go on the dialog. The overlay is rendered with it.
+Its attributes, such as `class`, go on the dialog. The overlay renders with it.
 
 ### Footer
 
@@ -222,18 +221,19 @@ That is the [APG dialog pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog
 
 ## Accessibility
 
-- The content has the `dialog` role, is named by its Title (`aria-labelledby`) and described
-  by its Description (`aria-describedby`). Give every dialog a Title; to hide it, put it in a
-  [`<VisuallyHidden>`](/primitives/visually-hidden.md). In development, a dialog without one
-  says so.
-- When it opens, focus moves to its first focusable element that isn't a link (or the dialog
-  itself), and when it closes, back to the trigger.
-- A modal dialog keeps focus inside, and makes the rest of the page inert, as a modal
-  `<dialog>` does: nothing behind it can be focused, clicked or read aloud. Radix hides it with
-  `aria-hidden`; Joinery uses `inert`, so a button behind isn't left focusable while hidden.
-  Live regions (`aria-live`), such as a toast's, are left alone. The page doesn't scroll behind
-  it (see [Scroll Lock](/primitives/scroll-lock.md)).
-- The close button is named by `@closeLabel`; give it in the page's language.
+- The content has the `dialog` role. Its Title names it (`aria-labelledby`), and its Description
+  describes it (`aria-describedby`). Give every dialog a Title. To hide the Title, put it in a
+  [`<VisuallyHidden>`](/primitives/visually-hidden.md). In development, a dialog without a Title
+  reports this.
+- When it opens, focus moves to its first focusable element that is not a link (or the dialog
+  itself). When it closes, focus goes back to the trigger.
+- A modal dialog keeps focus inside and makes the rest of the page inert, as a modal `<dialog>`
+  does. The user cannot focus or click anything behind it, and a screen reader does not read it.
+  Radix hides the page with `aria-hidden`. Joinery uses `inert`, so that a button behind the dialog
+  is not focusable while it is hidden. Joinery does not change live regions (`aria-live`), such as a
+  toast's. The page does not scroll behind the dialog (see
+  [Scroll Lock](/primitives/scroll-lock.md)).
+- `@closeLabel` names the close button. Give it in the page's language.
 
 ## Testing
 
@@ -250,10 +250,10 @@ class EditProfile extends DialogHarness {
 
 const dialog = new EditProfile()
 await dialog.open()
-assert.strictEqual(dialog.label, 'Edit profile')
+await dialog.read('label').should.equal('Edit profile')
 await dialog.save.click()
 await dialog.close()
-assert.dom(dialog.trigger).isFocused()
+await dialog.isFocusedAt('trigger').should.be.true()
 ```
 
 | Member            | What it is                                                                  |

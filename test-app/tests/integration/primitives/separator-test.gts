@@ -8,12 +8,12 @@ import {
   separatorAria,
   type SeparatorOrientation,
 } from '@ember-joinery/primitives/separator'
-import { SeparatorHarness } from '@ember-joinery/test-support'
+import { SeparatorHarness, the } from '@ember-joinery/test-support'
 
 module('Integration | primitives | separator', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it is an <hr> by default, a separator already', async function (assert) {
+  test('it is an <hr> by default, a separator already', async function () {
     await render(
       <template>
         <p>Above</p>
@@ -22,22 +22,23 @@ module('Integration | primitives | separator', function (hooks) {
       </template>,
     )
     const separator = new SeparatorHarness()
-    assert
-      .dom(separator.element)
-      .hasTagName('hr')
-      .hasClass('mine')
-      .doesNotHaveAttribute('role', "an <hr>'s own role")
-      .doesNotHaveAttribute('aria-orientation', "horizontal is the role's default")
-      .doesNotHaveAttribute('aria-hidden')
-      .hasAttribute('data-orientation', 'horizontal')
-      .doesNotHaveAttribute('data-slot', 'no styles, so no slot')
-    assert.strictEqual(separator.role, 'separator')
-    assert.strictEqual(separator.orientation, 'horizontal')
-    assert.false(separator.isDecorative)
+    await separator.tagNameOf('element').should.equal('hr')
+    await separator.classesOf('element').should.include('mine')
+    // an <hr>'s own role
+    await separator.attributeOf('element', 'role').should.be.null()
+    // horizontal is the role's default
+    await separator.attributeOf('element', 'aria-orientation').should.be.null()
+    await separator.attributeOf('element', 'aria-hidden').should.be.null()
+    await separator.attributeOf('element', 'data-orientation').should.equal('horizontal')
+    // no styles, so no slot
+    await separator.attributeOf('element', 'data-slot').should.be.null()
+    await separator.read('role').should.equal('separator')
+    await separator.read('orientation').should.equal('horizontal')
+    await separator.read('isDecorative').should.be.false()
     await a11yAudit()
   })
 
-  test('with another tag it takes the separator role, and vertical is in its ARIA', async function (assert) {
+  test('with another tag it takes the separator role, and vertical is in its ARIA', async function () {
     await render(
       <template>
         <div style="display: flex">
@@ -49,25 +50,21 @@ module('Integration | primitives | separator', function (hooks) {
       </template>,
     )
     const vertical = new SeparatorHarness('vertical')
-    assert
-      .dom(vertical.element)
-      .hasTagName('div')
-      .hasAttribute('role', 'separator')
-      .hasAttribute('aria-orientation', 'vertical')
-      .hasAttribute('data-orientation', 'vertical')
-    assert.strictEqual(vertical.orientation, 'vertical')
-    assert.strictEqual(vertical.role, 'separator')
+    await vertical.tagNameOf('element').should.equal('div')
+    await vertical.attributeOf('element', 'role').should.equal('separator')
+    await vertical.attributeOf('element', 'aria-orientation').should.equal('vertical')
+    await vertical.attributeOf('element', 'data-orientation').should.equal('vertical')
+    await vertical.read('orientation').should.equal('vertical')
+    await vertical.read('role').should.equal('separator')
 
     const horizontal = new SeparatorHarness('horizontal')
-    assert
-      .dom(horizontal.element)
-      .hasAttribute('role', 'separator')
-      .doesNotHaveAttribute('aria-orientation')
-    assert.strictEqual(horizontal.orientation, 'horizontal')
+    await horizontal.attributeOf('element', 'role').should.equal('separator')
+    await horizontal.attributeOf('element', 'aria-orientation').should.be.null()
+    await horizontal.read('orientation').should.equal('horizontal')
     await a11yAudit()
   })
 
-  test('a decorative separator is hidden from assistive technology, and shows its block', async function (assert) {
+  test('a decorative separator is hidden from assistive technology, and shows its block', async function () {
     await render(
       <template>
         <nav aria-label="Breadcrumb">
@@ -82,27 +79,26 @@ module('Integration | primitives | separator', function (hooks) {
       </template>,
     )
     const slash = new SeparatorHarness('slash')
-    assert
-      .dom(slash.element)
-      .hasTagName('li')
-      .hasText('/')
-      .hasAttribute('role', 'none')
-      .hasAttribute('aria-hidden', 'true')
-      .doesNotHaveAttribute('aria-orientation')
-      .hasAttribute('data-orientation', 'horizontal')
-    assert.true(slash.isDecorative)
-    assert.strictEqual(slash.role, 'none')
+    await slash.tagNameOf('element').should.equal('li')
+    await slash.textOf('element').should.equal('/')
+    await slash.attributeOf('element', 'role').should.equal('none')
+    await slash.attributeOf('element', 'aria-hidden').should.equal('true')
+    await slash.attributeOf('element', 'aria-orientation').should.be.null()
+    await slash.attributeOf('element', 'data-orientation').should.equal('horizontal')
+    await slash.read('isDecorative').should.be.true()
+    await slash.read('role').should.equal('none')
 
     const rule = new SeparatorHarness('rule')
-    assert.dom(rule.element).hasTagName('hr').hasText('', 'an <hr> is void: nothing inside')
-    assert.true(rule.isDecorative)
-    assert
-      .dom(new SeparatorHarness('semantic').element)
-      .hasText('', "a semantic separator's content isn't read, so it isn't shown")
+    await rule.tagNameOf('element').should.equal('hr')
+    // an <hr> is void: nothing inside
+    await rule.textOf('element').should.equal('')
+    await rule.read('isDecorative').should.be.true()
+    // a semantic separator's content isn't read, so it isn't shown
+    await new SeparatorHarness('semantic').textOf('element').should.equal('')
     await a11yAudit()
   })
 
-  test('it follows its arguments', async function (assert) {
+  test('it follows its arguments', async function () {
     class State {
       @tracked orientation: SeparatorOrientation = 'horizontal'
       @tracked decorative = false
@@ -116,30 +112,31 @@ module('Integration | primitives | separator', function (hooks) {
     const separator = new SeparatorHarness()
     state.orientation = 'vertical'
     await settled()
-    assert.strictEqual(separator.orientation, 'vertical')
-    assert.dom(separator.element).hasAttribute('aria-orientation', 'vertical')
+    await separator.read('orientation').should.equal('vertical')
+    await separator.attributeOf('element', 'aria-orientation').should.equal('vertical')
     state.decorative = true
     await settled()
-    assert.true(separator.isDecorative)
-    assert.dom(separator.element).doesNotHaveAttribute('aria-orientation')
-    assert.strictEqual(separator.orientation, 'vertical', 'from data-orientation')
+    await separator.read('isDecorative').should.be.true()
+    await separator.attributeOf('element', 'aria-orientation').should.be.null()
+    // from data-orientation
+    await separator.read('orientation').should.equal('vertical')
     await a11yAudit()
   })
 
-  test("separatorAria() is what it renders, for an element of one's own", async function (assert) {
-    assert.deepEqual(separatorAria(), {
+  test("separatorAria() is what it renders, for an element of one's own", async function () {
+    await the(separatorAria()).should.eql({
       role: 'separator',
       'aria-orientation': undefined,
       'aria-hidden': undefined,
       'data-orientation': 'horizontal',
     })
-    assert.deepEqual(separatorAria({ tag: 'HR', orientation: 'vertical' }), {
+    await the(separatorAria({ tag: 'HR', orientation: 'vertical' })).should.eql({
       role: undefined,
       'aria-orientation': 'vertical',
       'aria-hidden': undefined,
       'data-orientation': 'vertical',
     })
-    assert.deepEqual(separatorAria({ decorative: true, orientation: 'vertical' }), {
+    await the(separatorAria({ decorative: true, orientation: 'vertical' })).should.eql({
       role: 'none',
       'aria-orientation': undefined,
       'aria-hidden': 'true',

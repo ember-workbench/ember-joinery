@@ -1,10 +1,10 @@
 # Color Scheme
 
 Dark mode, as shadcn's [dark mode](https://ui.shadcn.com/docs/dark-mode) pages set it up with
-next-themes: the user picks light, dark or the system's, the choice is saved and synced across
-tabs, and `<html>` gets the `dark` class that the theme tokens key off, plus the `color-scheme`
-property the browser's own controls and scrollbars follow. It also covers ember-primitives'
-color-scheme utility.
+next-themes. The user picks light, dark or the system's scheme. The service saves the choice and
+syncs it across tabs. `<html>` gets the `dark` class, which the theme tokens use. It also gets
+the `color-scheme` property, which the browser's own controls and scrollbars follow. The service
+also covers ember-primitives' color-scheme utility.
 
 <Example @name="color-scheme-mode-toggle" @title="A mode toggle" />
 
@@ -27,8 +27,8 @@ import { service } from '@ember-joinery/primitives/service'
 colorScheme(this).set('dark')
 ```
 
-It applies itself the first time it is asked for. To apply the saved choice when the app boots,
-ask for it in the application route, and configure it there if the defaults don't suit:
+It applies itself the first time that you ask for it. To apply the saved choice when the app
+boots, ask for it in the application route. If the defaults do not suit you, configure it there:
 
 ```ts
 // app/routes/application.ts
@@ -39,8 +39,8 @@ export default class ApplicationRoute extends Route {
 }
 ```
 
-So a dark page doesn't flash light while the app loads, put `colorSchemeScript()`'s output in a
-`<script>` in `index.html`'s `<head>`, with the same options.
+Put the output of `colorSchemeScript()` in a `<script>` in the `<head>` of `index.html`, with
+the same options. Then a dark page does not flash light while the app loads.
 
 ## API
 
@@ -69,10 +69,10 @@ So a dark page doesn't flash light while the app loads, put `colorSchemeScript()
 `set('system')` saves `system`, as next-themes does, so the next visit follows the system too.
 `clear()` removes the saved choice instead.
 
-The module also has ember-primitives' `prefers.dark()`, `prefers.light()`, `prefers.none()`
-and `prefers.custom(name)`, and `getColorScheme`, `setColorScheme` and `removeColorScheme`,
-which read and write the `color-scheme` property alone, of `<html>` or of the element given
-(`setColorScheme('dark')`, `setColorScheme(preview, 'dark')`).
+The module also has ember-primitives' `prefers.dark()`, `prefers.light()`, `prefers.none()` and
+`prefers.custom(name)`. It also has `getColorScheme`, `setColorScheme` and `removeColorScheme`.
+These read and write only the `color-scheme` property, of `<html>` or of the element that you
+give (`setColorScheme('dark')`, `setColorScheme(preview, 'dark')`).
 
 ### From ember-primitives
 
@@ -88,25 +88,25 @@ which read and write the `color-scheme` property alone, of `<html>` or of the el
 
 ## Testing
 
-Each test gets its own `ColorScheme`, which puts `<html>` back when the test ends. What isn't
-per test is the machine's own preference and the saved choice, and `setupColorScheme` takes
+Each test gets its own `ColorScheme`, which puts `<html>` back when the test ends. Two things
+are not per test: the machine's own preference and the saved choice. `setupColorScheme` takes
 care of both:
 
 ```ts
-import { setupColorScheme } from '@ember-joinery/test-support'
+import { DocumentHarness, setupColorScheme } from '@ember-joinery/test-support'
 
 module('dark mode', function (hooks) {
   setupRenderingTest(hooks)
   const system = setupColorScheme(hooks, { system: 'light' })
 
-  test('it follows the system', async function (assert) {
+  test('it follows the system', async function () {
     await render(<template><ModeToggle /></template>)
     system.setSystem('dark') // as switching the OS to dark mode
     await settled()
-    assert.dom(document.documentElement).hasClass('dark')
+    await new DocumentHarness().classesOf('html').should.include('dark')
   })
 })
 ```
 
-`system.fromAnotherTab('dark')` saves a choice the way another tab would, and `system.stored`
-is what is saved.
+`system.fromAnotherTab('dark')` saves a choice as another tab does. `system.stored` is the saved
+choice.

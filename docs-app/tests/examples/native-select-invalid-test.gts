@@ -9,7 +9,7 @@ import NativeSelectInvalid from 'docs-app/examples/native-select-invalid'
 module('Example | native-select-invalid', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a select marked invalid, with the destructive border and ring', async function (assert) {
+  test('a select marked invalid, with the destructive border and ring', async function () {
     await render(
       <template>
         <NativeSelectInvalid />
@@ -20,15 +20,19 @@ module('Example | native-select-invalid', function (hooks) {
     )
     const [fruit] = NativeSelectHarness.findAll()
     const valid = new NativeSelectHarness('valid')
-    assert.true(fruit!.isInvalid, 'aria-invalid="true"')
-    assert.false(valid.isInvalid)
-    const invalidStyle = getComputedStyle(fruit!.control)
-    const validStyle = getComputedStyle(valid.control)
-    assert.notStrictEqual(invalidStyle.borderTopColor, validStyle.borderTopColor, 'its border')
-    assert.notStrictEqual(invalidStyle.boxShadow, validStyle.boxShadow, 'and its ring')
+    // aria-invalid="true"
+    await fruit!.read('isInvalid').should.be.true()
+    await valid.read('isInvalid').should.be.false()
+    const validBorder = await valid.styleOf('control', 'border-top-color')
+    const validRing = await valid.styleOf('control', 'box-shadow')
+    // its border
+    await fruit!.styleOf('control', 'border-top-color').should.not.equal(validBorder)
+    // and its ring
+    await fruit!.styleOf('control', 'box-shadow').should.not.equal(validRing)
 
     await fruit!.select('banana')
-    assert.strictEqual(fruit!.value, 'banana', 'it still works')
+    // it still works
+    await fruit!.read('value').should.equal('banana')
     await a11yAudit()
   })
 })

@@ -1,57 +1,50 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { click, focus, render } from '@ember/test-helpers'
+import { Button } from '@ember-joinery/ember'
+import { ButtonHarness } from '@ember-joinery/test-support'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { RovingFocusGroupHarness, tab } from '@ember-joinery/test-support'
+import { tab } from '@ember-joinery/test-support'
 import RovingFocusToolbar from 'docs-app/examples/roving-focus-toolbar'
-
-/** The formatting toolbar: a roving focus group whose items are toggle buttons. */
-class FormattingToolbar extends RovingFocusGroupHarness {
-  static named = 'formatting'
-
-  isPressed(id: string) {
-    return this.item(id).getAttribute('aria-pressed') === 'true'
-  }
-
-  async toggle(id: string) {
-    await click(this.item(id))
-  }
-}
+import { FormattingToolbar } from 'docs-app/tests/helpers/harnesses/examples/roving-focus-toolbar'
 
 module('Example | roving-focus-toolbar', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('one tab stop, arrows between the buttons, and round from the ends', async function (assert) {
+  test('one tab stop, arrows between the buttons, and round from the ends', async function () {
     await render(
       <template>
-        <button type="button" id="before">Before</button>
+        <Button @name="before">Before</Button>
         <RovingFocusToolbar />
       </template>,
     )
     const toolbar = new FormattingToolbar()
-    assert.deepEqual(toolbar.ids, ['bold', 'italic', 'underline', 'start', 'center', 'end'])
+    await toolbar.read('ids').should.eql(['bold', 'italic', 'underline', 'start', 'center', 'end'])
 
-    await focus('#before')
+    await new ButtonHarness('before').focus()
     await tab()
-    assert.strictEqual(toolbar.focused, 'bold', 'Tab enters on the first button')
+    // Tab enters on the first button
+    await toolbar.read('focused').should.equal('bold')
     await toolbar.press('ArrowRight')
-    assert.strictEqual(toolbar.focused, 'italic')
+    await toolbar.read('focused').should.equal('italic')
     await toolbar.press('End')
-    assert.strictEqual(toolbar.focused, 'end')
+    await toolbar.read('focused').should.equal('end')
     await toolbar.press('ArrowRight')
-    assert.strictEqual(toolbar.focused, 'bold', 'it loops')
+    // it loops
+    await toolbar.read('focused').should.equal('bold')
     await toolbar.press('ArrowLeft')
-    assert.strictEqual(toolbar.focused, 'end')
+    await toolbar.read('focused').should.equal('end')
     await toolbar.press('Home')
-    assert.strictEqual(toolbar.focused, 'bold')
+    await toolbar.read('focused').should.equal('bold')
 
     await toolbar.toggle('italic')
-    assert.true(toolbar.isPressed('italic'))
-    assert.strictEqual(toolbar.tabStop, 'italic', 'a click moves the tab stop too')
+    await toolbar.read('isPressed', 'italic').should.be.true()
+    // a click moves the tab stop too
+    await toolbar.read('tabStop').should.equal('italic')
     await a11yAudit()
   })
 
-  test('right to left, the arrows follow the reading direction', async function (assert) {
+  test('right to left, the arrows follow the reading direction', async function () {
     await render(
       <template>
         <div dir="rtl"><RovingFocusToolbar /></div>
@@ -60,9 +53,10 @@ module('Example | roving-focus-toolbar', function (hooks) {
     const toolbar = new FormattingToolbar()
     await toolbar.focus('bold')
     await toolbar.press('ArrowLeft')
-    assert.strictEqual(toolbar.focused, 'italic', 'left is forward')
+    // left is forward
+    await toolbar.read('focused').should.equal('italic')
     await toolbar.press('ArrowRight')
-    assert.strictEqual(toolbar.focused, 'bold')
+    await toolbar.read('focused').should.equal('bold')
     await a11yAudit()
   })
 })

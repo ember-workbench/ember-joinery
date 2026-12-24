@@ -8,23 +8,20 @@ import CalendarRange from 'docs-app/examples/calendar-range'
 module('Example | calendar-range', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('two months in a card, with a month-long range from 12 January, and the future disabled', async function (assert) {
+  test('two months in a card, with a month-long range from 12 January, and the future disabled', async function () {
     await render(<template><CalendarRange /></template>)
     const calendar = new CalendarHarness()
     const year = new Date().getFullYear()
-    assert.true(new CardHarness().exists)
-    assert.deepEqual(calendar.captions, [`January ${year}`, `February ${year}`])
-    assert.strictEqual(calendar.rangePosition(new Date(year, 0, 12)), 'start')
-    assert.strictEqual(calendar.rangePosition(new Date(year, 0, 20)), 'middle')
-    assert.strictEqual(calendar.rangePosition(new Date(year, 1, 11)), 'end')
-    assert.strictEqual(calendar.selectedDays.length, 31)
+    await new CardHarness().read('exists').should.be.true()
+    await calendar.read('captions').should.eql([`January ${year}`, `February ${year}`])
+    await calendar.read('rangePosition', new Date(year, 0, 12)).should.equal('start')
+    await calendar.read('rangePosition', new Date(year, 0, 20)).should.equal('middle')
+    await calendar.read('rangePosition', new Date(year, 1, 11)).should.equal('end')
+    await calendar.read('selectedDays').should.have.length(31)
 
     await calendar.select(new Date(year, 0, 5))
-    assert.strictEqual(
-      calendar.rangePosition(new Date(year, 0, 5)),
-      'start',
-      'an earlier press moves the start',
-    )
+    // an earlier press moves the start
+    await calendar.read('rangePosition', new Date(year, 0, 5)).should.equal('start')
 
     await calendar.next()
     await calendar.next()
@@ -36,7 +33,8 @@ module('Example | calendar-range', function (hooks) {
     if (
       calendar.months.some(month => new Date(`${month}T00:00`).getMonth() === tomorrow.getMonth())
     ) {
-      assert.true(calendar.isDisabled(tomorrow), 'days after today are disabled')
+      // days after today are disabled
+      await calendar.read('isDisabled', tomorrow).should.be.true()
     }
     await a11yAudit()
   })

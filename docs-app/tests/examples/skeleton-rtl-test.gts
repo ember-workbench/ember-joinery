@@ -3,13 +3,13 @@ import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import { SkeletonHarness } from '@ember-joinery/test-support'
+import { SkeletonHarness, the } from '@ember-joinery/test-support'
 import SkeletonRtl from 'docs-app/examples/skeleton-rtl'
 
 module('Example | skeleton-rtl', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('right to left, the avatar is on the right and the lines start there', async function (assert) {
+  test('right to left, the avatar is on the right and the lines start there', async function () {
     // The guide shows it with dir="rtl" on the preview; a provider does the same here.
     await render(
       <template>
@@ -17,12 +17,15 @@ module('Example | skeleton-rtl', function (hooks) {
       </template>,
     )
     const [avatar, first, second] = SkeletonHarness.findAll()
-    const avatarBox = avatar!.element.getBoundingClientRect()
-    const firstBox = first!.element.getBoundingClientRect()
-    const secondBox = second!.element.getBoundingClientRect()
-    assert.ok(avatarBox.left > firstBox.right, 'the avatar is on the right')
-    assert.strictEqual(secondBox.right, firstBox.right, 'both lines start at the right')
-    assert.ok(secondBox.left > firstBox.left, 'the shorter one ends sooner')
+    const avatarBox = await avatar!.boxOf()
+    const firstBox = await first!.boxOf()
+    const secondBox = await second!.boxOf()
+    // the avatar is on the right
+    await the(avatarBox.left > firstBox.right).should.be.true()
+    // both lines start at the right
+    await the(secondBox.right).should.equal(firstBox.right)
+    // the shorter one ends sooner
+    await the(secondBox.left > firstBox.left).should.be.true()
     await a11yAudit()
   })
 })

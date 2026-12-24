@@ -1,8 +1,8 @@
 # Accordion
 
-A stack of headings that each show and hide a section: Radix's `Accordion`, headless, which
-also covers ember-primitives' (its items yield `isExpanded`, and its header yields the
-trigger). It has no styles; the styled [Accordion](/components/accordion.md) is built on it.
+A stack of headings that each show and hide a section. It is Radix's `Accordion`, headless. It
+also covers ember-primitives' accordion: its items yield `isExpanded`, and its header yields the
+trigger. It has no styles. The styled [Accordion](/components/accordion.md) uses it.
 
 <Example @name="accordion-headless" @title="Questions" @align="start" />
 
@@ -23,32 +23,36 @@ import { Accordion } from '@ember-joinery/primitives/accordion'
 </template>
 ```
 
-- **`@type="single"`**: one item open at a time; the value is a string, `''` for none. Unless
-  `@collapsible`, the open item can't be closed, and its trigger is `aria-disabled="true"`.
-- **`@type="multiple"`**: any number open; the value is an array.
-- **Each item** is a [Collapsible](/primitives/collapsible.md): `item.Header` (an `<h3>`, or
-  `@as` the level that fits) holds `item.Trigger` (also yielded by the header, as `Trigger`),
-  a button with `aria-expanded` and `aria-controls`; `item.Content` is a `region` labelled by
-  it. The yielded `item.trigger` modifier makes your own element the trigger.
-- **The keys**: the arrows along `@orientation` (up and down by default; left and right,
-  swapped right to left, when horizontal) move between the triggers and wrap round; Home and
-  End go to the ends. Disabled triggers are passed over. Every trigger is in the tab order.
-- **State**: `@value` with `@onValueChange` to control it, or `@defaultValue`. `@disabled` on
-  the accordion or an item disables it.
-- **Animation**: each content's size is measured into `--radix-accordion-content-height` (and
-  `--radix-collapsible-content-height`), as in Radix, for your keyframes.
+- **`@type="single"`**: one item is open at a time. The value is a string, and `''` means none.
+  Without `@collapsible`, the user cannot close the open item, and its trigger is
+  `aria-disabled="true"`.
+- **`@type="multiple"`**: any number of items can be open. The value is an array.
+- **Each item** is a [Collapsible](/primitives/collapsible.md). `item.Header` is an `<h3>`, or
+  the heading level that you set with `@as`. It holds `item.Trigger`, a button with
+  `aria-expanded` and `aria-controls`. The header also yields the trigger, as `Trigger`.
+  `item.Content` is a `region` that the trigger labels. The yielded `item.trigger` modifier
+  makes your own element the trigger.
+- **The keys**: the arrow keys along `@orientation` move between the triggers and wrap round. By
+  default, they are up and down. When horizontal, they are left and right, swapped right to
+  left. Home and End go to the first and the last trigger. The keys skip disabled triggers.
+  Every trigger is in the tab order.
+- **State**: use `@value` with `@onValueChange` to control it, or set `@defaultValue`.
+  `@disabled` on the accordion or on an item disables it.
+- **Animation**: as in Radix, the accordion measures the size of each content into
+  `--radix-accordion-content-height` (and `--radix-collapsible-content-height`). Your keyframes
+  can use it.
 
-Each part has `data-state` (`open` or `closed`), `data-orientation` and, while disabled,
-`data-disabled`. Items yield `isOpen` (and `isExpanded`, by ember-primitives' name),
-`isDisabled` and `toggle`; the accordion yields `value`.
+Each part has `data-state` (`open` or `closed`) and `data-orientation`. A disabled part also has
+`data-disabled`. Items yield `isOpen`, `isDisabled` and `toggle`. They also yield `isExpanded`:
+the same value, with its ember-primitives name. The accordion yields `value`.
 
 ### In a component
 
-`AccordionState` is the accordion's behaviour (its value and keys), and `AccordionItemState`
-an item's, with a modifier for each part (`item`, `header`, `trigger`, `content`) and their
-specs (`triggerSpec()`, `contentSpec()`), for a component that renders its own parts, as the
-styled one does.
+`AccordionState` is the accordion's behaviour: its value and its keys. `AccordionItemState` is
+the behaviour of an item. It has a modifier for each part (`item`, `header`, `trigger`,
+`content`) and their specs (`triggerSpec()`, `contentSpec()`). Use them in a component that
+renders its own parts, as the styled accordion does.
 
 ## Testing
 
-`AccordionHarness` drives it; see [Accordion](/components/accordion.md#testing).
+`AccordionHarness` drives the accordion. See [Accordion](/components/accordion.md#testing).

@@ -1,9 +1,9 @@
 # Menubar
 
-A row of menus, as Radix's `Menubar` and a desktop app's menu bar: a `role="menubar"` whose
-triggers share one tab stop, each menu a [Dropdown Menu's](/primitives/dropdown-menu.md)
-content and items. It has no styles; the styled [Menubar](/components/menubar.md) is built on
-it.
+A row of menus, as Radix's `Menubar` and a desktop app's menu bar. It is a `role="menubar"`
+whose triggers share one tab stop. Each menu has a [Dropdown
+Menu's](/primitives/dropdown-menu.md) content and items. It has no styles. The styled
+[Menubar](/components/menubar.md) uses it.
 
 <Example @name="menubar-headless" @title="A menubar of your own" />
 
@@ -33,23 +33,27 @@ import { Menubar } from '@ember-joinery/primitives/menubar'
 </template>
 ```
 
-- **State.** Which menu is open is `@value` (the menu's `@value`, or `''` for none), yours with
-  `@onValueChange`, or its own from `@defaultValue`. A menu without `@value` gets an id of its
-  own. It yields `value` and `close`, and each menu `value`, `isOpen`, `open` and `close`.
-- **Triggers.** Each is a `<button>`, a `role="menuitem"` with `aria-haspopup="menu"`; they share
-  one tab stop, and the arrow keys, Home and End move between them (round, unless `@loop` is
-  `false`; flipped right to left). A press, Enter, Space or ArrowDown opens a menu.
-- **Menus.** Each content is a Dropdown Menu's, not modal: its items, checkbox and radio items,
-  groups, labels, separators and submenus, with the same arguments and modifiers. While one is
-  open, ArrowLeft and ArrowRight open the menu beside it (the arrow pointing into a submenu, on
-  its trigger, opens that instead), and the pointer resting on another trigger opens that one.
-- **Focus.** A menu its trigger's keys opened moves focus to its first item; one the pointer or
-  the arrows opened keeps focus on the menu itself, as Radix's. Escape closes it and brings focus
-  back to its trigger; a press or focus outside closes it and leaves focus where it went.
-- **Placement.** Below its trigger, at its start, touching it: Radix's defaults, which the
-  content's Popper arguments change.
-- **Styles.** Its custom properties are `--radix-menubar-content-transform-origin` and the rest,
-  as a dropdown menu's with `menubar` in their names.
+- **State.** `@value` is the open menu: the menu's `@value`, or `''` for none. You own it with
+  `@onValueChange`, or the menubar owns it, from `@defaultValue`. A menu without `@value` gets
+  an id of its own. It yields `value` and `close`. Each menu yields `value`, `isOpen`, `open`
+  and `close`.
+- **Triggers.** Each is a `<button>`, a `role="menuitem"` with `aria-haspopup="menu"`. They
+  share one tab stop. The arrow keys, Home and End move between them. The arrows go round,
+  unless `@loop` is `false`, and flip right to left. A press, Enter, Space or ArrowDown opens a
+  menu.
+- **Menus.** Each content is a Dropdown Menu's, not modal. It has its items, checkbox and radio
+  items, groups, labels, separators and submenus, with the same arguments and modifiers. While
+  one is open, ArrowLeft and ArrowRight open the menu beside it. On a submenu's trigger, the
+  arrow that points into the submenu opens the submenu instead. While a menu is open, the
+  pointer on another trigger opens that menu.
+- **Focus.** When the keys of its trigger open a menu, focus moves to its first item. When the
+  pointer or the arrows open it, focus stays on the menu itself, as in Radix. Escape closes it
+  and brings focus back to its trigger. A press or focus outside closes it and leaves focus
+  where it went.
+- **Placement.** Below its trigger, at its start, touching it. These are Radix's defaults, and
+  the content's Popper arguments change them.
+- **Styles.** Its custom properties are `--radix-menubar-content-transform-origin` and the rest.
+  They are a dropdown menu's, with `menubar` in their names.
 
 ## API
 
@@ -59,13 +63,13 @@ import { Menubar } from '@ember-joinery/primitives/menubar'
 | `@defaultValue`  | `string`                  | `''`    | The menu open at first                               |
 | `@onValueChange` | `(value: string) => void` |         | Called with each change                              |
 | `@loop`          | `boolean`                 | `true`  | The arrow keys go round                              |
-| `@dir`           | `"ltr" \| "rtl"`          |         | The direction, when the document's shouldn't decide  |
+| `@dir`           | `"ltr" \| "rtl"`          |         | The direction, when the document's should not decide |
 | `@name`          | `string`                  |         | Its name, for `MenubarHarness` (`data-test-jn-name`) |
 | `@as`            | `string`                  | `div`   | The tag to render                                    |
 
 It yields `{ Menu, value, close }`. A menu yields `{ Trigger, Content, Portal, Group, Label,
 Item, LinkItem, CheckboxItem, RadioGroup, Separator, Sub, Arrow, trigger, item, checkboxItem,
-group, label, separator, arrow, menu, value, isOpen, open, close }`; `{{m.trigger}}` makes your
+group, label, separator, arrow, menu, value, isOpen, open, close }`. `{{m.trigger}}` makes your
 own element its trigger.
 
 ## Testing
@@ -75,7 +79,7 @@ import { MenubarHarness } from '@ember-joinery/test-support'
 
 const menubar = new MenubarHarness()
 await menubar.menu('File').openWithKeyboard()
-assert.strictEqual(menubar.openMenu, 'File')
+await menubar.read('openMenu').should.equal('File')
 ```
 
 The [Menubar](/components/menubar.md#testing) page lists its members.

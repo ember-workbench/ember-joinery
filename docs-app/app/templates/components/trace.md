@@ -1,29 +1,31 @@
 # Trace
 
-The building block for reasoning, tool calls, sources and more.
+The building block for reasoning, tool calls, sources, plans and tasks.
 
 <Example @name="trace-demo" @title="Trace" />
 
 `Trace` is a list of lines. Each line has an icon, a title, and an optional description and
 status. A line can expand to show more detail, link to a page, or open a dialog or sheet.
 
-Every line has the same shape, so reasoning, tool calls, sources and plans built from `Trace`
+Every line has the same shape. So reasoning, tool calls, sources and plans built from `Trace`
 look and behave the same.
 
-Use `Trace` for the steps an agent takes, like calling a tool, running a subagent or editing a
-file. Use [Message](/components/message.md) for its reply, and
-[Marker](/components/marker.md) for notes and dividers between turns.
+Use `Trace` for the steps that an agent takes, such as tool calls, subagent runs or file edits.
+Use [Message](/components/message.md) for its reply, and [Marker](/components/marker.md) for notes
+and dividers between turns.
 
-ui.shadcn.com shows these examples in the Rhea style; pick Rhea in an example's style switcher to
-see them as there. The streaming examples play a scripted conversation, as upstream's do with its
-`createChat()` helper and the AI SDK's `useChat()`: the guide's port of the two is
-`docs-app/app/examples/trace/scripted-chat.ts`, shown after each example's source.
+ui.shadcn.com shows these examples in the Rhea style. To see them as they are there, pick Rhea in an
+example's style switcher. The streaming examples play a scripted conversation. Upstream's examples
+do this with its `createChat()` helper and the AI SDK's `useChat()`. The guide's port of the two is
+`docs-app/app/examples/trace/scripted-chat.ts`. The guide shows this file after each example's
+source.
 
 ## Built with Trace
 
-Upstream builds its AI Elements (Chain of Thought, Plan, Queue, Reasoning, Sources, Stack Trace,
-Subagent, Task, Terminal, Test Results and Tool) from `Trace` parts. They are compositions, not
-components, so they aren't part of Joinery; the examples below build the same patterns.
+Upstream builds its AI Elements from `Trace` parts. These elements are Chain of Thought, Plan,
+Queue, Reasoning, Sources, Stack Trace, Subagent, Task, Terminal, Test Results and Tool. They are
+compositions, not components, so they are not part of Joinery. The examples below build the same
+patterns.
 
 ## Installation
 
@@ -31,25 +33,24 @@ components, so they aren't part of Joinery; the examples below build the same pa
 pnpm add @ember-joinery/ember
 ```
 
-Or copy the source into your app, to change it as your own
+Or copy the source into your app, so that you can change it
 ([Copy components](/getting-started/copy.md)):
 
 ```bash
 npx ember-joinery add trace
 ```
 
-It copies the components it uses too: Icon.
+It also copies the components that it uses: Icon.
 
-Import Joinery's CSS once (see [Installation](/getting-started/installation.md)), then the
-components where you use them:
+Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). Then import
+the components where you use them:
 
 ```gts
 import { Trace, TraceCollapsible, TraceLine } from '@ember-joinery/ember'
 ```
 
-Its rows that expand are built on the primitives'
-[Collapsible](/primitives/collapsible.md), and a row's detail is often a
-[Code Block](/components/code-block.md) (`@ember-joinery/code-block`).
+Its rows that expand use the primitives' [Collapsible](/primitives/collapsible.md). A row's detail
+is often a [Code Block](/components/code-block.md) (`@ember-joinery/code-block`).
 
 ## Usage
 
@@ -127,7 +128,7 @@ Use a `TraceLine` on its own for a step with no detail to show. It reads as plai
 
 ## Status
 
-Set `@status` on `TraceLine` when a step is running, has failed or hasn't started yet.
+Set `@status` on `TraceLine` when a step is running, has failed or has not started yet.
 
 <Example @name="trace-status" @title="Status" />
 
@@ -154,13 +155,13 @@ inside `c.Trigger` and the detail in `c.Content`.
 
 ## Open State
 
-Rows start closed. Use `@defaultOpen` on `TraceCollapsible` to start open, or `@open` with
+Rows start closed. Use `@defaultOpen` on `TraceCollapsible` to start a row open. Or use `@open` with
 `@onOpenChange` to control a row.
 
 <Example @name="trace-open" @title="Open State" />
 
-To open a row while it streams and let the reader's click win, pass the reader's choice, else
-whether it is running (upstream's `open ?? running`):
+To open a row while it streams, and let the reader's click win, pass the reader's choice. If there
+is none, pass whether the row is running (upstream's `open ?? running`):
 
 ```gts
 class ThinkingRow extends Component {
@@ -251,9 +252,9 @@ from its children.
 
 ## Commit
 
-A commit is a collapsible row with a line for each changed file. Say what changed in the title,
-Added, Edited or Deleted, and put the line counts in the description. Each file opens its diff
-in a [Sheet](#sheet).
+A commit is a collapsible row with a line for each changed file. Say what changed in the title:
+Added, Edited or Deleted. Put the line counts in the description. Each file opens its diff in a
+[Sheet](#sheet).
 
 <Example @name="trace-commit" @title="Commit" />
 
@@ -273,8 +274,8 @@ arrives. See [Open State](#open-state).
 
 ## Tool
 
-Render tool parts from a chat's messages: a finished call is a row that opens on its output, a
-failed one says so, and one still running shimmers.
+Render tool parts from a chat's messages. A finished call is a row that opens on its output. A
+failed call says so, and a call that still runs shimmers.
 
 <Example @name="trace-tool-calls" @title="Tool" />
 
@@ -283,9 +284,10 @@ failed one says so, and one still running shimmers.
 ### Trace
 
 A list of rows: a `div` laid out as a column. It also styles any trigger or link that wraps a
-`TraceLine` (as wide as its line, rounded, with a focus ring), a Dialog's, Sheet's, Drawer's,
-Popover's, Tooltip's or menu's trigger too: those render a root around their trigger, with
-`display: contents`, where upstream's Radix roots render none, and the trace looks through it.
+`TraceLine`. Such a trigger is as wide as its line, rounded, and has a focus ring. This includes the
+trigger of a Dialog, Sheet, Drawer, Popover, Tooltip or menu. Those components render a root around
+their trigger, with `display: contents`, where upstream's Radix roots render none. The trace looks
+through that root.
 
 | Argument | Type     | Default | What it does                                       |
 | -------- | -------- | ------- | -------------------------------------------------- |
@@ -303,12 +305,12 @@ trigger or a link to make it do something.
 | `@as`     | tag name                            | `span`  | The tag to render                                      |
 | `@name`   | `string`                            |         | Its name, for `TraceLineHarness` (`data-test-jn-name`) |
 
-It yields its parts, each as a component (`l.Icon`) and as a modifier for your own element
-(`<i {{l.icon}}>`): `Icon`, `Title` and `Description`. The module exports the same components as
+It yields its parts `Icon`, `Title` and `Description`. Each part is a component (`l.Icon`) and a
+modifier for your own element (`<i {{l.icon}}>`). The module exports the same components as
 `TraceIcon`, `TraceTitle` and `TraceDescription`. Each takes `@as`, and attributes.
 
-- **Icon**: a decorative icon slot, hidden from assistive tech (`aria-hidden`). Before the
-  title it names the action; after it, it is the indicator, and sits a little closer.
+- **Icon**: a decorative icon slot, hidden from assistive tech (`aria-hidden`). Before the title, it
+  names the action. After the title, it is the indicator, and it sits a little closer.
 - **Title**: one sentence on one line. It truncates, and shimmers while the line is running.
 - **Description**: secondary text after the title, such as a count or a duration, in a lighter
   muted colour. It does not truncate.
@@ -316,27 +318,27 @@ It yields its parts, each as a component (`l.Icon`) and as a modifier for your o
 ### TraceCollapsible
 
 A row that expands, on the primitives' `CollapsibleState`. Upstream's takes the props of
-`Collapsible` but `asChild`; so does Joinery's.
+`Collapsible` except `asChild`. Joinery's does the same.
 
 | Argument        | Type                      | Default | What it does                                                  |
 | --------------- | ------------------------- | ------- | ------------------------------------------------------------- |
 | `@open`         | `boolean`                 |         | The controlled open state. Pass it with `@onOpenChange`       |
 | `@defaultOpen`  | `boolean`                 | `false` | Whether the row starts open                                   |
 | `@onOpenChange` | `(open: boolean) => void` |         | Called when the open state changes                            |
-| `@disabled`     | `boolean`                 | `false` | Whether the trigger can't open or close it                    |
+| `@disabled`     | `boolean`                 | `false` | Whether the trigger cannot open or close it                   |
 | `@name`         | `string`                  |         | Its name, for `TraceCollapsibleHarness` (`data-test-jn-name`) |
 
 It yields `Trigger`, `Content`, `isOpen` and `toggle`.
 
 - **Trigger** (`c.Trigger`): the `<button>` that opens and closes the row. Put a `TraceLine`
-  inside it. It adds a chevron after the line, which turns a quarter while open; `@icon`
-  replaces it (default lucide's `chevron-right`). Its text is muted, the foreground on hover,
-  and the destructive colour when its line has `@status="error"`.
-- **Content** (`c.Content`): the detail, indented under the line behind a border on its start
-  side, its text muted. It animates open and closed (the accordion keyframes, from the measured
-  `--radix-collapsible-content-height`), and stays in the document, `hidden` and empty, while
-  closed. A `class` or attribute you give it goes on its inner element, which lays the detail
-  out, as upstream's `className` does.
+  inside it. It adds a chevron after the line, which turns a quarter while open. `@icon`
+  replaces the chevron (default lucide's `chevron-right`). Its text is muted, the foreground on
+  hover, and the destructive colour when its line has `@status="error"`.
+- **Content** (`c.Content`): the detail, indented under the line behind a border on its start side,
+  its text muted. It animates open and closed (the accordion keyframes, from the measured
+  `--radix-collapsible-content-height`). While closed, it stays in the document, `hidden` and empty.
+  A `class` or attribute that you give it goes on its inner element, which lays the detail out.
+  Upstream's `className` does the same.
 
 ### Data attributes
 
@@ -354,33 +356,33 @@ It yields `Trigger`, `Content`, `isOpen` and `toggle`.
 | Content's inner element | `jn-trace-collapsible-content-inner`                           | `trace-collapsible-content-inner` |                                      |
 
 A line has `data-status` when it has a `@status`. The collapsible, its trigger and its content
-have Radix's `data-state` (`open` or `closed`); the trigger has `aria-expanded` and
+have Radix's `data-state` (`open` or `closed`). The trigger has `aria-expanded` and
 `aria-controls`.
 
 ## Keyboard interactions
 
-A `TraceLine` on its own isn't focusable. A row's trigger is a `<button>`: Tab reaches it, and
-`Enter` and `Space` open and close it, as the WAI-ARIA disclosure pattern asks. A line in a link,
-or in a dialog's or a sheet's trigger, takes the keyboard of that element.
+A `TraceLine` on its own is not focusable. A row's trigger is a `<button>`, and Tab reaches it.
+`Enter` and `Space` open and close it, as the WAI-ARIA disclosure pattern asks. A line in a link, or
+in a dialog's or a sheet's trigger, takes the keyboard of that element.
 
 ## Accessibility
 
 `Trace` adds no roles of its own. Each line gets its semantics from the element that wraps it.
 
-- A `TraceLine` on its own is a `span`. It is read as text and is not a tab stop.
-- Wrap it in a `TraceCollapsible`'s trigger and it becomes a button with `aria-expanded`. Wrap
-  it in a link, or in the trigger for a dialog or sheet, and it takes the keyboard and focus
+- A `TraceLine` on its own is a `span`. Screen readers read it as text, and it is not a tab stop.
+- Wrap it in a `TraceCollapsible`'s trigger, and it becomes a button with `aria-expanded`. Or wrap
+  it in a link, or in the trigger for a dialog or sheet. It then takes the keyboard and focus
   behavior of that element.
-- The icon slot is hidden from assistive tech, so the title is the accessible name. Write it as
-  a sentence that says what happened, like "Edited trace.gts", not just "trace.gts".
+- Assistive tech does not see the icon slot, so the title is the accessible name. Write the title as
+  a sentence that says what happened, like "Edited trace.gts", not "trace.gts" alone.
 - When a link opens a new tab, add "(opens in a new tab)" to the title, visually hidden.
-- Status is shown with color and motion, so put it in the title too. Write "Running pnpm build"
-  while it runs and "Failed to run pnpm build" when it errors.
+- The line shows its status with color and motion, so put the status in the title too. Write
+  "Running pnpm build" while it runs and "Failed to run pnpm build" when it errors.
 - The shimmer on a running title stops when the reader prefers reduced motion. The title still
   says what is happening.
-- Inside a Message Scroller, each line is announced once when it is added.
-- A row's content mutes its text. If you put a block with a muted background inside it, give
-  the block `text-foreground` so it keeps its contrast. `CodeBlock` sets its own text color.
+- Inside a Message Scroller, screen readers announce each new line once.
+- A row's content mutes its text. If you put a block with a muted background inside it, give the
+  block `text-foreground`. Then the block keeps its contrast. `CodeBlock` sets its own text color.
 
 ## Testing
 
@@ -392,8 +394,8 @@ import { TraceCollapsibleHarness, TraceHarness } from '@ember-joinery/test-suppo
 
 const run = new TraceCollapsibleHarness('node') // <TraceCollapsible @name="node">
 await run.open()
-assert.strictEqual(run.line.title, 'Ran node --version')
-assert.deepEqual(new TraceHarness().titles, ['Ran node --version'])
+await run.line.read('title').should.equal('Ran node --version')
+await new TraceHarness().read('titles').should.eql(['Ran node --version'])
 ```
 
 | `TraceLineHarness`                  | What it is                                                     |

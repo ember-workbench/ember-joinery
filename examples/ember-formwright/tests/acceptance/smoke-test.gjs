@@ -11,6 +11,7 @@ import {
   SwitchFieldHarness,
   form,
 } from '@ember-joinery/formwright/test-support'
+import { PageHarness } from '../helpers/harnesses'
 
 /** The project form, described once with Formwright's harness and Joinery's field harnesses. */
 class ProjectForm extends FormHarness {
@@ -30,61 +31,60 @@ class ProjectCard extends CardHarness {
 module('Acceptance | smoke', function (hooks) {
   setupApplicationTest(hooks)
 
-  test("a Formwright form renders Joinery's inputs in shadcn's Field layout", async function (assert) {
+  test("a Formwright form renders Joinery's inputs in shadcn's Field layout", async function () {
     await visit('/')
-    assert.dom('h1').hasText('Joinery with Formwright')
+    const page = new PageHarness()
+    await page.textOf('heading').should.equal('Joinery with Formwright')
 
     const project = new ProjectForm()
-    assert.strictEqual(project.name.label, 'Project name')
-    assert.strictEqual(project.name.hint, 'Shown on your dashboard.')
-    assert.dom(project.name.control).hasClass('jn-input', "Joinery's Input")
-    assert.dom(project.plan.selectHarness.trigger).hasClass('jn-select-trigger', "Joinery's Select")
-    assert.dom(project.notify.switch.element).hasClass('jn-switch', "Joinery's Switch")
-    assert.dom(project.terms.checkbox.element).hasClass('jn-checkbox', "Joinery's Checkbox")
-    assert
-      .dom(project.name.element.querySelector('[data-slot="field"]'))
-      .hasAttribute('role', 'group', "each field is shadcn's Field")
-    assert.strictEqual(
-      getComputedStyle(project.name.element).display,
-      'contents',
-      "joinery.css takes Formwright's wrapper out of the Field's layout",
-    )
-    assert.strictEqual(
-      getComputedStyle(project.name.control).height,
-      '32px',
-      'joinery.css styles the Input',
-    )
+    await project.name.read('label').should.equal('Project name')
+    await project.name.read('hint').should.equal('Shown on your dashboard.')
+    // Joinery's Input
+    await page.classesOf(project.name.control).should.include('jn-input')
+    // Joinery's Select
+    await project.plan.selectHarness.classesOf('trigger').should.include('jn-select-trigger')
+    // Joinery's Switch
+    await project.notify.switch.classesOf().should.include('jn-switch')
+    // Joinery's Checkbox
+    await project.terms.checkbox.classesOf().should.include('jn-checkbox')
+    // each field is shadcn's Field
+    await page.attributeOf(page.fieldIn(project.name.element), 'role').should.equal('group')
+    // joinery.css takes Formwright's wrapper out of the Field's layout
+    await page.styleOf(project.name.element, 'display').should.equal('contents')
+    // joinery.css styles the Input
+    await page.styleOf(project.name.control, 'height').should.equal('32px')
     await a11yAudit()
   })
 
-  test("Formwright validates and saves what Joinery's controls write", async function (assert) {
+  test("Formwright validates and saves what Joinery's controls write", async function () {
     await visit('/')
+    const page = new PageHarness()
     const card = new ProjectCard()
     const { project } = card
-    assert.strictEqual(card.title, 'New project')
+    await card.read('title').should.equal('New project')
 
     await project.submit()
-    assert.deepEqual(project.name.errors, ['Enter a project name.'])
-    assert.deepEqual(project.plan.errors, ['Choose a plan.'])
-    assert.deepEqual(project.terms.errors, ['Accept the terms to continue.'])
-    assert.true(project.name.isInvalid)
-    assert
-      .dom('[data-slot="field-error"]', project.name.element)
-      .hasAttribute('role', 'alert', "the errors are shadcn's FieldError")
+    await project.name.read('errors').should.eql(['Enter a project name.'])
+    await project.plan.read('errors').should.eql(['Choose a plan.'])
+    await project.terms.read('errors').should.eql(['Accept the terms to continue.'])
+    await project.name.read('isInvalid').should.be.true()
+    // the errors are shadcn's FieldError
+    await page.attributeOf(page.errorIn(project.name.element), 'role').should.equal('alert')
     await a11yAudit()
 
     await project.name.fillIn('Atlas')
     await project.plan.select('pro')
     await project.terms.check()
     await project.notify.toggle()
-    assert.strictEqual(project.plan.value, 'pro')
-    assert.strictEqual(project.plan.text, 'Pro')
-    assert.false(project.notify.value)
-    assert.true(project.terms.value)
-    assert.false(project.name.isInvalid, 'fixing a field clears its errors')
+    await project.plan.read('value').should.equal('pro')
+    await project.plan.read('text').should.equal('Pro')
+    await project.notify.read('value').should.be.false()
+    await project.terms.read('value').should.be.true()
+    // fixing a field clears its errors
+    await project.name.read('isInvalid').should.be.false()
 
     await project.submit()
-    assert.dom('[role="status"]').hasText('Created Atlas.')
+    await page.textOf('status').should.equal('Created Atlas.')
     await a11yAudit()
   })
 })

@@ -28,8 +28,8 @@ function anchorFallback() {
 }
 
 export default defineConfig({
-  // The demo build is served from joegaudet.com/ember-joinery/demo/.
-  base: process.env.JOINERY_DEMO ? '/ember-joinery/demo/' : '/',
+  // The demo build is served from ember-workbench.dev/joinery/demo/.
+  base: process.env.JOINERY_DEMO ? '/joinery/demo/' : '/',
   // Exposes the build's JOINERY_* flags to app code as import.meta.env.JOINERY_*.
   envPrefix: ['VITE_', 'JOINERY_'],
   plugins: [

@@ -21,37 +21,40 @@ class EditProfileSheet extends SheetHarness {
 module('Example | sheet-demo', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a profile form in a sheet from the right', async function (assert) {
+  test('a profile form in a sheet from the right', async function () {
     await render(<template><SheetDemo /></template>)
     const sheet = new EditProfileSheet()
-    assert.dom(sheet.trigger).hasText('Open')
+    await sheet.textOf('trigger').should.equal('Open')
     await sheet.open()
-    assert.strictEqual(sheet.side, 'right')
-    assert.strictEqual(sheet.label, 'Edit profile')
-    assert.strictEqual(
-      sheet.descriptionText,
-      "Make changes to your profile here. Click save when you're done.",
-    )
+    await sheet.read('side').should.equal('right')
+    await sheet.read('label').should.equal('Edit profile')
+    await sheet
+      .read('descriptionText')
+      .should.equal("Make changes to your profile here. Click save when you're done.")
 
-    assert.strictEqual(sheet.fullName.label, 'Name', 'its label names it')
-    assert.strictEqual(sheet.fullName.value, 'Pedro Duarte')
-    assert.strictEqual(sheet.username.label, 'Username')
-    assert.strictEqual(sheet.username.value, '@peduarte')
-    assert.true(sheet.fullName.isFocused, 'focus goes to the first field')
+    // its label names it
+    await sheet.fullName.read('label').should.equal('Name')
+    await sheet.fullName.read('value').should.equal('Pedro Duarte')
+    await sheet.username.read('label').should.equal('Username')
+    await sheet.username.read('value').should.equal('@peduarte')
+    // focus goes to the first field
+    await sheet.fullName.read('isFocused').should.be.true()
     await a11yAudit()
 
     await sheet.fullName.fillIn('Ada Lovelace')
-    assert.strictEqual(sheet.fullName.value, 'Ada Lovelace')
+    await sheet.fullName.read('value').should.equal('Ada Lovelace')
     const save = sheet.button('Save changes')
-    assert.dom(save.element).hasAttribute('type', 'submit')
+    await save.attributeOf('element', 'type').should.equal('submit')
     await save.click()
-    assert.true(sheet.isOpen, 'Save changes is not a close')
+    // Save changes is not a close
+    await sheet.read('isOpen').should.be.true()
 
     const close = sheet.button('Close')
-    assert.strictEqual(close.variant, 'outline')
+    await close.read('variant').should.equal('outline')
     await close.click()
-    assert.false(sheet.isOpen, "the footer's Close closes it")
-    assert.dom(sheet.trigger).isFocused()
+    // the footer's Close closes it
+    await sheet.read('isOpen').should.be.false()
+    await sheet.isFocusedAt('trigger').should.be.true()
     await a11yAudit()
   })
 })

@@ -3,7 +3,6 @@ import { Card, Icon } from '@ember-joinery/ember'
 import {
   ChartContainer,
   ChartTooltipContent,
-  type ChartConfig,
   type PolarAngleAxisTickArgs,
 } from '@ember-joinery/chart'
 import { TrendingUp } from 'lucide'
@@ -16,17 +15,6 @@ const chartData = [
   { month: 'May', desktop: 209, mobile: 130 },
   { month: 'June', desktop: 214, mobile: 140 },
 ]
-
-const chartConfig = {
-  desktop: {
-    label: 'Desktop',
-    color: 'var(--chart-1)',
-  },
-  mobile: {
-    label: 'Mobile',
-    color: 'var(--chart-2)',
-  },
-} satisfies ChartConfig
 
 const margin = { top: 10, right: 10, bottom: 10, left: 10 }
 
@@ -63,11 +51,9 @@ const Tick: TOC<{ Args: PolarAngleAxisTickArgs; Element: SVGElement }> = <templa
       </card.Description>
     </card.Header>
     <card.Content class="pb-0">
-      <ChartContainer
-        @config={{chartConfig}}
-        class="mx-auto aspect-square max-h-[250px]"
-        as |chart|
-      >
+      <ChartContainer class="mx-auto aspect-square max-h-[250px]" as |chart|>
+        <chart.Series @key="desktop" @label="Desktop" @color="var(--chart-1)" />
+        <chart.Series @key="mobile" @label="Mobile" @color="var(--chart-2)" />
         <chart.RadarChart @data={{chartData}} @margin={{margin}} as |c|>
           <c.ChartTooltip
             @cursor={{false}}

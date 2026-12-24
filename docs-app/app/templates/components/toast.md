@@ -1,16 +1,16 @@
 # Toast
 
-A succinct message that is displayed temporarily.
+A short message that shows for a limited time.
 
-The toast component has been deprecated. Use the [sonner](/components/sonner.md) component
+Upstream deprecated the toast component. Use the [sonner](/components/sonner.md) component
 instead.
 
 ## In Joinery
 
-Joinery has one toast, and it is [Sonner](/components/sonner.md)'s: `toast()` to show one from
-anywhere, and `<Toaster>` to render them, from `@ember-joinery/ember`. There is no separate
-Toast component, as upstream's deprecated one was; its page is here so the guide's components
-match ui.shadcn.com's.
+Joinery has one toast: [Sonner](/components/sonner.md)'s. Use `toast()` to show a toast from
+anywhere, and `<Toaster>` to render the toasts. Both come from `@ember-joinery/ember`. There is no
+separate Toast component, like upstream's deprecated one. This page is here so that the guide's
+components match ui.shadcn.com's.
 
 ```gts
 import { Toaster, toast } from '@ember-joinery/ember'
@@ -18,8 +18,8 @@ import { Toaster, toast } from '@ember-joinery/ember'
 toast('Event has been created', { description: 'Sunday at 9:00 AM' })
 ```
 
-Upstream's page has no examples. Sonner's page has them all, its API and its harnesses, and
-[Toast](/primitives/toast.md) in the primitives is the headless part underneath.
+Upstream's page has no examples. Sonner's page has all the examples, its API and its harnesses.
+[Toast](/primitives/toast.md) in the primitives is the headless part under it.
 
 ## Upstream
 

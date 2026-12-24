@@ -1,18 +1,19 @@
 # Message
 
-Displays a message in a conversation, with optional avatar, header, footer, and alignment.
+Shows a message in a conversation, with optional avatar, header, footer, and alignment.
 
 <Example @name="message-demo" @title="Message" />
 
 The `Message` component lays out a single message in a conversation. It handles the avatar,
 alignment, header, and footer around the message surface.
 
-For AI apps, you can render reasoning steps, tool calls and assistant messages using the
-`Message` component.
+For AI apps, you can render reasoning steps, tool calls and assistant messages with the `Message`
+component.
 
-ui.shadcn.com shows these examples in the Rhea style; pick Rhea in an example's style switcher to
-see them as there. Its avatars load images from the site's own `/avatars/` folder, which the guide
-doesn't serve, so here each shows its initials, as an avatar does when its image fails.
+ui.shadcn.com shows these examples in the Rhea style. To see them as ui.shadcn.com shows them, pick
+Rhea in an example's style switcher. On ui.shadcn.com, the avatars load images from the site's own
+`/avatars/` folder. The guide does not serve that folder. So here each avatar shows its initials, as
+an avatar does when its image fails.
 
 ## Installation
 
@@ -20,15 +21,15 @@ doesn't serve, so here each shows its initials, as an avatar does when its image
 pnpm add @ember-joinery/ember
 ```
 
-Or copy the source into your app, to change it as your own
+Or copy the source into your app, so that you can change it
 ([Copy components](/getting-started/copy.md)):
 
 ```bash
 npx ember-joinery add message
 ```
 
-Import Joinery's CSS once (see [Installation](/getting-started/installation.md)), then the
-components where you use them:
+Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). Then import
+the components where you use them:
 
 ```gts
 import { Avatar, Bubble, Message } from '@ember-joinery/ember'
@@ -79,7 +80,7 @@ MessageGroup
 
 ## Features
 
-- Start and end alignment for sender and receiver rows via the `@align` argument
+- Start and end alignment for sender and receiver rows with the `@align` argument
 - Avatar slot that anchors to the bottom of the message and stays clear of the footer
 - Header and footer slots for sender names, status, and message actions
 - Footer follows the message side; actions stay aligned on `@align="end"` rows
@@ -100,15 +101,14 @@ to align the avatar to the end of the message.
 
 ## Group
 
-Use `MessageGroup` to stack consecutive messages from the same sender. Render an empty `Avatar`
-part (`<m.Avatar />`) on the earlier messages to keep them aligned with the avatar on the last
-one.
+Use `MessageGroup` to stack consecutive messages from the same sender. Render an empty `Avatar` part
+(`<m.Avatar />`) on the earlier messages. This keeps them aligned with the avatar on the last one.
 
 <Example @name="message-group" @title="Group" />
 
 ## Header and Footer
 
-Use the `Header` part for a sender name and the `Footer` part for metadata such as a delivery or
+Use the `Header` part for a sender name. Use the `Footer` part for metadata, such as a delivery or
 read status.
 
 <Example @name="message-header-footer" @title="Header and Footer" />
@@ -136,8 +136,8 @@ it carries the meaning.
 | `@as`    | tag name           | `div`     | The tag to render, such as `li` in a list of rows    |
 | `@name`  | `string`           |           | Its name, for `MessageHarness` (`data-test-jn-name`) |
 
-It yields its parts, each as a component (`m.Footer`) and as a modifier for your own element
-(`<p {{m.footer}}>`): `Avatar`, `Content`, `Header` and `Footer`. Each takes `@as`, and
+It yields its parts: `Avatar`, `Content`, `Header` and `Footer`. Each part is a component
+(`m.Footer`) and a modifier for your own element (`<p {{m.footer}}>`). Each takes `@as`, and
 attributes.
 
 ### MessageGroup
@@ -147,9 +147,9 @@ Groups consecutive messages from the same sender. It takes `@as` and `@name`, fo
 
 ### Avatar
 
-The avatar slot, aligned to the bottom of the message. When the message has a `Footer`, the
-avatar shifts up to stay aligned with the message surface instead of the footer. Left empty, it
-keeps its width, so a message lines up with the next one's avatar.
+The avatar slot, aligned to the bottom of the message. When the message has a `Footer`, the avatar
+moves up. It stays aligned with the message surface, not with the footer. When it is empty, it keeps
+its width, so a message lines up with the next one's avatar.
 
 ### Content
 
@@ -158,15 +158,15 @@ part in it (the header too) moves to the end.
 
 ### Header
 
-Displays content above the message, such as a sender name, in muted small text level with the
-bubble's text.
+Shows content above the message, such as a sender name, in muted small text. The text is level with
+the bubble's text.
 
 ### Footer
 
-Displays content below the message, such as status or actions. Aligns to the message side.
+Shows content below the message, such as status or actions. It aligns to the message side.
 
-Beside a `ghost` bubble (or any part with `data-variant="ghost"`, such as a ghost Button), the
-header and footer drop their inline padding, so they line up with the unframed text.
+The header and footer drop their inline padding beside a `ghost` bubble. They do the same beside any
+part with `data-variant="ghost"`, such as a ghost Button. Then they line up with the unframed text.
 
 ### Data attributes
 
@@ -183,8 +183,8 @@ The message also has `data-align`.
 
 ## Keyboard interactions
 
-A message isn't focusable; the controls inside it (its footer's buttons, a bubble that is a
-button or a link) are, in the tab order.
+A message is not focusable. The controls inside it are in the tab order. Examples are its footer's
+buttons, and a bubble that is a button or a link.
 
 ## Accessibility
 
@@ -221,8 +221,8 @@ assistive tech announces the update as it appears.
 
 ### Avatars
 
-The avatars' initials keep upstream's colours, which fall short of WCAG AA's contrast; the
-[Avatar](/components/avatar.md) page says so, and how an app can darken them.
+The avatars' initials keep upstream's colours, which do not meet WCAG AA's contrast. The
+[Avatar](/components/avatar.md) page says this, and shows how an app can darken them.
 
 ## Testing
 
@@ -233,9 +233,9 @@ The avatars' initials keep upstream's colours, which fall short of WCAG AA's con
 import { MessageHarness } from '@ember-joinery/test-support'
 
 const reply = new MessageHarness('reply') // <Message @name="reply">
-assert.strictEqual(reply.align, 'end')
-assert.strictEqual(reply.footerText, 'Delivered')
-assert.strictEqual(reply.bubbles[0]!.text, "It's a one-line change.")
+await reply.read('align').should.equal('end')
+await reply.read('footerText').should.equal('Delivered')
+await reply.bubbles[0]!.read('text').should.equal("It's a one-line change.")
 ```
 
 | `MessageHarness`                        | What it is                                                       |

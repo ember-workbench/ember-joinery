@@ -1,7 +1,7 @@
 # @ember-joinery/chart
 
 shadcn/ui's [Chart](https://ui.shadcn.com/docs/components/radix/chart) for Ember, an opt-in
-add-on to [Joinery](https://joegaudet.com/ember-joinery/): area, bar, line, pie, radar and
+add-on to [Joinery](https://ember-workbench.dev/joinery/): area, bar, line, pie, radar and
 radial bar charts drawn as declarative Glimmer SVG on [d3-scale](https://d3js.org/d3-scale) and
 [d3-shape](https://d3js.org/d3-shape), with an API shaped like
 [recharts](https://recharts.org/), which shadcn's charts use.
@@ -14,7 +14,7 @@ It ships no CSS of its own: `@ember-joinery/ember`'s `joinery.css` (or any of it
 styles the charts, their tooltip and their legend, in the theme's `--chart-1` to `--chart-5`.
 
 ```gts
-import { ChartContainer, ChartTooltipContent, type ChartConfig } from '@ember-joinery/chart'
+import { ChartContainer, ChartTooltipContent } from '@ember-joinery/chart'
 
 const chartData = [
   { month: 'January', desktop: 186, mobile: 80 },
@@ -22,13 +22,10 @@ const chartData = [
   { month: 'March', desktop: 237, mobile: 120 },
 ]
 
-const chartConfig = {
-  desktop: { label: 'Desktop', color: 'var(--chart-1)' },
-  mobile: { label: 'Mobile', color: 'var(--chart-2)' },
-} satisfies ChartConfig
-
 <template>
-  <ChartContainer @config={{chartConfig}} class="min-h-[200px] w-full" as |chart|>
+  <ChartContainer class="min-h-[200px] w-full" as |chart|>
+    <chart.Series @key="desktop" @label="Desktop" @color="var(--chart-1)" />
+    <chart.Series @key="mobile" @label="Mobile" @color="var(--chart-2)" />
     <chart.BarChart @data={{chartData}} as |c|>
       <c.CartesianGrid @vertical={{false}} />
       <c.XAxis @dataKey="month" @tickLine={{false}} @axisLine={{false}} />
@@ -40,8 +37,9 @@ const chartConfig = {
 </template>
 ```
 
-`ChartContainer` takes the chart's `@config` (each series' label, icon and colour, set as
-`--color-<key>`, light and dark) and yields `AreaChart`, `BarChart`, `LineChart`, `PieChart`,
+`ChartContainer` yields `Series`: each `chart.Series` declares the label, the icon and the
+colour of one key (set as `--color-<key>`, light and dark). It also takes shadcn's `@config`
+object, and a declaration replaces the entry of its key. It yields `AreaChart`, `BarChart`, `LineChart`, `PieChart`,
 `RadarChart` and `RadialBarChart`. Each chart yields recharts' parts, with recharts' arguments
 and defaults: `XAxis`, `YAxis`, `CartesianGrid`, `Area`, `Bar` and `Line` (each with
 `LabelList`, and a bar with `Cell`), or a pie chart's `Pie` (with `LabelList`, `Label` and
@@ -62,9 +60,9 @@ read a chart's series (a pie's sectors), axes, grid, labels and legend, and move
 user does.
 
 Full documentation: the Chart page and the Charts section of the guide at
-**https://joegaudet.com/ember-joinery/guide/**. Design and API ported from
+**https://ember-workbench.dev/joinery/guide/**. Design and API ported from
 [shadcn/ui](https://ui.shadcn.com/) (MIT). Its tick selection, nice ticks, text measurement,
 cartesian, pie and polar layout, tooltip placement, and rectangle, sector and polygon paths port
 [recharts](https://github.com/recharts/recharts) 3.8 (MIT, © recharts); the built modules that
 hold that code keep recharts' notice, and the repository's
-[NOTICE](https://github.com/joegaudet/ember-joinery/blob/main/NOTICE) has it in full.
+[NOTICE](https://github.com/ember-workbench/ember-joinery/blob/main/NOTICE) has it in full.

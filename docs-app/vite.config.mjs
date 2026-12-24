@@ -29,11 +29,13 @@ const API_PACKAGES = [
   '@ember-joinery/power-calendar',
   '@ember-joinery/maskito',
   '@ember-joinery/formwright',
+  '@ember-joinery/auth',
+  '@ember-joinery/scene',
 ]
 
 export default defineConfig({
-  // The guide is served from joegaudet.com/ember-joinery/guide/.
-  base: process.env.JOINERY_GUIDE ? '/ember-joinery/guide/' : '/',
+  // The guide is served from ember-workbench.dev/joinery/guide/.
+  base: process.env.JOINERY_GUIDE ? '/joinery/guide/' : '/',
   plugins: [
     classicEmberSupport(),
     ember(),

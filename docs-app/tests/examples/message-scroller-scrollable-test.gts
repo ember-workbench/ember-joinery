@@ -8,17 +8,18 @@ import MessageScrollerScrollable from 'docs-app/examples/message-scroller-scroll
 module('Example | message-scroller-scrollable', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('the footer says which ways the transcript can scroll', async function (assert) {
+  test('the footer says which ways the transcript can scroll', async function () {
     await render(<template><MessageScrollerScrollable /></template>)
     const chat = new MessageScrollerHarness()
     await chat.settle()
-    const footer = new CardHarness().footer
-    assert.true(chat.isAtStart, 'it opens at the start')
-    assert.dom(footer).hasText('You are at the top. You can only scroll down.')
+    const card = new CardHarness()
+    // it opens at the start
+    await chat.read('isAtStart').should.be.true()
+    await card.textOf('footer').should.equal('You are at the top. You can only scroll down.')
     await chat.scrollTo(chat.maxScrollTop / 2)
-    assert.dom(footer).hasText('You can scroll both ways.')
+    await card.textOf('footer').should.equal('You can scroll both ways.')
     await chat.pressKey('End')
-    assert.dom(footer).hasText('You are at the bottom. You can only scroll up.')
+    await card.textOf('footer').should.equal('You are at the bottom. You can only scroll up.')
     await a11yAudit()
   })
 })

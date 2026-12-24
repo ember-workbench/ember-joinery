@@ -3,13 +3,13 @@ import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import { ComboboxHarness, FieldHarness } from '@ember-joinery/test-support'
+import { ComboboxHarness, FieldHarness, the } from '@ember-joinery/test-support'
 import ComboboxRtl from 'docs-app/examples/combobox-rtl'
 
 module('Example | combobox-rtl', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('right to left, in Arabic, categories pile up as chips', async function (assert) {
+  test('right to left, in Arabic, categories pile up as chips', async function () {
     // The guide shows it with dir="rtl" on the preview; a provider does the same here.
     await render(
       <template>
@@ -17,33 +17,32 @@ module('Example | combobox-rtl', function (hooks) {
       </template>,
     )
     const field = new FieldHarness()
-    assert.strictEqual(field.label, 'الفئات')
+    await field.read('label').should.equal('الفئات')
     const combobox = new ComboboxHarness()
-    assert.deepEqual(combobox.chips, ['technology'], 'it starts with the first')
-    assert.dom(combobox.chip('technology')).hasText('التكنولوجيا')
-    assert.strictEqual(combobox.placeholder, 'أضف فئات')
+    // it starts with the first
+    await combobox.read('chips').should.eql(['technology'])
+    await combobox.textOf(combobox.chip('technology')).should.equal('التكنولوجيا')
+    await combobox.read('placeholder').should.equal('أضف فئات')
 
-    const chips = combobox.part('chips').getBoundingClientRect()
-    const chip = combobox.chip('technology').getBoundingClientRect()
-    assert.true(chip.right > chips.right - 20, 'the first chip is at the right, the start')
+    const chips = await combobox.boxOf(combobox.part('chips'))
+    const chip = await combobox.boxOf(combobox.chip('technology'))
+    // the first chip is at the right, the start
+    await the(chip.right > chips.right - 20).should.be.true()
 
     await combobox.open()
-    assert.dom(combobox.content).hasAttribute('dir', 'rtl').hasAttribute('data-lang', 'ar')
-    assert.strictEqual(combobox.highlighted, 'technology', 'autoHighlight')
-    assert.deepEqual(combobox.itemTexts, [
-      'التكنولوجيا',
-      'التصميم',
-      'الأعمال',
-      'التسويق',
-      'التعليم',
-      'الصحة',
-    ])
+    await combobox.attributeOf('content', 'dir').should.equal('rtl')
+    await combobox.attributeOf('content', 'data-lang').should.equal('ar')
+    // autoHighlight
+    await combobox.read('highlighted').should.equal('technology')
+    await combobox
+      .read('itemTexts')
+      .should.eql(['التكنولوجيا', 'التصميم', 'الأعمال', 'التسويق', 'التعليم', 'الصحة'])
     await combobox.pressItem('design')
-    assert.deepEqual(combobox.chips, ['technology', 'design'])
+    await combobox.read('chips').should.eql(['technology', 'design'])
     await a11yAudit()
 
     await combobox.removeChip('technology')
-    assert.deepEqual(combobox.chips, ['design'])
+    await combobox.read('chips').should.eql(['design'])
     await a11yAudit()
   })
 })

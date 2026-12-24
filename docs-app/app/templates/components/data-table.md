@@ -1,37 +1,269 @@
 # Data Table
 
-Powerful table and datagrids built using TanStack Table.
+Tables and datagrids on TanStack Table. Declare the columns in the template.
 
 <Example @name="data-table-demo" @title="Data Table" @align="start" />
 
 ## Introduction
 
-Every data table or datagrid I've created has been unique. They all behave differently, have
-specific sorting and filtering requirements, and work with different data sources.
+Give `<DataTable />` the rows as `@data`. Declare each column in its block with `<t.Column>`. The
+data table makes a TanStack table from these declarations. Then it renders the table with
+Joinery's `<Table />`. You write no JS table, no column array and no component for each cell.
 
-It doesn't make sense to combine all of these variations into a single component. If we do
-that, we'll lose the flexibility that
-[headless UI](https://tanstack.com/table/latest/docs/overview#what-is-headless-ui) provides.
+The template is the configuration. The arguments of a column give its value, its sort, its filter
+and its visibility. Its `<:cell>` and `<:header>` blocks give its content. The blocks around the
+table give the filter, the column menu and the pagination.
 
-So instead of a data-table component, I thought it would be more helpful to provide a guide on
-how to build your own.
+Upstream's page is a guide to build your own data table on TanStack Table. That shape still works
+in Joinery. [Build the table yourself (upstream shape)](#build-the-table-yourself-upstream-shape)
+follows upstream's guide step by step. Use it when you port a table from shadcn/ui, or when your
+app makes its columns from data.
 
-We'll start with the basic `<Table />` component and build a complex data table from scratch.
+`@ember-joinery/data-table` is the Ember half of TanStack Table. `DataTable` renders the table, or
+the element around a table that you build. `DataTableHarness` drives both forms. `createTable()`
+makes TanStack Table v9's framework-agnostic core reactive for Ember (upstream's `useTable` does
+this in React). The core comes from Lattice's port of it, `@ember-lattice/core`. `FlexRender`
+renders the header and the cells of a column in the upstream shape. The same table can also render
+in Lattice's virtual grid: see [In a grid](#in-a-grid).
 
-> **Tip:** If you find yourself using the same table in multiple places in your app, you can
-> always extract it into a reusable component.
+## Installation
 
-Joinery's `@ember-joinery/data-table` is the Ember half of that: TanStack Table v9's
-framework-agnostic core, through Lattice's port of it, `@ember-lattice/core`, made reactive for
-Ember (`createTable()`, which upstream's `useTable` is in React), `FlexRender` to render a column's header and cells, and
-`DataTable`, the element around a table that its harness, `DataTableHarness`, drives. The rest
-is Joinery's own components, as upstream's guide builds with shadcn's. The same table also
-renders in Lattice's virtual grid: see [In a grid](#in-a-grid).
+1. The `<Table />` component comes with `@ember-joinery/ember`. Import Joinery's CSS once (see
+   [Installation](/getting-started/installation.md)).
 
-## Table of Contents
+2. Add the data table add-on. It brings the Lattice engine, a port of TanStack Table's core, with
+   it. This guide uses **TanStack Table v9**:
 
-This guide will show you how to use [TanStack Table](https://tanstack.com/table) and the
-`<Table />` component to build your own custom data table. We'll cover the following topics:
+   ```bash
+   pnpm add @ember-joinery/data-table @ember-joinery/ember
+   ```
+
+   `npx ember-joinery add` cannot copy the source of an add-on package yet
+   ([Copy components](/getting-started/copy.md)). Install the package.
+
+It ships no CSS of its own. A data table uses Joinery's Table, Input, Checkbox, Button and Dropdown
+Menu, and `joinery.css` styles them. `@ember-joinery/data-table` also exports everything that
+`@ember-lattice/core` exports, which is the API of `@tanstack/table-core`. This includes `tableFeatures`, the features and row models,
+`createColumnHelper`, the filter and sort functions, and their types. Upstream's examples import all
+of it from `@tanstack/react-table` in the same way.
+
+## Usage
+
+```gts
+import { DataTable } from '@ember-joinery/data-table'
+
+const usd = (amount: number) =>
+  new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount)
+
+<template>
+  <DataTable @data={{@model}} @name="payments" as |t|>
+    <t.SelectionColumn />
+    <t.Column @id="status" @label="Status" />
+    <t.Column @id="email" @label="Email" @sortable={{true}} @filter="includesString" />
+    <t.Column @id="amount" @label="Amount" @format={{usd}} @align="end" />
+  </DataTable>
+</template>
+```
+
+Put only declarations in this block. The data table renders the block again in the header row and
+in each body row, and each declaration renders its own cell there. When you use one of the other
+blocks (`<:toolbar>`, `<:footer>`, `<:empty>` or `<:bodyEnd>`), put the declarations in
+`<:columns>`.
+
+### Columns
+
+`<t.Column>` declares one column. The columns are in template order. An `{{#if}}` or an `{{#each}}`
+adds a column in its place. The column order state of table-core does not move a column: to move
+one, move its declaration.
+
+| Argument    | Type                       | Default      | What it is                                                                                            |
+| ----------- | -------------------------- | ------------ | ----------------------------------------------------------------------------------------------------- |
+| `@id`       | `string`                   |              | The id of the column: the key of its sort, its filter and its visibility, and its name in the harness |
+| `@label`    | `string`                   |              | The text of the header. The column menu and the harness read it                                       |
+| `@field`    | a key of the row           | `@id`        | The key of the value in each row. A path with dots reads a nested value (`customer.name`)             |
+| `@value`    | `(row, index) => unknown`  |              | A function that reads the value from a row, in place of `@field`                                      |
+| `@size`     | `number`                   |              | The width of the column, in pixels                                                                    |
+| `@sortable` | `boolean`                  | table-core's | Whether the user can sort by the column. With `true`, the header has upstream's sort button           |
+| `@hideable` | `boolean`                  | `true`       | Whether the user can hide the column                                                                  |
+| `@filter`   | a filter function or name  |              | How a filter matches a value: `"includesString"`, or a function                                       |
+| `@format`   | `(value, row) => unknown`  |              | Makes the text of a cell that has no `<:cell>` block                                                  |
+| `@align`    | `start`, `center` or `end` | `start`      | Where the header and each cell put their content                                                      |
+
+Each argument is an option of the column definition of table-core. `@field` is `accessorKey`,
+`@value` is `accessorFn`, `@label` is `header`, `@sortable` is `enableSorting`, `@hideable` is
+`enableHiding`, `@filter` is `filterFn` and `@size` is `size`. So a column in the template sorts,
+filters and hides as the same column from `createColumnHelper()` does.
+
+### Cells and headers
+
+A column with no `<:cell>` block shows the text of its value, or the text that `@format` makes.
+For other content, give a `<:cell>` block. The block renders in the cell, and the table owns the
+cell element.
+
+| Block                | What it gets                                                                                                                                    |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `<:cell as \|c\|>`   | `c.value`: the value of the cell. `c.row`: the data of the row (an item of `@data`). `c.column`, `c.table`, `c.cell`: the objects of table-core |
+| `<:header as \|h\|>` | `h.label`: the `@label` of the column. `h.column`, `h.header`, `h.table`: the objects of table-core                                             |
+
+A `@sortable` column keeps its sort button around the `<:header>` block. A block can read the state
+of the row: `c.cell.row.getIsSelected()`.
+
+```gts
+<t.Column @id="status" @label="Status">
+  <:cell as |c|>
+    <Badge @variant="outline" class="capitalize">{{c.value}}</Badge>
+  </:cell>
+</t.Column>
+<t.Column @id="actions" @label="Actions" @sortable={{false}} @hideable={{false}}>
+  <:header as |h|><span class="sr-only">{{h.label}}</span></:header>
+  <:cell as |c|>
+    <Button @variant="ghost" @size="icon-xs" {{on "click" (fn this.open c.row)}}>
+      <span class="sr-only">Open {{c.row.id}}</span>
+      <Icon @icon={{MoreHorizontal}} />
+    </Button>
+  </:cell>
+</t.Column>
+```
+
+Glint types the blocks from the rows of `@data`. When `@data` has payments, `c.row.email` is a
+`string`, and `c.row.emial` is an error.
+
+### Select rows
+
+`<t.SelectionColumn />` declares the selection column. The header has a checkbox that selects each
+row of the page. Each row has a checkbox that selects the row. A selected row has
+`data-state="selected"`.
+
+| Argument          | Default      | What it is                             |
+| ----------------- | ------------ | -------------------------------------- |
+| `@id`             | `select`     | The id of the column                   |
+| `@label`          | `Select`     | The name of the column                 |
+| `@selectAllLabel` | `Select all` | The name of the checkbox in the header |
+| `@selectRowLabel` | `Select row` | The name of the checkbox in each row   |
+
+### The blocks around the table
+
+| Block                  | Where it renders                                                                              |
+| ---------------------- | --------------------------------------------------------------------------------------------- |
+| `<:columns as \|t\|>`  | Nowhere. It has the declarations of the columns                                               |
+| `<:toolbar as \|dt\|>` | Before the table: for example, a filter and the column menu                                   |
+| `<:footer as \|dt\|>`  | After the table: for example, the selected rows and the pagination                            |
+| `<:empty>`             | In the body, while no row matches. Default `No results.`                                      |
+| `<:bodyEnd>`           | In a last row of the body, over all the columns: for example, a sentinel that loads more rows |
+
+Each block gets the table as `dt.table`. It also gets the modifiers that mark each part for the
+harness: `dt.filter`, `dt.viewOptions`, `dt.previousPage` and `dt.nextPage`. `@tableClass` puts an
+element with those classes around the table, as upstream's `overflow-hidden rounded-md border`.
+
+```gts
+<DataTable @data={{@model}} @tableClass="overflow-hidden rounded-md border">
+  <:columns as |t|>
+    <t.Column @id="email" @label="Email" @filter="includesString" />
+    <t.Column @id="amount" @label="Amount" />
+  </:columns>
+  <:toolbar as |dt|>
+    <Input
+      placeholder="Filter emails..."
+      @value={{emailFilter dt.table}}
+      @onValueChange={{fn filterEmails dt.table}}
+      {{dt.filter "email"}}
+    />
+  </:toolbar>
+  <:footer as |dt|>
+    <Button
+      disabled={{not (dt.table.getCanPreviousPage)}}
+      {{on "click" dt.table.previousPage}}
+      {{dt.previousPage}}
+    >Previous</Button>
+    <Button
+      disabled={{not (dt.table.getCanNextPage)}}
+      {{on "click" dt.table.nextPage}}
+      {{dt.nextPage}}
+    >Next</Button>
+  </:footer>
+</DataTable>
+```
+
+The methods of the table come bound, so a template calls them as helpers:
+`(dt.table.getCanNextPage)`. The Data Table example at the top of the page has the full toolbar
+and footer.
+
+### Features and state
+
+Without `@features`, the table has `defaultFeatures`: sorting, column filters, pagination by ten,
+column visibility and row selection. These are the features of upstream's example. For a different
+set, give `@features` from `tableFeatures()`. To add a feature, spread `defaultFeatures`. In
+development, the table warns about a column argument whose feature is not in `@features`.
+
+```ts
+import { columnPinningFeature, defaultFeatures, tableFeatures } from '@ember-joinery/data-table'
+
+const features = tableFeatures({ ...defaultFeatures, columnPinningFeature })
+```
+
+The table keeps its own state. `@initialState` sets the state at the start. To own a slice of the
+state, give it in `@state`, as the `state` option of table-core. The table shows the slice. After
+each change, it calls `@onStateChange` with the whole new state. `@getRowId` gives the id of each
+row, for its selection and the harness.
+
+```gts
+<DataTable
+  @data={{@model}}
+  @getRowId={{byId}}
+  @initialState={{hash pagination=(hash pageIndex=0 pageSize=20)}}
+  @state={{hash sorting=this.sorting}}
+  @onStateChange={{this.saveState}}
+  as |t|
+>
+  {{! the columns }}
+</DataTable>
+```
+
+### Load more rows
+
+A sentinel in `<:bodyEnd>` loads the next page when it scrolls into view. The example adds each
+page to `@data`. Its features have no pagination, so the table shows all the rows that it has.
+
+<Example @name="data-table-load-more" @title="Load more rows" @align="start" />
+
+### Server rendering
+
+A server render (FastBoot) has no `document`, so the columns cannot declare themselves there. The
+table then has no columns. For a server render, give `@table` from `createTable()` (see
+[Build the table yourself](#build-the-table-yourself-upstream-shape)).
+
+## RTL
+
+Joinery's styles use logical properties. Inside an element with `dir="rtl"`, the data table lays out
+from right to left (see [Direction](/primitives/direction.md)). The first column is on the right.
+The controls around the table get their direction from the nearest `dir`, so they also start on the
+right. The example uses `gap-2` and `ms-auto` for its own layout, as upstream's does. These classes
+flip with the direction. The selection column takes the Arabic names of its checkboxes, and
+`<:empty>` gives the Arabic text for no results.
+
+<Example @name="data-table-rtl" @title="RTL" @dir="rtl" @align="start" />
+
+## Build the table yourself (upstream shape)
+
+Upstream's page shows how to build a data table from TanStack Table and the `<Table />` component.
+Joinery keeps that shape. Give `<DataTable />` a table from `createTable()` as `@table`, and write
+the markup of the table in its block. The data table then renders only the element around your
+table. Use this shape when you port a table from shadcn/ui. Also use it when your app makes its
+columns from data, or when each row needs a modifier of its own. For example, the
+[Dashboard](/blocks/dashboard.md) block sorts its rows with a drag handle.
+
+Give `@table` or `@data`, not both. In development, a data table with both throws an error.
+
+This example is the Data Table example at the top of the page, in the upstream shape:
+
+<Example @name="data-table-upstream" @title="Build the table yourself" @align="start" />
+
+Each data table or datagrid is unique. Each has its own behavior, its own sorting and filtering
+requirements, and its own data source. Upstream does not combine all of these variations into a
+single component, because then you lose the flexibility that
+[headless UI](https://tanstack.com/table/latest/docs/overview#what-is-headless-ui) provides. The
+rest of this section follows upstream's guide. It starts with the basic `<Table />` component and
+builds a complex data table from it. It covers these topics:
 
 - [Set up Table Features](#set-up-table-features)
 - [Basic Table](#basic-table)
@@ -43,30 +275,12 @@ This guide will show you how to use [TanStack Table](https://tanstack.com/table)
 - [Row Selection](#row-selection)
 - [Reusable Components](#reusable-components)
 
-## Installation
+> **Tip:** If you use the same table in multiple places in your app, you can extract it into a
+> reusable component.
 
-1. The `<Table />` component comes with `@ember-joinery/ember`. Import Joinery's CSS once (see
-   [Installation](/getting-started/installation.md)).
+### Prerequisites
 
-2. Add the data table add-on. It brings the Lattice engine, a port of TanStack Table's core,
-   with it; this guide uses **TanStack Table v9**:
-
-   ```bash
-   pnpm add @ember-joinery/data-table @ember-joinery/ember
-   ```
-
-   Copying the source in with `npx ember-joinery add` isn't available for add-on packages
-   yet ([Copy components](/getting-started/copy.md)): install the package.
-
-It ships no CSS of its own: a data table is made of Joinery's Table, Input, Checkbox, Button and
-Dropdown Menu, which `joinery.css` styles. Everything `@ember-lattice/core` exports comes from
-`@ember-joinery/data-table` too, as upstream's examples import it all from
-`@tanstack/react-table`. That is the API of `@tanstack/table-core`: `tableFeatures`, the
-features and row models, `createColumnHelper`, the filter and sort functions, and their types.
-
-## Prerequisites
-
-We are going to build a table to show recent payments. Here's what our data looks like:
+This guide builds a table that shows recent payments. The data looks like this:
 
 ```ts
 type Payment = {
@@ -93,9 +307,9 @@ export const payments: Payment[] = [
 ]
 ```
 
-## Project Structure
+### Project Structure
 
-Start by creating the following file structure:
+First, create the following file structure:
 
 ```text
 app
@@ -108,19 +322,19 @@ app
     └── payments.gts
 ```
 
-- `columns.gts` will contain our column definitions, and the components their cells render.
-- `data-table-features.ts` will contain the shared `features` object that tells TanStack Table
-  which behavior to enable.
-- `data-table.gts` will contain our `<DataTable />` component.
-- `templates/payments.gts` is where we'll render our table, with the data its route loads.
+- `columns.gts` contains the column definitions and the components that their cells render.
+- `data-table-features.ts` contains the shared `features` object that tells TanStack Table which
+  behavior to enable.
+- `data-table.gts` contains the `<DataTable />` component.
+- `templates/payments.gts` renders the table, with the data that its route loads.
 
-## Set up Table Features
+### Set up Table Features
 
-TanStack Table v9 is feature-based: you opt into the behavior you want — sorting, filtering,
-pagination, and so on — by declaring it with `tableFeatures()`. Anything you don't list is
-tree-shaken out of your bundle. That includes the built-in filter and sort functions: register
-the ones your columns rely on under `filterFns` and `sortFns` (our email filter uses
-`includesString`, and string columns sort with `text` / `alphanumeric`).
+TanStack Table v9 is feature-based. You opt into each behavior that you want (for example sorting,
+filtering and pagination) with `tableFeatures()`. Tree shaking removes anything that you do not list
+from your bundle. That includes the built-in filter and sort functions. Register the functions that
+your columns use under `filterFns` and `sortFns`. In this guide, the email filter uses
+`includesString`, and string columns sort with `text` / `alphanumeric`.
 
 ```ts
 // app/components/payments/data-table-features.ts
@@ -159,17 +373,17 @@ export const features = tableFeatures({
 export type DataTableFeatures = typeof features
 ```
 
-> **Note:** The core row model is always included, so you never register it yourself. Row
-> models for optional features are created with `create*RowModel()` and registered on the
-> features object — there are no more `get*RowModel` table options.
+> **Note:** The table always includes the core row model, so you never register it yourself. For an
+> optional feature, create its row model with `create*RowModel()`. Register that row model on the
+> features object. There are no more `get*RowModel` table options.
 
-## Basic Table
+### Basic Table
 
-Let's start by building a basic table.
+Start with a basic table.
 
-### Column Definitions
+#### Column Definitions
 
-First, we'll define our columns.
+First, define the columns.
 
 ```ts
 // app/components/payments/columns.gts
@@ -200,14 +414,13 @@ export const columns = columnHelper.columns([
 ])
 ```
 
-> **Note:** Columns are where you define the core of what your table will look like. They
-> define the data that will be displayed, how it will be formatted, sorted and filtered.
+> **Note:** Columns define the core of what your table looks like. They define the data that the
+> table shows, and how the table formats, sorts and filters it.
 
-### `<DataTable />` component
+#### `<DataTable />` component
 
-Next, we'll create a `<DataTable />` component to render our table. `createTable()` makes the
-table; give it a function, and it reads the options again whenever what the function reads
-changes (here, `@data`).
+Next, create a `<DataTable />` component to render the table. `createTable()` makes the table. With
+a function, it reads the options again when a value that the function reads changes (here, `@data`).
 
 ```gts
 // app/components/payments/data-table.gts
@@ -274,26 +487,26 @@ export default class DataTable<TData extends RowData> extends Component<DataTabl
 }
 ```
 
-> **Tip:** If you find yourself using `<DataTable />` in multiple places, this is the component
-> you could make reusable by extracting it to `app/components/data-table.gts`.
+> **Tip:** If you use `<DataTable />` in multiple places, you can make it reusable. Extract it to
+> `app/components/data-table.gts`.
 >
 > `<DataTable @columns={{columns}} @data={{data}} />`
 
-> **`<this.table.FlexRender />` vs `<FlexRender />`:** Every table `createTable()` makes carries
-> `FlexRender` (`<this.table.FlexRender @header={{header}} />`, `@cell={{cell}}`), as v9's
-> tables do, so a template that has the table needs no import of its own. The same component is
-> exported as `FlexRender` for a template that renders outside the one that owns `table`.
+> **`<this.table.FlexRender />` vs `<FlexRender />`:** Every table that `createTable()` makes has
+> `FlexRender` (`<this.table.FlexRender @header={{header}} />`, `@cell={{cell}}`), as v9's tables
+> do. So a template that has the table needs no import of its own. The package also exports the same
+> component as `FlexRender`, for a template that renders outside the one that owns `table`.
 
-Templates call the table's methods as helpers (`(this.table.getHeaderGroups)`), and the
-methods of its rows, cells, columns and headers too (`(row.getIsSelected)`,
-`(row.getVisibleCells)`): `createTable()` binds each one to its own object, which a template,
-calling a function without the object it came from, needs. `dt.head` and `dt.row` mark the
-header cells and rows for `DataTableHarness`, and `dt.head` gives each header cell its sort, in
+Templates call the table's methods as helpers (`(this.table.getHeaderGroups)`). They also call the
+methods of its rows, cells, columns and headers (`(row.getIsSelected)`, `(row.getVisibleCells)`).
+`createTable()` binds each method to its own object. A template needs this, because it calls a
+function without the object that the function came from. `dt.head` and `dt.row` mark the header
+cells and rows for `DataTableHarness`. `dt.head` also gives each header cell its sort, in
 `aria-sort`.
 
-### Render the table
+#### Render the table
 
-Finally, we'll render our table in our page template.
+Finally, render the table in the page template.
 
 ```gts
 // app/templates/payments.gts
@@ -307,16 +520,15 @@ import { columns } from 'my-app/components/payments/columns'
 </template>
 ```
 
-## Cell Formatting
+### Cell Formatting
 
-Let's format the amount cell to display the dollar amount. We'll also align the cell to the
-right.
+Format the amount cell to show the dollar amount. Also align the cell to the right.
 
-### Update columns definition
+#### Update columns definition
 
-Update the `header` and `cell` definitions for amount as follows. A column's `header` or `cell`
-can be a string, a function of its context, or a component: `flexComponent(Component)` passes
-it the context's members as arguments (`@row`, `@column`, `@table`, `@getValue`…).
+Update the `header` and `cell` definitions for amount as follows. A column's `header` or `cell` can
+be a string, a function of its context, or a component. `flexComponent(Component)` passes the
+context's members to the component as arguments (`@row`, `@column`, `@table`, `@getValue`…).
 
 ```gts
 import { flexComponent, type CellComponentSignature } from '@ember-joinery/data-table'
@@ -346,13 +558,13 @@ export const columns = columnHelper.columns([
 
 You can use the same approach to format other cells and headers.
 
-## Row Actions
+### Row Actions
 
-Let's add row actions to our table. We'll use a `<DropdownMenu />` component for this.
+Add row actions to the table, with a `<DropdownMenu />` component.
 
-### Update columns definition
+#### Update columns definition
 
-Update our columns definition to add a new `actions` column. The `actions` cell renders a
+Update the columns definition to add a new `actions` column. The `actions` cell renders a
 `<DropdownMenu />` component.
 
 ```gts
@@ -391,26 +603,24 @@ export const columns = columnHelper.columns([
 ])
 ```
 
-You can access the row data using `@row.original` in the cell's component. Use this to handle
-actions for your row eg. use the `id` to make a DELETE call to your API.
+You can get the row data from `@row.original` in the cell's component. Use it to handle actions for
+your row. For example, use the `id` to make a DELETE call to your API.
 
-## Pagination
+### Pagination
 
-Next, we'll add pagination to our table.
+Next, add pagination to the table.
 
-### Pagination is already enabled
+#### Pagination is already enabled
 
-Because our features object includes `rowPaginationFeature` and `createPaginatedRowModel()`, the
-table automatically paginates rows into pages of 10 — there's nothing to add to
-`createTable()`. See the
-[pagination docs](https://tanstack.com/table/latest/docs/guide/pagination) for more
-information on customizing page size and implementing manual pagination.
+The features object includes `rowPaginationFeature` and `createPaginatedRowModel()`. So the table
+automatically paginates rows into pages of 10, and you add nothing to `createTable()`. To customize
+the page size or implement manual pagination, see the
+[pagination docs](https://tanstack.com/table/latest/docs/guide/pagination).
 
-### Add pagination controls
+#### Add pagination controls
 
-We can add pagination controls to our table using the `<Button />` component and the
-`table.previousPage()`, `table.nextPage()` API methods. `dt.previousPage` and `dt.nextPage`
-mark them for the harness.
+Add pagination controls to the table with the `<Button />` component and the `table.previousPage()`,
+`table.nextPage()` API methods. `dt.previousPage` and `dt.nextPage` mark them for the harness.
 
 ```gts
 import { on } from '@ember/modifier'
@@ -447,21 +657,20 @@ const not = (value: boolean) => !value
 </template>
 ```
 
-See [Reusable Components](#reusable-components) section for a more advanced pagination
-component.
+For a more advanced pagination component, see [Reusable Components](#reusable-components).
 
-## Sorting
+### Sorting
 
-Let's make the email column sortable.
+Make the email column sortable.
 
-The `rowSortingFeature` and sorted row model are already registered in our features object, so
-all that's left is wiring up the sorting state.
+The features object already has the `rowSortingFeature` and the sorted row model. So the only
+remaining step is to connect the sorting state.
 
-### Update `<DataTable>`
+#### Update `<DataTable>`
 
-The table keeps its own state, tracked, so this step is optional in Ember: a template that
-reads the table re-renders when its sorting changes. To own the state yourself, as upstream
-does with `React.useState`, keep it in a `tableState()`, and pass its `value` and `set`:
+The table keeps its own tracked state, so this step is optional in Ember. A template that reads the
+table re-renders when its sorting changes. To own the state yourself, as upstream does with
+`React.useState`, keep it in a `tableState()`. Then pass its `value` and `set`:
 
 ```gts
 import { createTable, tableState, type SortingState } from '@ember-joinery/data-table'
@@ -483,9 +692,9 @@ export default class DataTable<TData extends RowData> extends Component<DataTabl
 }
 ```
 
-### Make header cell sortable
+#### Make header cell sortable
 
-We can now update the `email` header cell to add sorting controls.
+Now update the `email` header cell to add sorting controls.
 
 ```gts
 import { ArrowUpDown } from 'lucide'
@@ -508,17 +717,17 @@ export const columns = columnHelper.columns([
 ])
 ```
 
-This will automatically sort the table (asc and desc) when the user toggles on the header cell.
-`dt.head` puts the column's sort on its header cell, in `aria-sort`.
+When the user toggles the header cell, the table sorts automatically (asc and desc). `dt.head` puts
+the column's sort on its header cell, in `aria-sort`.
 
-## Filtering
+### Filtering
 
-Let's add a search input to filter emails in our table.
+Add a search input to filter the emails in the table.
 
-The `columnFilteringFeature` and filtered row model are already part of our features object, so
-we only need to wire up the filter state and render an input.
+The features object already has the `columnFilteringFeature` and the filtered row model. So the only
+steps are to connect the filter state and to render an input.
 
-### Update `<DataTable>`
+#### Update `<DataTable>`
 
 ```gts
 import { Input } from '@ember-joinery/ember'
@@ -565,16 +774,16 @@ export default class DataTable<TData extends RowData> extends Component<DataTabl
 }
 ```
 
-Filtering is now enabled for the `email` column. You can add filters to other columns as well.
-See the [filtering docs](https://tanstack.com/table/latest/docs/guide/column-filtering) for more
-information on customizing filters. A filter that changes the rows goes back to the first
-page, as TanStack's does, once the render that saw it is over.
+The `email` column now has a filter. You can add filters to other columns too. To customize filters,
+see the [filtering docs](https://tanstack.com/table/latest/docs/guide/column-filtering). When a
+filter changes the rows, the table goes back to the first page, as TanStack's does. It goes back
+after the render that saw the change.
 
-## Visibility
+### Visibility
 
-Adding column visibility is fairly simple using TanStack Table's visibility API.
+Use TanStack Table's visibility API to add column visibility.
 
-### Update `<DataTable>`
+#### Update `<DataTable>`
 
 ```gts
 import { DropdownMenu } from '@ember-joinery/ember'
@@ -629,11 +838,11 @@ export default class DataTable<TData extends RowData> extends Component<DataTabl
 
 This adds a dropdown menu that you can use to toggle column visibility.
 
-## Row Selection
+### Row Selection
 
-Next, we're going to add row selection to our table.
+Next, add row selection to the table.
 
-### Update column definitions
+#### Update column definitions
 
 ```gts
 import { Checkbox } from '@ember-joinery/ember'
@@ -674,7 +883,7 @@ export const columns = columnHelper.columns([
 ])
 ```
 
-### Update `<DataTable>`
+#### Update `<DataTable>`
 
 ```ts
 import { type RowSelectionState } from '@ember-joinery/data-table'
@@ -705,7 +914,7 @@ export default class DataTable<TData extends RowData> extends Component<DataTabl
 
 This adds a checkbox to each row and a checkbox in the header to select all rows.
 
-### Show selected rows
+#### Show selected rows
 
 You can show the number of selected rows using the `table.getFilteredSelectedRowModel()` API.
 
@@ -720,13 +929,13 @@ You can show the number of selected rows using the `table.getFilteredSelectedRow
 </div>
 ```
 
-## Reusable Components
+### Reusable Components
 
-Here are some components you can use to build your data tables. Upstream's come from its
-[Tasks](https://ui.shadcn.com/examples/tasks) demo; these are their Ember ports, each taking the
+Here are some components that you can use to build your data tables. Upstream's components come from
+its [Tasks](https://ui.shadcn.com/examples/tasks) demo. These are their Ember ports. Each takes the
 table, or a column, as an argument.
 
-### Column header
+#### Column header
 
 Make any column header sortable and hideable.
 
@@ -783,7 +992,7 @@ export const columns = columnHelper.columns([
 ])
 ```
 
-### Pagination
+#### Pagination
 
 Add pagination controls to your table including page size and selection count.
 
@@ -884,7 +1093,7 @@ const setPageSize = (table: Table<DataTableFeatures, unknown>, value: string) =>
 <DataTablePagination @table={{this.table}} />
 ```
 
-### Column toggle
+#### Column toggle
 
 A component to toggle column visibility.
 
@@ -925,32 +1134,21 @@ const toggleable = (table: Table<DataTableFeatures, unknown>) =>
 <DataTableViewOptions @table={{this.table}} />
 ```
 
-These three are recipes, as upstream's are: they aren't in the package, so copy them into your
-app and change them as you like. Give the pagination's buttons `{{dt.previousPage}}` and
-`{{dt.nextPage}}`, and the view options' menu `{{dt.viewOptions}}`, for `DataTableHarness` to
-find them.
-
-## RTL
-
-Joinery's styles use logical properties, so a data table lays itself out right to left inside
-any element with `dir="rtl"` (see [Direction](/primitives/direction.md)): the first column is
-on the right, and the controls around the table, which take their direction from the nearest
-`dir`, start there too. Upstream's example uses `gap-2`, `ms-auto` and `text-start` for its own
-layout, which flip with it.
-
-<Example @name="data-table-rtl" @title="RTL" @dir="rtl" @align="start" />
+These three are recipes, as upstream's are. They are not in the package. Copy them into your app.
+Change them as you like. Give the pagination's buttons `{{dt.previousPage}}` and `{{dt.nextPage}}`,
+and give the view options' menu `{{dt.viewOptions}}`. Then `DataTableHarness` can find them.
 
 ## In a grid
 
-Joinery's own section, not upstream's. Give a `DataTable` no block, and a `@label`, and it
-renders its table in [Lattice](https://joegaudet.com/ember-lattice/)'s `LatticeGrid`: a virtual
-`role="grid"`, with only the rows in view in the DOM and the APG grid keyboard. The table is the
-same `createTable()` table, on the same engine, so its features, state and options stay as they
-are.
+This section is Joinery's own, not upstream's. Give a `DataTable` a `@table`, a `@label` and no
+block. It then renders its table in [Lattice](https://ember-workbench.dev/lattice/)'s `LatticeGrid`:
+a virtual `role="grid"` with the APG grid keyboard. Only the rows in view are in the DOM. The
+table is the same `createTable()` table, on the same engine, so its features, state and options
+stay the same.
 
 <Example @name="data-table-grid" @title="In a grid" @align="start" />
 
-1. Add the grid's styles. They use Joinery's tokens, in a `lattice` layer after Joinery's:
+1. Add the styles of the grid. They use Joinery's tokens, in a `lattice` layer after Joinery's:
 
    ```bash
    pnpm add @ember-lattice/theme
@@ -960,7 +1158,7 @@ are.
    @import '@ember-lattice/theme/lattice.css';
    ```
 
-2. Give the grid a parent with a height, as it shows only the rows that fit.
+2. Give the grid a parent with a height. The grid shows only the rows that fit.
 
 3. Render the table without a block:
 
@@ -970,33 +1168,86 @@ are.
    </div>
    ```
 
-The grid reads its columns' Lattice options, in `meta.lattice`, not their `cell`:
+The grid reads the Lattice options of its columns, in `meta.lattice`, not their `cell`:
 
-| Option                | What it does                                                         |
-| --------------------- | -------------------------------------------------------------------- |
-| `meta.lattice.format` | A function of the value that gives the cell's text (`$316.00`)       |
-| `meta.lattice.cell`   | A component for the cell, which gets `@cell`, `@row`, `@value` …     |
-| `meta.lattice.align`  | `start`, `end` or `center`                                           |
-| `header`              | A string, or a function that gives one (a component is not rendered) |
-| `selectionColumn()`   | From `@ember-lattice/ember`: the column of checkboxes                |
-| `columnSizingFeature` | Gives each column its `size`; add `columnResizingFeature` to resize  |
+| Option                | What it does                                                           |
+| --------------------- | ---------------------------------------------------------------------- |
+| `meta.lattice.format` | A function of the value that gives the text of the cell (`$316.00`)    |
+| `meta.lattice.cell`   | A component for the cell. It gets `@cell`, `@row`, `@value` and more   |
+| `meta.lattice.align`  | `start`, `end` or `center`                                             |
+| `header`              | A string, or a function that gives one. The grid renders no component  |
+| `selectionColumn()`   | From `@ember-lattice/ember`: the column of checkboxes                  |
+| `columnSizingFeature` | Gives each column its `size`. Add `columnResizingFeature` to resize it |
 
-Test it with `GridHarness` from `@ember-lattice/test-support`, not `DataTableHarness` (see
+Test it with `GridHarness` from `@ember-lattice/test-support`, not with `DataTableHarness` (see
 [Testing](#testing)). Lattice adds more to a grid than a data table has: row models for data on a
-server, editing, pinning, grouping and saved state. Its guide has them.
+server, editing, pinning, grouping and saved state. Its guide shows them.
 
 ## API Reference
 
+### `DataTable`
+
+| Argument         | Type                              | Default           | What it is                                                                                |
+| ---------------- | --------------------------------- | ----------------- | ----------------------------------------------------------------------------------------- |
+| `@data`          | `TData[]`                         |                   | The template form: the rows. The table comes from the declarations of the block           |
+| `@table`         | `Table`                           |                   | The upstream shape: the table, from `createTable()`. You write the table in the block     |
+| `@getRowId`      | `(row, index, parent?) => string` | the row's index   | With `@data`: the id of a row, for its selection and the harness                          |
+| `@initialState`  | `Partial<TableState>`             |                   | With `@data`: the state at the start. It is read one time                                 |
+| `@state`         | `Partial<TableState>`             |                   | With `@data`: the slices of the state that you own                                        |
+| `@onStateChange` | `(state: TableState) => void`     |                   | With `@data`: called with the whole state after each change                               |
+| `@features`      | `TableFeatures`                   | `defaultFeatures` | With `@data`: the features of the table, from `tableFeatures()`. It is read one time      |
+| `@tableClass`    | `string`                          |                   | With `@data`: the classes of an element around the table. Without it, there is no element |
+| `@name`          | `string`                          |                   | Its name, for `DataTableHarness`                                                          |
+| `@as`            | `TagName`                         | `div`             | The tag to render                                                                         |
+| `@label`         | `string`                          |                   | With `@table` and no block: the name of the grid. It is necessary there                   |
+| `@rowHeight`     | `number`                          | the theme's       | With `@table` and no block: the height of a row of the grid, in px                        |
+
+With `@data`, it renders the toolbar, the table and the footer. With `@table`, it renders an element
+of its own, with no style, around what you put in its block. With `@table` and no block, it renders
+the table in a `LatticeGrid` (see [In a grid](#in-a-grid)). In the forms with a block, it yields:
+
+| Yield               | Goes on                          | What it does                                                                                          |
+| ------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `t.Column`          |                                  | With `@data`: declares a column (see [Columns](#columns))                                             |
+| `t.SelectionColumn` |                                  | With `@data`: declares the selection column (see [Select rows](#select-rows))                         |
+| `dt.table`          |                                  | The table: the one that it was given, or the one that it makes from `@data`                           |
+| `dt.FlexRender`     |                                  | `FlexRender`                                                                                          |
+| `dt.head header`    | each header cell (`t.Head`)      | Its sort in `aria-sort` (on the column sorted first), `colspan` over grouped columns, the column's id |
+| `dt.row row`        | each body row (`t.Row`)          | The row's id                                                                                          |
+| `dt.filter id`      | a filter input                   | The column it filters                                                                                 |
+| `dt.previousPage`   | the previous page button         | Marks it                                                                                              |
+| `dt.nextPage`       | the next page button             | Marks it                                                                                              |
+| `dt.viewOptions`    | the column menu (`DropdownMenu`) | Marks it                                                                                              |
+
+Each modifier marks its element for `DataTableHarness`. Only `dt.head` does more: it also adds ARIA.
+With `@data`, the table puts `dt.head` and `dt.row` on its own header cells and rows.
+
+The blocks are `<:columns>`, `<:toolbar>`, `<:footer>`, `<:empty>` and `<:bodyEnd>` (see
+[The blocks around the table](#the-blocks-around-the-table)), and the default block.
+
+### `t.Column` and `t.SelectionColumn`
+
+[Columns](#columns), [Cells and headers](#cells-and-headers) and [Select rows](#select-rows) give
+their arguments and their blocks. `DataTableColumnArgs`, `DataTableCellContext` and
+`DataTableHeaderContext` are their types.
+
+### `defaultFeatures`
+
+The features of a `<DataTable @data>` that gets no `@features`: the features of upstream's example.
+These are sorting, column filters, pagination, column visibility and row selection, with their row
+models, the `includesString` filter, and the `text` and `alphanumeric` sorts. `DefaultFeatures` is
+its type.
+
 ### `createTable(options)`
 
-Makes a TanStack table that Ember tracks, as upstream's `useTable` does in React: the Lattice
+Makes a TanStack table that Ember tracks, as upstream's `useTable` does in React. It is the Lattice
 engine's `constructTable()` with reactivity bindings on Ember's autotracking (`emberReactivity()`). A
-template or getter that reads the table (a row model, a column's sort, `table.state`)
-re-renders when what it read changes, and nothing else does.
+template or getter can read the table: a row model, a column's sort or `table.state`. It re-renders
+when the values that it read change, and nothing else re-renders.
 
-| Argument  | Type                                   | What it is                                                                                                               |
-| --------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `options` | `TableOptions` or `() => TableOptions` | table-core's options. Given a function, it reads them again when what the function read changes. `features` is read once |
+| Argument  | Type                                   | What it is                                                                                                                |
+| --------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `options` | `TableOptions` or `() => TableOptions` | table-core's options. Given a function, it reads them again when what the function read changes. It reads `features` once |
 
 It returns table-core's table (`EmberTable<TFeatures, TData>`), with:
 
@@ -1013,10 +1264,10 @@ it). With a slice in `state` and its `on<Slice>Change`, you own that slice.
 ### `emberReactivity()`
 
 TanStack Table v9 leaves reactivity to its adapters, through a table's `coreReactivityFeature`.
-`emberReactivity()` is Ember's: the table's state in tracked atoms, derived values computed
-where they are read (so autotracking follows them), and the resets table-core puts off until
-after a render run then, with `settled()` waiting for them. `createTable()` uses it; pass it
-yourself to the engine's `constructTable()` for a table without the rest:
+`emberReactivity()` is Ember's adapter: it keeps the table's state in tracked atoms. It computes a
+derived value where code reads it, so autotracking follows it. It runs the resets that table-core
+puts off until after a render, and `settled()` waits for them. `createTable()` uses it. For a table
+without the rest, pass it yourself to the engine's `constructTable()`:
 
 ```ts
 import { constructTable, emberReactivity, tableFeatures } from '@ember-joinery/data-table'
@@ -1030,13 +1281,13 @@ const features = tableFeatures({
 const table = constructTable({ features, data, columns })
 ```
 
-Such a table reads plain options, so it doesn't follow changes to them, and its rows' methods
-aren't bound for templates.
+Such a table reads plain options, so it does not follow changes to them. Its rows' methods are not
+bound for templates.
 
 ### `tableState(initial)`
 
-A tracked slice of table state you own, upstream's `React.useState` for a table: `value` is the
-slice, and `set` takes a value or an updater, as `on<Slice>Change` hands it either. `set` is
+A tracked slice of table state that you own (upstream's `React.useState` for a table). `value` is
+the slice. `set` takes a value or an updater, because `on<Slice>Change` can give it either. `set` is
 bound, so pass it as it is: `onSortingChange: this.sorting.set`.
 
 ### `FlexRender`
@@ -1047,58 +1298,33 @@ bound, so pass it as it is: `onSortingChange: this.sorting.set`.
 | `@cell`   | `Cell`   | Its column's `cell` (or `aggregatedCell`), with the cell's context |
 | `@footer` | `Header` | Its column's `footer`, with the header's context                   |
 
-A column's template may be a string, a function of the context (a string or number is rendered
-as text; `null`, `undefined` and booleans as nothing), or a component. A component gets
-`@context` and each of its members: `@table`, `@column`, `@header` for a header, and `@row`,
-`@cell`, `@getValue`, `@renderValue` for a cell. `flexComponent(Component)` puts a component in
-a column definition (table-core's types take strings and functions there); type the component
-with `CellComponentSignature<TFeatures, TData, TValue?>` or `HeaderComponentSignature<…>`.
-
-### `DataTable`
-
-| Argument     | Type      | Default     | What it is                                 |
-| ------------ | --------- | ----------- | ------------------------------------------ |
-| `@table`     | `Table`   |             | The table, from `createTable()`            |
-| `@name`      | `string`  |             | Its name, for `DataTableHarness`           |
-| `@as`        | `TagName` | `div`       | The tag to render                          |
-| `@label`     | `string`  |             | With no block: the grid's name             |
-| `@rowHeight` | `number`  | the theme's | With no block: the grid's row height in px |
-
-With no block, it renders its table in a `LatticeGrid` (see [In a grid](#in-a-grid)), and a
-`@label` is required. With a block, it renders an element of its own, with no style, around what
-you put in it, and yields:
-
-| Yield             | Goes on                          | What it does                                                                                          |
-| ----------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `dt.table`        |                                  | The table it was given                                                                                |
-| `dt.FlexRender`   |                                  | `FlexRender`                                                                                          |
-| `dt.head header`  | each header cell (`t.Head`)      | Its sort in `aria-sort` (on the column sorted first), `colspan` over grouped columns, the column's id |
-| `dt.row row`      | each body row (`t.Row`)          | The row's id                                                                                          |
-| `dt.filter id`    | a filter input                   | The column it filters                                                                                 |
-| `dt.previousPage` | the previous page button         | Marks it                                                                                              |
-| `dt.nextPage`     | the next page button             | Marks it                                                                                              |
-| `dt.viewOptions`  | the column menu (`DropdownMenu`) | Marks it                                                                                              |
-
-Each marks its element for `DataTableHarness`, which is all they do but for `dt.head`'s ARIA.
+A column's template can be a string, a function of the context, or a component. From a function, a
+string or number renders as text, and `null`, `undefined` and booleans render as nothing. A
+component gets `@context` and each of its members. These are `@table`, `@column`, `@header` for a
+header, and `@row`, `@cell`, `@getValue`, `@renderValue` for a cell. `flexComponent(Component)` puts
+a component in a column definition (table-core's types take strings and functions there). Type the
+component with `CellComponentSignature<TFeatures, TData, TValue?>` or `HeaderComponentSignature<…>`.
 
 ### Data attributes
 
-| Element        | Attribute            | Value                                                                   |
-| -------------- | -------------------- | ----------------------------------------------------------------------- |
-| `DataTable`    | `data-test-jn`       | `data-table`                                                            |
-|                | `data-test-jn-name`  | its `@name`                                                             |
-|                | `id`                 | its own, unless you give one                                            |
-| each part      | `data-test-jn-part`  | `head`, `row`, `filter`, `previous-page`, `next-page` or `view-options` |
-|                | `data-test-jn-value` | the column's id (`head`, `filter`) or the row's (`row`)                 |
-|                | `data-test-jn-owner` | the `DataTable`'s `id`                                                  |
-| a header cell  | `aria-sort`          | `ascending` or `descending`, on the column sorted first                 |
-| a selected row | `data-state`         | `selected`, as you set it (`{{if (row.getIsSelected) "selected"}}`)     |
+| Element                  | Attribute            | Value                                                                           |
+| ------------------------ | -------------------- | ------------------------------------------------------------------------------- |
+| `DataTable`              | `data-test-jn`       | `data-table`                                                                    |
+|                          | `data-test-jn-name`  | its `@name`                                                                     |
+|                          | `id`                 | its own, unless you give one                                                    |
+| each part                | `data-test-jn-part`  | `head`, `row`, `filter`, `previous-page`, `next-page` or `view-options`         |
+|                          | `data-test-jn-value` | the column's id (`head`, `filter`) or the row's (`row`)                         |
+|                          | `data-test-jn-owner` | the `DataTable`'s `id`                                                          |
+| a header cell            | `aria-sort`          | `ascending` or `descending`, on the column sorted first                         |
+| a selected row           | `data-state`         | `selected`. With `@table`, you set it (`{{if (row.getIsSelected) "selected"}}`) |
+| a header cell, a cell    | `data-align`         | the `@align` of its column, with `@data`                                        |
+| the last row of the body | `data-slot`          | `data-table-body-end`: the row of `<:bodyEnd>`, with `@data`                    |
 
 ## Keyboard interactions
 
-A data table is a table, not a grid: the keyboard reaches its controls, each a native one. (In
-a grid, with no block, the grid has one tab stop and the arrow keys move between its cells, as
-[Lattice's guide](https://joegaudet.com/ember-lattice/) says.)
+A data table is a table, not a grid. The keyboard reaches its controls, and each control is a native
+one. A data table in a grid (`@table`, `@label` and no block) has one tab stop, and the arrow keys
+move between its cells. [Lattice's guide](https://ember-workbench.dev/lattice/) gives the keys.
 
 | Key              | What it does                                                                                                                       |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
@@ -1107,40 +1333,41 @@ a grid, with no block, the grid has one tab stop and the arrow keys move between
 | `Enter`, `Space` | On a sort button, sorts by its column; on a page button, turns the page                                                            |
 | `ArrowDown`, …   | In the column menu, as in every Dropdown Menu                                                                                      |
 
-Rows keep their elements as they sort and filter (each is keyed by its id), so focus stays on a
-row's checkbox or a sort button that re-renders.
+Rows keep their elements as they sort and filter, because each row has its id as its key. So focus
+stays on a row's checkbox or a sort button that re-renders.
 
 ## Accessibility
 
-- A sortable column's header cell says how its rows are sorted, in `aria-sort` (`dt.head`), as
-  the [APG's sortable table](https://www.w3.org/WAI/ARIA/apg/patterns/table/examples/sortable-table/)
-  does; upstream's say nothing, and a screen reader only hears the sort button's name. It goes on
-  the column sorted first, as ARIA asks for one at a time.
-- The checkboxes are named (`Select all`, `Select row`), and the header's is `mixed` while some
-  rows of the page are selected.
-- Upstream's actions column has no header; the examples give it a visually hidden one
-  (`Actions`), since every header cell needs a name (axe's `empty-table-header`). Its trigger is
-  named by its hidden `Open menu`.
-- The filter is named by its placeholder, as upstream's is; a visible label names it better.
+- A sortable column's header cell gives its sort order in `aria-sort`, as the
+  [APG's sortable table](https://www.w3.org/WAI/ARIA/apg/patterns/table/examples/sortable-table/)
+  does. Upstream's header cells say nothing, and a screen reader hears only the sort button's name.
+  The attribute goes on the column sorted first, because ARIA asks for one at a time. With `@data`,
+  the table adds it. With `@table`, `dt.head` adds it.
+- The checkboxes have names (`Select all`, `Select row`). The header's checkbox is `mixed` while
+  some rows of the page are selected.
+- Upstream's actions column has no header. The examples give it a visually hidden one (`Actions`,
+  from a `<:header>` block), because every header cell needs a name (axe's `empty-table-header`).
+  Its hidden text, `Open menu`, names its trigger.
+- The placeholder names the filter, as in upstream. A visible label names it better.
 
 ## Testing
 
 `DataTableHarness` from `@ember-joinery/data-table/test-support` drives the parts inside a
-`DataTable`: it reads the rows and columns shown, each column's sort (from `aria-sort`), and
-which rows are selected (from their checkboxes), and works the table as a user does:
+`DataTable`, in both forms. It reads the rows and columns that show, and each column's sort (from `aria-sort`). It
+also reads the selected rows (from their checkboxes). It uses the table as a user does:
 
 ```ts
 import { DataTableHarness } from '@ember-joinery/data-table/test-support'
 
 const payments = new DataTableHarness('payments') // <DataTable @name="payments">
 await payments.filter('ken')
-assert.deepEqual(payments.column('email'), ['ken99@example.com'])
+await payments.read('column', 'email').should.eql(['ken99@example.com'])
 await payments.sort('email')
-assert.strictEqual(payments.sortOf('email'), 'ascending')
+await payments.read('sortOf', 'email').should.equal('ascending')
 await payments.toggleRow(0)
-assert.deepEqual(payments.selectedRows, [0])
+await payments.read('selectedRows').should.eql([0])
 await payments.toggleColumn('status')
-assert.false(payments.isColumnShown('status'))
+await payments.read('isColumnShown', 'status').should.be.false()
 ```
 
 A column is its id, its header's text, or its position among those shown.
@@ -1160,14 +1387,15 @@ A column is its id, its header's text, or its position among those shown.
 | `filter(value, id?)`                        | Types into a filter                                                 |
 | `canPreviousPage`, `canNextPage`            | Whether each page button can be used                                |
 | `previousPage()`, `nextPage()`              | Clicks a page button                                                |
+| `scrollToEnd()`                             | Scrolls the last row into view, again while more rows come in       |
 | `rowCheckbox(index)`, `selectAll`           | A row's checkbox, and the header's (`CheckboxHarness`es)            |
 | `isSelected(index)`, `selectedRows`         | Whether a row is selected; the selected rows' indexes               |
 | `toggleRow(index)`, `toggleAll()`           | Clicks a row's checkbox, or the header's                            |
 | `viewOptions`                               | The column menu, a `DropdownMenuHarness`                            |
 | `columnOptions()`, `toggleColumn(label)`    | The columns it offers; toggles one                                  |
 
-A `DataTable` with no block renders a grid, which `GridHarness` from
-`@ember-lattice/test-support` drives. It finds the grid by its `@label`:
+A `DataTable` with `@table`, a `@label` and no block renders a grid. `GridHarness` from
+`@ember-lattice/test-support` drives it. It finds the grid by its `@label`:
 
 ```ts
 import { ember } from '@harnessed-ts/ember'
@@ -1180,9 +1408,9 @@ assert.strictEqual(await grid.cell(0, 'email').text(), 'Abe45@example.com')
 await grid.toggleRowSelection(0)
 ```
 
-`settled()` waits for what a table puts off until after a render (going back to the first page
-when a filter changes the rows), so every action leaves the table where it ends up. Each
-example's Test tab has a whole test.
+`settled()` waits for the work that a table puts off until after a render. An example is the return
+to the first page when a filter changes the rows. So after each action, the table is in its final
+state. Each example's Test tab has a whole test.
 
 ## Upstream
 

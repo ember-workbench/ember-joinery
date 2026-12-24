@@ -8,20 +8,19 @@ import InputInvalid from 'docs-app/examples/input-invalid'
 module('Example | input-invalid', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('an invalid input, its field in the destructive colour', async function (assert) {
+  test('an invalid input, its field in the destructive colour', async function () {
     await render(<template><InputInvalid /></template>)
     const field = new FieldHarness()
     const input = field.find(InputHarness)
 
-    assert.true(field.isInvalid)
-    assert.true(input.isInvalid)
-    assert.strictEqual(input.label, 'Invalid Input')
-    assert.strictEqual(field.description, 'This field contains validation errors.')
-    assert.strictEqual(
-      getComputedStyle(input.element).borderTopColor,
-      getComputedStyle(field.element).color,
-      'aria-invalid:border-destructive, as the field',
-    )
+    await field.read('isInvalid').should.be.true()
+    await input.read('isInvalid').should.be.true()
+    await input.read('label').should.equal('Invalid Input')
+    await field.read('description').should.equal('This field contains validation errors.')
+    // aria-invalid:border-destructive, as the field
+    await input
+      .styleOf('element', 'border-top-color')
+      .should.equal(await field.styleOf('element', 'color'))
     await a11yAudit()
   })
 })

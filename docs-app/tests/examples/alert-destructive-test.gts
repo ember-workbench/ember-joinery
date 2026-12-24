@@ -5,31 +5,35 @@ import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { AlertHarness } from '@ember-joinery/test-support'
 import AlertDestructive from 'docs-app/examples/alert-destructive'
 
+/** The alert, and the colour that `--destructive` gives inside it. */
+class DestructiveAlert extends AlertHarness {
+  get destructiveColor(): string {
+    const probe = document.createElement('span')
+    probe.style.color = 'var(--destructive)'
+    this.element.append(probe)
+    const color = getComputedStyle(probe).color
+    probe.remove()
+    return color
+  }
+}
+
 module('Example | alert-destructive', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a destructive alert, in the destructive colour', async function (assert) {
+  test('a destructive alert, in the destructive colour', async function () {
     await render(<template><AlertDestructive /></template>)
-    const alert = new AlertHarness()
-    assert.strictEqual(alert.variant, 'destructive')
-    assert.strictEqual(alert.title, 'Payment failed')
-    assert.true(alert.hasIcon)
-    const probe = document.createElement('span')
-    probe.style.color = 'var(--destructive)'
-    alert.element.append(probe)
-    assert.strictEqual(
-      getComputedStyle(alert.element).color,
-      getComputedStyle(probe).color,
-      'its text is --destructive',
-    )
-    probe.remove()
+    const alert = new DestructiveAlert()
+    await alert.read('variant').should.equal('destructive')
+    await alert.read('title').should.equal('Payment failed')
+    await alert.read('hasIcon').should.be.true()
+    // its text is --destructive
+    await alert.styleOf('element', 'color').should.equal(await alert.read('destructiveColor'))
+    // and so is its description: upstream's 90% of --destructive is 4.49:1 on --card, under
+    // AA's 4.5:1 for small text, so Joinery gives it the full colour
+    await alert
+      .styleOf(alert.part('description'), 'color')
+      .should.equal(await alert.read('destructiveColor'))
 
-    // Upstream's description is 90% of --destructive on --card: 4.49:1 by axe, a hair under
-    // AA's 4.5:1 for small text. The guide's Accessibility section says how to give it the full
-    // colour; the rest of the page is audited.
-    await a11yAudit({
-      include: [['#ember-testing-container']],
-      exclude: [['[data-variant="destructive"] > [data-slot="alert-description"]']],
-    })
+    await a11yAudit()
   })
 })

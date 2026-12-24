@@ -7,7 +7,8 @@ import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { ChevronDown, ChevronUp, Minus, Plus } from 'lucide'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
 import { Accordion } from '@ember-joinery/ember'
-import { AccordionHarness, IconHarness } from '@ember-joinery/test-support'
+import { AccordionHarness, IconHarness, the } from '@ember-joinery/test-support'
+import { Faq } from 'test-app/tests/helpers/harnesses/components/accordion'
 
 const MORE = [
   { value: 'billing', title: 'How does billing work?', content: 'Monthly or annually.' },
@@ -20,11 +21,6 @@ const ITEMS = [
   { value: 'returns', title: 'What is your return policy?', content: 'Within 30 days.' },
   { value: 'support', title: 'How can I contact support?', content: 'Email, chat or phone.' },
 ]
-
-/** The paths an icon draws, to tell which icon an `<svg>` is. */
-function drawn(svg: Element | null | undefined): string {
-  return [...(svg?.querySelectorAll('path') ?? [])].map(p => p.getAttribute('d')).join(' ')
-}
 
 /** The paths a lucide icon draws. */
 function paths(icon: unknown): string {
@@ -46,7 +42,7 @@ async function animated(element: Element): Promise<void> {
 module('Integration | components | accordion', function (hooks) {
   setupRenderingTest(hooks)
 
-  test("it renders upstream's slots and classes on every part", async function (assert) {
+  test("it renders upstream's slots and classes on every part", async function () {
     await render(
       <template>
         <Accordion @type="single" @collapsible={{true}} @defaultValue="shipping" as |accordion|>
@@ -59,48 +55,43 @@ module('Integration | components | accordion', function (hooks) {
         </Accordion>
       </template>,
     )
-    const faq = new AccordionHarness()
-    assert
-      .dom(faq.element)
-      .hasClass('jn-accordion')
-      .hasAttribute('data-slot', 'accordion')
-      .hasAttribute('data-orientation', 'vertical')
-    assert
-      .dom(faq.item('shipping'))
-      .hasClass('jn-accordion-item')
-      .hasAttribute('data-slot', 'accordion-item')
-      .hasAttribute('data-state', 'open')
-    assert.dom(faq.header('shipping')).hasTagName('h3').hasClass('jn-accordion-header')
-    assert
-      .dom(faq.trigger('shipping'))
-      .hasTagName('button')
-      .hasClass('jn-accordion-trigger')
-      .hasClass('group/accordion-trigger')
-      .hasAttribute('data-slot', 'accordion-trigger')
-      .hasAttribute('aria-expanded', 'true')
-    const icons = faq.trigger('shipping').querySelectorAll('[data-slot="accordion-trigger-icon"]')
-    assert.strictEqual(icons.length, 2, 'two icons, as upstream: down while closed, up while open')
-    assert.dom(icons[0]).hasClass('jn-accordion-trigger-icon')
-    assert.dom(icons[1]).hasClass('jn-accordion-trigger-icon')
-    assert.strictEqual(drawn(icons[0]), paths(ChevronDown), "lucide's chevron-down")
-    assert.strictEqual(drawn(icons[1]), paths(ChevronUp), 'and chevron-up')
+    const faq = new Faq()
+    await faq.classesOf('element').should.include('jn-accordion')
+    await faq.attributeOf('element', 'data-slot').should.equal('accordion')
+    await faq.attributeOf('element', 'data-orientation').should.equal('vertical')
+    const item = faq.item('shipping')
+    await faq.classesOf(item).should.include('jn-accordion-item')
+    await faq.attributeOf(item, 'data-slot').should.equal('accordion-item')
+    await faq.attributeOf(item, 'data-state').should.equal('open')
+    await faq.tagNameOf(faq.header('shipping')).should.equal('h3')
+    await faq.classesOf(faq.header('shipping')).should.include('jn-accordion-header')
+    const trigger = faq.trigger('shipping')
+    await faq.tagNameOf(trigger).should.equal('button')
+    await faq.classesOf(trigger).should.include('jn-accordion-trigger')
+    await faq.classesOf(trigger).should.include('group/accordion-trigger')
+    await faq.attributeOf(trigger, 'data-slot').should.equal('accordion-trigger')
+    await faq.attributeOf(trigger, 'aria-expanded').should.equal('true')
+    const icons = faq.slotIconsOf('shipping')
+    // two icons, as upstream: down while closed, up while open
+    await the(icons).should.have.length(2)
+    await faq.classesOf(icons[0]!).should.include('jn-accordion-trigger-icon')
+    await faq.classesOf(icons[1]!).should.include('jn-accordion-trigger-icon')
+    // lucide's chevron-down
+    await faq.read('drawn', icons[0]).should.equal(paths(ChevronDown))
+    // and chevron-up
+    await faq.read('drawn', icons[1]).should.equal(paths(ChevronUp))
 
     const content = faq.content('shipping')
-    assert
-      .dom(content)
-      .hasClass('jn-accordion-content')
-      .hasAttribute('data-slot', 'accordion-content')
-      .hasAttribute('role', 'region')
-    assert.dom(content.firstElementChild).hasClass('jn-accordion-content-inner')
-    assert.deepEqual(
-      faq.titles,
-      ITEMS.map(item => item.title),
-    )
-    assert.strictEqual(faq.text('shipping'), 'Standard and express.')
+    await faq.classesOf(content).should.include('jn-accordion-content')
+    await faq.attributeOf(content, 'data-slot').should.equal('accordion-content')
+    await faq.attributeOf(content, 'role').should.equal('region')
+    await faq.classesOf(faq.innerOf('shipping')).should.include('jn-accordion-content-inner')
+    await faq.read('titles').should.eql(ITEMS.map(item => item.title))
+    await faq.read('text', 'shipping').should.equal('Standard and express.')
     await a11yAudit()
   })
 
-  test('its style sheet lays it out and styles it, without Tailwind', async function (assert) {
+  test('its style sheet lays it out and styles it, without Tailwind', async function () {
     await render(
       <template>
         <Accordion @type="single" @defaultValue="shipping" as |accordion|>
@@ -113,46 +104,63 @@ module('Integration | components | accordion', function (hooks) {
         </Accordion>
       </template>,
     )
-    const faq = new AccordionHarness()
-    const style = (element: Element) => getComputedStyle(element)
+    const faq = new Faq()
 
-    assert.strictEqual(style(faq.element).display, 'flex', 'flex flex-col')
-    assert.strictEqual(style(faq.element).flexDirection, 'column')
-    assert.strictEqual(style(faq.item('shipping')).borderBottomWidth, '1px', 'not-last:border-b')
-    assert.strictEqual(style(faq.item('support')).borderBottomWidth, '0px', 'but the last')
-    assert.strictEqual(style(faq.header('shipping')).display, 'flex')
-    assert.strictEqual(style(faq.header('shipping')).marginTop, '0px', 'a heading with no margin')
+    // flex flex-col
+    await faq.styleOf('element', 'display').should.equal('flex')
+    await faq.styleOf('element', 'flex-direction').should.equal('column')
+    // not-last:border-b
+    await faq.styleOf(faq.item('shipping'), 'border-bottom-width').should.equal('1px')
+    // but the last
+    await faq.styleOf(faq.item('support'), 'border-bottom-width').should.equal('0px')
+    await faq.styleOf(faq.header('shipping'), 'display').should.equal('flex')
+    // a heading with no margin
+    await faq.styleOf(faq.header('shipping'), 'margin-top').should.equal('0px')
 
     const trigger = faq.trigger('shipping')
-    assert.strictEqual(style(trigger).fontSize, '14px', 'text-sm')
-    assert.strictEqual(style(trigger).fontWeight, '500', 'font-medium')
-    assert.strictEqual(style(trigger).paddingTop, '10px', 'py-2.5')
-    assert.strictEqual(style(trigger).textAlign, 'start')
-    assert.strictEqual(style(trigger).flexGrow, '1', 'flex-1')
-    assert.strictEqual(style(trigger).borderTopLeftRadius, '10px', 'rounded-lg')
+    // text-sm
+    await faq.styleOf(trigger, 'font-size').should.equal('14px')
+    // font-medium
+    await faq.styleOf(trigger, 'font-weight').should.equal('500')
+    // py-2.5
+    await faq.styleOf(trigger, 'padding-top').should.equal('10px')
+    await faq.styleOf(trigger, 'text-align').should.equal('start')
+    // flex-1
+    await faq.styleOf(trigger, 'flex-grow').should.equal('1')
+    // rounded-lg
+    await faq.styleOf(trigger, 'border-top-left-radius').should.equal('10px')
 
-    const [down, up] = [...trigger.querySelectorAll('svg')]
-    assert.strictEqual(style(down!).width, '16px', 'the icons are size-4')
-    assert.strictEqual(style(down!).display, 'none', 'open, the down chevron is hidden')
-    assert.notStrictEqual(style(up!).display, 'none', 'and the up chevron shows')
-    const closed = faq.trigger('support').querySelectorAll('svg')
-    assert.notStrictEqual(style(closed[0]!).display, 'none', 'closed, the down chevron shows')
-    assert.strictEqual(style(closed[1]!).display, 'none', 'and the up chevron is hidden')
-    assert.ok(Number.parseFloat(style(up!).marginLeft) > 0, 'ms-auto pushes it to the end')
-    assert.strictEqual(style(up!).marginRight, '0px')
+    const [down, up] = faq.iconsOf('shipping')
+    // the icons are size-4
+    await faq.styleOf(down!, 'width').should.equal('16px')
+    // open, the down chevron is hidden
+    await faq.styleOf(down!, 'display').should.equal('none')
+    // and the up chevron shows
+    await faq.styleOf(up!, 'display').should.not.equal('none')
+    const closed = faq.iconsOf('support')
+    // closed, the down chevron shows
+    await faq.styleOf(closed[0]!, 'display').should.not.equal('none')
+    // and the up chevron is hidden
+    await faq.styleOf(closed[1]!, 'display').should.equal('none')
+    // ms-auto pushes it to the end
+    await the(Number.parseFloat(await faq.styleOf(up!, 'margin-left'))).should.be.above(0)
+    await faq.styleOf(up!, 'margin-right').should.equal('0px')
 
     const content = faq.content('shipping')
-    assert.strictEqual(style(content).overflow, 'hidden')
-    assert.strictEqual(style(content).fontSize, '14px')
-    const inner = content.firstElementChild!
-    assert.strictEqual(style(inner).paddingBottom, '10px', 'pb-2.5')
-    assert.strictEqual(style(inner).height, `${inner.getBoundingClientRect().height * 2}px`)
+    await faq.styleOf(content, 'overflow').should.equal('hidden')
+    await faq.styleOf(content, 'font-size').should.equal('14px')
+    const inner = faq.innerOf('shipping')
+    // pb-2.5
+    await faq.styleOf(inner, 'padding-bottom').should.equal('10px')
+    const innerBox = await faq.boxOf(inner)
+    await faq.styleOf(inner, 'height').should.equal(`${innerBox.height * 2}px`)
 
-    assert.strictEqual(style(faq.trigger('returns')).opacity, '0.5', 'disabled:opacity-50')
+    // disabled:opacity-50
+    await faq.styleOf(faq.trigger('returns'), 'opacity').should.equal('0.5')
     await a11yAudit()
   })
 
-  test('it animates open and shut from the measured height', async function (assert) {
+  test('it animates open and shut from the measured height', async function () {
     await render(
       <template>
         <Accordion @type="single" @collapsible={{true}} as |accordion|>
@@ -165,34 +173,31 @@ module('Integration | components | accordion', function (hooks) {
         </Accordion>
       </template>,
     )
-    const faq = new AccordionHarness()
+    const faq = new Faq()
     await nextFrame()
     await faq.open('returns')
     const content = faq.content('returns')
-    assert.strictEqual(
-      getComputedStyle(content).animationName,
-      'accordion-down',
-      'data-open:animate-accordion-down',
-    )
+    // data-open:animate-accordion-down
+    await faq.styleOf(content, 'animation-name').should.equal('accordion-down')
     const height = content.style.getPropertyValue('--radix-collapsible-content-height')
-    assert.ok(height.endsWith('px'), `measured: ${height}`)
-    assert.strictEqual(
-      getComputedStyle(content.firstElementChild!).height,
-      height,
-      'the inner box takes the measured height, as upstream',
-    )
+    // measured: the height ends in px
+    await the(height).should.match(/px$/)
+    // the inner box takes the measured height, as upstream
+    await faq.styleOf(faq.innerOf('returns'), 'height').should.equal(height)
     await animated(content)
 
     faq.trigger('returns').click()
     await rerender()
-    assert.strictEqual(getComputedStyle(content).animationName, 'accordion-up')
-    assert.true(faq.isShown('returns'), 'shown while it animates shut')
+    await faq.styleOf(content, 'animation-name').should.equal('accordion-up')
+    // shown while it animates shut
+    await faq.read('isShown', 'returns').should.be.true()
     await settled()
-    assert.false(faq.isShown('returns'), 'and hidden after')
+    // and hidden after
+    await faq.read('isShown', 'returns').should.be.false()
     await a11yAudit()
   })
 
-  test('uncontrolled and controlled, single and multiple', async function (assert) {
+  test('uncontrolled and controlled, single and multiple', async function () {
     class State {
       @tracked value = 'integrations'
       setValue = (value: string) => (this.value = value)
@@ -226,20 +231,21 @@ module('Integration | components | accordion', function (hooks) {
     )
     const multiple = new AccordionHarness('multiple')
     await multiple.open('returns')
-    assert.deepEqual(multiple.openValues, ['shipping', 'returns'])
+    await multiple.read('openValues').should.eql(['shipping', 'returns'])
 
     const controlled = new AccordionHarness('controlled')
-    assert.deepEqual(controlled.openValues, ['integrations'])
+    await controlled.read('openValues').should.eql(['integrations'])
     await controlled.toggle('billing')
-    assert.strictEqual(state.value, 'billing')
-    assert.deepEqual(controlled.openValues, ['billing'])
+    await the(state.value).should.equal('billing')
+    await controlled.read('openValues').should.eql(['billing'])
     state.value = 'security'
     await settled()
-    assert.deepEqual(controlled.openValues, ['security'], 'it follows @value')
+    // it follows @value
+    await controlled.read('openValues').should.eql(['security'])
     await a11yAudit()
   })
 
-  test('keyboard: the arrows, Home and End move between the triggers', async function (assert) {
+  test('keyboard: the arrows, Home and End move between the triggers', async function () {
     await render(
       <template>
         <Accordion @type="single" @collapsible={{true}} as |a|>
@@ -255,19 +261,20 @@ module('Integration | components | accordion', function (hooks) {
     const faq = new AccordionHarness()
     await faq.focus('shipping')
     await faq.press('ArrowDown')
-    assert.strictEqual(faq.focused, 'returns')
+    await faq.read('focused').should.equal('returns')
     await faq.press('End')
-    assert.strictEqual(faq.focused, 'support')
+    await faq.read('focused').should.equal('support')
     await faq.press('ArrowDown')
-    assert.strictEqual(faq.focused, 'shipping', 'it wraps')
+    // it wraps
+    await faq.read('focused').should.equal('shipping')
     await faq.press('ArrowUp')
-    assert.strictEqual(faq.focused, 'support')
+    await faq.read('focused').should.equal('support')
     await faq.press('Home')
-    assert.strictEqual(faq.focused, 'shipping')
+    await faq.read('focused').should.equal('shipping')
     await a11yAudit()
   })
 
-  test('RTL: the text starts on the right and the chevron sits at the left', async function (assert) {
+  test('RTL: the text starts on the right and the chevron sits at the left', async function () {
     await render(
       <template>
         <DirectionProvider @dir="rtl">
@@ -280,23 +287,21 @@ module('Integration | components | accordion', function (hooks) {
         </DirectionProvider>
       </template>,
     )
-    const faq = new AccordionHarness()
+    const faq = new Faq()
     const trigger = faq.trigger('item-1')
-    assert.strictEqual(getComputedStyle(trigger).direction, 'rtl')
-    const icon = [...trigger.querySelectorAll('svg')].find(
-      svg => getComputedStyle(svg).display !== 'none',
-    )!
-    const box = trigger.getBoundingClientRect()
-    assert.ok(
-      icon.getBoundingClientRect().left < box.left + box.width / 2,
-      'the chevron is at the left, the inline end',
-    )
-    assert.ok(Number.parseFloat(getComputedStyle(icon).marginRight) > 0, 'ms-auto is margin-right')
-    assert.strictEqual(getComputedStyle(icon).marginLeft, '0px')
+    await faq.styleOf(trigger, 'direction').should.equal('rtl')
+    const icon = faq.iconsOf('item-1').find(svg => getComputedStyle(svg).display !== 'none')!
+    const box = await faq.boxOf(trigger)
+    const iconBox = await faq.boxOf(icon)
+    // the chevron is at the left, the inline end
+    await the(iconBox.left).should.be.below(box.left + box.width / 2)
+    // ms-auto is margin-right
+    await the(Number.parseFloat(await faq.styleOf(icon, 'margin-right'))).should.be.above(0)
+    await faq.styleOf(icon, 'margin-left').should.equal('0px')
     await a11yAudit()
   })
 
-  test('arguments: icons, the heading, @as, class, and the trigger modifier', async function (assert) {
+  test('arguments: icons, the heading, @as, class, and the trigger modifier', async function () {
     await render(
       <template>
         <Accordion @type="single" @collapsible={{true}} @as="section" class="mine" as |a|>
@@ -313,31 +318,36 @@ module('Integration | components | accordion', function (hooks) {
         </Accordion>
       </template>,
     )
-    const faq = new AccordionHarness()
-    assert.dom(faq.element).hasTagName('section').hasClass('mine').hasClass('jn-accordion')
-    assert.dom(faq.item('one')).hasClass('item').hasClass('jn-accordion-item')
-    assert.dom(faq.header('one')).hasTagName('h2')
-    assert.dom(faq.trigger('one')).hasClass('trigger').hasClass('jn-accordion-trigger')
-    const icons = faq.trigger('one').querySelectorAll('svg')
-    assert.strictEqual(drawn(icons[0]), paths(Plus), '@icon')
-    assert.strictEqual(drawn(icons[1]), paths(Minus), '@openIcon')
-    assert.true(new IconHarness({ within: faq.trigger('one') }).isDecorative)
+    const faq = new Faq()
+    await faq.tagNameOf('element').should.equal('section')
+    await faq.classesOf('element').should.include('mine')
+    await faq.classesOf('element').should.include('jn-accordion')
+    await faq.classesOf(faq.item('one')).should.include('item')
+    await faq.classesOf(faq.item('one')).should.include('jn-accordion-item')
+    await faq.tagNameOf(faq.header('one')).should.equal('h2')
+    await faq.classesOf(faq.trigger('one')).should.include('trigger')
+    await faq.classesOf(faq.trigger('one')).should.include('jn-accordion-trigger')
+    const icons = faq.iconsOf('one')
+    // @icon
+    await faq.read('drawn', icons[0]).should.equal(paths(Plus))
+    // @openIcon
+    await faq.read('drawn', icons[1]).should.equal(paths(Minus))
+    await new IconHarness({ within: faq.trigger('one') }).read('isDecorative').should.be.true()
 
     await faq.open('one')
-    const inner = faq.content('one').firstElementChild
-    assert.dom(inner).hasClass('inner', "class goes on the inner element, as upstream's className")
-    assert.dom(faq.content('one')).doesNotHaveClass('inner')
+    // class goes on the inner element, as upstream's className
+    await faq.classesOf(faq.innerOf('one')).should.include('inner')
+    await faq.classesOf(faq.content('one')).should.not.include('inner')
 
     const own = faq.trigger('two')
-    assert
-      .dom(own)
-      .hasClass('jn-accordion-trigger')
-      .hasClass('group/accordion-trigger')
-      .hasAttribute('data-slot', 'accordion-trigger')
+    await faq.classesOf(own).should.include('jn-accordion-trigger')
+    await faq.classesOf(own).should.include('group/accordion-trigger')
+    await faq.attributeOf(own, 'data-slot').should.equal('accordion-trigger')
     await faq.toggle('two')
-    assert.true(faq.isOpen('two'))
-    assert.false(faq.isOpen('one'), 'single: the other closed')
-    assert.strictEqual(faq.text('two'), 'Second.')
+    await faq.read('isOpen', 'two').should.be.true()
+    // single: the other closed
+    await faq.read('isOpen', 'one').should.be.false()
+    await faq.read('text', 'two').should.equal('Second.')
     await a11yAudit()
   })
 })

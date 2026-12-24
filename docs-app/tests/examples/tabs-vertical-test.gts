@@ -8,20 +8,21 @@ import TabsVertical from 'docs-app/examples/tabs-vertical'
 module('Example | tabs-vertical', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('the tabs stack, and up and down move between them', async function (assert) {
+  test('the tabs stack, and up and down move between them', async function () {
     await render(<template><TabsVertical /></template>)
     const tabs = new TabsHarness()
-    assert.strictEqual(tabs.orientation, 'vertical')
-    assert.strictEqual(getComputedStyle(tabs.list).flexDirection, 'column')
-    assert.strictEqual(tabs.selected, 'account')
+    await tabs.read('orientation').should.equal('vertical')
+    await tabs.styleOf('list', 'flex-direction').should.equal('column')
+    await tabs.read('selected').should.equal('account')
 
     await tabs.focus('account')
     await tabs.press('ArrowDown')
-    assert.strictEqual(tabs.selected, 'password')
+    await tabs.read('selected').should.equal('password')
     await tabs.press('ArrowDown')
-    assert.strictEqual(tabs.selected, 'notifications')
+    await tabs.read('selected').should.equal('notifications')
     await tabs.press('ArrowDown')
-    assert.strictEqual(tabs.selected, 'account', 'and round to the first')
+    // and round to the first
+    await tabs.read('selected').should.equal('account')
     await a11yAudit()
   })
 })

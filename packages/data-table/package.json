@@ -1,6 +1,6 @@
 {
   "name": "@ember-joinery/data-table",
-  "version": "1.0.1",
+  "version": "2.4.0",
   "description": "shadcn/ui's Data Table for Ember: sorting, filtering, pagination, row selection and column visibility, on the Lattice engine (a port of TanStack Table's core), and in Lattice's virtual grid.",
   "keywords": [
     "ember-addon",
@@ -16,11 +16,11 @@
   "author": "Joe Gaudet <joe@joegaudet.com>",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/joegaudet/ember-joinery.git",
+    "url": "git+https://github.com/ember-workbench/ember-joinery.git",
     "directory": "packages/data-table"
   },
-  "homepage": "https://joegaudet.com/ember-joinery/",
-  "bugs": "https://github.com/joegaudet/ember-joinery/issues",
+  "homepage": "https://ember-workbench.dev/joinery/",
+  "bugs": "https://github.com/ember-workbench/ember-joinery/issues",
   "exports": {
     ".": {
       "types": "./declarations/index.d.ts",
@@ -56,10 +56,11 @@
   },
   "dependencies": {
     "@ember-joinery/primitives": "workspace:*",
-    "@ember-lattice/core": "^1.0.0",
-    "@ember-lattice/ember": "^1.0.0",
+    "@ember-lattice/core": "^1.6.0",
+    "@ember-lattice/ember": "^1.6.0",
     "@ember/test-waiters": "^4.1.2",
     "@embroider/addon-shim": "^1.10.3",
+    "@embroider/macros": "^1.21.4",
     "@sindresorhus/is": "^8.1.0",
     "decorator-transforms": "^2.4.0",
     "ember-modifier": "^4.3.0",
@@ -68,7 +69,7 @@
   "peerDependencies": {
     "@ember-joinery/ember": "workspace:^",
     "@ember-joinery/test-support": "workspace:^",
-    "@ember-lattice/theme": "^1.0.0",
+    "@ember-lattice/theme": "^1.6.0",
     "@ember/test-helpers": ">= 5.0.0",
     "@glimmer/component": ">= 2.0.0",
     "ember-source": ">= 6.12.0"

@@ -8,7 +8,7 @@ pnpm add @ember-joinery/ember
 
 Each component's own page, under [Components](/components/index.md), shows it in use.
 
-Generated from the package's type declarations: each module below is a file of the package,
-and everything it exports is imported from `@ember-joinery/ember`.
+The guide generates this reference from the package's type declarations. Each module below is a
+file of the package. Import each export from `@ember-joinery/ember`.
 
 <PackageReference @package="@ember-joinery/ember" />

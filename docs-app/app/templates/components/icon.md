@@ -1,7 +1,8 @@
 # Icon
 
 Draws an icon from [Lucide](https://lucide.dev/), the icon set shadcn/ui uses. Joinery uses
-the framework-agnostic `lucide` package: import each icon you use, so a build keeps only those.
+the framework-agnostic `lucide` package. Import each icon that you use, so a build keeps only those
+icons.
 
 <Example @name="icon-demo" @title="Icons" />
 
@@ -22,8 +23,8 @@ stroke, and the class `lucide`. Inside a component, the component's CSS sizes it
 icons are 16px). Mark an icon's side in a Button or a Badge with `data-icon="inline-start"` or
 `data-icon="inline-end"`.
 
-Components that show an icon of their own (a Select's chevron, a Dialog's close button) take a
-replacement for it, so you can use any icon set.
+Some components show an icon of their own, such as a Select's chevron or a Dialog's close button.
+They take a replacement for that icon, so you can use any icon set.
 
 ## API
 
@@ -38,14 +39,13 @@ replacement for it, so you can use any icon set.
 | `@name`                | `string`        |                | Its name, for `IconHarness` (`data-test-jn-name`)                |
 
 `@icon` takes lucide's own format, `['svg', attributes, elements]`, or the elements alone (as
-newer `lucide` versions export them). It draws the elements lucide's icons are made of
-(`path`, `circle`, `rect`, `line`, `polyline`, `polygon` and `ellipse`).
+newer `lucide` versions export them). It draws the elements that lucide's icons use (`path`,
+`circle`, `rect`, `line`, `polyline`, `polygon` and `ellipse`).
 
 ## Accessibility
 
-Without `@label`, an icon has `aria-hidden="true"`: next to text, or inside a button that has
-`aria-label`, it adds nothing to read. With `@label`, it is an image (`role="img"`) with that
-name.
+Without `@label`, an icon has `aria-hidden="true"`. Next to text, or inside a button that has
+`aria-label`, it adds nothing to read. With `@label`, it is an image (`role="img"`) with that name.
 
 ## Testing
 
@@ -58,5 +58,5 @@ name.
 
 ## Upstream
 
-shadcn/ui's components use `lucide-react`; Joinery's `<Icon>` draws the same icons from
-`lucide`, at the version upstream pins (0.474.0).
+shadcn/ui's components use `lucide-react`. Joinery's `<Icon>` draws the same icons from `lucide`, at
+the version that upstream pins (0.474.0).

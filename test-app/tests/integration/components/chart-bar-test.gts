@@ -11,6 +11,8 @@ import {
   type ChartConfig,
 } from '@ember-joinery/chart'
 import { ChartHarness } from '@ember-joinery/chart/test-support'
+import { the } from '@ember-joinery/test-support'
+import { Chart } from 'test-app/tests/helpers/harnesses/components/chart-bar'
 
 // The data and configs of shadcn's bar charts (registry/new-york-v4/charts/chart-bar-*), drawn
 // at the size the charts gallery draws them, 275 × 155.
@@ -84,7 +86,7 @@ const ActiveBar: TOC<BarShapeSignature> = <template>
 module('Integration | components | chart | bar', function (hooks) {
   setupRenderingTest(hooks)
 
-  test("negative bars, each Cell's fill, and labels in the bar's fill", async function (assert) {
+  test("negative bars, each Cell's fill, and labels in the bar's fill", async function () {
     const config = { visitors: { label: 'Visitors' } } satisfies ChartConfig
     await render(
       <template>
@@ -107,42 +109,37 @@ module('Integration | components | chart | bar', function (hooks) {
         </ChartContainer>
       </template>,
     )
-    const chart = new ChartHarness()
+    const chart = new Chart()
     const bars = chart.bars('visitors')
-    assert.deepEqual(
-      bars.map(bar => flat(bar.getAttribute('d'))),
-      RECHARTS.negative,
-    )
-    assert.deepEqual(
-      bars.map(bar => bar.getAttribute('fill')),
-      [
-        'var(--chart-1)',
-        'var(--chart-1)',
-        'var(--chart-2)',
-        'var(--chart-1)',
-        'var(--chart-2)',
-        'var(--chart-1)',
-      ],
-      "each Cell's fill",
-    )
-    assert.deepEqual(
-      chart.labels('visitors'),
-      months.map(row => row.month),
-    )
-    const labels = chart.surface.querySelectorAll('.recharts-label-list text')
-    assert.dom(labels[0]).hasClass('recharts-label', "recharts' class, without one of your own")
-    assert.dom(labels[0]).hasAttribute('fill', 'var(--chart-1)', "the bar's fill")
-    assert.dom(labels[0]).hasAttribute('fill-opacity', '1')
-    assert.dom(labels[2]).hasAttribute('fill', 'var(--chart-2)')
-    assert.strictEqual(Number(labels[2]!.getAttribute('y')), 132.525, 'below a negative bar')
-    assert.dom(labels[2]!.querySelector('tspan')).hasAttribute('dy', '0.71em')
+    await the(bars.map(bar => flat(bar.getAttribute('d')))).should.eql(RECHARTS.negative)
+    // each Cell's fill
+    await the(bars.map(bar => bar.getAttribute('fill'))).should.eql([
+      'var(--chart-1)',
+      'var(--chart-1)',
+      'var(--chart-2)',
+      'var(--chart-1)',
+      'var(--chart-2)',
+      'var(--chart-1)',
+    ])
+    await chart.read('labels', 'visitors').should.eql(months.map(row => row.month))
+    const labels = chart.labelTexts
+    // recharts' class, without one of your own
+    await chart.classesOf(labels[0]!).should.include('recharts-label')
+    // the bar's fill
+    await chart.attributeOf(labels[0]!, 'fill').should.equal('var(--chart-1)')
+    await chart.attributeOf(labels[0]!, 'fill-opacity').should.equal('1')
+    await chart.attributeOf(labels[2]!, 'fill').should.equal('var(--chart-2)')
+    // below a negative bar
+    await the(Number(labels[2]!.getAttribute('y'))).should.equal(132.525)
+    await chart.attributeOf(chart.tspanOf(labels[2]!), 'dy').should.equal('0.71em')
     await chart.hover(2)
-    assert.deepEqual(chart.tooltip!.entryValues, ['-207'])
-    assert.strictEqual(chart.tooltip!.items[0]!.indicator, null, 'hideIndicator')
+    await chart.tooltip!.read('entryValues').should.eql(['-207'])
+    // hideIndicator
+    await the(chart.tooltip!.items[0]!.indicator).should.be.null()
     await a11yAudit()
   })
 
-  test("a bar takes its row's fill, in a vertical chart named by the config", async function (assert) {
+  test("a bar takes its row's fill, in a vertical chart named by the config", async function () {
     const margin = { left: 0 }
     await render(
       <template>
@@ -172,25 +169,23 @@ module('Integration | components | chart | bar', function (hooks) {
         </ChartContainer>
       </template>,
     )
-    const chart = new ChartHarness()
+    const chart = new Chart()
     const bars = chart.bars('visitors')
-    assert.strictEqual(flat(bars[0]!.getAttribute('d')), RECHARTS.mixedFirst)
-    assert.deepEqual(
-      bars.map(bar => bar.getAttribute('fill')),
-      browsers.map(row => row.fill),
-      "each bar in its row's fill, the bar having none",
-    )
-    assert.deepEqual(chart.yTicks, ['Chrome', 'Safari', 'Firefox', 'Edge', 'Other'])
+    await the(flat(bars[0]!.getAttribute('d'))).should.equal(RECHARTS.mixedFirst)
+    // each bar in its row's fill, the bar having none
+    await the(bars.map(bar => bar.getAttribute('fill'))).should.eql(browsers.map(row => row.fill))
+    await chart.read('yTicks').should.eql(['Chrome', 'Safari', 'Firefox', 'Edge', 'Other'])
     await chart.hover(0)
-    assert.deepEqual(chart.tooltip!.names, ['Visitors'])
-    assert.true(
-      chart.tooltip!.items[0]!.indicator!.getAttribute('style')!.includes('var(--color-chrome)'),
-      "the indicator in the row's fill",
-    )
+    const tooltip = chart.tooltip!
+    await tooltip.read('names').should.eql(['Visitors'])
+    // the indicator in the row's fill
+    await tooltip
+      .attributeOf(tooltip.items[0]!.indicator!, 'style')
+      .should.include('var(--color-chrome)')
     await a11yAudit()
   })
 
-  test("a bar's @shape draws each bar, here the active one dashed", async function (assert) {
+  test("a bar's @shape draws each bar, here the active one dashed", async function () {
     const data = [
       { browser: 'chrome', visitors: 187, fill: 'var(--color-chrome)' },
       { browser: 'safari', visitors: 200, fill: 'var(--color-safari)' },
@@ -215,26 +210,24 @@ module('Integration | components | chart | bar', function (hooks) {
         </ChartContainer>
       </template>,
     )
-    const chart = new ChartHarness()
+    const chart = new Chart()
     const bars = chart.bars('visitors')
-    assert.strictEqual(bars.length, 5)
+    await the(bars).should.have.length(5)
     const active = bars[2]!
-    assert.strictEqual(flat(active.getAttribute('d')), RECHARTS.activeThird)
-    assert
-      .dom(active)
-      .hasClass('recharts-rectangle')
-      .hasAttribute('fill', 'var(--color-firefox)')
-      .hasAttribute('stroke', 'var(--color-firefox)')
-      .hasAttribute('stroke-width', '2')
-      .hasAttribute('fill-opacity', '0.8')
-      .hasAttribute('stroke-dasharray', '4')
-    assert.dom(bars[0]).doesNotHaveAttribute('stroke-dasharray')
-    assert.dom(bars[0]).doesNotHaveAttribute('stroke')
-    assert.dom(active.parentElement).hasClass('recharts-inactive-bar')
+    await the(flat(active.getAttribute('d'))).should.equal(RECHARTS.activeThird)
+    await chart.classesOf(active).should.include('recharts-rectangle')
+    await chart.attributeOf(active, 'fill').should.equal('var(--color-firefox)')
+    await chart.attributeOf(active, 'stroke').should.equal('var(--color-firefox)')
+    await chart.attributeOf(active, 'stroke-width').should.equal('2')
+    await chart.attributeOf(active, 'fill-opacity').should.equal('0.8')
+    await chart.attributeOf(active, 'stroke-dasharray').should.equal('4')
+    await chart.attributeOf(bars[0]!, 'stroke-dasharray').should.be.null()
+    await chart.attributeOf(bars[0]!, 'stroke').should.be.null()
+    await chart.classesOf(active.parentElement).should.include('recharts-inactive-bar')
     await a11yAudit()
   })
 
-  test('labels inside and beside the bars of a vertical chart', async function (assert) {
+  test('labels inside and beside the bars of a vertical chart', async function () {
     const data = [
       { month: 'January', desktop: 186 },
       { month: 'February', desktop: 305 },
@@ -275,30 +268,24 @@ module('Integration | components | chart | bar', function (hooks) {
         </ChartContainer>
       </template>,
     )
-    const chart = new ChartHarness()
-    assert.strictEqual(flat(chart.bars('desktop')[0]!.getAttribute('d')), RECHARTS.customFirst)
+    const chart = new Chart()
+    await the(flat(chart.bars('desktop')[0]!.getAttribute('d'))).should.equal(RECHARTS.customFirst)
     const [inside, beside] = chart.labelLists('desktop')
-    assert.deepEqual(
-      inside,
-      data.map(row => row.month),
-    )
-    assert.deepEqual(
-      beside,
-      data.map(row => String(row.desktop)),
-    )
-    const texts = chart.surface.querySelectorAll('.recharts-label-list text')
-    assert.dom(texts[0]).hasAttribute('x', '8').hasAttribute('text-anchor', 'start')
-    assert.dom(texts[0]).hasClass('fill-(--color-label)').doesNotHaveClass('recharts-label')
-    assert.dom(texts[0]).hasAttribute('fill', '#808080', 'grey, the row having no fill')
-    assert.strictEqual(
-      Number(texts[6]!.getAttribute('x')).toFixed(4),
-      '158.5438',
-      "the bar's end, plus 8",
-    )
+    await the(inside).should.eql(data.map(row => row.month))
+    await the(beside).should.eql(data.map(row => String(row.desktop)))
+    const texts = chart.labelTexts
+    await chart.attributeOf(texts[0]!, 'x').should.equal('8')
+    await chart.attributeOf(texts[0]!, 'text-anchor').should.equal('start')
+    await chart.classesOf(texts[0]!).should.include('fill-(--color-label)')
+    await chart.classesOf(texts[0]!).should.not.include('recharts-label')
+    // grey, the row having no fill
+    await chart.attributeOf(texts[0]!, 'fill').should.equal('#808080')
+    // the bar's end, plus 8
+    await the(Number(texts[6]!.getAttribute('x')).toFixed(4)).should.equal('158.5438')
     await a11yAudit()
   })
 
-  test('91 thin bars across a wide chart, as the interactive bar chart draws them', async function (assert) {
+  test('91 thin bars across a wide chart, as the interactive bar chart draws them', async function () {
     // The interactive chart's 91 days: its first and last values, and its largest, which sets
     // the y-axis's domain (0 to 600).
     const data = Array.from({ length: 91 }, (_, i) => ({
@@ -318,17 +305,16 @@ module('Integration | components | chart | bar', function (hooks) {
       </template>,
     )
     const bars = new ChartHarness().bars('desktop')
-    assert.strictEqual(bars.length, 91)
-    assert.strictEqual(flat(bars[0]!.getAttribute('d')), 'M 13.2374,138.6 h 9 v 81.4 h -9 Z')
-    assert.strictEqual(
-      flat(bars[90]!.getAttribute('d')),
+    await the(bars).should.have.length(91)
+    await the(flat(bars[0]!.getAttribute('d'))).should.equal('M 13.2374,138.6 h 9 v 81.4 h -9 Z')
+    // recharts' bars, from the parity app
+    await the(flat(bars[90]!.getAttribute('d'))).should.equal(
       'M 1126.8637,56.4667 h 9 v 163.5333 h -9 Z',
-      "recharts' bars, from the parity app",
     )
     await a11yAudit()
   })
 
-  test('a bar with no length is left out, as recharts leaves it out', async function (assert) {
+  test('a bar with no length is left out, as recharts leaves it out', async function () {
     const data = [
       { month: 'January', desktop: 186 },
       { month: 'February', desktop: 0 },
@@ -344,11 +330,11 @@ module('Integration | components | chart | bar', function (hooks) {
         </ChartContainer>
       </template>,
     )
-    const chart = new ChartHarness()
-    assert.deepEqual(
-      chart.bars('desktop').map(bar => bar.getAttribute('data-test-jn-value')),
-      ['186', '237'],
-    )
+    const chart = new Chart()
+    await the(chart.bars('desktop').map(bar => bar.getAttribute('data-test-jn-value'))).should.eql([
+      '186',
+      '237',
+    ])
     await a11yAudit()
   })
 })

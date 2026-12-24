@@ -1,8 +1,8 @@
 # Tooltip
 
-A popup that describes an element when it has keyboard focus or the pointer rests on it, as
-Radix's `Tooltip`, with Radix's delay groups (`TooltipProvider`). It has no styles; the styled
-[Tooltip](/components/tooltip.md) is built on it.
+A popup that describes an element when it has keyboard focus or the pointer rests on it. It is
+Radix's `Tooltip`, with Radix's delay groups (`TooltipProvider`). It has no styles. The styled
+[Tooltip](/components/tooltip.md) uses it.
 
 <Example @name="tooltip-headless" @title="Tooltips of your own, in a provider" />
 
@@ -24,16 +24,16 @@ import { Tooltip, TooltipProvider } from '@ember-joinery/primitives/tooltip'
 </template>
 ```
 
-- **Opening.** The pointer resting on the trigger opens it after its delay (`delayed-open`);
-  focus opens it at once (`instant-open`). A touch doesn't open it.
-- **Closing.** The pointer leaving for anywhere but the tooltip closes it (it can cross to the
-  tooltip, through Radix's grace area, unless `@disableHoverableContent`), and so do blur, a
-  press on the trigger, Escape, a press outside, a scroll that moves the trigger, and another
-  tooltip opening.
-- **Delay groups.** The tooltips in a `TooltipProvider` share its `@delayDuration`, and once
-  one has opened, the next opens at once, until `@skipDelayDuration` after the last closed.
-  Tooltips outside a provider share one group per app (and per test), with Radix's 700ms
-  delay, or `@fallbackDelayDuration`.
+- **Opening.** When the pointer rests on the trigger, the tooltip opens after its delay
+  (`delayed-open`). Focus opens it at once (`instant-open`). A touch does not open it.
+- **Closing.** It closes when the pointer leaves for anywhere but the tooltip. The pointer can
+  cross to the tooltip through Radix's grace area, unless you set `@disableHoverableContent`.
+  Blur, a press on the trigger, Escape and a press outside also close it. So do a scroll that
+  moves the trigger, and another tooltip that opens.
+- **Delay groups.** The tooltips in a `TooltipProvider` share its `@delayDuration`. After one
+  has opened, the next opens at once, until `@skipDelayDuration` after the last one closed.
+  Tooltips outside a provider share one group for each app (and each test). That group has
+  Radix's 700ms delay, or `@fallbackDelayDuration`.
 - **Its description.** While open, the trigger's `aria-describedby` names the content, whose
   role is `tooltip`.
 - **Placement and styles** are as a [Popover](/primitives/popover.md)'s, above the trigger by
@@ -60,7 +60,7 @@ import { TooltipHarness } from '@ember-joinery/test-support'
 
 const tooltip = new TooltipHarness()
 await tooltip.hover() // waits out the delay
-assert.strictEqual(tooltip.state, 'delayed-open')
+await tooltip.read('state').should.equal('delayed-open')
 ```
 
 The [Tooltip](/components/tooltip.md#testing) page lists its members.

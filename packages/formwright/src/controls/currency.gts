@@ -1,11 +1,11 @@
 import Component from '@glimmer/component'
-import type { ControlSignature } from '@ember-formwright/ember'
+import type { ControlSignature, CurrencyArgs } from '@ember-formwright/ember'
 import Currency from '@ember-formwright/ember/controls/currency'
 import { inputClasses } from '@ember-joinery/ember'
 import { translator } from '@ember-joinery/primitives/i18n'
 
 export interface CurrencyControlSignature {
-  Args: ControlSignature<number | null>['Args']
+  Args: ControlSignature<number | null, CurrencyArgs>['Args']
   /** Formwright's currency `<input>`. */
   Element: HTMLElement
 }
@@ -37,9 +37,6 @@ export class CurrencyControl extends Component<CurrencyControlSignature> {
       @describedBy={{@describedBy}}
       @placeholder={{@placeholder}}
       @label={{@label}}
-      @min={{@min}}
-      @max={{@max}}
-      @step={{@step}}
       @currency={{@currency}}
       @locale={{this.locale}}
       class={{CLASSES}}

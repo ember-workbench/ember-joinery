@@ -1,9 +1,9 @@
 # Viewport
 
-Knowing when elements scroll into view, without an `IntersectionObserver` for each: `viewport()`
-is the app's shared observers, and `InViewport` renders its block only once it comes near the
-view, for content below the fold that is expensive to render. They are ember-primitives'
-`viewport` and `InViewport`.
+Watch for elements that scroll into view, without an `IntersectionObserver` for each.
+`viewport()` is the app's shared observers. `InViewport` renders its block only when it comes
+near the view. It is for content below the fold that is expensive to render. They are
+ember-primitives' `viewport` and `InViewport`.
 
 <Example @name="viewport-deferred" @title="Comments rendered as they scroll in" />
 
@@ -20,9 +20,9 @@ import { InViewport } from '@ember-joinery/primitives/viewport'
 ```
 
 Until it comes near the view, `InViewport` renders an empty element (a `div`, or `@tagName`)
-with its attributes, to be watched; give it the size the content will have, so the page doesn't
-jump. Once the block renders it stays. With `@mode="replace"`, the block takes the element's
-place rather than going inside it.
+with its attributes. The observer watches this element. Give it the size that the content will
+have, so the page does not jump. After the block renders, it stays. With `@mode="replace"`, the
+block takes the element's place, and does not go inside it.
 
 ### Contain mode (the default)
 
@@ -44,7 +44,8 @@ With `@mode="replace"`, the block takes the element's place, and the element goe
 
 ### The shared observers
 
-For your own observing, `viewport(this)` is one set of observers per app (per test, in tests):
+To observe elements yourself, use `viewport(this)`: one set of observers for each app (each
+test, in tests):
 
 <Example @name="viewport-visibility" @title="Watching an element with the shared observer" />
 
@@ -65,8 +66,9 @@ class Video extends Component {
 ```
 
 Every element observed with the same options shares one `IntersectionObserver`. The callback
-hears where the element is at the start, then each time it crosses into or out of view (or past
-a threshold). Pass `unobserve` the same function, as with `removeEventListener`.
+runs at the start, with where the element is. It runs again each time the element crosses into
+or out of view (or past a threshold). Pass `unobserve` the same function, as with
+`removeEventListener`.
 
 ## API
 
@@ -78,30 +80,41 @@ a threshold). Pass `unobserve` the same function, as with `removeEventListener`.
 | `@tagName`    | `string`                 | `div`     | The element's tag                                         |
 | `@rootMargin` | `string`                 | `0px`     | How near counts, as `IntersectionObserver`'s `rootMargin` |
 
-`viewport(context).observe(element, callback, options?)` and `.unobserve(element, callback)`;
-the options are `rootMargin` and `threshold`, as `IntersectionObserver` takes them.
+`viewport(context).observe(element, callback, options?)` and `.unobserve(element, callback)`.
+The options are `rootMargin` and `threshold`, as `IntersectionObserver` takes them.
 
 ### From ember-primitives
 
-The same, plus `InViewport`'s `@rootMargin`. ember-primitives' `viewport` shares one observer
-and ignores the options its docs describe; Joinery's honours them, with one observer for each
-set of options.
+It is the same, plus `InViewport`'s `@rootMargin`. ember-primitives' `viewport` shares one
+observer, and ignores the options that its docs describe. Joinery's uses them, with one observer
+for each set of options.
 
 ## Testing
 
 `settled()` waits for each observed element's first report. A scroll's reports come in the next
-frame, so `@ember-joinery/test-support` has `scrollIntoView(target)`, which scrolls to an element
-(or selector) as a user would and waits for them, and `waitForObservers()` for after any other
-change:
+frame. Thus `@ember-joinery/test-support` has `scrollIntoView(target)`, which scrolls to an
+element (or selector) as a user would and waits for them. For any other change, it has
+`waitForObservers()`:
 
 ```ts
 import { scrollIntoView } from '@ember-joinery/test-support'
+import { ComponentHarness, Harness, role, testId } from '@harnessed-ts/core'
+import { ember } from '@harnessed-ts/ember'
+
+// The comments load when <InViewport data-test-comments> scrolls into view.
+@Harness({ host: role('article') })
+class ArticleHarness extends ComponentHarness {
+  async commentCount(): Promise<number> {
+    return this.elementBy(testId('comment')).count()
+  }
+}
 
 await render(<template><Article /></template>)
-assert.dom('[data-test-comment]').doesNotExist()
+const article = new ArticleHarness(ember())
+await article.commentCount.should.equal(0)
 await scrollIntoView('[data-test-comments]')
-assert.dom('[data-test-comment]').exists({ count: 3 })
+await article.commentCount.should.equal(3)
 ```
 
-`InViewport` has no harness of its own: it is a transparent wrapper, and marking it as a
-component would take the parts inside it from the harness of the component around it.
+`InViewport` has no harness of its own, because it is a transparent wrapper. A component mark on
+it would take its parts from the harness of the component around it.

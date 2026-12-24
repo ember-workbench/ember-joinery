@@ -8,15 +8,15 @@ import InputDisabled from 'docs-app/examples/input-disabled'
 module('Example | input-disabled', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a disabled email input, its field dimmed', async function (assert) {
+  test('a disabled email input, its field dimmed', async function () {
     await render(<template><InputDisabled /></template>)
     const field = new FieldHarness()
     const email = field.find(InputHarness)
 
-    assert.true(email.isDisabled)
-    assert.true(field.isDisabled)
-    assert.strictEqual(getComputedStyle(field.labelElement!).opacity, '0.5')
-    assert.strictEqual(field.description, 'This field is currently disabled.')
+    await email.read('isDisabled').should.be.true()
+    await field.read('isDisabled').should.be.true()
+    await field.styleOf('labelElement', 'opacity').should.equal('0.5')
+    await field.read('description').should.equal('This field is currently disabled.')
     await a11yAudit()
   })
 })

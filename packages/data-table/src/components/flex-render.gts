@@ -1,7 +1,7 @@
-import { isBoolean, isFunction, isNumber, isObject, isString } from '@sindresorhus/is'
+import { isFunction, isObject } from '@sindresorhus/is'
 import Component from '@glimmer/component'
 import { getComponentTemplate } from '@ember/component'
-import { isHTMLSafe, type SafeString } from '@ember/template'
+import type { SafeString } from '@ember/template'
 import type { ComponentLike } from '@glint/template'
 import type {
   CellContext,
@@ -10,6 +10,7 @@ import type {
   RowData,
   TableFeatures,
 } from '@ember-lattice/core'
+import { drawable } from '../-private/text.ts'
 
 /**
  * What a FlexRender reads of a cell, whatever its table's features: its column's definition and
@@ -109,15 +110,6 @@ interface Resolved {
   component?: Rendered
   args?: AnyContext
   text?: string | number | SafeString
-}
-
-/** `null`, `undefined` and booleans draw nothing, as in React; anything else draws as text. */
-function drawable(value: unknown): string | number | SafeString | undefined {
-  if (value === null || value === undefined || isBoolean(value)) return undefined
-  if (isString(value) || isNumber(value) || isHTMLSafe(value)) {
-    return value as string | number | SafeString
-  }
-  return String(value)
 }
 
 function resolve(template: unknown, given: object): Resolved {

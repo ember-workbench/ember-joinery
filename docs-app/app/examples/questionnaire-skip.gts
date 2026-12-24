@@ -1,12 +1,6 @@
 import Component from '@glimmer/component'
 import { Questionnaire, toast, type QuestionnaireItemStatus } from '@ember-joinery/ember'
 
-const items = [
-  { name: 'task', required: true },
-  { name: 'constraints' },
-  { name: 'review', required: true },
-]
-
 export default class QuestionnaireSkipExample extends Component {
   constraintStatus: QuestionnaireItemStatus = 'unanswered'
 
@@ -34,7 +28,6 @@ export default class QuestionnaireSkipExample extends Component {
     <Questionnaire
       class="mx-auto max-w-md"
       @defaultItem="task"
-      @items={{items}}
       @onSubmit={{this.handleSubmit}}
       as |q|
     >

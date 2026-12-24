@@ -2,41 +2,43 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { MenubarHarness, pressKey } from '@ember-joinery/test-support'
+import { MenubarHarness, pressKey, the } from '@ember-joinery/test-support'
 import MenubarRtl from 'docs-app/examples/menubar-rtl'
 
 module('Example | menubar-rtl', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('in Arabic, right to left: ArrowLeft opens the next menu, and submenus open to the left', async function (assert) {
+  test('in Arabic, right to left: ArrowLeft opens the next menu, and submenus open to the left', async function () {
     await render(
       <template>
         <div dir="rtl"><MenubarRtl /></div>
       </template>,
     )
     const menubar = new MenubarHarness()
-    assert.deepEqual(menubar.menus, ['ملف', 'تعديل', 'عرض', 'الملفات الشخصية'])
+    await menubar.read('menus').should.eql(['ملف', 'تعديل', 'عرض', 'الملفات الشخصية'])
     const file = menubar.menu('ملف')
     await file.openWithKeyboard()
-    assert.strictEqual(file.highlighted, 'علامة تبويب جديدة')
+    await the(file.highlighted).should.equal('علامة تبويب جديدة')
     const share = file.sub('مشاركة')
     await share.openWithKeyboard()
-    assert.true(share.isOpen)
-    assert.strictEqual(share.side, 'left')
+    await the(share.isOpen).should.be.true()
+    await the(share.side).should.equal('left')
     await a11yAudit()
     await pressKey('ArrowRight')
-    assert.false(share.isOpen, 'ArrowRight closes the submenu')
+    // ArrowRight closes the submenu
+    await the(share.isOpen).should.be.false()
     await pressKey('ArrowLeft')
     await pressKey('ArrowLeft')
-    assert.strictEqual(menubar.openMenu, 'تعديل', 'ArrowLeft moves on to the next menu')
+    // ArrowLeft moves on to the next menu
+    await menubar.read('openMenu').should.equal('تعديل')
     await pressKey('ArrowLeft')
     await pressKey('ArrowLeft')
     const profiles = menubar.menu('الملفات الشخصية')
-    assert.strictEqual(menubar.openMenu, 'الملفات الشخصية')
-    assert.true(profiles.isChecked('Benoit'))
+    await menubar.read('openMenu').should.equal('الملفات الشخصية')
+    await the(profiles.isChecked('Benoit')).should.be.true()
     await profiles.select('Andy')
     await profiles.open()
-    assert.true(profiles.isChecked('Andy'))
+    await the(profiles.isChecked('Andy')).should.be.true()
     await a11yAudit()
   })
 })

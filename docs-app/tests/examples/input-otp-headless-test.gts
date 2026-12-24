@@ -8,19 +8,21 @@ import InputOTPHeadless from 'docs-app/examples/input-otp-headless'
 module('Example | input-otp-headless', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('slots of its own, drawn from the state it yields', async function (assert) {
+  test('slots of its own, drawn from the state it yields', async function () {
     await render(<template><InputOTPHeadless /></template>)
     const code = new InputOTPHarness()
-    assert.strictEqual(code.label, 'Code sent to your phone')
-    assert.strictEqual(code.slots.length, 4)
-    assert.strictEqual(getComputedStyle(code.element).display, 'flex', 'its @containerClass')
+    await code.read('label').should.equal('Code sent to your phone')
+    await code.read('slots').should.have.length(4)
+    // its @containerClass
+    await code.styleOf('element', 'display').should.equal('flex')
 
     await code.focus()
-    assert.strictEqual(code.activeIndex, 0)
-    assert.true(code.hasCaret(0), 'its own caret, where the next digit goes')
+    await code.read('activeIndex').should.equal(0)
+    // its own caret, where the next digit goes
+    await code.read('hasCaret', 0).should.be.true()
     await code.typeIn('42')
-    assert.deepEqual(code.chars, ['4', '2', '', ''])
-    assert.true(code.hasCaret(2))
+    await code.read('chars').should.eql(['4', '2', '', ''])
+    await code.read('hasCaret', 2).should.be.true()
     await a11yAudit()
   })
 })

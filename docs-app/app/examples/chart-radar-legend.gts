@@ -1,10 +1,5 @@
 import { Card, Icon } from '@ember-joinery/ember'
-import {
-  ChartContainer,
-  ChartLegendContent,
-  ChartTooltipContent,
-  type ChartConfig,
-} from '@ember-joinery/chart'
+import { ChartContainer, ChartLegendContent, ChartTooltipContent } from '@ember-joinery/chart'
 import { TrendingUp } from 'lucide'
 
 const chartData = [
@@ -15,17 +10,6 @@ const chartData = [
   { month: 'May', desktop: 209, mobile: 130 },
   { month: 'June', desktop: 214, mobile: 140 },
 ]
-
-const chartConfig = {
-  desktop: {
-    label: 'Desktop',
-    color: 'var(--chart-1)',
-  },
-  mobile: {
-    label: 'Mobile',
-    color: 'var(--chart-2)',
-  },
-} satisfies ChartConfig
 
 const margin = { top: -40, bottom: -10, left: 0, right: 0 }
 
@@ -38,11 +22,9 @@ const margin = { top: -40, bottom: -10, left: 0, right: 0 }
       </card.Description>
     </card.Header>
     <card.Content>
-      <ChartContainer
-        @config={{chartConfig}}
-        class="mx-auto aspect-square max-h-[250px]"
-        as |chart|
-      >
+      <ChartContainer class="mx-auto aspect-square max-h-[250px]" as |chart|>
+        <chart.Series @key="desktop" @label="Desktop" @color="var(--chart-1)" />
+        <chart.Series @key="mobile" @label="Mobile" @color="var(--chart-2)" />
         <chart.RadarChart @data={{chartData}} @margin={{margin}} as |c|>
           <c.ChartTooltip
             @cursor={{false}}

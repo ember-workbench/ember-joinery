@@ -24,15 +24,6 @@ export const browsers = [
   { browser: 'other', visitors: 90, fill: 'var(--color-other)' },
 ]
 
-export const browserConfig = {
-  visitors: { label: 'Visitors' },
-  chrome: { label: 'Chrome', color: 'var(--chart-1)' },
-  safari: { label: 'Safari', color: 'var(--chart-2)' },
-  firefox: { label: 'Firefox', color: 'var(--chart-3)' },
-  edge: { label: 'Edge', color: 'var(--chart-4)' },
-  other: { label: 'Other', color: 'var(--chart-5)' },
-} satisfies ChartConfig
-
 export const monthAbbr = (value: string) => value.slice(0, 3)
 
 /** What a chart hands its tooltip for January. */

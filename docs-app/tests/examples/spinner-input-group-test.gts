@@ -8,15 +8,16 @@ import SpinnerInputGroup from 'docs-app/examples/spinner-input-group'
 module('Example | spinner-input-group', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a disabled input and textarea, validating, each with a spinner', async function (assert) {
+  test('a disabled input and textarea, validating, each with a spinner', async function () {
     await render(<template><SpinnerInputGroup /></template>)
     const [input, textarea] = InputGroupHarness.findAll()
-    assert.true(input!.isDisabled)
-    assert.true(textarea!.isDisabled)
-    assert.strictEqual(getComputedStyle(input!.element).opacity, '0.5', 'has-disabled:opacity-50')
-    assert.true(input!.find(SpinnerHarness).exists)
-    assert.strictEqual(textarea!.addonText('block-end'), 'Validating... Send')
-    assert.strictEqual(textarea!.find(ButtonHarness).label, 'Send')
+    await input!.read('isDisabled').should.be.true()
+    await textarea!.read('isDisabled').should.be.true()
+    // has-disabled:opacity-50
+    await input!.styleOf('element', 'opacity').should.equal('0.5')
+    await input!.find(SpinnerHarness).read('exists').should.be.true()
+    await textarea!.read('addonText', 'block-end').should.equal('Validating... Send')
+    await textarea!.find(ButtonHarness).read('label').should.equal('Send')
     await a11yAudit()
   })
 })

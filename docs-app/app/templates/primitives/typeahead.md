@@ -1,8 +1,9 @@
 # Typeahead
 
-In a menu, a listbox or a select, typing the start of an item's text moves to it. This is the
-search Radix's menus and select share: keys add up for a second, so "bl" goes past "Banana" to
-"Blueberry", and pressing one letter again moves on to the next item starting with it.
+In a menu, a listbox or a select, type the start of an item's text to move to it. This is the
+search that Radix's menus and select share. Keys add up for a second, so "bl" goes past "Banana"
+to "Blueberry". If you press one letter again, focus moves on to the next item that starts with
+it.
 
 <Example @name="typeahead-listbox" @title="A listbox" />
 
@@ -21,18 +22,18 @@ import { typeahead } from '@ember-joinery/primitives/typeahead'
 </template>
 ```
 
-It searches the focusable elements inside (those with `tabindex="-1"` too), leaving out any
-with `aria-disabled="true"` or `data-disabled`, by their text. It goes well with a roving
-focus group, as in the example above.
+It searches the text of the focusable elements inside (also those with `tabindex="-1"`). It
+leaves out any with `aria-disabled="true"` or `data-disabled`. It goes well with a roving focus
+group, as in the example above.
 
-While a search is under way, Space is part of it. The modifier hears keys before the items do
-and prevents that Space, so a button isn't pressed, and an item's own handler sees
+While a search is under way, Space is part of it. The modifier gets keys before the items do,
+and prevents that Space. Thus Space does not press a button, and an item's own handler sees
 `event.defaultPrevented`. A part's listeners skip a prevented event by themselves, as Radix's
-do. A Space with no search under way presses the item as usual. The search clears a second
-after the last key, and when focus leaves the container.
+do. A Space with no search under way presses the item as usual. The search clears a second after
+the last key, and when focus leaves the container.
 
-For something other than moving focus, such as a closed select whose trigger changes its value
-as you type, use the pieces:
+For something other than a focus move, use the pieces. An example is a closed select whose
+trigger changes its value as you type:
 
 ```ts
 import { Typeahead, getNextMatch, isTypeaheadKey } from '@ember-joinery/primitives/typeahead'
@@ -61,7 +62,7 @@ character with no Ctrl, Alt or Meta. Call `dispose()` on a `Typeahead` when its 
 | `timeout`         | `number`                                            | `1000`                 | How long a search lasts, in ms |
 | `disabled`        | `boolean`                                           | `false`                | Turn it off                    |
 
-Give `textValue` for items whose text isn't what a user would type, such as an icon and a label.
+Give `textValue` for items whose text is not what a user types, such as an icon and a label.
 
 ## Keyboard interactions
 
@@ -76,7 +77,7 @@ Give `textValue` for items whose text isn't what a user would type, such as an i
 import { typeKeys } from '@ember-joinery/test-support'
 
 await typeKeys('bl') // a key press on the focused element for each character
-assert.strictEqual(listbox.focused, 'Blueberry')
+await listbox.read('focused').should.equal('Blueberry')
 ```
 
-`typeKeys` sends key events only, so it doesn't put text in an input; use `typeIn` for that.
+`typeKeys` sends key events only, so it does not put text in an input. Use `typeIn` for that.

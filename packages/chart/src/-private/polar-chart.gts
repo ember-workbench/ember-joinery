@@ -18,7 +18,7 @@ import { modifier } from 'ember-modifier'
 import type { ComponentLike, WithBoundArgs } from '@glint/template'
 import { idFor } from '@ember-joinery/primitives/id'
 import { resizeObserver } from '@ember-joinery/primitives/resize-observer'
-import { Registry } from './registry.ts'
+import { PartRegistry } from '@ember-joinery/primitives/part-registry'
 import {
   tooltipTranslate,
   tooltipTransition,
@@ -300,7 +300,7 @@ const Surface: TOC<SurfaceSignature> = <template>
       <desc>{{@chart.args.desc}}</desc>
       {{!
         The block registers the chart's parts (and can hold <defs>). Nothing above it may read
-        them, in this render or a later one: see ./registry.ts.
+        them, in this render or a later one: see PartRegistry in @ember-joinery/primitives.
       }}
       {{yield}}
       {{#if @chart.geometry}}
@@ -797,7 +797,7 @@ const Surface: TOC<SurfaceSignature> = <template>
 </template>
 
 export default class PolarChart extends Component<PolarChartSignature> implements PolarRegistrar {
-  readonly #parts = new Registry<PolarPart | ChartPart>()
+  readonly #parts = new PartRegistry<PolarPart | ChartPart>()
   readonly chartId = idFor(this, 'chart')
 
   @tracked containerSize: { width: number; height: number } | null = null

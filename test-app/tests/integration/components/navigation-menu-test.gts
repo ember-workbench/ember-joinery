@@ -6,7 +6,8 @@ import { render, settled } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
 import { NavigationMenu, navigationMenuTriggerStyle } from '@ember-joinery/ember'
-import { NavigationMenuHarness, pressKey, tab } from '@ember-joinery/test-support'
+import { NavigationMenuHarness, pressKey, tab, the } from '@ember-joinery/test-support'
+import { Nav } from 'test-app/tests/helpers/harnesses/components/navigation-menu'
 
 /** A rendered length in pixels. */
 const px = (value: string) => Number.parseFloat(value)
@@ -68,60 +69,48 @@ const classes = (element: Element) => rendering(element).classes
 module('Integration | components | navigation-menu', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it renders upstream’s classes and slots, with a viewport', async function (assert) {
+  test('it renders upstream’s classes and slots, with a viewport', async function () {
     await render(<template><Demo /></template>)
-    const nav = new NavigationMenuHarness('site')
-    assert
-      .dom(nav.element)
-      .hasClass('jn-navigation-menu')
-      .hasClass('group/navigation-menu')
-      .hasAttribute('data-slot', 'navigation-menu')
-      .hasAttribute('data-viewport', 'true')
-    assert
-      .dom(nav.list)
-      .hasClass('jn-navigation-menu-list')
-      .hasClass('group')
-      .hasAttribute('data-slot', 'navigation-menu-list')
-    assert.dom('[data-slot="navigation-menu-item"]', nav.list).exists({ count: 3 })
-    assert.dom('[data-slot="navigation-menu-item"]', nav.list).hasClass('jn-navigation-menu-item')
+    const nav = new Nav('site')
+    await nav.classesOf().should.include('jn-navigation-menu')
+    await nav.classesOf().should.include('group/navigation-menu')
+    await nav.attributeOf('element', 'data-slot').should.equal('navigation-menu')
+    await nav.attributeOf('element', 'data-viewport').should.equal('true')
+    await nav.classesOf('list').should.include('jn-navigation-menu-list')
+    await nav.classesOf('list').should.include('group')
+    await nav.attributeOf('list', 'data-slot').should.equal('navigation-menu-list')
+    await nav.read('itemCount').should.equal(3)
+    await nav.classesOf('firstItem').should.include('jn-navigation-menu-item')
     const start = nav.item('Getting started')
-    assert
-      .dom(start.trigger)
-      .hasClass('jn-navigation-menu-trigger')
-      .hasClass('group/navigation-menu-trigger')
-      .hasClass('group')
-      .hasAttribute('data-slot', 'navigation-menu-trigger')
-    assert
-      .dom('svg.jn-navigation-menu-trigger-icon', start.trigger)
-      .hasAttribute('aria-hidden', 'true')
-    assert
-      .dom(nav.listLink('Docs'))
-      .hasClass('jn-navigation-menu-link')
-      .hasClass('jn-navigation-menu-trigger', 'navigationMenuTriggerStyle() gives a link the look')
-      .hasAttribute('data-slot', 'navigation-menu-link')
-    assert.dom('.jn-navigation-menu-viewport-wrapper', nav.element).exists('always there')
+    await nav.classesOf(start.trigger).should.include('jn-navigation-menu-trigger')
+    await nav.classesOf(start.trigger).should.include('group/navigation-menu-trigger')
+    await nav.classesOf(start.trigger).should.include('group')
+    await nav.attributeOf(start.trigger, 'data-slot').should.equal('navigation-menu-trigger')
+    await nav.attributeOf(nav.triggerIconOf('Getting started'), 'aria-hidden').should.equal('true')
+    const docs = nav.listLink('Docs')
+    await nav.classesOf(docs).should.include('jn-navigation-menu-link')
+    // navigationMenuTriggerStyle() gives a link the look
+    await nav.classesOf(docs).should.include('jn-navigation-menu-trigger')
+    await nav.attributeOf(docs, 'data-slot').should.equal('navigation-menu-link')
+    // always there
+    await nav.locate('viewportWrapper').should.not.be.absent()
     await a11yAudit()
 
     await start.open()
-    assert
-      .dom(nav.viewport)
-      .hasClass('jn-navigation-menu-viewport')
-      .hasAttribute('data-slot', 'navigation-menu-viewport')
-      .hasAttribute('data-state', 'open')
-    assert.strictEqual(
-      nav.viewport!.parentElement!.className,
+    await nav.classesOf('viewport').should.include('jn-navigation-menu-viewport')
+    await nav.attributeOf('viewport', 'data-slot').should.equal('navigation-menu-viewport')
+    await nav.attributeOf('viewport', 'data-state').should.equal('open')
+    // in its wrapper
+    await the(nav.viewport!.parentElement!.className).should.equal(
       'jn-navigation-menu-viewport-wrapper',
-      'in its wrapper',
     )
-    assert
-      .dom(start.content)
-      .hasClass('jn-navigation-menu-content')
-      .hasAttribute('data-slot', 'navigation-menu-content')
-    assert.dom(start.link('Introduction')).hasClass('jn-navigation-menu-link')
+    await nav.classesOf(start.content).should.include('jn-navigation-menu-content')
+    await nav.attributeOf(start.content, 'data-slot').should.equal('navigation-menu-content')
+    await nav.classesOf(start.link('Introduction')).should.include('jn-navigation-menu-link')
     await a11yAudit()
   })
 
-  test('its style sheet sizes and places it, without Tailwind', async function (assert) {
+  test('its style sheet sizes and places it, without Tailwind', async function () {
     await render(
       <template>
         <div style="position: fixed; top: 100px; left: 100px; width: 1000px">
@@ -129,95 +118,107 @@ module('Integration | components | navigation-menu', function (hooks) {
         </div>
       </template>,
     )
-    const nav = new NavigationMenuHarness()
-    const root = getComputedStyle(nav.element)
-    assert.strictEqual(root.display, 'flex')
-    assert.strictEqual(root.position, 'relative')
-    assert.strictEqual(root.justifyContent, 'center')
-    const list = getComputedStyle(nav.list)
-    assert.strictEqual(list.display, 'flex')
-    assert.strictEqual(list.listStyleType, 'none')
+    const nav = new Nav()
+    await nav.styleOf('element', 'display').should.equal('flex')
+    await nav.styleOf('element', 'position').should.equal('relative')
+    await nav.styleOf('element', 'justify-content').should.equal('center')
+    await nav.styleOf('list', 'display').should.equal('flex')
+    await nav.styleOf('list', 'list-style-type').should.equal('none')
 
     const start = nav.item('Getting started')
-    const trigger = getComputedStyle(start.trigger)
-    assert.strictEqual(trigger.display, 'inline-flex')
-    assert.strictEqual(trigger.height, '36px', 'h-9')
-    assert.strictEqual(trigger.paddingInlineStart, '10px', 'px-2.5')
-    assert.strictEqual(trigger.paddingTop, '6px', 'py-1.5')
-    assert.strictEqual(trigger.borderTopLeftRadius, '10px', 'rounded-lg')
-    assert.strictEqual(px(trigger.fontSize), 14, 'text-sm')
-    assert.strictEqual(trigger.fontWeight, '500', 'font-medium')
-    const docs = getComputedStyle(nav.listLink('Docs'))
-    assert.strictEqual(
-      docs.paddingInlineStart,
-      '10px',
-      'a link with navigationMenuTriggerStyle() takes the trigger’s px-2.5, as tailwind-merge gives it upstream',
-    )
-    assert.strictEqual(docs.paddingTop, '6px', 'and its py-1.5, over the link’s p-2')
-    assert.strictEqual(docs.height, '36px', 'h-9')
-    assert.strictEqual(docs.fontWeight, '500', 'font-medium')
-    const icon = start.trigger.querySelector('svg')!
-    assert.strictEqual(getComputedStyle(icon).width, '12px', 'its chevron is size-3')
-    assert.strictEqual(getComputedStyle(icon).marginInlineStart, '4px', 'ms-1')
+    const trigger = start.trigger
+    await nav.styleOf(trigger, 'display').should.equal('inline-flex')
+    // h-9
+    await nav.styleOf(trigger, 'height').should.equal('36px')
+    // px-2.5
+    await nav.styleOf(trigger, 'padding-inline-start').should.equal('10px')
+    // py-1.5
+    await nav.styleOf(trigger, 'padding-top').should.equal('6px')
+    // rounded-lg
+    await nav.styleOf(trigger, 'border-top-left-radius').should.equal('10px')
+    // text-sm
+    await the(px(await nav.styleOf(trigger, 'font-size'))).should.equal(14)
+    // font-medium
+    await nav.styleOf(trigger, 'font-weight').should.equal('500')
+    const docs = nav.listLink('Docs')
+    // a link with navigationMenuTriggerStyle() takes the trigger’s px-2.5, as tailwind-merge gives it upstream
+    await nav.styleOf(docs, 'padding-inline-start').should.equal('10px')
+    // and its py-1.5, over the link’s p-2
+    await nav.styleOf(docs, 'padding-top').should.equal('6px')
+    // h-9
+    await nav.styleOf(docs, 'height').should.equal('36px')
+    // font-medium
+    await nav.styleOf(docs, 'font-weight').should.equal('500')
+    const icon = nav.chevronOf('Getting started')
+    // its chevron is size-3
+    await nav.styleOf(icon, 'width').should.equal('12px')
+    // ms-1
+    await nav.styleOf(icon, 'margin-inline-start').should.equal('4px')
 
     await start.open()
     const viewport = nav.viewport!
     finishAnimations(nav.element)
     const content = start.content!
-    const v = getComputedStyle(viewport)
-    assert.strictEqual(v.backgroundColor, token('--popover'), 'bg-popover')
-    assert.strictEqual(v.borderTopLeftRadius, '10px', 'rounded-lg')
-    assert.notStrictEqual(v.boxShadow, 'none', 'shadow and its ring')
-    assert.strictEqual(v.overflow, 'hidden')
-    assert.strictEqual(v.marginTop, '6px', 'mt-1.5')
+    // bg-popover
+    await nav.styleOf(viewport, 'background-color').should.equal(token('--popover'))
+    // rounded-lg
+    await nav.styleOf(viewport, 'border-top-left-radius').should.equal('10px')
+    // shadow and its ring
+    await nav.styleOf(viewport, 'box-shadow').should.not.equal('none')
+    await nav.styleOf(viewport, 'overflow').should.equal('hidden')
+    // mt-1.5
+    await nav.styleOf(viewport, 'margin-top').should.equal('6px')
     // The test container is drawn at half size, so these compare layout sizes, not rects.
-    assert.strictEqual(viewport.offsetWidth, content.offsetWidth, 'as wide as the content')
-    assert.strictEqual(viewport.offsetHeight, content.offsetHeight, 'and as tall')
-    assert.strictEqual(content.offsetWidth, 384 + 8, 'the content’s own width, and its p-1')
+    // as wide as the content
+    await the(viewport.offsetWidth).should.equal(content.offsetWidth)
+    // and as tall
+    await the(viewport.offsetHeight).should.equal(content.offsetHeight)
+    // the content’s own width, and its p-1
+    await the(content.offsetWidth).should.equal(384 + 8)
     const wrapper = viewport.parentElement!
-    assert.strictEqual(wrapper.offsetTop, nav.element.offsetHeight, 'below the menu (top-full)')
-    assert.strictEqual(viewport.offsetTop, 6, 'mt-1.5')
-    assert.strictEqual(getComputedStyle(content).position, 'absolute', 'md:absolute')
-    assert.notStrictEqual(
-      getComputedStyle(start.trigger).backgroundColor,
-      'rgba(0, 0, 0, 0)',
-      'the open trigger is tinted (data-open:bg-muted/50)',
-    )
-    assert.strictEqual(
-      getComputedStyle(icon).rotate,
-      '180deg',
-      'the chevron turns while it is open',
-    )
-    const link = getComputedStyle(start.link('Introduction'))
-    assert.strictEqual(link.paddingTop, '8px', 'p-2')
-    assert.strictEqual(link.borderTopLeftRadius, '8px', 'rounded-md, in a content')
+    // below the menu (top-full)
+    await the(wrapper.offsetTop).should.equal(nav.element.offsetHeight)
+    // mt-1.5
+    await the(viewport.offsetTop).should.equal(6)
+    // md:absolute
+    await nav.styleOf(content, 'position').should.equal('absolute')
+    // the open trigger is tinted (data-open:bg-muted/50)
+    await nav.styleOf(start.trigger, 'background-color').should.not.equal('rgba(0, 0, 0, 0)')
+    // the chevron turns while it is open
+    await nav.styleOf(icon, 'rotate').should.equal('180deg')
+    const link = start.link('Introduction')
+    // p-2
+    await nav.styleOf(link, 'padding-top').should.equal('8px')
+    // rounded-md, in a content
+    await nav.styleOf(link, 'border-top-left-radius').should.equal('8px')
     await a11yAudit()
 
     await nav.item('Components').open()
     finishAnimations(nav.element)
-    assert.strictEqual(viewport.offsetWidth, 500 + 8, 'the viewport takes the new content’s width')
+    // the viewport takes the new content’s width
+    await the(viewport.offsetWidth).should.equal(500 + 8)
     await a11yAudit()
   })
 
-  test('the keyboard: Tab into the open content and on, Escape back to the trigger', async function (assert) {
+  test('the keyboard: Tab into the open content and on, Escape back to the trigger', async function () {
     await render(<template><Demo /></template>)
     const nav = new NavigationMenuHarness()
     const start = nav.item('Getting started')
     await start.openWithKeyboard()
-    assert.true(start.isOpen)
+    await the(start.isOpen).should.be.true()
     await tab()
-    assert.strictEqual(nav.focused, 'Introduction')
+    await nav.read('focused').should.equal('Introduction')
     await pressKey('ArrowDown')
-    assert.strictEqual(nav.focused, 'Installation')
+    await nav.read('focused').should.equal('Installation')
     await nav.pressEscape()
-    assert.false(start.isOpen)
-    assert.dom(start.trigger).isFocused()
+    await the(start.isOpen).should.be.false()
+    await nav.isFocusedAt(start.trigger).should.be.true()
     await pressKey('ArrowRight')
-    assert.strictEqual(nav.focused, 'Components')
+    await nav.read('focused').should.equal('Components')
     await a11yAudit()
   })
 
-  test('without a viewport, each content is a panel of its own below its trigger', async function (assert) {
+  test('without a viewport, each content is a panel of its own below its trigger', async function () {
     await render(
       <template>
         <div style="position: fixed; top: 100px; left: 100px; width: 1000px">
@@ -225,27 +226,27 @@ module('Integration | components | navigation-menu', function (hooks) {
         </div>
       </template>,
     )
-    const nav = new NavigationMenuHarness()
-    assert.dom(nav.element).hasAttribute('data-viewport', 'false')
-    assert.dom('.jn-navigation-menu-viewport-wrapper', nav.element).doesNotExist()
+    const nav = new Nav()
+    await nav.attributeOf('element', 'data-viewport').should.equal('false')
+    await nav.locate('viewportWrapper').should.be.absent()
     const start = nav.item('Getting started')
     await start.open()
     const content = start.content!
     finishAnimations(content)
-    assert.ok(start.trigger.closest('li')!.contains(content), 'in its item')
-    const style = getComputedStyle(content)
-    assert.strictEqual(style.backgroundColor, token('--popover'), 'bg-popover')
-    assert.strictEqual(style.borderTopLeftRadius, '10px', 'rounded-lg')
-    assert.strictEqual(style.marginTop, '6px', 'mt-1.5')
-    assert.strictEqual(
-      content.offsetTop,
-      start.trigger.offsetHeight + 6,
-      'below its trigger (top-full), 6px off',
-    )
+    // in its item
+    await the(start.trigger.closest('li')!.contains(content)).should.be.true()
+    // bg-popover
+    await nav.styleOf(content, 'background-color').should.equal(token('--popover'))
+    // rounded-lg
+    await nav.styleOf(content, 'border-top-left-radius').should.equal('10px')
+    // mt-1.5
+    await nav.styleOf(content, 'margin-top').should.equal('6px')
+    // below its trigger (top-full), 6px off
+    await the(content.offsetTop).should.equal(start.trigger.offsetHeight + 6)
     await a11yAudit()
   })
 
-  test('the trigger and link modifiers render what Trigger and Link do', async function (assert) {
+  test('the trigger and link modifiers render what Trigger and Link do', async function () {
     await render(
       <template>
         <NavigationMenu as |n|>
@@ -268,25 +269,30 @@ module('Integration | components | navigation-menu', function (hooks) {
     const nav = new NavigationMenuHarness()
     const mine = nav.item('Mine')
     const trigger = nav.trigger('Getting started')
-    assert.deepEqual(classes(mine.trigger), classes(trigger), 'the Trigger’s classes')
-    assert.dom(mine.trigger).hasAttribute('data-slot', 'navigation-menu-trigger')
-    const own = getComputedStyle(mine.trigger)
-    assert.strictEqual(own.height, '36px', 'styled as one: h-9')
-    assert.strictEqual(own.paddingInlineStart, '10px', 'px-2.5')
+    // the Trigger’s classes
+    await the(classes(mine.trigger)).should.eql(classes(trigger))
+    await nav.attributeOf(mine.trigger, 'data-slot').should.equal('navigation-menu-trigger')
+    // styled as one: h-9
+    await nav.styleOf(mine.trigger, 'height').should.equal('36px')
+    // px-2.5
+    await nav.styleOf(mine.trigger, 'padding-inline-start').should.equal('10px')
     await a11yAudit()
 
     await mine.openWithKeyboard()
     await settled()
     const link = mine.link('Own link')
-    assert.deepEqual(classes(link), classes(mine.link('Their link')), 'the Link’s classes')
-    assert.dom(link).hasAttribute('data-slot', 'navigation-menu-link')
-    assert.strictEqual(getComputedStyle(link).paddingTop, '8px', 'styled as one: p-2')
+    // the Link’s classes
+    await the(classes(link)).should.eql(classes(mine.link('Their link')))
+    await nav.attributeOf(link, 'data-slot').should.equal('navigation-menu-link')
+    // styled as one: p-2
+    await nav.styleOf(link, 'padding-top').should.equal('8px')
     await tab()
-    assert.strictEqual(nav.focused, 'Own link', 'Tab goes from your trigger into its content')
+    // Tab goes from your trigger into its content
+    await nav.read('focused').should.equal('Own link')
     await a11yAudit()
   })
 
-  test('the indicator: a small arrow under the open trigger, as wide as it', async function (assert) {
+  test('the indicator: a small arrow under the open trigger, as wide as it', async function () {
     await render(
       <template>
         <div style="position: fixed; top: 100px; left: 100px; width: 1000px">
@@ -294,45 +300,50 @@ module('Integration | components | navigation-menu', function (hooks) {
         </div>
       </template>,
     )
-    const nav = new NavigationMenuHarness()
-    assert.strictEqual(nav.indicator, null, 'not rendered while nothing is open')
+    const nav = new Nav()
+    // not rendered while nothing is open
+    await nav.read('indicator').should.be.null()
     const start = nav.item('Getting started')
     await start.open()
     finishAnimations(nav.element)
     const indicator = nav.indicator!
-    assert
-      .dom(indicator)
-      .hasClass('jn-navigation-menu-indicator')
-      .hasAttribute('data-slot', 'navigation-menu-indicator')
-      .hasAttribute('data-state', 'visible')
-      .hasAttribute('aria-hidden', 'true')
-    assert.strictEqual(indicator.parentElement, nav.list.parentElement, 'in the list’s track')
-    const style = getComputedStyle(indicator)
-    assert.strictEqual(style.display, 'flex')
-    assert.strictEqual(style.height, '6px', 'h-1.5')
-    assert.strictEqual(style.overflow, 'hidden')
-    assert.strictEqual(flexAlignment(style.alignItems), 'flex-end', 'items-end')
-    assert.strictEqual(indicator.offsetTop, nav.list.parentElement!.offsetHeight, 'top-full')
-    assert.strictEqual(indicator.offsetWidth, start.trigger.offsetWidth, 'as wide as the trigger')
-    const arrow = indicator.querySelector('.jn-navigation-menu-indicator-arrow')!
-    const a = getComputedStyle(arrow)
-    assert.strictEqual(a.width, '8px', 'w-2')
-    assert.strictEqual(a.height, '8px', 'h-2')
-    assert.strictEqual(a.rotate, '45deg', 'rotate-45')
-    assert.strictEqual(a.backgroundColor, token('--border'), 'bg-border')
+    await nav.classesOf(indicator).should.include('jn-navigation-menu-indicator')
+    await nav.attributeOf(indicator, 'data-slot').should.equal('navigation-menu-indicator')
+    await nav.attributeOf(indicator, 'data-state').should.equal('visible')
+    await nav.attributeOf(indicator, 'aria-hidden').should.equal('true')
+    // in the list’s track
+    await the(indicator.parentElement).should.equal(nav.list.parentElement)
+    await nav.styleOf(indicator, 'display').should.equal('flex')
+    // h-1.5
+    await nav.styleOf(indicator, 'height').should.equal('6px')
+    await nav.styleOf(indicator, 'overflow').should.equal('hidden')
+    // items-end
+    await the(flexAlignment(await nav.styleOf(indicator, 'align-items'))).should.equal('flex-end')
+    // top-full
+    await the(indicator.offsetTop).should.equal(nav.list.parentElement!.offsetHeight)
+    // as wide as the trigger
+    await the(indicator.offsetWidth).should.equal(start.trigger.offsetWidth)
+    const arrow = nav.indicatorArrow
+    // w-2
+    await nav.styleOf(arrow, 'width').should.equal('8px')
+    // h-2
+    await nav.styleOf(arrow, 'height').should.equal('8px')
+    // rotate-45
+    await nav.styleOf(arrow, 'rotate').should.equal('45deg')
+    // bg-border
+    await nav.styleOf(arrow, 'background-color').should.equal(token('--border'))
     await a11yAudit()
 
     const components = nav.item('Components')
     await components.open()
-    assert.strictEqual(
-      indicator.style.transform,
+    // moved along to the open trigger
+    await the(indicator.style.transform).should.equal(
       `translateX(${components.trigger.offsetLeft}px)`,
-      'moved along to the open trigger',
     )
     await a11yAudit()
   })
 
-  test('@as renders a part as another element, styled the same', async function (assert) {
+  test('@as renders a part as another element, styled the same', async function () {
     await render(
       <template>
         <NavigationMenu @as="div" role="navigation" aria-label="Site" as |n|>
@@ -348,32 +359,29 @@ module('Integration | components | navigation-menu', function (hooks) {
       </template>,
     )
     const nav = new NavigationMenuHarness()
-    assert.dom(nav.element).hasTagName('div').hasClass('jn-navigation-menu')
+    await nav.tagNameOf().should.equal('div')
+    await nav.classesOf().should.include('jn-navigation-menu')
     const start = nav.item('Getting started')
-    assert
-      .dom(start.trigger)
-      .hasTagName('span')
-      .hasClass('jn-navigation-menu-trigger')
-      .hasAttribute('data-slot', 'navigation-menu-trigger')
-      .hasAttribute('aria-expanded', 'false')
-    assert.strictEqual(getComputedStyle(start.trigger).height, '36px', 'h-9')
+    await nav.tagNameOf(start.trigger).should.equal('span')
+    await nav.classesOf(start.trigger).should.include('jn-navigation-menu-trigger')
+    await nav.attributeOf(start.trigger, 'data-slot').should.equal('navigation-menu-trigger')
+    await nav.attributeOf(start.trigger, 'aria-expanded').should.equal('false')
+    // h-9
+    await nav.styleOf(start.trigger, 'height').should.equal('36px')
     await a11yAudit()
 
     await start.open()
-    assert
-      .dom(start.content)
-      .hasTagName('section')
-      .hasClass('jn-navigation-menu-content')
-      .hasAttribute('data-slot', 'navigation-menu-content')
-    assert
-      .dom(start.link('Introduction'))
-      .hasTagName('button')
-      .hasClass('jn-navigation-menu-link')
-      .hasAttribute('data-slot', 'navigation-menu-link')
+    await nav.tagNameOf(start.content).should.equal('section')
+    await nav.classesOf(start.content).should.include('jn-navigation-menu-content')
+    await nav.attributeOf(start.content, 'data-slot').should.equal('navigation-menu-content')
+    const link = start.link('Introduction')
+    await nav.tagNameOf(link).should.equal('button')
+    await nav.classesOf(link).should.include('jn-navigation-menu-link')
+    await nav.attributeOf(link, 'data-slot').should.equal('navigation-menu-link')
     await a11yAudit()
   })
 
-  test('with @viewport={{false}}, n.Viewport places the viewport yourself', async function (assert) {
+  test('with @viewport={{false}}, n.Viewport places the viewport yourself', async function () {
     await render(
       <template>
         <NavigationMenu @viewport={{false}} as |n|>
@@ -387,19 +395,18 @@ module('Integration | components | navigation-menu', function (hooks) {
         </NavigationMenu>
       </template>,
     )
-    const nav = new NavigationMenuHarness()
-    assert.dom('.jn-navigation-menu-viewport-wrapper', nav.element).exists({ count: 1 })
+    const nav = new Nav()
+    await nav.read('viewportWrapperCount').should.equal(1)
     const start = nav.item('Getting started')
     await start.open()
-    assert
-      .dom(nav.viewport)
-      .hasClass('jn-navigation-menu-viewport')
-      .hasAttribute('data-slot', 'navigation-menu-viewport')
-    assert.ok(nav.viewport!.contains(start.content), 'the content shows in it')
+    await nav.classesOf('viewport').should.include('jn-navigation-menu-viewport')
+    await nav.attributeOf('viewport', 'data-slot').should.equal('navigation-menu-viewport')
+    // the content shows in it
+    await the(nav.viewport!.contains(start.content)).should.be.true()
     await a11yAudit()
   })
 
-  test('right to left, the viewport starts at the right', async function (assert) {
+  test('right to left, the viewport starts at the right', async function () {
     await render(
       <template>
         <div style="position: fixed; top: 100px; left: 100px; width: 1000px">
@@ -407,20 +414,16 @@ module('Integration | components | navigation-menu', function (hooks) {
         </div>
       </template>,
     )
-    const nav = new NavigationMenuHarness()
+    const nav = new Nav()
     await nav.item('Getting started').open()
     finishAnimations(nav.element)
     const wrapper = nav.viewport!.parentElement!
-    assert.true(
-      Math.abs(rect(wrapper).right - rect(nav.element).right) <= 1,
-      'start-0 is the right edge',
-    )
-    const icon = nav.trigger('Getting started').querySelector('svg')!
-    assert.strictEqual(getComputedStyle(icon).marginInlineStart, '4px')
-    assert.true(
-      rect(icon).left < rect(nav.trigger('Getting started')).left + 20,
-      'the chevron after the text, on the left',
-    )
+    // start-0 is the right edge
+    await the(Math.abs(rect(wrapper).right - rect(nav.element).right)).should.not.be.above(1)
+    const icon = nav.chevronOf('Getting started')!
+    await nav.styleOf(icon, 'margin-inline-start').should.equal('4px')
+    // the chevron after the text, on the left
+    await the(rect(icon).left).should.be.below(rect(nav.trigger('Getting started')).left + 20)
     await a11yAudit()
   })
 })

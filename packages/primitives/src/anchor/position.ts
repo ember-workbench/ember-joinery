@@ -78,7 +78,12 @@ class Styles {
       else style.removeProperty(property)
     }
     this.#saved.clear()
-    if (!this.#hadAttribute && !style.length) this.element.removeAttribute('style')
+    if (!this.#hadAttribute && !style.length) {
+      // Chrome copies inline styles to the attribute only when it is read. Read it first, or the
+      // copy comes after the remove and leaves `style=""`.
+      void this.element.getAttribute('style')
+      this.element.removeAttribute('style')
+    }
   }
 }
 

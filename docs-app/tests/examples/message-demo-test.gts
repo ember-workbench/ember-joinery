@@ -7,6 +7,7 @@ import {
   BubbleGroupHarness,
   MarkerHarness,
   MessageHarness,
+  the,
 } from '@ember-joinery/test-support'
 import MessageDemo from 'docs-app/examples/message-demo'
 
@@ -25,47 +26,43 @@ const BUT_THE_INITIALS = {
 module('Example | message-demo', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a conversation: your messages at the end, theirs at the start, and a typing status', async function (assert) {
+  test('a conversation: your messages at the end, theirs at the start, and a typing status', async function () {
     await render(<template><MessageDemo /></template>)
     const messages = MessageHarness.findAll()
-    assert.deepEqual(
-      messages.map(message => message.align),
-      ['end', 'start', 'end', 'start'],
-    )
-    assert.deepEqual(
-      messages.map(message => message.bubbles.map(bubble => bubble.text)),
-      [
-        ['Deploying to prod real quick.'],
-        ["It's 4:55 PM. On a Friday."],
-        ["It's a one-line change."],
-        ["It's always a one-line change 😭.", 'Alright, let me take a look.'],
-      ],
-    )
-    assert.deepEqual(
-      messages.map(message => message.bubbles[0]!.variant),
-      ['default', 'muted', 'default', 'muted'],
-    )
+    await the(messages.map(message => message.align)).should.eql(['end', 'start', 'end', 'start'])
+    await the(messages.map(message => message.bubbles.map(bubble => bubble.text))).should.eql([
+      ['Deploying to prod real quick.'],
+      ["It's 4:55 PM. On a Friday."],
+      ["It's a one-line change."],
+      ["It's always a one-line change 😭.", 'Alright, let me take a look.'],
+    ])
+    await the(messages.map(message => message.bubbles[0]!.variant)).should.eql([
+      'default',
+      'muted',
+      'default',
+      'muted',
+    ])
     for (const message of messages) {
       const avatar = message.find(AvatarHarness)
-      assert.true(avatar.isLoaded || avatar.isError, 'its image, or its initials')
+      // its image, or its initials
+      await the(avatar.isLoaded || avatar.isError).should.be.true()
     }
     const mine = messages[0]!.find(AvatarHarness)
-    assert.strictEqual(
-      mine.label,
-      mine.isLoaded ? '@me' : 'ME',
-      'named by its alt, or its initials',
-    )
+    // named by its alt, or its initials
+    await mine.read('label').should.equal(mine.isLoaded ? '@me' : 'ME')
 
     const [, , delivered, grouped] = messages
-    assert.strictEqual(delivered!.footerText, 'Delivered')
+    await delivered!.read('footerText').should.equal('Delivered')
     const group = grouped!.find(BubbleGroupHarness)
-    assert.strictEqual(group.bubbles.length, 2, 'two bubbles in a group')
-    assert.strictEqual(group.bubbles[1]!.reactionsLabel, 'Reactions: thumbs up')
+    // two bubbles in a group
+    await group.read('bubbles').should.have.length(2)
+    await group.bubbles[1]!.read('reactionsLabel').should.equal('Reactions: thumbs up')
 
     const typing = new MarkerHarness()
-    assert.true(typing.isStatus, 'announced as it changes')
-    assert.strictEqual(typing.text, 'Oliver is typing...')
-    assert.dom(typing.content).hasClass('shimmer')
+    // announced as it changes
+    await typing.read('isStatus').should.be.true()
+    await typing.read('text').should.equal('Oliver is typing...')
+    await typing.classesOf('content').should.include('shimmer')
     await a11yAudit(ALL_BUT_CONTRAST)
     await a11yAudit(BUT_THE_INITIALS, { runOnly: ['color-contrast'] })
   })

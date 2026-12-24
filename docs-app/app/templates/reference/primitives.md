@@ -6,7 +6,7 @@ The headless layer: the unstyled, accessible behaviour under every component, an
 pnpm add @ember-joinery/primitives
 ```
 
-Generated from the package's type declarations: each module below is a file of the package,
-and everything it exports is imported from `@ember-joinery/primitives`.
+The guide generates this reference from the package's type declarations. Each module below is a
+file of the package. Import each export from `@ember-joinery/primitives`.
 
 <PackageReference @package="@ember-joinery/primitives" />

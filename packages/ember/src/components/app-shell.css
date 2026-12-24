@@ -1,0 +1,239 @@
+/*
+ * Joinery's own: shadcn/ui has no app shell, so nothing here is ported from upstream's style
+ * sheets, and it is the same in every style. The shell wraps the app, so its elements are
+ * styled by `data-jn-app-shell-*` attributes, not `data-slot` (base.css resets every
+ * `[data-slot]` and all it holds).
+ *
+ * A grid: the header and the footer across, and between them the sidebar, the content and the
+ * aside. `--jn-app-shell-top` and `--jn-app-shell-bottom` are the room the bars take, safe area
+ * included, and 0 without them.
+ */
+:where([data-jn-app-shell]) {
+  --app-shell-header-height: 3.5rem;
+  --app-shell-footer-height: 3.5rem;
+  --jn-app-shell-top: 0px;
+  --jn-app-shell-bottom: 0px;
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'header header header'
+    'sidebar main aside'
+    'footer footer footer';
+  width: 100%;
+  min-width: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  flex: 1 1 0%;
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
+:where([data-jn-app-shell][data-layout='alt']) {
+  grid-template-areas:
+    'sidebar header aside'
+    'sidebar main aside'
+    'sidebar footer aside';
+}
+
+:where([data-jn-app-shell]:has(> [data-jn-app-shell-header])) {
+  --jn-app-shell-top: calc(var(--app-shell-header-height) + var(--jn-safe-top));
+}
+
+:where([data-jn-app-shell]:has(> [data-jn-app-shell-footer])) {
+  --jn-app-shell-bottom: calc(var(--app-shell-footer-height) + var(--jn-safe-bottom));
+}
+
+:where([data-jn-app-shell] > *) {
+  box-sizing: border-box;
+}
+
+/* The skip link: off the top until it has focus. */
+:where([data-jn-app-shell-skip-link]) {
+  position: absolute;
+  inset-block-start: calc(var(--jn-safe-top) + 0.5rem);
+  inset-inline-start: 0.5rem;
+  /* The safe areas are physical sides, so physical margins keep it clear of them. */
+  margin-left: var(--jn-safe-left);
+  margin-right: var(--jn-safe-right);
+  z-index: 50;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-md);
+  background-color: var(--background);
+  color: var(--foreground);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  text-decoration: none;
+  box-shadow: 0 0 0 1px var(--border);
+  transform: translateY(calc(-100% - var(--jn-safe-top) - 1rem));
+}
+
+:where([data-jn-app-shell-skip-link]:focus-visible) {
+  transform: none;
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+:where([data-jn-app-shell-header]) {
+  grid-area: header;
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: var(--jn-app-shell-top);
+  padding-block-start: var(--jn-safe-top);
+  /* The safe areas are physical sides: left is left in each text direction. */
+  padding-left: var(--jn-safe-left);
+  padding-right: var(--jn-safe-right);
+}
+
+:where([data-jn-app-shell-footer]) {
+  grid-area: footer;
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: var(--jn-app-shell-bottom);
+  padding-block-end: var(--jn-safe-bottom);
+  /* The safe areas are physical sides: left is left in each text direction. */
+  padding-left: var(--jn-safe-left);
+  padding-right: var(--jn-safe-right);
+}
+
+:where([data-jn-app-shell-sidebar], [data-jn-app-shell-aside]) {
+  position: sticky;
+  inset-block-start: var(--jn-app-shell-top);
+  align-self: start;
+  min-width: 0;
+  max-height: calc(100vh - var(--jn-app-shell-top) - var(--jn-app-shell-bottom));
+  max-height: calc(100dvh - var(--jn-app-shell-top) - var(--jn-app-shell-bottom));
+  overflow-y: auto;
+}
+
+:where([data-jn-app-shell-sidebar]) {
+  grid-area: sidebar;
+}
+
+:where([data-jn-app-shell-aside]) {
+  grid-area: aside;
+}
+
+/* The pane at the left edge keeps clear of the left safe area, and the same at the right. */
+:where([data-jn-app-shell-sidebar]:dir(ltr), [data-jn-app-shell-aside]:dir(rtl)) {
+  padding-left: var(--jn-safe-left);
+}
+
+:where([data-jn-app-shell-sidebar]:dir(rtl), [data-jn-app-shell-aside]:dir(ltr)) {
+  padding-right: var(--jn-safe-right);
+}
+
+:where(
+  [data-layout='alt'] > [data-jn-app-shell-sidebar],
+  [data-layout='alt'] > [data-jn-app-shell-aside]
+) {
+  inset-block-start: 0;
+  max-height: 100vh;
+  max-height: 100dvh;
+  padding-block: var(--jn-safe-top) var(--jn-safe-bottom);
+}
+
+:where([data-jn-app-shell-main]) {
+  grid-area: main;
+  min-width: 0;
+  scroll-margin-block-start: var(--jn-app-shell-top);
+}
+
+/* Focus lands on the content from the skip link only: it isn't a control, so it shows no ring. */
+:where([data-jn-app-shell-main]:focus) {
+  outline: none;
+}
+
+/*
+ * Fullscreen, the content is what scrolls, so it is in the tab order for the keyboard to scroll
+ * it, and it shows where focus is.
+ */
+:where([data-fullscreen] > [data-jn-app-shell-main]:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+/*
+ * Fullscreen: the shell is the window, and only the content scrolls. The content's box runs
+ * under the bars, padded by their heights, so a glass bar has the content behind it to blur.
+ */
+:where([data-jn-app-shell][data-fullscreen]) {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/*
+ * Fullscreen, the page under the shell has the shell's background and does not bounce: Safari
+ * fills the system rail and the overscroll area with the page's background.
+ */
+:where(html:has([data-jn-app-shell][data-fullscreen])) {
+  background-color: var(--background);
+  overscroll-behavior: none;
+}
+
+:where([data-fullscreen] > [data-jn-app-shell-main]) {
+  grid-row: 1 / -1;
+  grid-column: 2;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding-block: var(--jn-app-shell-top) var(--jn-app-shell-bottom);
+  scroll-padding-block: var(--jn-app-shell-top) var(--jn-app-shell-bottom);
+}
+
+:where(
+  [data-fullscreen] > [data-jn-app-shell-header],
+  [data-fullscreen] > [data-jn-app-shell-footer]
+) {
+  position: relative;
+}
+
+:where(
+  [data-fullscreen] > [data-jn-app-shell-sidebar],
+  [data-fullscreen] > [data-jn-app-shell-aside]
+) {
+  position: relative;
+  inset-block-start: auto;
+  align-self: stretch;
+  max-height: none;
+  min-height: 0;
+}
+
+/*
+ * Joinery's Sidebar in the sidebar region: it is fixed to the window, so under a header (the
+ * default layout) it starts below it and stops above the footer. These rules have a weight, to
+ * beat the sidebar's own.
+ */
+[data-jn-app-shell]:not([data-layout='alt']) [data-jn-app-shell-sidebar] .jn-sidebar-container,
+[data-jn-app-shell]:not([data-layout='alt']) [data-jn-app-shell-aside] .jn-sidebar-container {
+  top: var(--jn-app-shell-top);
+  bottom: var(--jn-app-shell-bottom);
+  height: auto;
+}
+
+/* A Sidebar fixed to the right of the window stops at the shell toolbar. */
+[data-jn-app-shell]:has(> [data-jn-shell-toolbar]) .jn-sidebar-container[data-side='right'] {
+  margin-right: var(--shell-toolbar-width);
+}
+
+/*
+ * A material sidebar region with Joinery's Sidebar in it: the region is the material, so the
+ * Sidebar's own panel draws no fill over it.
+ */
+[data-jn-app-shell-sidebar].jn-material .jn-sidebar-inner,
+[data-jn-app-shell-aside].jn-material .jn-sidebar-inner {
+  background-color: transparent;
+}

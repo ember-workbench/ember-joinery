@@ -2,23 +2,22 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { CodeBlockHarness } from '@ember-joinery/code-block/test-support'
 import CodeBlockTypeset from 'docs-app/examples/code-block-typeset'
+import { ArticleCodeBlock } from 'docs-app/tests/helpers/harnesses/examples/code-block-typeset'
 
 module('Example | code-block-typeset', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a block between the paragraphs of an article', async function (assert) {
+  test('a block between the paragraphs of an article', async function () {
     await render(<template><CodeBlockTypeset /></template>)
-    const block = new CodeBlockHarness()
-    const article = block.element.parentElement!
-    assert.dom(article).hasClass('typeset')
-    assert.dom('h3', article).hasText('Stream a response')
-    assert.dom(block.element.previousElementSibling).hasTagName('p')
-    assert.dom(block.element.nextElementSibling).hasTagName('p')
-    assert.strictEqual(block.title, 'app/api/chat/route.ts')
-    assert.true(block.isNumbered)
-    assert.true(block.isHighlighted)
+    const block = new ArticleCodeBlock()
+    await block.classesOf('article').should.include('typeset')
+    await block.textOf('heading').should.equal('Stream a response')
+    await block.tagNameOf('before').should.equal('p')
+    await block.tagNameOf('after').should.equal('p')
+    await block.read('title').should.equal('app/api/chat/route.ts')
+    await block.read('isNumbered').should.be.true()
+    await block.read('isHighlighted').should.be.true()
     await a11yAudit()
   })
 })

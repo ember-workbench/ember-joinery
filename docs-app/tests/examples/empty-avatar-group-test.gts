@@ -7,6 +7,7 @@ import {
   ButtonHarness,
   EmptyHarness,
   IconHarness,
+  the,
 } from '@ember-joinery/test-support'
 import EmptyAvatarGroup from 'docs-app/examples/empty-avatar-group'
 
@@ -25,39 +26,37 @@ const BUT_THE_INITIALS = {
 module('Example | empty-avatar-group', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('three team avatars, overlapping and in grey, and an invite', async function (assert) {
+  test('three team avatars, overlapping and in grey, and an invite', async function () {
     await render(<template><EmptyAvatarGroup /></template>)
     const empty = new EmptyHarness()
-    assert.strictEqual(empty.title, 'No Team Members')
-    assert.strictEqual(empty.description, 'Invite your team to collaborate on this project.')
+    await empty.read('title').should.equal('No Team Members')
+    await empty.read('description').should.equal('Invite your team to collaborate on this project.')
 
     const avatars = empty.findAll(AvatarHarness)
-    assert.deepEqual(
-      avatars.map(avatar => avatar.label),
+    // each named by its image, or its initials if that fails
+    await the(avatars.map(avatar => avatar.label)).should.eql(
       avatars.map((avatar, index) =>
         avatar.isLoaded
-          ? ['@shadcn', '@maxleiter', '@evilrabbit'][index]
-          : ['CN', 'LR', 'ER'][index],
+          ? ['@shadcn', '@maxleiter', '@evilrabbit'][index]!
+          : ['CN', 'LR', 'ER'][index]!,
       ),
-      'each named by its image, or its initials if that fails',
     )
-    assert.strictEqual(avatars.length, 3)
+    await the(avatars).should.have.length(3)
     for (const avatar of avatars) {
-      const style = getComputedStyle(avatar.element)
-      assert.strictEqual(style.width, '48px', '*:data-[slot=avatar]:size-12')
-      assert.strictEqual(style.filter, 'grayscale(1)', '*:data-[slot=avatar]:grayscale')
-      assert.notStrictEqual(style.boxShadow, 'none', '*:data-[slot=avatar]:ring-2')
+      // *:data-[slot=avatar]:size-12
+      await avatar.styleOf('element', 'width').should.equal('48px')
+      // *:data-[slot=avatar]:grayscale
+      await avatar.styleOf('element', 'filter').should.equal('grayscale(1)')
+      // *:data-[slot=avatar]:ring-2
+      await avatar.styleOf('element', 'box-shadow').should.not.equal('none')
     }
-    assert.strictEqual(
-      getComputedStyle(avatars[0]!.element).marginInlineEnd,
-      '-8px',
-      '-space-x-2: they overlap',
-    )
+    // -space-x-2: they overlap
+    await avatars[0]!.styleOf('element', 'margin-inline-end').should.equal('-8px')
 
     const invite = empty.find(ButtonHarness)
-    assert.strictEqual(invite.label, 'Invite Members')
-    assert.strictEqual(invite.size, 'sm')
-    assert.true(invite.find(IconHarness).isDecorative)
+    await invite.read('label').should.equal('Invite Members')
+    await invite.read('size').should.equal('sm')
+    await invite.find(IconHarness).read('isDecorative').should.be.true()
     await a11yAudit(ALL_BUT_CONTRAST)
     await a11yAudit(BUT_THE_INITIALS, { runOnly: ['color-contrast'] })
   })

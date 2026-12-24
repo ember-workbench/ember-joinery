@@ -1,6 +1,6 @@
 import { isNumber } from '@sindresorhus/is'
 import Component from '@glimmer/component'
-import type { ControlSignature } from '@ember-formwright/ember'
+import type { ControlSignature, RangeArgs } from '@ember-formwright/ember'
 import { Icon, type IconNode, type RatingSize } from '@ember-joinery/ember'
 import { Rating, ratingPercent } from '@ember-joinery/primitives/rating'
 import { VisuallyHidden } from '@ember-joinery/primitives/visually-hidden'
@@ -10,7 +10,7 @@ import { translate } from '@ember-joinery/primitives/i18n'
 import { messages as primitiveMessages } from '@ember-joinery/primitives/messages'
 
 export interface RatingControlSignature {
-  Args: ControlSignature<number | null>['Args'] & {
+  Args: ControlSignature<number | null, RangeArgs>['Args'] & {
     /** Its stars' size, as Rating's `@size`: `sm` 16px, `default` 20px, `lg` 24px. */
     size?: RatingSize
     /** The star: a `lucide` icon. Default lucide's `Star`. */

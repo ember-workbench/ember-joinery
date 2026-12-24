@@ -1,13 +1,13 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
-import { click, render, settled } from '@ember/test-helpers'
+import { render, settled } from '@ember/test-helpers'
 import { on } from '@ember/modifier'
 import { registerDestructor } from '@ember/destroyable'
 import { tracked } from '@glimmer/tracking'
 import type { TOC } from '@ember/component/template-only'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { Consume, Provide } from '@ember-joinery/primitives/dom-context'
-import { Harness } from '@ember-joinery/test-support'
+import { Harness, the } from '@ember-joinery/test-support'
 import { ReadoutHarness } from 'test-app/tests/fixtures/primitives/readout'
 
 class Counter {
@@ -40,10 +40,6 @@ const ConsumeCount: TOC<{ Args: { name: string } }> = <template>
 /** The counter's button: adds one. */
 class AddHarness extends Harness {
   static override component = 'add'
-
-  async click(): Promise<void> {
-    await click(this.element)
-  }
 }
 
 /** The text of the readout named `name`. */
@@ -56,7 +52,7 @@ module('Integration | primitives | dom-context', function (hooks) {
     Counter.destroyed = 0
   })
 
-  test('a consumer reads the nearest provider of its key', async function (assert) {
+  test('a consumer reads the nearest provider of its key', async function () {
     await render(
       <template>
         <Provide @data={{Greeting}}>
@@ -68,14 +64,16 @@ module('Integration | primitives | dom-context', function (hooks) {
       </template>,
     )
     const greeting = new ReadoutHarness()
-    assert.strictEqual(greeting.text, 'hello, world!')
+    await greeting.read('text').should.equal('hello, world!')
     const provider = greeting.element.parentElement!
-    assert.strictEqual(provider.tagName, 'DIV', "inside the provider's element")
-    assert.strictEqual(provider.style.display, 'contents', 'which adds nothing to the layout')
+    // inside the provider's element
+    await the(provider.tagName).should.equal('DIV')
+    // which adds nothing to the layout
+    await the(provider.style.display).should.equal('contents')
     await a11yAudit()
   })
 
-  test('the data is reactive, and every consumer shares one instance', async function (assert) {
+  test('the data is reactive, and every consumer shares one instance', async function () {
     await render(
       <template>
         <Provide @data={{Counter}}>
@@ -94,14 +92,15 @@ module('Integration | primitives | dom-context', function (hooks) {
       </template>,
     )
     const add = new AddHarness()
-    await add.click()
-    await add.click()
-    assert.strictEqual(read('a'), '2')
-    assert.strictEqual(read('b'), '2', 'a deeper consumer sees the same instance')
+    await add.locate().click()
+    await add.locate().click()
+    await the(read('a')).should.equal('2')
+    // a deeper consumer sees the same instance
+    await the(read('b')).should.equal('2')
     await a11yAudit()
   })
 
-  test('two providers with the same key are independent; the nearest wins', async function (assert) {
+  test('two providers with the same key are independent; the nearest wins', async function () {
     const outer = Object.assign(new Counter(), { count: 1 })
     const inner = Object.assign(new Counter(), { count: 5 })
     await render(
@@ -114,12 +113,13 @@ module('Integration | primitives | dom-context', function (hooks) {
         </Provide>
       </template>,
     )
-    assert.strictEqual(read('outer'), '1')
-    assert.strictEqual(read('inner'), '5', 'the nearest provider')
+    await the(read('outer')).should.equal('1')
+    // the nearest provider
+    await the(read('inner')).should.equal('5')
     await a11yAudit()
   })
 
-  test('a function is called once per provider; its instance goes with the provider', async function (assert) {
+  test('a function is called once per provider; its instance goes with the provider', async function () {
     let made = 0
     const makeCounter = () => {
       made += 1
@@ -138,14 +138,15 @@ module('Integration | primitives | dom-context', function (hooks) {
         {{/if}}
       </template>,
     )
-    assert.strictEqual(made, 1)
+    await the(made).should.equal(1)
     visibility.shown = false
     await settled()
-    assert.strictEqual(Counter.destroyed, 1, 'destroyed with its provider')
+    // destroyed with its provider
+    await the(Counter.destroyed).should.equal(1)
     await a11yAudit()
   })
 
-  test('@element: another tag, or none', async function (assert) {
+  test('@element: another tag, or none', async function () {
     await render(
       <template>
         <Provide @data={{Greeting}} @element="section">
@@ -162,14 +163,12 @@ module('Integration | primitives | dom-context', function (hooks) {
     )
     const tagged = new ReadoutHarness('tag')
     const none = new ReadoutHarness('none')
-    assert.strictEqual(tagged.text, 'world')
-    assert.strictEqual(tagged.element.parentElement!.tagName, 'SECTION', 'another tag')
-    assert.strictEqual(none.text, '0')
-    assert.strictEqual(
-      none.element.parentElement,
-      tagged.element.parentElement!.parentElement,
-      'none: no element of its own',
-    )
+    await tagged.read('text').should.equal('world')
+    // another tag
+    await the(tagged.element.parentElement!.tagName).should.equal('SECTION')
+    await none.read('text').should.equal('0')
+    // none: no element of its own
+    await the(none.element.parentElement).should.equal(tagged.element.parentElement!.parentElement)
     await a11yAudit()
   })
 

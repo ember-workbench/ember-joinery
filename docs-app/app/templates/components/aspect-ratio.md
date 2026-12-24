@@ -1,6 +1,6 @@
 # Aspect Ratio
 
-Displays content within a desired ratio.
+Shows content within a desired ratio.
 
 <Example @name="aspect-ratio-demo" @title="Aspect Ratio" />
 
@@ -10,15 +10,15 @@ Displays content within a desired ratio.
 pnpm add @ember-joinery/ember
 ```
 
-Or copy the source into your app, to change it as your own
+Or copy the source into your app, so that you can change it
 ([Copy components](/getting-started/copy.md)):
 
 ```bash
 npx ember-joinery add aspect-ratio
 ```
 
-Import Joinery's CSS once (see [Installation](/getting-started/installation.md)), then the
-component where you use it:
+Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). Then import
+the component where you use it:
 
 ```gts
 import { AspectRatio } from '@ember-joinery/ember'
@@ -38,28 +38,28 @@ const widescreen = 16 / 9
 </template>
 ```
 
-A template can't divide, so work the ratio out in JavaScript (`16 / 9`) or write it as a
-number (`1.7778`). The box is as wide as its container; give what goes inside a width and
-height of 100%.
+A template cannot divide. Calculate the ratio in JavaScript (`16 / 9`), or write it as a number
+(`1.7778`). The box is as wide as its container. Give the content inside it a width and height of
+100%.
 
 ## Square
 
-A square aspect ratio component using `@ratio={{1}}`. This is useful for displaying images in a
-square format.
+A square aspect ratio component that uses `@ratio={{1}}`. Use it to show images in a square
+format.
 
 <Example @name="aspect-ratio-square" @title="Square" />
 
 ## Portrait
 
-A portrait aspect ratio component using a ratio of `9 / 16`. This is useful for displaying
-images in a portrait format.
+A portrait aspect ratio component that uses a ratio of `9 / 16`. Use it to show images in a
+portrait format.
 
 <Example @name="aspect-ratio-portrait" @title="Portrait" />
 
 ## RTL
 
-The box is the same in both directions; the content around it lays itself out right to left
-inside any element with `dir="rtl"` (see [Direction](/primitives/direction.md)).
+The box is the same in both directions. Inside an element with `dir="rtl"`, the content around
+it lays out from right to left (see [Direction](/primitives/direction.md)).
 
 <Example @name="aspect-ratio-rtl" @title="RTL" @dir="rtl" />
 
@@ -73,11 +73,12 @@ inside any element with `dir="rtl"` (see [Direction](/primitives/direction.md)).
 | `@as`    | tag name | `div`   | The inner element's tag                                  |
 | `@name`  | `string` |         | Its name, for `AspectRatioHarness` (`data-test-jn-name`) |
 
-It yields its block. It renders two boxes, as Radix's does: an outer one as wide as its
-container, held to the ratio by its bottom padding, and an inner one that fills it. Attributes,
-`class` included, go on the inner one, whose position and insets are the component's own (set
-through the CSSOM, so a strict Content Security Policy allows them); style it with `class`. It
-is the primitives' [`AspectRatio`](/primitives/aspect-ratio.md), as upstream's is Radix's.
+It yields its block. It renders two boxes, as Radix's does. The outer box is as wide as its
+container, and its bottom padding holds it to the ratio. The inner box fills it. Attributes,
+`class` included, go on the inner box. The component sets its position and insets through the
+CSSOM, so a strict Content Security Policy allows them. Style the inner box with `class`.
+
+It is the primitives' [`AspectRatio`](/primitives/aspect-ratio.md), as upstream's is Radix's.
 
 ### Data attributes
 
@@ -89,12 +90,12 @@ is the primitives' [`AspectRatio`](/primitives/aspect-ratio.md), as upstream's i
 | `data-test-jn-name`            | its `@name`       |
 | `data-jn-aspect-ratio-wrapper` | on the outer box  |
 
-Upstream's adds only `data-slot`; no rule styles `jn-aspect-ratio`, which every part has as
+Upstream's adds only `data-slot`. No rule styles `jn-aspect-ratio`, which every part has as
 its styling hook.
 
 ## Keyboard interactions
 
-The box takes no focus and has no keys; what's inside keeps its own.
+The box takes no focus and has no keys. The content inside it keeps its own keys.
 
 ## Accessibility
 
@@ -110,7 +111,7 @@ own name, as you would without it.
 import { AspectRatioHarness } from '@ember-joinery/test-support'
 
 const photo = new AspectRatioHarness()
-assert.strictEqual(photo.height, (photo.width * 9) / 16)
+await photo.read('height').should.equal((photo.width * 9) / 16)
 ```
 
 | Member    | What it is                             |

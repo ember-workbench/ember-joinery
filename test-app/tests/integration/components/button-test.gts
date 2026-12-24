@@ -17,7 +17,8 @@ import {
   type ButtonSize,
   type ButtonVariant,
 } from '@ember-joinery/ember'
-import { ButtonHarness } from '@ember-joinery/test-support'
+import { ButtonHarness, IconHarness, the } from '@ember-joinery/test-support'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
 
 const VARIANTS: ButtonVariant[] = [
   'default',
@@ -35,7 +36,7 @@ const px = (value: string) => Number.parseFloat(value)
 module('Integration | components | button', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it renders a native button with upstream classes and data attributes', async function (assert) {
+  test('it renders a native button with upstream classes and data attributes', async function () {
     await render(
       <template>
         <Button>Button</Button>
@@ -43,24 +44,24 @@ module('Integration | components | button', function (hooks) {
     )
     const harness = new ButtonHarness()
 
-    assert.dom(harness.element).hasTagName('button').hasText('Button')
-    assert
-      .dom(harness.element)
-      .hasClass('jn-button')
-      .hasClass('group/button')
-      .hasClass('jn-button-variant-default')
-      .hasClass('jn-button-size-default')
-      .hasAttribute('data-slot', 'button')
-      .hasAttribute('data-variant', 'default')
-      .hasAttribute('data-size', 'default')
-      .doesNotHaveAttribute('type', 'it leaves type to the caller, as upstream')
-    assert.strictEqual(harness.variant, 'default')
-    assert.strictEqual(harness.size, 'default')
-    assert.strictEqual(harness.label, 'Button')
+    await harness.tagNameOf().should.equal('button')
+    await harness.textOf().should.equal('Button')
+    await harness.classesOf().should.include('jn-button')
+    await harness.classesOf().should.include('group/button')
+    await harness.classesOf().should.include('jn-button-variant-default')
+    await harness.classesOf().should.include('jn-button-size-default')
+    await harness.attributeOf('element', 'data-slot').should.equal('button')
+    await harness.attributeOf('element', 'data-variant').should.equal('default')
+    await harness.attributeOf('element', 'data-size').should.equal('default')
+    // it leaves type to the caller, as upstream
+    await harness.attributeOf('element', 'type').should.be.null()
+    await harness.read('variant').should.equal('default')
+    await harness.read('size').should.equal('default')
+    await harness.read('label').should.equal('Button')
     await a11yAudit()
   })
 
-  test('every variant and size renders its classes and data attributes', async function (assert) {
+  test('every variant and size renders its classes and data attributes', async function () {
     await render(
       <template>
         {{#each VARIANTS as |variant|}}
@@ -73,19 +74,19 @@ module('Integration | components | button', function (hooks) {
     )
     for (const variant of VARIANTS) {
       const harness = new ButtonHarness(variant)
-      assert.strictEqual(harness.variant, variant)
-      assert.dom(harness.element).hasClass(`jn-button-variant-${variant}`)
+      await harness.read('variant').should.equal(variant)
+      await harness.classesOf().should.include(`jn-button-variant-${variant}`)
     }
     for (const size of SIZES) {
       const harness = new ButtonHarness(`size-${size}`)
-      assert.strictEqual(harness.size, size)
-      assert.dom(harness.element).hasClass(`jn-button-size-${size}`)
+      await harness.read('size').should.equal(size)
+      await harness.classesOf().should.include(`jn-button-size-${size}`)
     }
-    assert.strictEqual(ButtonHarness.findAll().length, VARIANTS.length + SIZES.length)
+    await the(ButtonHarness.findAll()).should.have.length(VARIANTS.length + SIZES.length)
     await a11yAudit()
   })
 
-  test('its style sheet sizes and colours it, without Tailwind', async function (assert) {
+  test('its style sheet sizes and colours it, without Tailwind', async function () {
     await render(
       <template>
         <Button @name="default">Default</Button>
@@ -96,40 +97,32 @@ module('Integration | components | button', function (hooks) {
     )
     const style = (name: string) => getComputedStyle(new ButtonHarness(name).element)
 
-    assert.strictEqual(style('default').height, '32px', 'h-8, border included')
-    assert.strictEqual(style('default').boxSizing, 'border-box')
-    assert.strictEqual(style('default').display, 'inline-flex')
-    assert.strictEqual(style('default').fontWeight, '500')
-    assert.strictEqual(style('default').fontSize, '14px', 'text-sm')
-    assert.strictEqual(
-      style('default').fontFamily,
-      getComputedStyle(document.body).fontFamily,
-      "it takes the page's font, as preflight gives upstream's",
-    )
-    assert.strictEqual(style('default').borderTopWidth, '1px')
-    assert.strictEqual(
-      style('default').borderTopLeftRadius,
-      '10px',
-      "rounded-lg: the theme's --radius",
-    )
-    assert.notStrictEqual(
-      style('default').backgroundColor,
-      style('outline').backgroundColor,
-      'the variants differ',
-    )
-    assert.strictEqual(style('icon').width, '32px', 'size-8')
-    assert.strictEqual(style('icon').height, '32px')
-    const svg = new ButtonHarness('icon').element.querySelector('svg')!
-    assert.strictEqual(
-      getComputedStyle(svg).width,
-      '16px',
-      'an icon without a size- class is size-4',
-    )
-    assert.strictEqual(style('sm').height, '28px', 'h-7')
+    // h-8, border included
+    await the(style('default').height).should.equal('32px')
+    await the(style('default').boxSizing).should.equal('border-box')
+    await the(style('default').display).should.equal('inline-flex')
+    await the(style('default').fontWeight).should.equal('500')
+    // text-sm
+    await the(style('default').fontSize).should.equal('14px')
+    // it takes the page's font, as preflight gives upstream's
+    await the(style('default').fontFamily).should.equal(getComputedStyle(document.body).fontFamily)
+    await the(style('default').borderTopWidth).should.equal('1px')
+    // rounded-lg: the theme's --radius
+    await the(style('default').borderTopLeftRadius).should.equal('10px')
+    // the variants differ
+    await the(style('default').backgroundColor).should.not.equal(style('outline').backgroundColor)
+    // size-8
+    await the(style('icon').width).should.equal('32px')
+    await the(style('icon').height).should.equal('32px')
+    const svg = new ButtonHarness('icon').find(IconHarness)
+    // an icon without a size- class is size-4
+    await svg.styleOf('element', 'width').should.equal('16px')
+    // h-7
+    await the(style('sm').height).should.equal('28px')
     await a11yAudit()
   })
 
-  test('it takes attributes and listeners, and a disabled button ignores clicks', async function (assert) {
+  test('it takes attributes and listeners, and a disabled button ignores clicks', async function () {
     let clicks = 0
     const count = () => clicks++
     await render(
@@ -139,21 +132,26 @@ module('Integration | components | button', function (hooks) {
       </template>,
     )
     const save = new ButtonHarness('save')
-    assert.dom(save.element).hasAttribute('type', 'submit').hasClass('mine').hasClass('jn-button')
+    await save.attributeOf('element', 'type').should.equal('submit')
+    await save.classesOf().should.include('mine')
+    await save.classesOf().should.include('jn-button')
 
     await save.click()
-    assert.strictEqual(clicks, 1, 'the listener ran')
+    // the listener ran
+    await the(clicks).should.equal(1)
 
     const off = new ButtonHarness('off')
-    assert.true(off.isDisabled)
-    assert.false(save.isDisabled)
+    await off.read('isDisabled').should.be.true()
+    await save.read('isDisabled').should.be.false()
     await off.click().catch(() => undefined)
-    assert.strictEqual(clicks, 1, 'the disabled button ignored the click')
-    assert.strictEqual(getComputedStyle(off.element).opacity, '0.5', 'disabled:opacity-50')
+    // the disabled button ignored the click
+    await the(clicks).should.equal(1)
+    // disabled:opacity-50
+    await off.styleOf('element', 'opacity').should.equal('0.5')
     await a11yAudit()
   })
 
-  test('keyboard: it is a native button in the tab order, so Enter and Space activate it', async function (assert) {
+  test('keyboard: it is a native button in the tab order, so Enter and Space activate it', async function () {
     await render(
       <template>
         <Button @name="first">First</Button>
@@ -161,41 +159,40 @@ module('Integration | components | button', function (hooks) {
       </template>,
     )
     const first = new ButtonHarness('first')
-    assert.strictEqual(first.element.tabIndex, 0, 'in the tab order')
-    assert.ok(
-      first.element instanceof HTMLButtonElement,
-      'a native <button>: the browser activates it on Enter and Space (APG Button)',
-    )
+    // in the tab order
+    await the(first.element.tabIndex).should.equal(0)
+    // a native <button>: the browser activates it on Enter and Space (APG Button)
+    await the(Boolean(first.element instanceof HTMLButtonElement)).should.be.true()
     await first.focus()
-    assert.true(first.isFocused)
+    await first.read('isFocused').should.be.true()
     await first.blur()
-    assert.false(first.isFocused)
+    await first.read('isFocused').should.be.false()
 
     const second = new ButtonHarness('second')
     second.element.focus()
-    assert.false(second.isFocused, 'a disabled button takes no focus')
+    // a disabled button takes no focus
+    await second.read('isFocused').should.be.false()
     await a11yAudit()
   })
 
-  test('@as renders another tag with the same classes and attributes', async function (assert) {
+  test('@as renders another tag with the same classes and attributes', async function () {
     await render(
       <template>
         <Button @as="a" @variant="outline" href="/login">Login</Button>
       </template>,
     )
     const harness = new ButtonHarness()
-    assert.dom(harness.element).hasTagName('a').hasAttribute('href', '/login').hasText('Login')
-    assert.dom(harness.element).hasClass('jn-button-variant-outline')
-    assert.strictEqual(harness.variant, 'outline')
-    assert.strictEqual(
-      getComputedStyle(harness.element).textDecorationLine,
-      'none',
-      "a link takes no underline, as preflight gives upstream's",
-    )
+    await harness.tagNameOf().should.equal('a')
+    await harness.attributeOf('element', 'href').should.equal('/login')
+    await harness.textOf().should.equal('Login')
+    await harness.classesOf().should.include('jn-button-variant-outline')
+    await harness.read('variant').should.equal('outline')
+    // a link takes no underline, as preflight gives upstream's
+    await harness.styleOf('element', 'text-decoration-line').should.equal('none')
     await a11yAudit()
   })
 
-  test('the asButton modifier makes any element a button, and follows its arguments', async function (assert) {
+  test('the asButton modifier makes any element a button, and follows its arguments', async function () {
     class State {
       @tracked variant: ButtonVariant = 'default'
     }
@@ -206,23 +203,25 @@ module('Integration | components | button', function (hooks) {
       </template>,
     )
     const docs = new ButtonHarness('docs')
-    assert.dom(docs.element).hasTagName('a').hasClass('jn-button').hasClass('jn-button-size-sm')
-    assert.strictEqual(docs.variant, 'default')
-    assert.strictEqual(docs.size, 'sm')
-    assert.strictEqual(getComputedStyle(docs.element).height, '28px', 'styled as a button')
+    await docs.tagNameOf().should.equal('a')
+    await docs.classesOf().should.include('jn-button')
+    await docs.classesOf().should.include('jn-button-size-sm')
+    await docs.read('variant').should.equal('default')
+    await docs.read('size').should.equal('sm')
+    // styled as a button
+    await docs.styleOf('element', 'height').should.equal('28px')
 
     state.variant = 'outline'
     await settled()
-    assert.strictEqual(docs.variant, 'outline', 'the attributes follow')
-    assert
-      .dom(docs.element)
-      .hasClass('jn-button-variant-outline')
-      .doesNotHaveClass('jn-button-variant-default')
+    // the attributes follow
+    await docs.read('variant').should.equal('outline')
+    await docs.classesOf().should.include('jn-button-variant-outline')
+    await docs.classesOf().should.not.include('jn-button-variant-default')
     await rerender()
     await a11yAudit()
   })
 
-  test('the component and the modifier render the same classes and attributes', async function (assert) {
+  test('the component and the modifier render the same classes and attributes', async function () {
     const cases = VARIANTS.flatMap(variant => SIZES.map(size => ({ variant, size })))
     await render(
       <template>
@@ -245,32 +244,35 @@ module('Integration | components | button', function (hooks) {
         <button type="button" aria-label="x" data-case="modifier" {{asButton}}></button>
       </template>,
     )
-    const components = [...document.querySelectorAll('[data-case="component"]')]
-    const modifiers = [...document.querySelectorAll('[data-case="modifier"]')]
-    assert.strictEqual(components.length, cases.length + 1)
-    components.forEach((component, index) => {
+    const marked = FixtureHarness.byCase('component')
+    const components = marked.elements
+    const modifiers = FixtureHarness.byCase('modifier').elements
+    await the(components).should.have.length(cases.length + 1)
+    for (const [index, component] of components.entries()) {
       const modified = rendering(modifiers[index]!)
       // The component leaves type to the caller; this button sets its own.
       delete modified.attributes['type']
-      assert.deepEqual(rendering(component), modified, `${index}: the same`)
-    })
+      // each case: the same
+      await the(rendering(component)).should.eql(modified)
+    }
 
     // And both are what the functions say, for code of your own.
     const [first] = components
-    assert.deepEqual(
-      rendering(first!).classes,
+    await the(rendering(first!).classes).should.eql(
       buttonClasses({ variant: 'default', size: 'default' }).split(' ').sort(),
     )
     for (const [name, value] of Object.entries(
       buttonAttributes({ variant: 'default', size: 'default', name: 'x' }),
     )) {
-      assert.strictEqual(first!.getAttribute(name), value ?? null, name)
+      // each attribute
+      await marked.attributeOf(first!, name).should.equal(value ?? null)
     }
-    assert.dom(components.at(-1)).doesNotHaveAttribute('data-test-jn-name', 'none without a name')
+    // none without a name
+    await marked.attributeOf(components.at(-1)!, 'data-test-jn-name').should.be.null()
     await a11yAudit()
   })
 
-  test('<LinkTo {{asButton}}> is a link that looks like a button', async function (assert) {
+  test('<LinkTo {{asButton}}> is a link that looks like a button', async function () {
     ;(this.owner as unknown as { setupRouter(): void }).setupRouter()
     await render(
       <template>
@@ -280,25 +282,27 @@ module('Integration | components | button', function (hooks) {
       </template>,
     )
     const home = new ButtonHarness('home')
-    assert.dom(home.element).hasTagName('a').hasAttribute('href', '/').hasText('Home')
-    assert
-      .dom(home.element)
-      .hasClass('jn-button')
-      .hasClass('jn-button-variant-outline')
-      .hasClass('jn-button-size-sm')
-      .hasClass('mine', "the element's own classes stay")
-      .hasAttribute('data-slot', 'button')
-    assert.strictEqual(home.variant, 'outline')
-    assert.strictEqual(home.size, 'sm')
-    assert.strictEqual(home.label, 'Home')
+    await home.tagNameOf().should.equal('a')
+    await home.attributeOf('element', 'href').should.equal('/')
+    await home.textOf().should.equal('Home')
+    await home.classesOf().should.include('jn-button')
+    await home.classesOf().should.include('jn-button-variant-outline')
+    await home.classesOf().should.include('jn-button-size-sm')
+    // the element's own classes stay
+    await home.classesOf().should.include('mine')
+    await home.attributeOf('element', 'data-slot').should.equal('button')
+    await home.read('variant').should.equal('outline')
+    await home.read('size').should.equal('sm')
+    await home.read('label').should.equal('Home')
     const style = getComputedStyle(home.element)
-    assert.strictEqual(style.height, '28px', 'h-7')
-    assert.strictEqual(style.display, 'inline-flex')
-    assert.strictEqual(style.textDecorationLine, 'none')
+    // h-7
+    await the(style.height).should.equal('28px')
+    await the(style.display).should.equal('inline-flex')
+    await the(style.textDecorationLine).should.equal('none')
     await a11yAudit()
   })
 
-  test('RTL: an icon on the inline end gets the narrower padding on its side', async function (assert) {
+  test('RTL: an icon on the inline end gets the narrower padding on its side', async function () {
     await render(
       <template>
         <Button @name="ltr" @variant="outline">Submit
@@ -312,10 +316,12 @@ module('Integration | components | button', function (hooks) {
     const ltr = getComputedStyle(new ButtonHarness('ltr').element)
     const rtl = getComputedStyle(new ButtonHarness('rtl').element)
     // px-2.5 (10px), with has-data-[icon=inline-end]:pe-2 (8px) on the icon's side.
-    assert.strictEqual(px(ltr.paddingRight), 8, 'left to right, the end is on the right')
-    assert.strictEqual(px(ltr.paddingLeft), 10)
-    assert.strictEqual(px(rtl.paddingLeft), 8, 'right to left, the end is on the left')
-    assert.strictEqual(px(rtl.paddingRight), 10)
+    // left to right, the end is on the right
+    await the(px(ltr.paddingRight)).should.equal(8)
+    await the(px(ltr.paddingLeft)).should.equal(10)
+    // right to left, the end is on the left
+    await the(px(rtl.paddingLeft)).should.equal(8)
+    await the(px(rtl.paddingRight)).should.equal(10)
     await a11yAudit()
   })
 
@@ -329,12 +335,12 @@ module('Integration | components | button', function (hooks) {
         <Button @name="link" @as="a" href="#" aria-disabled="true">Link</Button>
       </template>,
     )
-    assert.strictEqual(new ButtonHarness('icon').label, 'Add')
-    assert.strictEqual(new ButtonHarness('icon').text, '')
-    assert.strictEqual(new ButtonHarness('labelled').label, 'Go to the files')
-    assert.true(new ButtonHarness('toggle').isPressed)
-    assert.strictEqual(new ButtonHarness('icon').isPressed, undefined)
-    assert.true(new ButtonHarness('link').isDisabled)
+    await the(new ButtonHarness('icon').label).should.equal('Add')
+    await the(new ButtonHarness('icon').text).should.equal('')
+    await the(new ButtonHarness('labelled').label).should.equal('Go to the files')
+    await the(new ButtonHarness('toggle').isPressed).should.be.true()
+    await the(new ButtonHarness('icon').isPressed).should.equal(undefined)
+    await the(new ButtonHarness('link').isDisabled).should.be.true()
     assert.throws(() => new ButtonHarness('missing').element, /no button "missing" found/)
     await a11yAudit()
   })

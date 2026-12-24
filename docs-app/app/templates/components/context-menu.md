@@ -1,6 +1,6 @@
 # Context Menu
 
-Displays a menu of actions triggered by a right click.
+Shows a menu of actions that a right click opens.
 
 <Example @name="context-menu-demo" @title="Context Menu" />
 
@@ -10,17 +10,17 @@ Displays a menu of actions triggered by a right click.
 pnpm add @ember-joinery/ember lucide
 ```
 
-Or copy the source into your app, to change it as your own
+Or copy the source into your app, so that you can change it
 ([Copy components](/getting-started/copy.md)):
 
 ```bash
 npx ember-joinery add context-menu
 ```
 
-It copies the components it uses too: Icon.
+It also copies the components that it uses: Icon.
 
-Import Joinery's CSS once (see [Installation](/getting-started/installation.md)), then the
-component where you use it:
+Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). Then import
+the component where you use it:
 
 ```gts
 import { ContextMenu } from '@ember-joinery/ember'
@@ -46,9 +46,9 @@ import { ContextMenu } from '@ember-joinery/ember'
 </template>
 ```
 
-A right click on the trigger opens the content where the pointer is, in place of the browser's
-own menu; on a phone, so does a long press. As Radix's, its state is its own: `@onOpenChange`
-tells you when it opens and closes.
+A right click on the trigger opens the content at the pointer, in place of the browser's own menu.
+On a phone, a long press also opens it. As in Radix, its state is its own. `@onOpenChange` tells you
+when it opens and closes.
 
 ## Composition
 
@@ -117,11 +117,11 @@ Use `c.CheckboxItem` for toggles.
 
 <Example @name="context-menu-checkboxes" @title="Checkboxes" />
 
-As on ui.shadcn.com, all three items open unchecked and don't toggle. Upstream's example passes
-`defaultChecked`, which Radix's checkbox item doesn't take, and `c.CheckboxItem` takes no
-`@defaultChecked` either: its state is only ever `@checked`, which `@onCheckedChange` asks you to
-change. To make them toggle, keep each item's state in a `@tracked` field of your own, as the
-[Dropdown Menu's checkboxes](/components/dropdown-menu.md#checkboxes) do.
+As on ui.shadcn.com, all three items open unchecked and do not toggle. Upstream's example passes
+`defaultChecked`, but Radix's checkbox item does not take it. `c.CheckboxItem` takes no
+`@defaultChecked` either. Its state is always `@checked`, which `@onCheckedChange` asks you to
+change. To make the items toggle, keep each item's state in your own `@tracked` field. The
+[Dropdown Menu's checkboxes](/components/dropdown-menu.md#checkboxes) do this.
 
 ## Radio
 
@@ -137,9 +137,9 @@ Use `@variant="destructive"` to style the menu item as destructive.
 
 ## RTL
 
-Joinery's components take their direction from the nearest `dir` (see
-[Direction](/primitives/direction.md)): right to left, submenus open to the left, their chevrons
-point left, and ArrowLeft opens a submenu while ArrowRight closes it.
+Joinery's components get their direction from the nearest `dir` (see
+[Direction](/primitives/direction.md)). Right to left, submenus open to the left, and their chevrons
+point left. ArrowLeft opens a submenu, and ArrowRight closes it.
 
 <Example @name="context-menu-rtl" @title="RTL" @dir="rtl" />
 
@@ -151,33 +151,33 @@ point left, and ArrowLeft opens a submenu while ArrowRight closes it.
 | --------------- | ------------------------- | ------- | ---------------------------------------------------------- |
 | `@onOpenChange` | `(open: boolean) => void` |         | Called with each state the user asks for                   |
 | `@modal`        | `boolean`                 | `true`  | Keep focus and the pointer in the menu, and the page inert |
-| `@dir`          | `"ltr" \| "rtl"`          |         | The direction, when the document's shouldn't decide        |
+| `@dir`          | `"ltr" \| "rtl"`          |         | The direction, in place of the document's                  |
 | `@name`         | `string`                  |         | Its name, for `ContextMenuHarness` (`data-test-jn-name`)   |
 
-It renders an element with `display: contents` and yields `{ Trigger, Content, Portal, Group,
+It renders an element with `display: contents`. It yields `{ Trigger, Content, Portal, Group,
 Label, Item, LinkItem, CheckboxItem, RadioGroup, Separator, Shortcut, Sub, trigger, item,
 checkboxItem, isOpen, close }`.
 
 ### c.Trigger
 
-A `<span>` (`@as` for another tag) that a right click, or a long press by touch or pen, opens
-the menu on. Its text isn't selectable (`select-none`). With `@disabled`, the browser's own menu
+It is a `<span>` (`@as` for another tag). A right click on it, or a long press by touch or pen,
+opens the menu. Its text is not selectable (`select-none`). With `@disabled`, the browser's own menu
 shows there instead. `{{c.trigger}}` makes your own element the trigger, with the Trigger's
 classes and data attributes: `<div class="…" {{c.trigger}}>`.
 
 ### c.Content
 
-It goes beside the pointer, to its right and level with it, 2px off, as Radix's, flipping to
-stay in view; it takes `@alignOffset`, `@avoidCollisions`, `@collisionPadding`, `@sticky`,
-`@hideWhenDetached`, `@loop`, `@forceMount`, `@as` and the handlers a
+It goes beside the pointer: to its right, level with it, and 2px from it, as in Radix. It flips to
+stay in view. It takes `@alignOffset`, `@avoidCollisions`, `@collisionPadding`, `@sticky`,
+`@hideWhenDetached`, `@loop`, `@forceMount`, `@as` and the handlers that a
 [Dropdown Menu's content](/components/dropdown-menu.md#mcontent) takes.
 
 ### Items
 
 The items, groups, labels, separators, shortcuts and submenus are the
-[Dropdown Menu's](/components/dropdown-menu.md#items), with `context-menu` in their classes and
-`data-slot`s, and so are their modifiers (`{{c.item}}`, `{{c.checkboxItem}}`, a radio group's
-`{{g.item}}` and a submenu's `{{s.trigger}}`).
+[Dropdown Menu's](/components/dropdown-menu.md#items). They use `context-menu` in their classes and
+`data-slot`s. Their modifiers are the Dropdown Menu's too (`{{c.item}}`, `{{c.checkboxItem}}`, a
+radio group's `{{g.item}}` and a submenu's `{{s.trigger}}`).
 
 ### Data attributes
 
@@ -186,22 +186,22 @@ The items, groups, labels, separators, shortcuts and submenus are the
 | root        | `data-test-jn="context-menu"`, `data-test-jn-name`                                                                                                                                  |
 | trigger     | `class="jn-context-menu-trigger"`, `data-slot="context-menu-trigger"`, `data-state`, `data-disabled`, `data-test-jn-part="trigger"`                                                 |
 | content     | `class="jn-context-menu-content jn-menu-target"`, `data-slot="context-menu-content"`, `role="menu"`, `data-state`, `data-side`, `data-test-jn-part="content"`, `data-test-jn-owner` |
-| items, etc. | as a Dropdown Menu's, with `context-menu` for `dropdown-menu`; a checkbox or radio item's indicator `<span>` has no `data-slot`, as upstream's                                      |
+| other parts | as a Dropdown Menu's, with `context-menu` for `dropdown-menu`. A checkbox or radio item's indicator `<span>` has no `data-slot`, as upstream's                                      |
 
 ## Keyboard interactions
 
 Once it is open, its keys are a [Dropdown Menu's](/components/dropdown-menu.md#keyboard-interactions).
-A right click needs no key of its own: the keyboard's context menu key (or Shift+F10) on a
-focused trigger sends the same `contextmenu` event.
+A right click needs no key of its own. The keyboard's context menu key (or Shift+F10) on a focused
+trigger sends the same `contextmenu` event.
 
 ## Accessibility
 
 - The content is a `role="menu"`, whose items are `menuitem`, `menuitemcheckbox` and
-  `menuitemradio`. Nothing names it, as in Radix; give the Content an `aria-label` to name it.
-- Opening it moves focus to the menu, and the arrow keys start from there; closing it brings
-  focus back where it was, unless the user went elsewhere.
-- Modal, the default, it keeps focus in the menu and the pointer off the page, which it makes
-  inert and stops scrolling until it closes.
+  `menuitemradio`. Nothing names it, as in Radix. To name it, give the Content an `aria-label`.
+- When it opens, focus moves to the menu, and the arrow keys start from there. When it closes, focus
+  goes back to where it was, unless the user moved focus elsewhere.
+- When it is modal (the default), it keeps focus in the menu and the pointer off the page. Until the
+  menu closes, the page is inert and does not scroll.
 - The trigger keeps iOS Safari's callout (`-webkit-touch-callout: none`) from covering the menu on
   a long press.
 
@@ -214,12 +214,12 @@ import { ContextMenuHarness } from '@ember-joinery/test-support'
 
 const menu = new ContextMenuHarness()
 await menu.open({ x: 120, y: 80 }) // a right click there
-assert.deepEqual(menu.items, ['Back', 'Forward', 'Reload'])
+await menu.read('items').should.eql(['Back', 'Forward', 'Reload'])
 await menu.select('Reload')
 ```
 
 It has a [Dropdown Menu harness's](/components/dropdown-menu.md#testing) members for the content
-and its items, with these for opening it:
+and its items, with these members to open it:
 
 | Member              | What it is                                                |
 | ------------------- | --------------------------------------------------------- |

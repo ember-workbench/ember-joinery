@@ -9,15 +9,17 @@ import ChartRadarGridNone from 'docs-app/examples/chart-radar-grid-none'
 module('Example | chart-radar-grid-none', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('no grid', async function (assert) {
+  test('no grid', async function () {
     await render(<template><ChartRadarGridNone /></template>)
     const card = new CardHarness()
-    assert.strictEqual(card.title, 'Radar Chart - Grid None')
-    assert.strictEqual(card.description, 'Showing total visitors for the last 6 months')
+    await card.read('title').should.equal('Radar Chart - Grid None')
+    await card.read('description').should.equal('Showing total visitors for the last 6 months')
     const chart = card.find(PolarChartHarness)
-    assert.strictEqual(chart.polarGrid, null)
-    assert.deepEqual(chart.angleTicks, ['January', 'February', 'March', 'April', 'May', 'June'])
-    assert.strictEqual(chart.dots('desktop').length, 6)
+    await chart.read('polarGrid').should.be.null()
+    await chart
+      .read('angleTicks')
+      .should.eql(['January', 'February', 'March', 'April', 'May', 'June'])
+    await chart.read('dots', 'desktop').should.have.length(6)
     await a11yAudit()
   })
 })

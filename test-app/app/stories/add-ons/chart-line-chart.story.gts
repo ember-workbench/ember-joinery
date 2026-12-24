@@ -1,6 +1,6 @@
 import { ChartContainer, ChartLegendContent, ChartTooltipContent } from '@ember-joinery/chart'
 import { createStoryProps } from '@jig-ts/ember'
-import { monthAbbr, monthly, monthlyConfig } from './chart-data.ts'
+import { monthAbbr, monthly } from './chart-data.ts'
 
 const margin = { left: 12, right: 12 }
 
@@ -21,7 +21,9 @@ export const story = {
 }
 
 export const template = <template>
-  <ChartContainer @config={{monthlyConfig}} style="height: 300px; max-width: 40rem;" as |chart|>
+  <ChartContainer style="height: 300px; max-width: 40rem;" as |chart|>
+    <chart.Series @key="desktop" @label="Desktop" @color="var(--chart-1)" />
+    <chart.Series @key="mobile" @label="Mobile" @color="var(--chart-2)" />
     <chart.LineChart
       @accessibilityLayer={{true}}
       @title="Visitors by month"

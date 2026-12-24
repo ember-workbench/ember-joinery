@@ -8,19 +8,20 @@ import RadioGroupDisabled from 'docs-app/examples/radio-group-disabled'
 module('Example | radio-group-disabled', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a disabled choice, dimmed, which the arrow keys pass over', async function (assert) {
+  test('a disabled choice, dimmed, which the arrow keys pass over', async function () {
     await render(<template><RadioGroupDisabled /></template>)
     const group = new RadioGroupHarness()
     const [disabled] = FieldHarness.findAll()
 
-    assert.true(group.isItemDisabled('option1'))
-    assert.true(disabled!.isDisabled)
-    assert.strictEqual(getComputedStyle(disabled!.labelElement!).opacity, '0.5')
-    assert.strictEqual(group.value, 'option2')
+    await group.read('isItemDisabled', 'option1').should.be.true()
+    await disabled!.read('isDisabled').should.be.true()
+    await disabled!.styleOf('labelElement', 'opacity').should.equal('0.5')
+    await group.read('value').should.equal('option2')
     await tab()
     await group.press('ArrowDown')
     await group.press('ArrowDown')
-    assert.strictEqual(group.value, 'option2', 'round past the disabled one')
+    // round past the disabled one
+    await group.read('value').should.equal('option2')
     await a11yAudit()
   })
 })

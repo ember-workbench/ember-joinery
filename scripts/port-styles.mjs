@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Ports shadcn's eight style sheets (apps/v4/registry/styles/style-*.css, at the commit pinned in
 // upstream.json) into packages/ember/src/styles/<style>.css. See "Styling pipeline" in
-// JOINERY_PLAN.md.
+// docs/prd/2026-11-11-joinery-plan/index.html.
 //
 //   node scripts/port-styles.mjs           writes the ported sheets (run `upstream.mjs fetch` first),
 //                                          and removes any it ported from a sheet upstream has dropped

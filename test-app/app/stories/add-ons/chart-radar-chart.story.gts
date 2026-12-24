@@ -1,6 +1,6 @@
 import { ChartContainer, ChartLegendContent, ChartTooltipContent } from '@ember-joinery/chart'
 import { createStoryProps } from '@jig-ts/ember'
-import { monthly, monthlyConfig } from './chart-data.ts'
+import { monthly } from './chart-data.ts'
 
 export const story = {
   name: 'Joinery Add-ons/Chart/Radar Chart',
@@ -26,11 +26,9 @@ export const story = {
 }
 
 export const template = <template>
-  <ChartContainer
-    @config={{monthlyConfig}}
-    style="height: 320px; aspect-ratio: 1; margin: 0 auto;"
-    as |chart|
-  >
+  <ChartContainer style="height: 320px; aspect-ratio: 1; margin: 0 auto;" as |chart|>
+    <chart.Series @key="desktop" @label="Desktop" @color="var(--chart-1)" />
+    <chart.Series @key="mobile" @label="Mobile" @color="var(--chart-2)" />
     <chart.RadarChart @title="Visitors by month" @data={{monthly}} as |c|>
       <c.ChartTooltip
         @cursor={{false}}

@@ -1,10 +1,18 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
-import { find, render, triggerEvent } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { on } from '@ember/modifier'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { Label, preventLabelSelection } from '@ember-joinery/primitives/label'
-import { LabelHarness } from '@ember-joinery/test-support'
+import { LabelHarness, the } from '@ember-joinery/test-support'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
+import { Presser } from 'test-app/tests/helpers/harnesses/primitives/label'
+
+/** The test's own element with `data-test-<id>`. */
+const fixture = (id: string) => new FixtureHarness(id)
+
+/** Presses `element` with a click count of `detail`. */
+const press = (element: Element, detail: number) => new Presser().press(element, detail)
 
 /** Records, after the label's own listeners, whether a `mousedown` was prevented. */
 function recorder() {
@@ -18,30 +26,35 @@ function recorder() {
 module('Integration | primitives | label', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it is a native label that names its control and passes it a click', async function (assert) {
+  test('it is a native label that names its control and passes it a click', async function () {
     await render(
       <template>
         <Label @name="email" for="email" class="mine">Your email address</Label>
-        <input id="email" type="email" />
-        <Label @name="wrapped"><input type="checkbox" /> Remember me</Label>
+        <input id="email" type="email" data-test-email />
+        <Label @name="wrapped"><input type="checkbox" data-test-remember /> Remember me</Label>
       </template>,
     )
     const email = new LabelHarness('email')
-    assert.dom(email.element).hasTagName('label').hasClass('mine').hasAttribute('for', 'email')
-    assert.dom(email.element).doesNotHaveAttribute('data-slot', 'no styles, so no slot')
-    assert.strictEqual(email.text, 'Your email address')
-    assert.strictEqual(email.control, find('#email'))
+    await email.tagNameOf().should.equal('label')
+    await email.classesOf().should.include('mine')
+    await email.attributeOf('element', 'for').should.equal('email')
+    // no styles, so no slot
+    await email.attributeOf('element', 'data-slot').should.be.null()
+    await email.read('text').should.equal('Your email address')
+    await email.read('control').should.equal(fixture('email').element)
     await email.click()
-    assert.dom('#email').isFocused('a click on the label focuses its input')
+    // a click on the label focuses its input
+    await fixture('email').isFocusedAt().should.be.true()
 
     const wrapped = new LabelHarness('wrapped')
-    assert.strictEqual(wrapped.control, find('input[type="checkbox"]'))
+    await wrapped.read('control').should.equal(fixture('remember').element)
     await wrapped.click()
-    assert.dom('input[type="checkbox"]').isChecked('a click on the label toggles its checkbox')
+    // a click on the label toggles its checkbox
+    await the(await fixture('remember').locate().isChecked()).should.be.true()
     await a11yAudit()
   })
 
-  test("a double click doesn't select its text, but a control inside it is left alone", async function (assert) {
+  test("a double click doesn't select its text, but a control inside it is left alone", async function () {
     const { prevented, record } = recorder()
     await render(
       <template>
@@ -52,18 +65,15 @@ module('Integration | primitives | label', function (hooks) {
       </template>,
     )
     const terms = new LabelHarness('terms')
-    await triggerEvent(terms.element, 'mousedown', { detail: 1 })
-    await triggerEvent(terms.element, 'mousedown', { detail: 2 })
-    await triggerEvent(terms.control!, 'mousedown', { detail: 2 })
-    assert.deepEqual(
-      prevented,
-      [false, true, false],
-      'a single press is left alone, a double on the text is prevented, one on the input is not',
-    )
+    await press(terms.element, 1)
+    await press(terms.element, 2)
+    await press(terms.control!, 2)
+    // a single press is left alone, a double on the text is prevented, one on the input is not
+    await the(prevented).should.eql([false, true, false])
     await a11yAudit()
   })
 
-  test("your own mousedown listener runs before the label's", async function (assert) {
+  test("your own mousedown listener runs before the label's", async function () {
     const { prevented, record } = recorder()
     const order: string[] = []
     const mine = (event: MouseEvent) => order.push(`mine:${event.defaultPrevented}`)
@@ -76,30 +86,33 @@ module('Integration | primitives | label', function (hooks) {
       </template>,
     )
     const name = new LabelHarness('name')
-    await triggerEvent(name.element, 'mousedown', { detail: 2 })
-    assert.deepEqual(order, ['mine:false'], "the caller's listener ran before the label's")
-    assert.deepEqual(prevented, [true], 'then the label prevented the selection')
+    await press(name.element, 2)
+    // the caller's listener ran before the label's
+    await the(order).should.eql(['mine:false'])
+    // then the label prevented the selection
+    await the(prevented).should.eql([true])
     await a11yAudit()
   })
 
-  test('@as renders another tag, and preventLabelSelection works on its own', async function (assert) {
+  test('@as renders another tag, and preventLabelSelection works on its own', async function () {
     const { prevented, record } = recorder()
     await render(
       <template>
         <div {{on "mousedown" record}}>
           <Label @as="span" @name="volume" id="volume-label">Volume</Label>
           <div role="slider" aria-labelledby="volume-label" aria-valuenow="5" tabindex="0"></div>
-          <span id="plain" {{on "mousedown" preventLabelSelection}}>Plain</span>
+          <span id="plain" data-test-plain {{on "mousedown" preventLabelSelection}}>Plain</span>
         </div>
       </template>,
     )
     const volume = new LabelHarness('volume')
-    assert.dom(volume.element).hasTagName('span')
-    assert.strictEqual(volume.control, null, 'only a <label> has a control of its own')
-    assert.false(volume.isControlDisabled)
-    await triggerEvent(volume.element, 'mousedown', { detail: 2 })
-    await triggerEvent('#plain', 'mousedown', { detail: 3 })
-    assert.deepEqual(prevented, [true, true])
+    await volume.tagNameOf().should.equal('span')
+    // only a <label> has a control of its own
+    await volume.read('control').should.be.null()
+    await volume.read('isControlDisabled').should.be.false()
+    await press(volume.element, 2)
+    await press(fixture('plain').element, 3)
+    await the(prevented).should.eql([true, true])
     await a11yAudit()
   })
 
@@ -113,10 +126,10 @@ module('Integration | primitives | label', function (hooks) {
         <Label @name="none">Nothing</Label>
       </template>,
     )
-    assert.true(new LabelHarness('off').isControlDisabled)
-    assert.false(new LabelHarness('on').isControlDisabled)
-    assert.false(new LabelHarness('none').isControlDisabled)
-    assert.strictEqual(new LabelHarness('none').control, null)
+    await new LabelHarness('off').read('isControlDisabled').should.be.true()
+    await new LabelHarness('on').read('isControlDisabled').should.be.false()
+    await new LabelHarness('none').read('isControlDisabled').should.be.false()
+    await new LabelHarness('none').read('control').should.be.null()
     assert.throws(() => new LabelHarness('missing').element, /no label "missing" found/)
     await a11yAudit()
   })

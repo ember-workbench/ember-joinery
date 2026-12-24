@@ -1,6 +1,6 @@
 # Slider
 
-An input where the user selects a value from within a given range.
+An input where the user selects a value in a given range.
 
 <Example @name="slider-demo" @title="Slider" />
 
@@ -10,15 +10,15 @@ An input where the user selects a value from within a given range.
 pnpm add @ember-joinery/ember
 ```
 
-Or copy the source into your app, to change it as your own
+Or copy the source into your app, so that you can change it
 ([Copy components](/getting-started/copy.md)):
 
 ```bash
 npx ember-joinery add slider
 ```
 
-Import Joinery's CSS once (see [Installation](/getting-started/installation.md)), then the
-component where you use it:
+Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). Then import
+the component where you use it:
 
 ```gts
 import { Slider } from '@ember-joinery/ember'
@@ -32,9 +32,9 @@ import { array } from '@ember/helper'
 <template><Slider @defaultValue={{array 33}} @max={{100}} @step={{1}} /></template>
 ```
 
-The value is an array, one number per thumb, as upstream's: `@defaultValue` starts it, or
-`@value` and `@onValueChange` control it. It renders one thumb for each number. Size it with a
-class or your own CSS: it is as wide as its container (`w-full`).
+The value is an array, with one number for each thumb, as upstream's is. `@defaultValue` sets the
+start value, or `@value` and `@onValueChange` control it. The slider renders one thumb for each
+number. It is as wide as its container (`w-full`). Set its size with a class or your own CSS.
 
 ## Range
 
@@ -48,8 +48,8 @@ Use an array with multiple values for multiple thumbs.
 
 <Example @name="slider-multiple" @title="Multiple Thumbs" />
 
-Thumbs can meet and pass each other, as in Radix: the values stay sorted, and focus moves with
-the value being dragged. `@minStepsBetweenThumbs` keeps them apart.
+Thumbs can meet and pass each other, as in Radix. The values stay sorted, and focus moves with the
+value that you drag. `@minStepsBetweenThumbs` keeps the thumbs apart.
 
 ## Vertical
 
@@ -57,17 +57,17 @@ Use `@orientation="vertical"` for a vertical slider.
 
 <Example @name="slider-vertical" @title="Vertical" />
 
-A vertical slider is as tall as its container, and at least 10rem (`min-h-40`); upstream's
+A vertical slider is as tall as its container, and at least 10rem (`min-h-40`). Upstream's
 example sets `h-40`.
 
 ## Controlled
 
 <Example @name="slider-controlled" @title="Controlled" />
 
-Pass `@value` and `@onValueChange` to own the value, as the example does: the slider shows
-`@value`, and `@onValueChange` hears each new one. `@onValueCommit` hears the value once a drag
-ends, or a key has moved it. Upstream's label names the slider's root through `htmlFor`, which
-labels no thumb; Joinery's example keeps that, so its thumbs keep their own names (see
+To own the value, pass `@value` and `@onValueChange`, as the example does. The slider shows
+`@value`, and `@onValueChange` hears each new value. `@onValueCommit` hears the value when a drag
+ends, or after a key moves it. Upstream's label names the slider's root through `htmlFor`, which
+labels no thumb. Joinery's example keeps that label, so its thumbs keep their own names (see
 [Accessibility](#accessibility)).
 
 ## Disabled
@@ -78,9 +78,9 @@ Use `@disabled` to disable the slider.
 
 ## RTL
 
-Joinery's slider takes its direction from the nearest `dir` (see
-[Direction](/primitives/direction.md)), or from `@dir`: right to left, the range fills from the
-right, and the left arrow steps up.
+Joinery's slider gets its direction from the nearest `dir` (see
+[Direction](/primitives/direction.md)), or from `@dir`. Right to left, the range fills from the
+right. The left arrow steps up.
 
 <Example @name="slider-rtl" @title="RTL" @dir="rtl" />
 
@@ -99,7 +99,7 @@ right, and the left arrow steps up.
 | `@step`                  | `number \| number[]`                                    | `1`                       | How far a step moves; an array makes it snap to those values |
 | `@minStepsBetweenThumbs` | `number`                                                | `0`                       | The fewest steps thumbs keep between them                    |
 | `@orientation`           | `"horizontal" \| "vertical"`                            | `"horizontal"`            | Which way it runs                                            |
-| `@disabled`              | `boolean`                                               | `false`                   | Whether it can't be moved                                    |
+| `@disabled`              | `boolean`                                               | `false`                   | Whether it cannot be moved                                   |
 | `@inverted`              | `boolean`                                               | `false`                   | Run the values from the end of the line, or from the top     |
 | `@dir`                   | `"ltr" \| "rtl"`                                        | the document's            | The text direction                                           |
 | `@getThumbLabel`         | `(index: number, count: number) => string \| undefined` | `defaultSliderThumbLabel` | Each thumb's name                                            |
@@ -108,7 +108,7 @@ right, and the left arrow steps up.
 | `@as`                    | tag name                                                | `span`                    | The root's tag                                               |
 | `@name`                  | `string`                                                |                           | Its name, for `SliderHarness` (`data-test-jn-name`)          |
 
-A number in place of the array (`@defaultValue={{50}}`) works too, as in ember-primitives, and
+A number in place of the array (`@defaultValue={{50}}`) works too, as in ember-primitives.
 `@onValueChange` then hears a number. Attributes go on the root `<span>`. For your own parts,
 use the [Slider primitive](/primitives/slider.md).
 
@@ -121,8 +121,9 @@ use the [Slider primitive](/primitives/slider.md).
 | Range  | `jn-slider-range`, `slider-range` | `data-orientation`, `data-disabled` |
 | Thumbs | `jn-slider-thumb`, `slider-thumb` | `data-orientation`, `data-disabled` |
 
-The root also has `data-test-jn="slider"` and `data-test-jn-name`; the track, range and thumbs
-`data-test-jn-part` (`track`, `range`, `thumb`), and each thumb `data-test-jn-value`, its index.
+The root also has `data-test-jn="slider"` and `data-test-jn-name`. The track, range and thumbs have
+`data-test-jn-part` (`track`, `range`, `thumb`). Each thumb also has `data-test-jn-value`, its
+index.
 
 ## Keyboard interactions
 
@@ -136,18 +137,18 @@ The root also has `data-test-jn="slider"` and `data-test-jn-name`; the track, ra
 | `Home`                   | Moves the first thumb to the min              |
 | `End`                    | Moves the last thumb to the max               |
 
-That is the [APG slider pattern](https://www.w3.org/WAI/ARIA/apg/patterns/slider/), with
-Radix's keys for several thumbs: `Home` and `End` move the outermost ones. Pressing the track
-moves the nearest thumb there, and dragging slides it.
+That is the [APG slider pattern](https://www.w3.org/WAI/ARIA/apg/patterns/slider/), with Radix's
+keys for several thumbs: `Home` and `End` move the outermost ones. A press on the track moves the
+nearest thumb there. A drag slides the thumb.
 
 ## Accessibility
 
 - Each thumb is a `role="slider"` with `aria-valuemin`, `aria-valuenow`, `aria-valuemax` and
   `aria-orientation`. A disabled slider's thumbs leave the tab order.
-- Each thumb needs a name. By default it is `Value` (ember-primitives'), or `Minimum` and
-  `Maximum` for a range and `Value 2 of 3` past two (Radix's); give `@getThumbLabel` for words
-  of your own, or another language. Upstream's examples name no thumb; Joinery's defaults name
-  them, so the audit every example runs passes.
+- Each thumb needs a name. By default, the name is `Value` (ember-primitives'). For a range, it is
+  `Minimum` and `Maximum`, and past two thumbs it is `Value 2 of 3` (Radix's). For words of your
+  own, or another language, give `@getThumbLabel`. Upstream's examples name no thumb. Joinery's
+  defaults name them, so the audit that every example runs passes.
 
 ## Testing
 
@@ -158,7 +159,7 @@ import { SliderHarness } from '@ember-joinery/test-support'
 
 const volume = new SliderHarness('volume') // <Slider @name="volume">
 await volume.press('ArrowRight')
-assert.deepEqual(volume.value, [76])
+await volume.read('value').should.eql([76])
 await volume.slideTo(25) // a press a quarter of the way along
 ```
 
@@ -169,7 +170,7 @@ await volume.slideTo(25) // a press a quarter of the way along
 | `labels`                   | Each thumb's name                                                       |
 | `thumbs`, `thumb(index)`   | The thumbs' elements                                                    |
 | `orientation`              | `horizontal` or `vertical`                                              |
-| `isDisabled`               | Whether it can't be moved                                               |
+| `isDisabled`               | Whether it cannot be moved                                              |
 | `focused`                  | The index of the thumb with focus, or `null`                            |
 | `focus(index)`, `blur()`   | Moves focus to a thumb, or away                                         |
 | `press(key, options)`      | Presses a key on the focused thumb (or `{ thumb }`'s); `shiftKey` too   |

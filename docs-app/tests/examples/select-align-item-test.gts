@@ -8,31 +8,33 @@ import SelectAlignItem from 'docs-app/examples/select-align-item'
 module('Example | select-align-item', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('the switch moves the list between over the trigger and below it', async function (assert) {
+  test('the switch moves the list between over the trigger and below it', async function () {
     await render(<template><SelectAlignItem /></template>)
     const field = new FieldHarness()
-    assert.strictEqual(field.label, 'Align Item')
-    assert.strictEqual(field.description, 'Toggle to align the item with the trigger.')
-    assert.strictEqual(field.orientation, 'horizontal')
+    await field.read('label').should.equal('Align Item')
+    await field.read('description').should.equal('Toggle to align the item with the trigger.')
+    await field.read('orientation').should.equal('horizontal')
     const toggle = new SwitchHarness()
-    assert.true(toggle.isChecked)
-    assert.strictEqual(toggle.label, 'Align Item')
+    await toggle.read('isChecked').should.be.true()
+    await toggle.read('label').should.equal('Align Item')
 
     const select = new SelectHarness()
-    assert.strictEqual(select.valueText, 'Banana')
+    await select.read('valueText').should.equal('Banana')
     await select.open()
-    assert.strictEqual(select.position, 'item-aligned', 'the chosen item over the trigger')
-    assert.dom(select.option('banana')).isFocused()
+    // the chosen item over the trigger
+    await select.read('position').should.equal('item-aligned')
+    await select.isFocusedAt(select.option('banana')).should.be.true()
     await a11yAudit()
     await select.pressEscape()
 
     await toggle.click()
-    assert.false(toggle.isChecked)
+    await toggle.read('isChecked').should.be.false()
     await select.open()
-    assert.strictEqual(select.position, 'popper', 'below the trigger')
-    assert.strictEqual(select.side, 'bottom')
+    // below the trigger
+    await select.read('position').should.equal('popper')
+    await select.read('side').should.equal('bottom')
     await select.pressOption('grapes')
-    assert.strictEqual(select.valueText, 'Grapes')
+    await select.read('valueText').should.equal('Grapes')
     await a11yAudit()
   })
 })

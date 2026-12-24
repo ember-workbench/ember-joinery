@@ -3,7 +3,12 @@ import { setupRenderingTest } from 'test-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { ChartContainer, ChartTooltipContent, type ChartConfig } from '@ember-joinery/chart'
-import { ChartHarness, PolarChartHarness } from '@ember-joinery/chart/test-support'
+import { ChartHarness } from '@ember-joinery/chart/test-support'
+import { the } from '@ember-joinery/test-support'
+import {
+  BarsHarness,
+  RadarHarness,
+} from 'test-app/tests/helpers/harnesses/components/chart-tooltip'
 
 // The data and config of shadcn's tooltip charts (registry/new-york-v4/charts/chart-tooltip-*).
 const chartData = [
@@ -33,15 +38,10 @@ const animations: (boolean | 'auto')[] = ['auto', true, false]
 const bottomLeft = [0, 0, 4, 4]
 const topRight = [4, 4, 0, 0]
 
-const transitionOf = (chart: ChartHarness) => {
-  const wrapper = chart.wrapper.querySelector<HTMLElement>('.recharts-tooltip-wrapper')!
-  return [wrapper.style.transitionProperty, wrapper.style.transitionDuration]
-}
-
 module('Integration | components | chart tooltip', function (hooks) {
   setupRenderingTest(hooks)
 
-  test("a bar chart's @defaultIndex and keyboard tooltip points at the row's tick, half way down the chart (as Recharts does)", async function (assert) {
+  test("a bar chart's @defaultIndex and keyboard tooltip points at the row's tick, half way down the chart (as Recharts does)", async function () {
     await render(
       <template>
         <ChartContainer @config={{chartConfig}} style="width: 600px" as |chart|>
@@ -69,15 +69,12 @@ module('Integration | components | chart tooltip', function (hooks) {
       </template>,
     )
     const chart = new ChartHarness()
-    assert.strictEqual(chart.tooltip?.label, '2024-07-16')
+    await the(chart.tooltip?.label).should.equal('2024-07-16')
     // Recharts' Bar has no point of its own for the tooltip (its `getPosition` is a no-op), so the
     // tooltip falls back to the tick, at (offset.top + height) / 2, 10px off it.
     const middle = (chart.plot.y + chart.height) / 2
-    assert.deepEqual(
-      chart.tooltipPosition,
-      { x: chart.categories[1]! + 10, y: middle + 10 },
-      "at the row's tick, half way down: not on its bar",
-    )
+    // at the row's tick, half way down: not on its bar
+    await chart.read('tooltipPosition').should.eql({ x: chart.categories[1]! + 10, y: middle + 10 })
 
     // The keyboard's tooltip goes to the same place.
     // (The harness reads the categories to three places, the tooltip's translate to four.)
@@ -91,15 +88,18 @@ module('Integration | components | chart tooltip', function (hooks) {
       )
     }
     await chart.focus()
-    assert.true(atRow(), 'focus')
+    // focus
+    await the(atRow()).should.be.true()
     await chart.press('ArrowRight')
-    assert.true(atRow(), 'ArrowRight')
+    // ArrowRight
+    await the(atRow()).should.be.true()
     await chart.press('ArrowRight')
-    assert.true(atRow(), 'ArrowRight again')
+    // ArrowRight again
+    await the(atRow()).should.be.true()
     await a11yAudit()
   })
 
-  test('the tooltip glides from row to row unless the user prefers reduced motion (@isAnimationActive)', async function (assert) {
+  test('the tooltip glides from row to row unless the user prefers reduced motion (@isAnimationActive)', async function () {
     await render(
       <template>
         {{#each animations as |animate|}}
@@ -140,19 +140,16 @@ module('Integration | components | chart tooltip', function (hooks) {
     )
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     for (const [name, Harness] of [
-      ['bars', ChartHarness],
-      ['radar', PolarChartHarness],
+      ['bars', BarsHarness],
+      ['radar', RadarHarness],
     ] as const) {
-      assert.deepEqual(
-        transitionOf(new Harness(`${name}-true`)),
-        ['transform', '400ms'],
-        `${name}: true always glides, for 400ms`,
-      )
-      assert.deepEqual(transitionOf(new Harness(`${name}-false`)), ['', ''], `${name}: false never`)
-      assert.deepEqual(
-        transitionOf(new Harness(`${name}-auto`)),
+      // true always glides, for 400ms
+      await the(new Harness(`${name}-true`).tooltipTransition).should.eql(['transform', '400ms'])
+      // false never glides
+      await the(new Harness(`${name}-false`).tooltipTransition).should.eql(['', ''])
+      // by default, it glides only without prefers-reduced-motion
+      await the(new Harness(`${name}-auto`).tooltipTransition).should.eql(
         reduced ? ['', ''] : ['transform', '400ms'],
-        `${name}: by default, only without prefers-reduced-motion (here ${reduced ? 'on' : 'off'})`,
       )
     }
     await a11yAudit()

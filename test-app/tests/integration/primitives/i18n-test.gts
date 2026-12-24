@@ -11,7 +11,8 @@ import {
   type Message,
   type Translator,
 } from '@ember-joinery/primitives/i18n'
-import { pseudoTranslator, setupTranslator } from '@ember-joinery/test-support'
+import { pseudoTranslator, setupTranslator, the } from '@ember-joinery/test-support'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
 
 const greeting: Message = { id: 'test.greeting', message: 'Hello, {name}' }
 const files: Message = { id: 'test.files', message: '{count} file', plural: '{count} files' }
@@ -24,51 +25,52 @@ const upper: Translator = {
 module('Integration | primitives | i18n', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('format interpolates, and leaves an unknown placeholder as written', function (assert) {
-    assert.strictEqual(format(greeting, { name: 'Ada' }), 'Hello, Ada')
-    assert.strictEqual(format(greeting), 'Hello, {name}')
-    assert.strictEqual(format(greeting, { other: 1 }), 'Hello, {name}')
-    assert.strictEqual(format(greeting, { name: 0 }), 'Hello, 0', 'String() of any value')
-    assert.strictEqual(
-      format({ id: 'test.own', message: '{constructor}' }, {}),
+  test('format interpolates, and leaves an unknown placeholder as written', async function () {
+    await the(format(greeting, { name: 'Ada' })).should.equal('Hello, Ada')
+    await the(format(greeting)).should.equal('Hello, {name}')
+    await the(format(greeting, { other: 1 })).should.equal('Hello, {name}')
+    // String() of any value
+    await the(format(greeting, { name: 0 })).should.equal('Hello, 0')
+    // only its own values
+    await the(format({ id: 'test.own', message: '{constructor}' }, {})).should.equal(
       '{constructor}',
-      'only its own values',
     )
   })
 
-  test("format picks the plural by English's plural rules", function (assert) {
-    assert.strictEqual(format(files, { count: 1 }), '1 file')
-    assert.strictEqual(format(files, { count: 0 }), '0 files')
-    assert.strictEqual(format(files, { count: 2 }), '2 files')
-    assert.strictEqual(format(files, { count: 2.5 }), '2.5 files')
-    assert.strictEqual(format(files, { count: '2' }), '2 file', 'only a number counts')
-    assert.strictEqual(format(files), '{count} file')
+  test("format picks the plural by English's plural rules", async function () {
+    await the(format(files, { count: 1 })).should.equal('1 file')
+    await the(format(files, { count: 0 })).should.equal('0 files')
+    await the(format(files, { count: 2 })).should.equal('2 files')
+    await the(format(files, { count: 2.5 })).should.equal('2.5 files')
+    // only a number counts
+    await the(format(files, { count: '2' })).should.equal('2 file')
+    await the(format(files)).should.equal('{count} file')
   })
 
-  test('with no translator, translate and t give English', async function (assert) {
-    assert.strictEqual(translator(this.owner), undefined)
-    assert.strictEqual(translate(this.owner, greeting, { name: 'Ada' }), 'Hello, Ada')
+  test('with no translator, translate and t give English', async function () {
+    await the(translator(this.owner)).should.be.undefined()
+    await the(translate(this.owner, greeting, { name: 'Ada' })).should.equal('Hello, Ada')
     await render(
       <template>
-        <p>{{t greeting (hash name="Ada")}}</p>
+        <p data-test-greeting>{{t greeting (hash name="Ada")}}</p>
       </template>,
     )
-    assert.dom('p').hasText('Hello, Ada')
+    await new FixtureHarness('greeting').textOf().should.equal('Hello, Ada')
     await a11yAudit()
   })
 
   module('with a translator', function (hooks) {
     setupTranslator(hooks, upper)
 
-    test('translate and t use the registered translator', async function (assert) {
-      assert.strictEqual(translator(this.owner), upper)
-      assert.strictEqual(translate(this.owner, greeting, { name: 'Ada' }), 'HELLO, ADA')
+    test('translate and t use the registered translator', async function () {
+      await the(translator(this.owner)).should.equal(upper)
+      await the(translate(this.owner, greeting, { name: 'Ada' })).should.equal('HELLO, ADA')
       await render(
         <template>
-          <p>{{t greeting (hash name="Ada")}}</p>
+          <p data-test-greeting>{{t greeting (hash name="Ada")}}</p>
         </template>,
       )
-      assert.dom('p').hasText('HELLO, ADA')
+      await new FixtureHarness('greeting').textOf().should.equal('HELLO, ADA')
       await a11yAudit()
     })
   })
@@ -76,25 +78,27 @@ module('Integration | primitives | i18n', function (hooks) {
   module('the pseudo-locale', function (hooks) {
     setupTranslator(hooks, pseudoTranslator)
 
-    test('wraps and accents the English, but not the values', async function (assert) {
+    test('wraps and accents the English, but not the values', async function () {
       const text = translate(this.owner, greeting, { name: 'Ada' })
-      assert.true(text.startsWith('⟦') && text.endsWith('⟧'), text)
-      assert.notStrictEqual(text, '⟦Hello, Ada⟧', 'accented')
-      assert.true(text.includes('Ada'), 'the value as given')
-      assert.strictEqual(
+      await the(text.startsWith('⟦') && text.endsWith('⟧')).should.be.true()
+      // accented
+      await the(text).should.not.equal('⟦Hello, Ada⟧')
+      // the value as given
+      await the(text.includes('Ada')).should.be.true()
+      await the(
         translate(this.owner, files, { count: 2 })
           .replace(/[^\d ]/g, '')
           .trim(),
-        '2',
-      )
-      assert.true(translate(this.owner, files, { count: 2 }).includes('ś'), 'the plural')
-      assert.strictEqual(pseudoTranslator.locale, 'en-XA')
+      ).should.equal('2')
+      // the plural
+      await the(translate(this.owner, files, { count: 2 }).includes('ś')).should.be.true()
+      await the(pseudoTranslator.locale).should.equal('en-XA')
       await render(
         <template>
-          <p>{{t greeting (hash name="Ada")}}</p>
+          <p data-test-greeting>{{t greeting (hash name="Ada")}}</p>
         </template>,
       )
-      assert.dom('p').hasText(text)
+      await new FixtureHarness('greeting').textOf().should.equal(text)
       await a11yAudit()
     })
   })

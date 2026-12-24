@@ -1,5 +1,106 @@
 # @ember-joinery/tiptap
 
+## 2.4.0
+
+### Patch Changes
+
+- Updated dependencies [fd770a5]
+- Updated dependencies [fd770a5]
+  - @ember-joinery/ember@2.4.0
+  - @ember-joinery/primitives@2.4.0
+  - @ember-joinery/test-support@2.4.0
+
+## 2.3.0
+
+### Patch Changes
+
+- Updated dependencies [89e582f]
+- Updated dependencies [72655c4]
+  - @ember-joinery/ember@2.3.0
+  - @ember-joinery/primitives@2.3.0
+  - @ember-joinery/test-support@2.3.0
+
+## 2.2.0
+
+### Patch Changes
+
+- Updated dependencies [e5e925a]
+- Updated dependencies [9d7f1d9]
+  - @ember-joinery/primitives@2.2.0
+  - @ember-joinery/ember@2.2.0
+  - @ember-joinery/test-support@2.2.0
+
+## 2.1.0
+
+### Patch Changes
+
+- Updated dependencies [bd67b62]
+- Updated dependencies [bd67b62]
+- Updated dependencies [bd67b62]
+- Updated dependencies [f59c90e]
+- Updated dependencies [bd67b62]
+- Updated dependencies [bd67b62]
+- Updated dependencies [bd67b62]
+  - @ember-joinery/ember@2.1.0
+  - @ember-joinery/primitives@2.1.0
+  - @ember-joinery/test-support@2.1.0
+
+## 2.0.0
+
+### Minor Changes
+
+- 50c23df: `RichTextEditor` yields `e.Toolbar` and `e.editor`. The block of `e.Toolbar` gives the tools as
+  parts, in template order: `tb.BlockType`, `tb.Bold`, `tb.Italic`, `tb.Underline`, `tb.Strike`,
+  `tb.Code`, `tb.BulletList`, `tb.OrderedList`, `tb.Blockquote`, `tb.CodeBlock`, `tb.Undo` and
+  `tb.Redo`, with `tb.Group` and `tb.Separator`. A button of the app between two tools joins the
+  tab stop and the arrow keys of the toolbar. `@toolbar` stays for the default toolbar, which now
+  renders the same parts. A group of the default toolbar is now a `group` element with
+  `data-slot="rich-text-editor-group"`, in place of a Toggle Group. Its toggles keep the look of
+  Toggle Group items. The groups now have a gap of one step, so undo and redo are one step apart.
+
+  `RovingFocus` (`@ember-joinery/primitives/roving-focus`) gets `adopt(element)`, which makes an
+  element an item without the `item` modifier, and `isItem(element)`.
+
+### Patch Changes
+
+- 26f54c4: The homepage and the docs links are now on https://ember-workbench.dev/.
+- Updated dependencies [23d3bca]
+- Updated dependencies [23d3bca]
+- Updated dependencies [50c23df]
+- Updated dependencies [26f54c4]
+- Updated dependencies [50c23df]
+- Updated dependencies [23d3bca]
+- Updated dependencies [48e66e2]
+- Updated dependencies [50c23df]
+- Updated dependencies [50c23df]
+- Updated dependencies [50c23df]
+- Updated dependencies [23d3bca]
+  - @ember-joinery/ember@2.0.0
+  - @ember-joinery/primitives@2.0.0
+  - @ember-joinery/test-support@2.0.0
+
+## 1.1.0
+
+### Patch Changes
+
+- Updated dependencies [9728270]
+- Updated dependencies [9728270]
+- Updated dependencies [9728270]
+- Updated dependencies [9728270]
+- Updated dependencies [9728270]
+- Updated dependencies [9728270]
+- Updated dependencies [9728270]
+- Updated dependencies [9728270]
+- Updated dependencies [9728270]
+- Updated dependencies [9728270]
+- Updated dependencies [9728270]
+- Updated dependencies [9728270]
+- Updated dependencies [9728270]
+- Updated dependencies [9728270]
+  - @ember-joinery/ember@1.1.0
+  - @ember-joinery/test-support@1.1.0
+  - @ember-joinery/primitives@1.1.0
+
 ## 1.0.1
 
 ### Patch Changes

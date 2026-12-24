@@ -8,18 +8,19 @@ import TabsHeadless from 'docs-app/examples/tabs-headless'
 module('Example | tabs-headless', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('the arrows move focus, and Enter selects', async function (assert) {
+  test('the arrows move focus, and Enter selects', async function () {
     await render(<template><TabsHeadless /></template>)
     const tabs = new TabsHarness()
-    assert.strictEqual(tabs.listLabel, 'Install with your package manager')
-    assert.strictEqual(tabs.panelText, 'npm add @ember-joinery/primitives')
+    await tabs.read('listLabel').should.equal('Install with your package manager')
+    await tabs.read('panelText').should.equal('npm add @ember-joinery/primitives')
 
     await tabs.focus('npm')
     await tabs.press('ArrowRight')
-    assert.strictEqual(tabs.focused, 'pnpm')
-    assert.strictEqual(tabs.selected, 'npm', 'manual: focus alone selects nothing')
+    await tabs.read('focused').should.equal('pnpm')
+    // manual: focus alone selects nothing
+    await tabs.read('selected').should.equal('npm')
     await tabs.press('Enter')
-    assert.strictEqual(tabs.panelText, 'pnpm add @ember-joinery/primitives')
+    await tabs.read('panelText').should.equal('pnpm add @ember-joinery/primitives')
     await a11yAudit()
   })
 })

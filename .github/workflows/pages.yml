@@ -1,9 +1,10 @@
 name: pages
 
-# Publishes docs/site to GitHub Pages at joegaudet.com/ember-joinery/: the marketing page, styled
+# Publishes docs/site to GitHub Pages at ember-workbench.dev/joinery/: the marketing page, styled
 # with Joinery's own CSS (copied from the build into docs/site/joinery by `pnpm site:css`), plus
 # the demo (built from test-app into docs/site/demo) and the guide (built from docs-app into
-# docs/site/guide, with docs/site/404.html so the guide's deep links load).
+# docs/site/guide, with docs/site/404.html so the guide's deep links load), and the skillsaw
+# knowledge base of the plans as one bundle in docs/site/docs (`skillsaw publish tree`).
 #
 # It deploys only once the repository's Pages source is set to "GitHub Actions" (Settings,
 # Pages). That's a repository setting, so the maintainer sets it.
@@ -12,6 +13,12 @@ on:
     branches: [main]
     paths:
       - 'docs/site/**'
+      - 'docs/prd/**'
+      - 'docs/adr/**'
+      - 'docs/one-pagers/**'
+      - 'docs/index.html'
+      - 'docs/tree.json'
+      - '.skillsaw/config.json'
       - 'test-app/app/**'
       - 'test-app/index.html'
       - 'test-app/public/**'
@@ -33,11 +40,10 @@ permissions:
   id-token: write
 
 jobs:
-  deploy:
+  # The build and the deploy are two jobs. In one job, the deploy step asked for the artifact
+  # too soon after the upload and did not find it, and a second run uploaded a second artifact.
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -51,9 +57,41 @@ jobs:
       - run: pnpm demo:build
       - run: pnpm guide:build
       - run: pnpm stories:build
+      # The skillsaw knowledge base (the plans) as one bundle at ember-workbench.dev/joinery/docs/:
+      # the viewer, each page at its old address and the Markdown map for agents.
+      - run: npx -y @skillsaw/cli@0.6 publish tree --assets files --out docs/site/docs
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
           path: docs/site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url || steps.retry.outputs.page_url }}
+    steps:
+      # Pages can refuse a deployment for a short time ("Deployment failed, try again later").
+      # Wait, then try one more time, so that a push publishes with no re-run by hand.
       - id: deployment
+        continue-on-error: true
         uses: actions/deploy-pages@v5
+      - if: steps.deployment.outcome == 'failure'
+        run: sleep 60
+      - id: retry
+        if: steps.deployment.outcome == 'failure'
+        uses: actions/deploy-pages@v5
+      # Each guide page has its own file (docs-app/scripts/page-files.mjs). If a deep link gets
+      # the 404 fallback again, this fails. Pages can need some time before it serves a deploy.
+      - name: Check that a guide deep link answers 200
+        env:
+          URL: ${{ steps.deployment.outputs.page_url || steps.retry.outputs.page_url }}guide/getting-started/styles.md
+        run: |
+          for _ in 1 2 3 4 5 6; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "$URL")
+            [ "$code" = 200 ] && exit 0
+            sleep 20
+          done
+          echo "::error::$URL answers $code, not 200"
+          exit 1

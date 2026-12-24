@@ -1,8 +1,8 @@
 # Toggle Group
 
-A set of two-state buttons that can be toggled on or off. It is Radix's `ToggleGroup`, and
-covers ember-primitives' too (its `multi` is `@type="multiple"` here). It has no styles; the
-styled [Toggle Group](/components/toggle-group.md) is built on it.
+A set of two-state buttons that you can turn on or off. It is Radix's `ToggleGroup`, and also
+covers ember-primitives' (its `multi` is `@type="multiple"` here). It has no styles. The styled
+[Toggle Group](/components/toggle-group.md) uses it.
 
 <Example @name="toggle-group-headless" @title="Text alignment" />
 
@@ -21,23 +21,23 @@ import { ToggleGroup } from '@ember-joinery/primitives/toggle-group'
 </template>
 ```
 
-- **`@type="single"`**: one item pressed at a time, or none; the value is a string, `''` for
+- **`@type="single"`**: one item pressed at a time, or none. The value is a string, `''` for
   none. Its items are radios (`role="radio"`, `aria-checked`), as in Radix.
-- **`@type="multiple"`**: any number pressed; the value is an array. Its items are toggle
+- **`@type="multiple"`**: any number pressed. The value is an array. Its items are toggle
   buttons (`aria-pressed`).
-- **Focus.** The items share one tab stop, on the [roving focus](/primitives/roving-focus.md):
-  Tab enters on a pressed item (or the item focused last, or the first), the arrows along
-  `@orientation` move between items and wrap round (`@loop`), and Home and End go to the ends.
+- **Focus.** The items share one tab stop, on the [roving focus](/primitives/roving-focus.md).
+  Tab enters on a pressed item (or the item focused last, or the first). The arrows along
+  `@orientation` move between items and wrap round (`@loop`). Home and End go to the ends.
   `@rovingFocus={{false}}` makes each item its own tab stop.
-- Each item is `g.Item` (a `<button type="button">`, or `@as` any tag), or the `g.item`
+- Each item is `g.Item` (a `<button type="button">`, or `@as` any tag). Or it is the `g.item`
   modifier on an element of your own. Both yield or carry `data-state` (`on` or `off`) and
   `data-disabled`.
 
 ### In a component
 
-`ToggleGroupState` is the group's behaviour, for a component that renders its own group, as
-the styled one does. Its `itemSpec(options)` is what an item puts on its element, so a
-component can add its own classes to it in a `part()` of its own:
+`ToggleGroupState` is the group's behaviour, for a component that renders its own group, as the
+styled one does. Its `itemSpec(options)` is what an item puts on its element. Thus a component
+can add its own classes to it in a `part()` of its own:
 
 ```ts
 import { ToggleGroupState } from '@ember-joinery/primitives/toggle-group'
@@ -71,8 +71,9 @@ class Toolbar extends Component {
 | `@as`            | tag name                     | `div`          | The tag to render                                        |
 | `@name`          | `string`                     |                | Its name, for `ToggleGroupHarness` (`data-test-jn-name`) |
 
-It yields `g.Item` (`@value`, `@disabled`, `@as`; it yields whether it is pressed), `g.item`
-(the same, `{{g.item value=… disabled=…}}`), `g.value`, and `g.isPressed(value)`.
+It yields `g.Item` (`@value`, `@disabled`, `@as`), which yields whether it is pressed. It also
+yields `g.item` (the same, `{{g.item value=… disabled=…}}`), `g.value`, and
+`g.isPressed(value)`.
 
 ## Testing
 
@@ -81,7 +82,7 @@ import { ToggleGroupHarness } from '@ember-joinery/test-support'
 
 const align = new ToggleGroupHarness()
 await align.toggle('center')
-assert.deepEqual(align.value, ['center'])
+await align.read('value').should.eql(['center'])
 ```
 
 See the styled [Toggle Group](/components/toggle-group.md#testing) for every member.

@@ -1,4 +1,5 @@
 import { module, test } from 'qunit'
+import { the } from '@ember-joinery/test-support'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
@@ -14,15 +15,15 @@ class ProfileForm extends FormHarness {
 module('Example | formwright-date-picker', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('the button opens a calendar, and the day picked fills the field', async function (assert) {
+  test('the button opens a calendar, and the day picked fills the field', async function () {
     await render(<template><FormwrightDatePicker /></template>)
     const profile = new ProfileForm()
-    assert.strictEqual(profile.dob.text, 'Select date')
-    assert.true(profile.dob.isEmpty)
+    await the(profile.dob.text).should.equal('Select date')
+    await the(profile.dob.isEmpty).should.be.true()
     await profile.dob.pick('1990-06-15')
-    assert.strictEqual(profile.dob.text, 'June 15, 1990')
-    assert.false(profile.dob.isEmpty)
-    assert.true(profile.dob.isDirty)
+    await the(profile.dob.text).should.equal('June 15, 1990')
+    await the(profile.dob.isEmpty).should.be.false()
+    await the(profile.dob.isDirty).should.be.true()
     await a11yAudit()
   })
 })

@@ -10,17 +10,17 @@ Add addons, buttons, and helper content to inputs.
 pnpm add @ember-joinery/ember
 ```
 
-Or copy the source into your app, to change it as your own
+Or copy the source into your app, so that you can change it
 ([Copy components](/getting-started/copy.md)):
 
 ```bash
 npx ember-joinery add input-group
 ```
 
-It copies the components it uses too: Button, Input and Textarea.
+It also copies the components that it uses: Button, Input and Textarea.
 
-Import Joinery's CSS once (see [Installation](/getting-started/installation.md)), then the
-component where you use it:
+Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). Then import
+the component where you use it:
 
 ```gts
 import { InputGroup } from '@ember-joinery/ember'
@@ -58,8 +58,8 @@ InputGroup
 
 Use the `@align` argument on `g.Addon` to position the addon relative to the input.
 
-For proper focus management, `g.Addon` should always be placed after `g.Input` or
-`g.Textarea` in the DOM. Use the `@align` argument to visually position the addon.
+For correct focus management, always put `g.Addon` after `g.Input` or `g.Textarea` in the DOM. Use
+the `@align` argument to set the visual position of the addon.
 
 ### inline-start
 
@@ -99,9 +99,10 @@ Use `@align="block-end"` to position the addon below the input.
 <Example @name="input-group-button" @title="Button" />
 
 A group button is `g.Button`: ghost and `xs` by default, with `@variant` and `@size` (`xs`,
-`sm`, `icon-xs`, `icon-sm`). To open a popover from an addon, as the second group does, give the
-addon the popover's `trigger` modifier (`<g.Addon {{popover.trigger}}>`), as upstream's
-`PopoverTrigger asChild` does: a click on the button inside it opens the popover.
+`sm`, `icon-xs`, `icon-sm`). To open a popover from an addon, give the addon the popover's `trigger`
+modifier (`<g.Addon {{popover.trigger}}>`). The second group does this. Upstream's
+`PopoverTrigger asChild` does the same. A click on the button inside the addon then opens the
+popover.
 
 ## Kbd
 
@@ -111,15 +112,17 @@ addon the popover's `trigger` modifier (`<g.Addon {{popover.trigger}}>`), as ups
 
 <Example @name="input-group-dropdown" @title="Dropdown" />
 
-To open a [Dropdown Menu](/components/dropdown-menu.md) from a group button, give the button the
-menu's `trigger` modifier (`<g.Button {{m.trigger}}>`), as upstream's `DropdownMenuTrigger
-asChild` does. Put the `DropdownMenu` around the addon rather than inside it, where upstream's
-is. Radix portals the menu's content to the body; Joinery's stays where the menu is in the DOM
-(it shows in the top layer), so inside the addon the menu would inherit the addon's text styles,
-its items in the addon's medium weight. Around the addon it lays out the same: the menu's root
-is an element with `display: contents`, and `input-group.css` restates the group's rules for an
-addon inside an overlay's root (the input's narrower padding beside it, and the addon's pull on
-a button).
+To open a [Dropdown Menu](/components/dropdown-menu.md) from a group button, give it the menu's
+`trigger` modifier (`<g.Button {{m.trigger}}>`). Upstream's `DropdownMenuTrigger asChild` does the
+same. Put the `DropdownMenu` around the addon, not inside it. Upstream's menu is there too.
+
+Radix portals the menu's content to the body. Joinery's content stays where the menu is in the DOM,
+and shows in the top layer. Inside the addon, the menu would thus inherit the addon's text styles.
+Its items would have the addon's medium weight.
+
+Around the addon, the layout is the same. The menu's root is an element with `display: contents`.
+`input-group.css` restates the group's rules for an addon inside an overlay's root. They give the
+input its narrower padding beside the addon, and the addon its pull on a button.
 
 ## Spinner
 
@@ -134,16 +137,16 @@ a button).
 Add `{{g.control}}` (or the `data-slot="input-group-control"` attribute) to your custom input
 for automatic focus state handling.
 
-Here's an example of a custom textarea that grows with its text: upstream's is a third-party
-library's, Joinery's a plain `<textarea>` with `field-sizing-content`.
+This example shows a custom textarea that grows with its text. Upstream's example uses a third-party
+library. Joinery's example uses a plain `<textarea>` with `field-sizing-content`.
 
 <Example @name="input-group-custom" @title="Custom Input" />
 
 ## RTL
 
-Joinery's styles use logical properties, so an input group lays itself out right to left
-inside any element with `dir="rtl"` (see [Direction](/primitives/direction.md)): an
-`inline-start` addon goes on the right, and its padding follows.
+Joinery's styles use logical properties. Inside an element with `dir="rtl"`, an input group lays out
+from right to left (see [Direction](/primitives/direction.md)). An `inline-start` addon goes on the
+right, and its padding follows.
 
 <Example @name="input-group-rtl" @title="RTL" @dir="rtl" />
 
@@ -168,11 +171,11 @@ attributes on its `role="group"` `<div>`.
 
 ### g.Addon
 
-Displays icons, text, buttons, or other content alongside inputs. A press on it (anywhere but
-on a button in it) focuses the group's input, as upstream's does.
+Shows icons, text, buttons, or other content beside inputs. A press on it (anywhere but on a button
+in it) focuses the group's input, as upstream's does.
 
-For proper focus navigation, the addon should be placed after the input. Set the `@align`
-argument to position the addon.
+For correct focus navigation, put the addon after the input. Set the `@align` argument to position
+the addon.
 
 | Argument | Type                                                             | Default          |
 | -------- | ---------------------------------------------------------------- | ---------------- |
@@ -199,8 +202,8 @@ An addon can have several `g.Button`s and icons.
 
 ### g.Button
 
-Displays buttons within input groups: Joinery's [Button](/components/button.md) at its default
-size, with the group's own size classes and `type="button"` (give another `type` to submit).
+Shows buttons in input groups. It is Joinery's [Button](/components/button.md) at its default size,
+with the group's own size classes and `type="button"`. Give another `type` to submit.
 
 | Argument   | Type                                                                          | Default    |
 | ---------- | ----------------------------------------------------------------------------- | ---------- |
@@ -218,10 +221,10 @@ size, with the group's own size classes and `type="button"` (give another `type`
 
 ### g.Input
 
-Replacement for `<Input />` when building input groups: Joinery's
-[Input](/components/input.md), with the input group styles pre-applied and the unified
-`data-slot="input-group-control"` for focus state handling. It takes Input's arguments
-(`@value`, `@defaultValue`, `@onValueChange`, `@name`) and attributes.
+Replacement for `<Input />` in input groups. It is Joinery's [Input](/components/input.md), with the
+input group styles already applied. It has the unified `data-slot="input-group-control"` for focus
+state handling. It takes Input's arguments (`@value`, `@defaultValue`, `@onValueChange`, `@name`)
+and attributes.
 
 ```gts
 <InputGroup as |g|>
@@ -234,10 +237,9 @@ Replacement for `<Input />` when building input groups: Joinery's
 
 ### g.Textarea
 
-Replacement for `<Textarea />` when building input groups: Joinery's
-[Textarea](/components/textarea.md), with the textarea group styles pre-applied and the unified
-`data-slot="input-group-control"` for focus state handling. It takes Textarea's arguments and
-attributes.
+Replacement for `<Textarea />` in input groups. It is Joinery's [Textarea](/components/textarea.md),
+with the textarea group styles already applied. It has the unified `data-slot="input-group-control"`
+for focus state handling. It takes Textarea's arguments and attributes.
 
 ```gts
 <InputGroup as |g|>
@@ -255,13 +257,13 @@ count.
 
 ### The modifiers
 
-Each part is also a modifier, for an element or component of your own, which adds the part's
-classes and attributes, as upstream's `asChild` does: `{{g.input}}` and `{{g.textarea}}` (each
-with `name=`), `{{g.addon align=…}}`, `{{g.button variant=… size=… name=…}}`, `{{g.text}}`, and
-`{{g.control}}`, which adds only `data-slot="input-group-control"`, for a control you style
-yourself. `inputGroupAddonClasses()`, `inputGroupAddonAttributes()`,
-`inputGroupButtonClasses()` and `inputGroupButtonAttributes()` return the same, for code of
-your own.
+Each part is also a modifier for an element or component of your own. The modifier adds the classes
+and attributes of the part, as upstream's `asChild` does. The modifiers are `{{g.input}}` and
+`{{g.textarea}}` (each with `name=`), `{{g.addon align=…}}`, `{{g.button variant=… size=… name=…}}`
+and `{{g.text}}`. `{{g.control}}` adds only `data-slot="input-group-control"`, for a control that
+you style yourself. `inputGroupAddonClasses()`, `inputGroupAddonAttributes()`,
+`inputGroupButtonClasses()` and `inputGroupButtonAttributes()` return the same, for code of your
+own.
 
 ```gts
 <InputGroup as |g|>
@@ -290,16 +292,16 @@ upstream's rules look for.
 | ----- | -------------------------------------------------------------------------- |
 | `Tab` | Moves focus to the control, then through the addons' buttons, in DOM order |
 
-The control is a native input or textarea, so the browser handles editing. That's why the
-addons go after it in the DOM: `@align` places them, and focus follows the DOM.
+The control is a native input or textarea, so the browser handles editing. That is why the addons go
+after it in the DOM. `@align` places them, and focus follows the DOM.
 
 ## Accessibility
 
-- The group and each addon are `role="group"`, as upstream's. Name the control as you would
-  an Input: a `<label for>`, `aria-label` or `aria-labelledby` (a placeholder alone is weak).
+- The group and each addon are `role="group"`, as upstream's are. Name the control as you name an
+  Input: a `<label for>`, `aria-label` or `aria-labelledby`. A placeholder alone is not enough.
 - Name an icon-only `g.Button` with `aria-label` (or a `sr-only` span inside it).
-- Mark an error with `aria-invalid="true"` on the control: the whole group takes the
-  destructive border and ring, and the control's own ring stays off.
+- Mark an error with `aria-invalid="true"` on the control. The whole group then gets the destructive
+  border and ring, and the control's own ring stays off.
 
 ## Testing
 
@@ -311,7 +313,7 @@ import { ButtonHarness, InputGroupHarness } from '@ember-joinery/test-support'
 
 const search = new InputGroupHarness('search') // <InputGroup @name="search">
 await search.fillIn('shadcn')
-assert.strictEqual(search.addonText('inline-end'), '12 results')
+await search.read('addonText', 'inline-end').should.equal('12 results')
 await search.find(ButtonHarness, 'copy').click()
 ```
 
@@ -334,9 +336,9 @@ await search.find(ButtonHarness, 'copy').click()
 ### 2025-10-06 `InputGroup`
 
 Upstream's changelog adds the `min-w-0` class to the `InputGroup` component (see the
-[diff](https://github.com/shadcn-ui/ui/pull/8341/files#diff-0e2ee95d0050ca4c5d82339df86c54e14a6739dc4638fdda0eec8f73aebc2da9)),
-so the group can shrink below its content's width in a flex row. Joinery's has had it from the
-start: it is in the group's own rule, `.jn-input-group`.
+[diff](https://github.com/shadcn-ui/ui/pull/8341/files#diff-0e2ee95d0050ca4c5d82339df86c54e14a6739dc4638fdda0eec8f73aebc2da9)).
+With it, the group can shrink below the width of its content in a flex row. Joinery's group had this
+class from the start. It is in the group's own rule, `.jn-input-group`.
 
 ## Upstream
 

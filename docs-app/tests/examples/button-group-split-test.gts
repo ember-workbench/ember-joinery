@@ -8,17 +8,18 @@ import ButtonGroupSplit from 'docs-app/examples/button-group-split'
 module('Example | button-group-split', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a button, a separator and an icon button: a split button', async function (assert) {
+  test('a button, a separator and an icon button: a split button', async function () {
     await render(<template><ButtonGroupSplit /></template>)
     const group = new ButtonGroupHarness()
     const [main, more] = group.buttons
-    assert.strictEqual(main!.label, 'Button')
-    assert.strictEqual(more!.label, 'Add')
-    assert.strictEqual(more!.size, 'icon')
-    assert.true(more!.find(IconHarness).isDecorative)
-    assert.strictEqual(group.separators.length, 1)
-    assert.strictEqual(getComputedStyle(main!.element).borderTopRightRadius, '0px', 'joined')
-    assert.strictEqual(getComputedStyle(more!.element).borderTopLeftRadius, '0px')
+    await main!.read('label').should.equal('Button')
+    await more!.read('label').should.equal('Add')
+    await more!.read('size').should.equal('icon')
+    await more!.find(IconHarness).read('isDecorative').should.be.true()
+    await group.read('separators').should.have.length(1)
+    // joined
+    await main!.styleOf('element', 'border-top-right-radius').should.equal('0px')
+    await more!.styleOf('element', 'border-top-left-radius').should.equal('0px')
     await a11yAudit()
   })
 })

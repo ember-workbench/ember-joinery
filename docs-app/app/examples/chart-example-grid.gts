@@ -1,4 +1,4 @@
-import { ChartContainer, type ChartConfig } from '@ember-joinery/chart'
+import { ChartContainer } from '@ember-joinery/chart'
 
 const chartData = [
   { month: 'January', desktop: 186, mobile: 80 },
@@ -9,19 +9,10 @@ const chartData = [
   { month: 'June', desktop: 214, mobile: 140 },
 ]
 
-const chartConfig = {
-  desktop: {
-    label: 'Desktop',
-    color: '#2563eb',
-  },
-  mobile: {
-    label: 'Mobile',
-    color: '#60a5fa',
-  },
-} satisfies ChartConfig
-
 <template>
-  <ChartContainer @config={{chartConfig}} class="min-h-[200px] w-full" as |chart|>
+  <ChartContainer class="min-h-[200px] w-full" as |chart|>
+    <chart.Series @key="desktop" @label="Desktop" @color="#2563eb" />
+    <chart.Series @key="mobile" @label="Mobile" @color="#60a5fa" />
     <chart.BarChart @accessibilityLayer={{true}} @data={{chartData}} as |c|>
       <c.CartesianGrid @vertical={{false}} />
       <c.Bar @dataKey="desktop" @fill="var(--color-desktop)" @radius={{4}} />

@@ -1,4 +1,5 @@
 import { module, test } from 'qunit'
+import { the } from '@ember-joinery/test-support'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
@@ -14,15 +15,15 @@ class ProjectForm extends FormHarness {
 module('Example | formwright-combobox', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('typing filters the frameworks, and choosing one fills the field', async function (assert) {
+  test('typing filters the frameworks, and choosing one fills the field', async function () {
     await render(<template><FormwrightCombobox /></template>)
     const project = new ProjectForm()
-    assert.strictEqual(project.framework.label, 'Framework')
+    await the(project.framework.label).should.equal('Framework')
     await project.framework.typeIn('n')
-    assert.deepEqual(project.framework.items, ['Next.js', 'Nuxt.js'])
+    await the(project.framework.items).should.eql(['Next.js', 'Nuxt.js'])
     await project.framework.select('Nuxt.js')
-    assert.strictEqual(project.framework.value, 'Nuxt.js')
-    assert.true(project.framework.isDirty)
+    await the(project.framework.value).should.equal('Nuxt.js')
+    await the(project.framework.isDirty).should.be.true()
     await a11yAudit()
   })
 })

@@ -8,13 +8,13 @@ import ButtonGhost from 'docs-app/examples/button-ghost'
 module('Example | button-ghost', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a ghost button', async function (assert) {
+  test('a ghost button', async function () {
     await render(<template><ButtonGhost /></template>)
     const button = new ButtonHarness()
-    assert.strictEqual(button.variant, 'ghost')
-    assert.strictEqual(button.size, 'default')
-    assert.strictEqual(button.label, 'Ghost')
-    assert.dom(button.element).hasTagName('button')
+    await button.read('variant').should.equal('ghost')
+    await button.read('size').should.equal('default')
+    await button.read('label').should.equal('Ghost')
+    await button.tagNameOf().should.equal('button')
     await a11yAudit()
   })
 })

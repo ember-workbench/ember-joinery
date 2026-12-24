@@ -78,7 +78,12 @@ export default class FormwrightCheckbox extends Component {
               @options={{tasks}}
               @storeKey={{true}}
               @layout={{component JoineryFieldLayout legend="label"}}
-            />
+              as |field|
+            >
+              <field.Control as |option task|>
+                <option.Title>{{task.label}}</option.Title>
+              </field.Control>
+            </f.Field>
           </FieldGroup>
         </c.Content>
         <c.Footer>

@@ -8,17 +8,17 @@ import RatingHeadless from 'docs-app/examples/rating-headless'
 module('Example | rating-headless', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a range input rates in quarters', async function (assert) {
+  test('a range input rates in quarters', async function () {
     await render(<template><RatingHeadless /></template>)
     const film = new RatingHarness()
 
-    assert.strictEqual(film.label, 'Rate the film')
-    assert.strictEqual(film.value, 2.75)
-    assert.dom(film.element).containsText('2.75 / 5')
+    await film.read('label').should.equal('Rate the film')
+    await film.read('value').should.equal(2.75)
+    await film.textOf().should.include('2.75 / 5')
     await film.select(4.25)
-    assert.strictEqual(film.value, 4.25)
-    assert.dom(film.element).containsText('4.25 / 5')
-    assert.dom(film.part('range')).hasAttribute('step', '0.25')
+    await film.read('value').should.equal(4.25)
+    await film.textOf().should.include('4.25 / 5')
+    await film.attributeOf(film.part('range'), 'step').should.equal('0.25')
     await a11yAudit()
   })
 })

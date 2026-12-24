@@ -1,8 +1,13 @@
-/** Words the sidebar spells in capitals. */
+/** Words the sidebar spells its own way: in capitals, or as a platform writes its name. */
 const ACRONYMS: Record<string, string> = {
   api: 'API',
   dom: 'DOM',
+  hud: 'HUD',
+  ios: 'iOS',
+  ipados: 'iPadOS',
+  macos: 'macOS',
   otp: 'OTP',
+  pwa: 'PWA',
   rtl: 'RTL',
   ui: 'UI',
 }

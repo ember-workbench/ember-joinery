@@ -3,7 +3,7 @@ import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import { AvatarGroupHarness, AvatarHarness } from '@ember-joinery/test-support'
+import { AvatarGroupHarness, AvatarHarness, the } from '@ember-joinery/test-support'
 import AvatarRtl from 'docs-app/examples/avatar-rtl'
 
 /**
@@ -21,7 +21,7 @@ const BUT_THE_INITIALS = {
 module('Example | avatar-rtl', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('right to left, the badge is on the left and the count in Arabic', async function (assert) {
+  test('right to left, the badge is on the left and the count in Arabic', async function () {
     // The guide shows it with dir="rtl" on the preview; a provider does the same here.
     await render(
       <template>
@@ -29,17 +29,17 @@ module('Example | avatar-rtl', function (hooks) {
       </template>,
     )
     const [, evilrabbit] = AvatarHarness.findAll()
-    const box = evilrabbit!.element.getBoundingClientRect()
-    assert.strictEqual(evilrabbit!.badge!.getBoundingClientRect().left, box.left, 'end-0: the left')
+    const box = await evilrabbit!.boxOf()
+    // end-0: the left
+    await the((await evilrabbit!.boxOf('badge')).left).should.equal(box.left)
 
     const group = new AvatarGroupHarness()
-    assert.strictEqual(group.count, '+٣')
+    await group.read('count').should.equal('+٣')
     const [first, second] = group.avatars
-    assert.ok(
-      first!.element.getBoundingClientRect().left > second!.element.getBoundingClientRect().left,
-      'the first avatar is on the right',
-    )
-    assert.strictEqual(getComputedStyle(first!.element).marginLeft, '-8px', 'and overlaps leftward')
+    // the first avatar is on the right
+    await the((await first!.boxOf()).left > (await second!.boxOf()).left).should.be.true()
+    // and overlaps leftward
+    await first!.styleOf('element', 'margin-left').should.equal('-8px')
     await a11yAudit(ALL_BUT_CONTRAST)
     await a11yAudit(BUT_THE_INITIALS, { runOnly: ['color-contrast'] })
   })

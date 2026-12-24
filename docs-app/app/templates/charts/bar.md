@@ -2,8 +2,8 @@
 
 The bar charts of shadcn's [charts gallery](https://ui.shadcn.com/charts/bar), from
 `apps/v4/registry/new-york-v4/charts` at shadcn-ui/ui@8ab2771. Each is a `BarChart` from
-`@ember-joinery/chart` in a [Card](/components/card.md); see [Chart](/components/chart.md) for
-the parts they use.
+`@ember-joinery/chart` in a [Card](/components/card.md). See [Chart](/components/chart.md) for
+the parts that they use.
 
 ## Bar Chart - Interactive
 
@@ -41,19 +41,19 @@ Each bar takes the `fill` in its row, as recharts spreads the row over the bar.
 
 ## Bar Chart - Active
 
-The bar's `@shape` is a component that draws each bar with `Rectangle`, handed the bar's
-`@props` and `@index`, as upstream's `shape` function is.
+The bar's `@shape` is a component that draws each bar with `Rectangle`. It gets the bar's
+`@props` and `@index`, as upstream's `shape` function does.
 
 <Example @name="chart-bar-active" @title="Bar Chart - Active" />
 
 ## Bar Chart - Negative
 
-A `Cell` per row gives each bar its colour, and the labels take it.
+A `Cell` per row gives each bar its colour, and the labels use that colour.
 
 <Example @name="chart-bar-negative" @title="Bar Chart - Negative" />
 
 ## Testing
 
 Each example's Test tab drives it with `ChartHarness` from `@ember-joinery/chart/test-support`
-(see [Chart](/components/chart.md#testing)): `bars(key)` has a series' bars, and `labels(key)`
-and `labelLists(key)` its labels.
+(see [Chart](/components/chart.md#testing)). `bars(key)` has a series' bars, and `labels(key)`
+and `labelLists(key)` have its labels.

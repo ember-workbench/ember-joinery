@@ -1,6 +1,6 @@
 import Component from '@glimmer/component'
-import { fn } from '@ember/helper'
-import type { ControlSignature } from '@ember-formwright/ember'
+import { fn, hash } from '@ember/helper'
+import type { ControlSignature, OptionArgs, MaxArgs } from '@ember-formwright/ember'
 import {
   Checkbox,
   Field,
@@ -19,14 +19,23 @@ import {
   toStored,
   type OptionAccessor,
 } from '../-private/options.ts'
+import { ChoiceLabel, type ChoiceOptionParts } from '../-private/option-parts.gts'
 
 export interface CheckboxGroupControlSignature {
-  Args: ControlSignature<unknown[]>['Args'] & {
+  Args: ControlSignature<unknown[], OptionArgs & MaxArgs>['Args'] & {
     /**
      * Each option's description, shown under its label: a property name or a function. Default:
      * the option's `description`, if it has one.
      */
     optionDescription?: OptionAccessor
+  }
+  Blocks: {
+    /**
+     * The content of each choice, in place of its label and description: `option.Title` (the
+     * checkbox's label) and `option.Description`, given the option. The control keeps the
+     * checkbox, its id and its name.
+     */
+    default: [option: ChoiceOptionParts, data: unknown]
   }
   /** The `FieldGroup` of checkboxes, `data-slot="checkbox-group"`. */
   Element: HTMLElement
@@ -38,6 +47,13 @@ export interface CheckboxGroupControlSignature {
  * `@storeKey`), and `@max` caps. Its field is a `FieldSet` under a legend, and its checkboxes a
  * `FieldGroup` with `data-slot="checkbox-group"`, each a horizontal `Field`: the checkbox, then
  * its label, or its label and description in a `FieldContent`, as upstream's examples write them.
+ *
+ * With a block, the block writes each choice, given its parts and its option:
+ *
+ *   <field.Control as |option task|>
+ *     <option.Title>{{task.label}}</option.Title>
+ *     <option.Description>{{task.hint}}</option.Description>
+ *   </field.Control>
  */
 export class CheckboxGroupControl extends Component<CheckboxGroupControlSignature> {
   get options(): readonly unknown[] {
@@ -91,19 +107,31 @@ export class CheckboxGroupControl extends Component<CheckboxGroupControlSignatur
             aria-invalid={{if @invalid "true"}}
             data-test-fw-option={{this.keyFor option}}
           />
-          {{#let (this.descriptionFor option) as |description|}}
-            {{#if description}}
-              <FieldContent>
-                <FieldLabel for={{this.idFor index}}>{{this.labelFor option}}</FieldLabel>
-                <FieldDescription>{{description}}</FieldDescription>
-              </FieldContent>
-            {{else}}
-              <FieldLabel
-                for={{this.idFor index}}
-                class="jn-formwright-option-label"
-              >{{this.labelFor option}}</FieldLabel>
-            {{/if}}
-          {{/let}}
+          {{#if (has-block)}}
+            <FieldContent class="jn-formwright-option-content">
+              {{yield
+                (hash
+                  Title=(component ChoiceLabel control=(this.idFor index))
+                  Description=FieldDescription
+                )
+                option
+              }}
+            </FieldContent>
+          {{else}}
+            {{#let (this.descriptionFor option) as |description|}}
+              {{#if description}}
+                <FieldContent>
+                  <FieldLabel for={{this.idFor index}}>{{this.labelFor option}}</FieldLabel>
+                  <FieldDescription>{{description}}</FieldDescription>
+                </FieldContent>
+              {{else}}
+                <FieldLabel
+                  for={{this.idFor index}}
+                  class="jn-formwright-option-label"
+                >{{this.labelFor option}}</FieldLabel>
+              {{/if}}
+            {{/let}}
+          {{/if}}
         </Field>
       {{/each}}
     </FieldGroup>

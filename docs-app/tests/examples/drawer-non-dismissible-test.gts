@@ -8,24 +8,28 @@ import DrawerNonDismissible from 'docs-app/examples/drawer-non-dismissible'
 module('Example | drawer-non-dismissible', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('only its own button closes it', async function (assert) {
+  test('only its own button closes it', async function () {
     await render(<template><DrawerNonDismissible /></template>)
     const drawer = new DrawerHarness()
     await drawer.open()
     await drawer.afterOpening()
     await drawer.pressEscape()
-    assert.true(drawer.isOpen, 'not Escape')
+    // not Escape
+    await drawer.read('isOpen').should.be.true()
     await drawer.pressOutside()
-    assert.true(drawer.isOpen, 'not a press outside')
+    // not a press outside
+    await drawer.read('isOpen').should.be.true()
     await drawer.drag(200)
-    assert.true(drawer.isOpen, 'not a drag')
+    // not a drag
+    await drawer.read('isOpen').should.be.true()
     await a11yAudit()
 
     await drawer
       .findAll(ButtonHarness)
       .find(button => button.text === 'Got it')!
       .click()
-    assert.false(drawer.isOpen, '“Got it” does')
+    // “Got it” does
+    await drawer.read('isOpen').should.be.false()
     await a11yAudit()
   })
 })

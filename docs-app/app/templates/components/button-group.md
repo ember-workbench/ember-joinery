@@ -10,15 +10,15 @@ A container that groups related buttons together with consistent styling.
 pnpm add @ember-joinery/ember
 ```
 
-Or copy the source into your app, to change it as your own
+Or copy the source into your app, so that you can change it
 ([Copy components](/getting-started/copy.md)):
 
 ```bash
 npx ember-joinery add button-group
 ```
 
-Import Joinery's CSS once (see [Installation](/getting-started/installation.md)), then the
-component where you use it:
+Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). Then import
+the component where you use it:
 
 ```gts
 import { ButtonGroup } from '@ember-joinery/ember'
@@ -68,12 +68,12 @@ Set `@orientation` to change the button group layout.
 
 <Example @name="button-group-orientation" @title="Orientation" />
 
-Upstream's icon buttons here have no names; Joinery's are named (`aria-label`), so they pass the
-accessibility audit every example runs. The same goes for the next two examples.
+Upstream's icon buttons here have no names. Joinery's buttons have names (`aria-label`), so they
+pass the accessibility audit that every example runs. The same goes for the next two examples.
 
 ## Size
 
-Control the size of buttons using `@size` on individual buttons.
+Control the size of buttons with `@size` on individual buttons.
 
 <Example @name="button-group-size" @title="Size" />
 
@@ -83,7 +83,7 @@ Nest `<ButtonGroup>` components to create button groups with spacing.
 
 <Example @name="button-group-nested" @title="Nested" />
 
-Upstream's icon button and input are unnamed; Joinery's are named (`aria-label`). The addon is
+Upstream's icon button and input have no names. Joinery's have names (`aria-label`). The addon is
 the tooltip's trigger (`<g.Addon {{t.trigger}}>`, upstream's `TooltipTrigger asChild`).
 
 ## Separator
@@ -91,13 +91,13 @@ the tooltip's trigger (`<g.Addon {{t.trigger}}>`, upstream's `TooltipTrigger asC
 The group's `Separator` part visually divides buttons within a group.
 
 Buttons with `@variant="outline"` do not need a separator since they have a border. For other
-variants, a separator is recommended to improve the visual hierarchy.
+variants, use a separator to improve the visual hierarchy.
 
 <Example @name="button-group-separator" @title="Separator" />
 
 ## Split
 
-Create a split button group by adding two buttons separated by a `Separator`.
+To create a split button group, add two buttons with a `Separator` between them.
 
 <Example @name="button-group-split" @title="Split" />
 
@@ -133,9 +133,9 @@ Use with a [`Popover`](/components/popover.md) component.
 
 ## RTL
 
-Joinery's styles use logical properties, so a group joins its buttons right to left inside any
-element with `dir="rtl"` (see [Direction](/primitives/direction.md)): the first button is on the
-right, with its rounded corners there.
+Joinery's styles use logical properties. Inside an element with `dir="rtl"`, the group joins its
+buttons from right to left (see [Direction](/primitives/direction.md)). The first button is on
+the right, with its rounded corners there.
 
 <Example @name="button-group-rtl" @title="RTL" @dir="rtl" />
 
@@ -168,15 +168,15 @@ Nest multiple button groups to create complex layouts with spacing.
 </ButtonGroup>
 ```
 
-It yields its parts, each as a component and as a modifier for your own element: `Separator`
-and `separator`, `Text` and `text`. `buttonGroupClasses({ orientation })` returns the classes it
-renders, upstream's `buttonGroupVariants`, for code of your own.
+It yields each part as a component and as a modifier for your own element. These are
+`Separator` and `separator`, and `Text` and `text`. `buttonGroupClasses({ orientation })` returns
+the classes it renders, upstream's `buttonGroupVariants`, for code of your own.
 
 ### Separator
 
-The group's `Separator` part visually divides buttons within a group: upstream's Separator, in
-the input colour, decorative (`role="none"` and `aria-hidden="true"`, from the primitives'
-[`separatorAria()`](/primitives/separator.md)).
+The group's `Separator` part visually divides buttons within a group. It is upstream's
+Separator, in the input colour. It is decorative (`role="none"` and `aria-hidden="true"`, from
+the primitives' [`separatorAria()`](/primitives/separator.md)).
 
 | Argument       | Type                         | Default      | What it does                          |
 | -------------- | ---------------------------- | ------------ | ------------------------------------- |
@@ -194,7 +194,7 @@ the input colour, decorative (`role="none"` and `aria-hidden="true"`, from the p
 
 ### Text
 
-Use the `Text` part to display text within a button group.
+Use the `Text` part to show text within a button group.
 
 | Argument | Type     | Default | What it does                                       |
 | -------- | -------- | ------- | -------------------------------------------------- |
@@ -213,7 +213,7 @@ give `@as` a tag, or put the `text` modifier on your own component:
 ```gts
 <ButtonGroup as |g|>
   <g.Text @as="label" for="name">Text</g.Text>
-  <input placeholder="Type something here..." id="name" />
+  <Input placeholder="Type something here..." id="name" />
 </ButtonGroup>
 ```
 
@@ -237,13 +237,14 @@ give `@as` a tag, or put the `text` modifier on your own component:
 
 ### Overlays in a group
 
-A trigger can be a group's part: a Dropdown Menu's, a Popover's, a Select's or a Tooltip's, as in
-the examples above, and so can a Combobox's input. Radix's overlay roots (and Base UI's Combobox)
-render no element, so upstream's trigger is the group's
-own child; a Joinery overlay's root is an element with `display: contents` around its trigger, so
-it adds no box, and `button-group.css` restates the group's rules one root down, so the trigger
-joins its neighbours as upstream's does. The same goes for an Input Group's addon that is an
-overlay's trigger (`button-group-nested`).
+A trigger can be a group's part, as in the examples above. It can be the trigger of a Dropdown
+Menu, a Popover, a Select or a Tooltip. A Combobox's input can also be a group's part.
+
+Radix's overlay roots (and Base UI's Combobox) render no element, so upstream's trigger is the
+group's own child. A Joinery overlay's root is an element with `display: contents` around its
+trigger, so it adds no box. `button-group.css` restates the group's rules one root down. Thus the
+trigger joins its neighbours as upstream's does. The same goes for an Input Group's addon that is
+an overlay's trigger (`button-group-nested`).
 
 ## Keyboard interactions
 
@@ -252,7 +253,7 @@ overlay's trigger (`button-group-nested`).
 | `Tab`       | Moves focus to the next button in the group, and out of it |
 | `Shift+Tab` | Moves focus to the previous button                         |
 
-A button group has no keys of its own: each button is in the tab order, and a focused one rises
+A button group has no keys of its own. Each button is in the tab order. A focused button rises
 above its neighbours, so its focus ring shows whole. For a set of buttons the arrow keys move
 between, use Toggle Group or a toolbar.
 
@@ -264,8 +265,8 @@ between, use Toggle Group or a toolbar.
 import { ButtonGroupHarness, ButtonHarness } from '@ember-joinery/test-support'
 
 const controls = new ButtonGroupHarness('media') // <ButtonGroup @name="media">
-assert.strictEqual(controls.label, 'Media controls')
-assert.strictEqual(controls.orientation, 'vertical')
+await controls.read('label').should.equal('Media controls')
+await controls.read('orientation').should.equal('vertical')
 await controls.find(ButtonHarness).click()
 ```
 

@@ -8,15 +8,15 @@ import SliderRange from 'docs-app/examples/slider-range'
 module('Example | slider-range', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('two thumbs make a range, stepping by five', async function (assert) {
+  test('two thumbs make a range, stepping by five', async function () {
     await render(<template><SliderRange /></template>)
     const slider = new SliderHarness()
-    assert.deepEqual(slider.value, [25, 50])
-    assert.deepEqual(slider.labels, ['Minimum', 'Maximum'])
+    await slider.read('value').should.eql([25, 50])
+    await slider.read('labels').should.eql(['Minimum', 'Maximum'])
     await slider.press('ArrowRight', { thumb: 0 })
-    assert.deepEqual(slider.value, [30, 50])
+    await slider.read('value').should.eql([30, 50])
     await slider.press('ArrowLeft', { thumb: 1 })
-    assert.deepEqual(slider.value, [30, 45])
+    await slider.read('value').should.eql([30, 45])
     await a11yAudit()
   })
 })

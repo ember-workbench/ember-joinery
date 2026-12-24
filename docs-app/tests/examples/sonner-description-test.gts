@@ -10,7 +10,7 @@ module('Example | sonner-description', function (hooks) {
   setupRenderingTest(hooks)
   setupToaster(hooks)
 
-  test('the toast has a description under its title', async function (assert) {
+  test('the toast has a description under its title', async function () {
     await render(
       <template>
         <SonnerDescription />
@@ -18,12 +18,12 @@ module('Example | sonner-description', function (hooks) {
       </template>,
     )
     const button = new ButtonHarness()
-    assert.dom(button.element).hasClass('w-fit')
+    await button.classesOf().should.include('w-fit')
     await button.click()
 
     const toast = new ToasterHarness().toast()
-    assert.strictEqual(toast.title, 'Event has been created')
-    assert.strictEqual(toast.description, 'Monday, January 3rd at 6:00pm')
+    await toast.read('title').should.equal('Event has been created')
+    await toast.read('description').should.equal('Monday, January 3rd at 6:00pm')
     await a11yAudit()
   })
 })

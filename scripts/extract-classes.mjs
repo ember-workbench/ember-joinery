@@ -2,7 +2,7 @@
 // Pulls the utility classes upstream writes inline in a component (in its `cn(...)` and
 // `cva(...)` calls and `className` strings) out of its ui source, so they can go into the
 // component's CSS next to the ported style sheet's rules (see "Styling pipeline" in
-// JOINERY_PLAN.md).
+// docs/prd/2026-11-11-joinery-plan/index.html).
 //
 //   node scripts/extract-classes.mjs button            CSS for ui/button.tsx, on stdout
 //   node scripts/extract-classes.mjs button --json     every class string found, as JSON

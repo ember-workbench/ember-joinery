@@ -2,51 +2,52 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { ButtonHarness, CardHarness, CollapsibleHarness } from '@ember-joinery/test-support'
+import { ButtonHarness, CardHarness } from '@ember-joinery/test-support'
 import CollapsibleBasic from 'docs-app/examples/collapsible-basic'
+import { ProductDetails } from 'docs-app/tests/helpers/harnesses/examples/collapsible-basic'
 
 module('Example | collapsible-basic', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a full-width ghost button in a card shows and hides the product details', async function (assert) {
+  test('a full-width ghost button in a card shows and hides the product details', async function () {
     await render(<template><CollapsibleBasic /></template>)
     const card = new CardHarness()
-    const details = card.find(CollapsibleHarness)
+    const details = card.find(ProductDetails)
     const toggle = details.find(ButtonHarness)
 
-    assert.strictEqual(details.trigger, toggle.element, 'the ghost Button is the trigger')
-    assert.strictEqual(toggle.variant, 'ghost')
-    assert.strictEqual(details.label, 'Product details')
-    assert.true(details.controlsContent)
-    assert.strictEqual(toggle.element.offsetWidth, details.element.clientWidth, 'w-full')
-    const chevron = toggle.element.querySelector('svg')!
-    assert.strictEqual(getComputedStyle(chevron).rotate, 'none', 'the chevron points down')
-    assert.strictEqual(
-      getComputedStyle(details.element).backgroundColor,
-      'rgba(0, 0, 0, 0)',
-      'no fill while closed',
-    )
-    assert.false(details.isShown, 'the details start hidden')
+    // the ghost Button is the trigger
+    await details.read('trigger').should.equal(toggle.element)
+    await toggle.read('variant').should.equal('ghost')
+    await details.read('label').should.equal('Product details')
+    await details.read('controlsContent').should.be.true()
+    // w-full
+    await details.read('triggerWidth').should.equal(details.innerWidth)
+    // the chevron points down
+    await details.styleOf('chevron', 'rotate').should.equal('none')
+    // no fill while closed
+    await details.styleOf('element', 'background-color').should.equal('rgba(0, 0, 0, 0)')
+    // the details start hidden
+    await details.read('isShown').should.be.false()
 
     await details.open()
-    assert.true(details.isOpen)
-    assert.strictEqual(
-      details.text,
-      'This panel can be expanded or collapsed to reveal additional content. Learn More',
-    )
-    assert.notStrictEqual(
-      getComputedStyle(details.element).backgroundColor,
-      'rgba(0, 0, 0, 0)',
-      'the open panel takes the muted fill',
-    )
-    assert.strictEqual(getComputedStyle(chevron).rotate, '180deg', 'the chevron turns up')
+    await details.read('isOpen').should.be.true()
+    await details
+      .read('text')
+      .should.equal(
+        'This panel can be expanded or collapsed to reveal additional content. Learn More',
+      )
+    // the open panel takes the muted fill
+    await details.styleOf('element', 'background-color').should.not.equal('rgba(0, 0, 0, 0)')
+    // the chevron turns up
+    await details.styleOf('chevron', 'rotate').should.equal('180deg')
     const learnMore = new ButtonHarness({ within: details.content! })
-    assert.strictEqual(learnMore.label, 'Learn More')
-    assert.strictEqual(learnMore.size, 'xs')
+    await learnMore.read('label').should.equal('Learn More')
+    await learnMore.read('size').should.equal('xs')
 
     await toggle.click()
-    assert.false(details.isOpen)
-    assert.false(details.isShown, 'the same button hides them again')
+    await details.read('isOpen').should.be.false()
+    // the same button hides them again
+    await details.read('isShown').should.be.false()
     await a11yAudit()
   })
 })

@@ -6,11 +6,10 @@ import { tracked } from '@glimmer/tracking'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
 import { ContextMenu } from '@ember-joinery/ember'
-import { ContextMenuHarness, pressKey } from '@ember-joinery/test-support'
+import { ContextMenuHarness, pressKey, the } from '@ember-joinery/test-support'
+import { StyledContextMenuHarness } from 'test-app/tests/helpers/harnesses/components/context-menu'
 
 const px = (value: string) => Number.parseFloat(value)
-
-const rect = (element: Element) => element.getBoundingClientRect()
 
 function token(name: string): string {
   const probe = document.createElement('div')
@@ -46,7 +45,7 @@ class People {
 module('Integration | components | context-menu', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it renders upstream’s classes and slots', async function (assert) {
+  test('it renders upstream’s classes and slots', async function () {
     await render(
       <template>
         <Area />
@@ -70,50 +69,44 @@ module('Integration | components | context-menu', function (hooks) {
         </ContextMenu>
       </template>,
     )
-    const menu = new ContextMenuHarness('page')
-    assert
-      .dom(menu.trigger)
-      .hasClass('jn-context-menu-trigger')
-      .hasAttribute('data-slot', 'context-menu-trigger')
-    assert.strictEqual(getComputedStyle(menu.trigger).userSelect, 'none', 'select-none')
+    const menu = new StyledContextMenuHarness('page')
+    await menu.classesOf('trigger').should.include('jn-context-menu-trigger')
+    await menu.attributeOf('trigger', 'data-slot').should.equal('context-menu-trigger')
+    // select-none
+    await menu.styleOf('trigger', 'user-select').should.equal('none')
 
     await menu.open({ x: 150, y: 150 })
-    const content = menu.content!
-    assert
-      .dom(content)
-      .hasClass('jn-context-menu-content')
-      .hasClass('jn-menu-target')
-      .doesNotHaveClass('jn-menu-translucent')
-      .hasAttribute('data-slot', 'context-menu-content')
-    assert.dom('[data-slot="context-menu-group"]', content).exists()
-    assert.dom('[data-slot="context-menu-label"]', content).hasClass('jn-context-menu-label')
-    assert
-      .dom(menu.item('Back'))
-      .hasClass('jn-context-menu-item')
-      .hasClass('group/context-menu-item')
-      .hasAttribute('data-variant', 'default')
-    assert.dom('[data-slot="context-menu-shortcut"]', menu.item('Back')).hasText('⌘[')
-    assert.dom('[data-slot="context-menu-separator"]', content).exists()
-    assert.dom(menu.item('Show Bookmarks')).hasClass('jn-context-menu-checkbox-item')
-    assert
-      .dom('.jn-context-menu-item-indicator', menu.item('Show Bookmarks'))
-      .doesNotHaveAttribute('data-slot', 'upstream’s context menu gives the span none')
-    assert.dom(menu.item('Pedro Duarte')).hasClass('jn-context-menu-radio-item')
-    assert.dom('[data-slot="context-menu-radio-group"]', content).exists()
-    assert.dom(menu.item('More Tools')).hasClass('jn-context-menu-sub-trigger')
+    await menu.classesOf('content').should.include('jn-context-menu-content')
+    await menu.classesOf('content').should.include('jn-menu-target')
+    await menu.classesOf('content').should.not.include('jn-menu-translucent')
+    await menu.attributeOf('content', 'data-slot').should.equal('context-menu-content')
+    await menu.locate(menu.slot('context-menu-group')).should.not.be.absent()
+    await menu.classesOf(menu.slot('context-menu-label')).should.include('jn-context-menu-label')
+    const back = menu.item('Back')
+    await menu.classesOf(back).should.include('jn-context-menu-item')
+    await menu.classesOf(back).should.include('group/context-menu-item')
+    await menu.attributeOf(back, 'data-variant').should.equal('default')
+    await menu.textOf(menu.slot('context-menu-shortcut', back)).should.equal('⌘[')
+    await menu.locate(menu.slot('context-menu-separator')).should.not.be.absent()
+    await menu
+      .classesOf(menu.item('Show Bookmarks'))
+      .should.include('jn-context-menu-checkbox-item')
+    // upstream’s context menu gives the span none
+    await menu.attributeOf(menu.indicator('Show Bookmarks'), 'data-slot').should.be.null()
+    await menu.classesOf(menu.item('Pedro Duarte')).should.include('jn-context-menu-radio-item')
+    await menu.locate(menu.slot('context-menu-radio-group')).should.not.be.absent()
+    await menu.classesOf(menu.item('More Tools')).should.include('jn-context-menu-sub-trigger')
     await a11yAudit()
 
     const sub = menu.sub('More Tools')
     await sub.open()
-    assert
-      .dom(sub.content)
-      .hasClass('jn-context-menu-sub-content')
-      .hasAttribute('data-slot', 'context-menu-sub-content')
-    assert.strictEqual(sub.variant('Delete'), 'destructive')
+    await menu.classesOf(sub.content).should.include('jn-context-menu-sub-content')
+    await menu.attributeOf(sub.content, 'data-slot').should.equal('context-menu-sub-content')
+    await the(sub.variant('Delete')).should.equal('destructive')
     await a11yAudit()
   })
 
-  test('its modifiers render what its parts do: the trigger, a sub trigger and a radio item', async function (assert) {
+  test('its modifiers render what its parts do: the trigger, a sub trigger and a radio item', async function () {
     const people = new People()
     await render(
       <template>
@@ -142,8 +135,10 @@ module('Integration | components | context-menu', function (hooks) {
     )
     const parts = new ContextMenuHarness('parts')
     const menu = new ContextMenuHarness('modifiers')
-    assert.deepEqual(rendering(menu.trigger), rendering(parts.trigger), 'the trigger')
-    assert.strictEqual(getComputedStyle(menu.trigger).userSelect, 'none', 'select-none')
+    // the trigger
+    await the(rendering(menu.trigger)).should.eql(rendering(parts.trigger))
+    // select-none
+    await menu.styleOf('trigger', 'user-select').should.equal('none')
 
     await menu.open({ x: 150, y: 150 })
     // Each sub trigger has an id, and names its own content, of its own.
@@ -153,20 +148,24 @@ module('Integration | components | context-menu', function (hooks) {
       delete attributes['aria-controls']
       return { classes, attributes }
     }
-    assert.deepEqual(subTrigger('Navigate'), subTrigger('More Tools'), 'a sub trigger')
-    assert.strictEqual(getComputedStyle(menu.item('Navigate')).display, 'flex', 'styled as one')
-    assert.strictEqual(menu.role('Colm Tuite'), 'menuitemradio')
+    // a sub trigger
+    await the(subTrigger('Navigate')).should.eql(subTrigger('More Tools'))
+    // styled as one
+    await menu.styleOf(menu.item('Navigate'), 'display').should.equal('flex')
+    await menu.read('role', 'Colm Tuite').should.equal('menuitemradio')
     const radio = rendering(menu.item('Colm Tuite'))
     radio.attributes['data-test-jn-value'] = 'pedro'
-    assert.deepEqual(radio, rendering(menu.item('Pedro Duarte')), 'a radio item')
+    // a radio item
+    await the(radio).should.eql(rendering(menu.item('Pedro Duarte')))
     await a11yAudit()
 
     await menu.select('Colm Tuite')
-    assert.strictEqual(people.value, 'colm', 'it selects as the Item does')
+    // it selects as the Item does
+    await the(people.value).should.equal('colm')
     await a11yAudit()
   })
 
-  test('its style sheet sizes and places it at the pointer, without Tailwind', async function (assert) {
+  test('its style sheet sizes and places it at the pointer, without Tailwind', async function () {
     await render(
       <template>
         <Area />
@@ -185,26 +184,30 @@ module('Integration | components | context-menu', function (hooks) {
     const menu = new ContextMenuHarness()
     await menu.open({ x: 150, y: 120 })
     await menu.sub('More Tools').open()
-    const content = menu.content!
-    finishAnimations(content)
-    const style = getComputedStyle(content)
-    assert.strictEqual(style.minWidth, '144px', 'min-w-36')
-    assert.strictEqual(style.paddingTop, '4px', 'p-1')
-    assert.strictEqual(style.backgroundColor, token('--popover'))
-    assert.true(Math.abs(rect(content).left - 152) <= 1, 'to the pointer’s right, 2px off')
-    assert.true(Math.abs(rect(content).top - 120) <= 1, 'level with it')
-    const item = getComputedStyle(menu.item('Back'))
-    assert.strictEqual(px(item.fontSize), 14)
-    assert.strictEqual(item.paddingInlineStart, '6px')
+    finishAnimations(menu.content!)
+    // min-w-36
+    await menu.styleOf('content', 'min-width').should.equal('144px')
+    // p-1
+    await menu.styleOf('content', 'padding-top').should.equal('4px')
+    await menu.styleOf('content', 'background-color').should.equal(token('--popover'))
+    const box = await menu.boxOf('content')
+    // to the pointer’s right, 2px off
+    await the(Math.abs(box.left - 152)).should.not.be.above(1)
+    // level with it
+    await the(Math.abs(box.top - 120)).should.not.be.above(1)
+    const back = menu.item('Back')
+    await the(px(await menu.styleOf(back, 'font-size'))).should.equal(14)
+    await menu.styleOf(back, 'padding-inline-start').should.equal('6px')
     const subContent = menu.sub('More Tools').content!
     finishAnimations(subContent)
-    const sub = getComputedStyle(subContent)
-    assert.strictEqual(sub.minWidth, '128px', 'min-w-32')
-    assert.strictEqual(sub.borderTopWidth, '1px', 'a border, where the dropdown menu’s has a ring')
+    // min-w-32
+    await menu.styleOf(subContent, 'min-width').should.equal('128px')
+    // a border, where the dropdown menu’s has a ring
+    await menu.styleOf(subContent, 'border-top-width').should.equal('1px')
     await a11yAudit()
   })
 
-  test('the keyboard, and right to left', async function (assert) {
+  test('the keyboard, and right to left', async function () {
     await render(
       <template>
         <Area />
@@ -227,19 +230,21 @@ module('Integration | components | context-menu', function (hooks) {
     // Placed by Floating UI (its anchor is the pointer): there at once, not sliding into place,
     // so the submenu below measures it where it stays.
     const content = menu.content!
-    assert.strictEqual(getComputedStyle(content).left, content.style.left, 'no slide into place')
-    assert.strictEqual(getComputedStyle(content).top, content.style.top)
+    // no slide into place
+    await menu.styleOf('content', 'left').should.equal(content.style.left)
+    await menu.styleOf('content', 'top').should.equal(content.style.top)
     await pressKey('ArrowDown')
-    assert.strictEqual(menu.highlighted, 'التنقل')
+    await menu.read('highlighted').should.equal('التنقل')
     await pressKey('ArrowLeft')
     const sub = menu.sub('التنقل')
-    assert.true(sub.isOpen, 'ArrowLeft opens a submenu right to left')
-    assert.strictEqual(sub.highlighted, 'رجوع')
-    assert.strictEqual(sub.side, 'left')
+    // ArrowLeft opens a submenu right to left
+    await the(sub.isOpen).should.be.true()
+    await the(sub.highlighted).should.equal('رجوع')
+    await the(sub.side).should.equal('left')
     await pressKey('ArrowRight')
-    assert.false(sub.isOpen)
+    await the(sub.isOpen).should.be.false()
     await menu.pressEscape()
-    assert.false(menu.isOpen)
+    await menu.read('isOpen').should.be.false()
     await a11yAudit()
   })
 })

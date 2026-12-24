@@ -1,20 +1,21 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { find, render } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import TypographyH4 from 'docs-app/examples/typography-h4'
+import { ExamplePage } from 'docs-app/tests/helpers/harnesses/examples/typography-h4'
 
-// Typography is upstream's own markup, styled with utility classes; there is no component, so
-// the test reads the elements and the styles the classes give them.
 module('Example | typography-h4', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a minor heading', async function (assert) {
+  test('a minor heading', async function () {
     await render(<template><TypographyH4 /></template>)
-    assert.dom('h4').hasText('People stopped telling jokes')
-    const style = getComputedStyle(find('h4')!)
-    assert.strictEqual(style.fontSize, '20px', 'text-xl')
-    assert.strictEqual(style.fontWeight, '600', 'font-semibold')
+    const page = new ExamplePage()
+    await page.textOf('heading').should.equal('People stopped telling jokes')
+    // text-xl
+    await page.styleOf('heading', 'font-size').should.equal('20px')
+    // font-semibold
+    await page.styleOf('heading', 'font-weight').should.equal('600')
     await a11yAudit()
   })
 })

@@ -7,6 +7,7 @@ import {
   EmptyHarness,
   MessageScrollerHarness,
   ToggleGroupHarness,
+  the,
 } from '@ember-joinery/test-support'
 import MessageScrollerAnchoring from 'docs-app/examples/message-scroller-anchoring'
 
@@ -19,34 +20,32 @@ const button = (label: string) => ButtonHarness.findAll().find(button => button.
 module('Example | message-scroller-anchoring', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('the selected role anchors each new turn near the top', async function (assert) {
+  test('the selected role anchors each new turn near the top', async function () {
     await render(<template><MessageScrollerAnchoring /></template>)
-    assert.true(new EmptyHarness().exists)
+    await new EmptyHarness().read('exists').should.be.true()
     const roles = new ToggleGroupHarness()
-    assert.deepEqual(roles.value, ['user'])
+    await roles.read('value').should.eql(['user'])
 
     for (let i = 0; i < 4; i++) await button('Send Message').click()
     const chat = new MessageScrollerHarness()
     await chat.settle()
-    assert.deepEqual(chat.messageIds, [
-      'anchor-1-user',
-      'anchor-1-assistant',
-      'anchor-2-user',
-      'anchor-2-assistant',
-    ])
-    assert.deepEqual(chat.anchorIds, ['anchor-1-user', 'anchor-2-user'])
-    const padding = parseFloat(getComputedStyle(chat.content).paddingTop)
-    assert.true(near(chat.itemTop('anchor-2-user'), padding + 64))
+    await chat
+      .read('messageIds')
+      .should.eql(['anchor-1-user', 'anchor-1-assistant', 'anchor-2-user', 'anchor-2-assistant'])
+    await chat.read('anchorIds').should.eql(['anchor-1-user', 'anchor-2-user'])
+    const padding = parseFloat(await chat.styleOf('content', 'padding-top'))
+    await the(near(chat.itemTop('anchor-2-user'), padding + 64)).should.be.true()
 
     await roles.toggle('assistant')
-    assert.true(new EmptyHarness().exists, 'switching the role starts over')
+    // switching the role starts over
+    await new EmptyHarness().read('exists').should.be.true()
     for (let i = 0; i < 4; i++) await button('Send Message').click()
     await chat.settle()
-    assert.deepEqual(chat.anchorIds, ['anchor-1-assistant', 'anchor-2-assistant'])
+    await chat.read('anchorIds').should.eql(['anchor-1-assistant', 'anchor-2-assistant'])
 
     await button('Reset anchored turns').click()
-    assert.true(new EmptyHarness().exists)
-    assert.true(button('Reset anchored turns').isDisabled)
+    await new EmptyHarness().read('exists').should.be.true()
+    await button('Reset anchored turns').read('isDisabled').should.be.true()
     await a11yAudit()
   })
 })

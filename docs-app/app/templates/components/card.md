@@ -1,6 +1,6 @@
 # Card
 
-Displays a card with header, content, and footer.
+Shows a card with header, content, and footer.
 
 <Example @name="card-demo" @title="Card" />
 
@@ -10,15 +10,15 @@ Displays a card with header, content, and footer.
 pnpm add @ember-joinery/ember
 ```
 
-Or copy the source into your app, to change it as your own
+Or copy the source into your app, so that you can change it
 ([Copy components](/getting-started/copy.md)):
 
 ```bash
 npx ember-joinery add card
 ```
 
-Import Joinery's CSS once (see [Installation](/getting-started/installation.md)), then the
-component where you use it:
+Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). Then import
+the component where you use it:
 
 ```gts
 import { Card } from '@ember-joinery/ember'
@@ -44,8 +44,8 @@ import { Card } from '@ember-joinery/ember'
 
 ## Composition
 
-Use the following composition to build a `Card`. Its parts are yielded (`c.Header`), so they
-need no import of their own:
+Use the following composition to build a `Card`. The card yields its parts (`c.Header`), so
+they need no import of their own:
 
 ```text
 Card
@@ -66,9 +66,9 @@ spacing.
 
 ## Spacing
 
-In addition to `@size`, you can use the `--card-spacing` CSS variable to control the spacing
+In addition to `@size`, you can use the `--card-spacing` CSS variable. It controls the spacing
 between sections and the inset of card parts. In a Tailwind app, set it with an arbitrary
-property class, as upstream does; without Tailwind, set it in your own CSS or a `style`:
+property class, as upstream does. Without Tailwind, set it in your own CSS or a `style`:
 
 ```gts
 <Card class="[--card-spacing:--spacing(6)]" as |c|>…</Card>
@@ -80,27 +80,27 @@ property class, as upstream does; without Tailwind, set it in your own CSS or a 
 The example switches the spacing with a [Toggle Group](/components/toggle-group.md), which puts
 upstream's arbitrary property class on the card.
 
-Use negative margins with `-mx-(--card-spacing)` to make content go edge to edge while keeping
-it aligned with the card inset. When the edge-to-edge content sits above a footer, use
+Use negative margins with `-mx-(--card-spacing)` to make content go edge to edge. The content
+stays aligned with the card inset. When the edge-to-edge content is above a footer, use
 `-mb-(--card-spacing)` on `c.Content` to remove the section gap.
 
 <Example @name="card-edge-to-edge" @title="Edge to edge" />
 
-A region that scrolls needs to take focus, so a keyboard can scroll it: Joinery's example gives
-the terms `tabindex="0"`, which upstream's leaves out.
+A region that scrolls must take focus, so that a keyboard can scroll it. Joinery's example gives
+the terms `tabindex="0"`, which upstream's example leaves out.
 
 ## Image
 
-Add an image before the card header to create a card with an image: the card drops its top
+Add an image before the card header to create a card with an image. The card then drops its top
 padding, and the image takes the card's top corners.
 
 <Example @name="card-image" @title="Image" />
 
 ## RTL
 
-Joinery's styles use logical properties, so a card lays itself out right to left inside any
-element with `dir="rtl"` (see [Direction](/primitives/direction.md)): the header's action moves
-to the left.
+Joinery's styles use logical properties. Inside an element with `dir="rtl"`, the card lays out
+from right to left (see [Direction](/primitives/direction.md)). The header's action moves to the
+left.
 
 <Example @name="card-rtl" @title="RTL" @dir="rtl" />
 
@@ -138,9 +138,9 @@ It takes attributes on its element, `class` and `style` included.
 
 ### The part modifiers
 
-Each part is yielded as a modifier too, to make an element or component of your own that part,
-with the same classes and attributes: `{{c.header}}`, `{{c.title}}`, `{{c.description}}`,
-`{{c.action}}`, `{{c.content}}` and `{{c.footer}}`.
+The card also yields each part as a modifier: `{{c.header}}`, `{{c.title}}`, `{{c.description}}`,
+`{{c.action}}`, `{{c.content}}` and `{{c.footer}}`. A modifier makes an element or component of
+your own that part, with the same classes and attributes.
 
 ```gts
 <Card as |c|>
@@ -175,15 +175,15 @@ with the same classes and attributes: `{{c.header}}`, `{{c.title}}`, `{{c.descri
 
 ## Keyboard interactions
 
-None of its own: a card doesn't take focus. What is inside it, such as a footer's buttons, is in
+None of its own. A card does not take focus. What is inside it, such as a footer's buttons, is in
 the tab order as usual.
 
 ## Accessibility
 
-- A card is a `div` with no role, as upstream's. Where it stands for a section of the page,
-  give it `@as="section"` or `@as="article"` and a heading for its title
-  (`<c.Title @as="h3">`), so a screen reader can find it.
-- The title is a `div` unless you give it `@as`; for a page with an outline, make it the
+- A card is a `div` with no role, as upstream's. When the card is a section of the page, give
+  it `@as="section"` or `@as="article"`. Also make its title a heading (`<c.Title @as="h3">`).
+  Then a screen reader can find it.
+- The title is a `div` unless you give it `@as`. For a page with an outline, make it the
   heading level it belongs at.
 
 ## Testing
@@ -201,7 +201,7 @@ class TermsCard extends CardHarness {
 }
 
 const terms = new TermsCard()
-assert.strictEqual(terms.title, 'Terms of Service')
+await terms.read('title').should.equal('Terms of Service')
 await terms.accept.click()
 ```
 

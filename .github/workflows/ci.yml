@@ -84,7 +84,7 @@ jobs:
       - run: pnpm --filter docs-app test
 
   # The site as pages.yml builds it: Joinery's CSS copied in, and the demo and the guide in
-  # production mode, under /ember-joinery/, so a break in any of them (or in a base path) shows
+  # production mode, under /joinery/, so a break in any of them (or in a base path) shows
   # on the PR, not only after a merge to main.
   site:
     name: site (the Pages build)
@@ -105,8 +105,8 @@ jobs:
         run: |
           test -s docs/site/joinery/tokens.css && test -s docs/site/joinery/joinery.css
           test -s docs/site/joinery/themes/stone.css && test -s docs/site/joinery/styles/lyra.css
-          grep -q 'src="/ember-joinery/demo/assets/' docs/site/demo/index.html
-          grep -q 'src="/ember-joinery/guide/assets/' docs/site/guide/index.html
+          grep -q 'src="/joinery/demo/assets/' docs/site/demo/index.html
+          grep -q 'src="/joinery/guide/assets/' docs/site/guide/index.html
           cmp docs/site/guide/index.html docs/site/404.html
 
   # Each example app's smoke test.

@@ -1079,6 +1079,30 @@ export class CalendarState {
     this.moveFocus(by, direction)
   }
 
+  /**
+   * Put it on each day's button with its day. It calls `clickDay`, `focusDay`, `blurDay` and
+   * `keyDay` with that day. The listeners keep the day that the modifier got. They do not read
+   * the template's day when an event comes.
+   *
+   * Other code can move focus while Ember records what that code reads. An example is a form's
+   * modifier that focuses its control. With `(fn this.state.blurDay day)`, the blur listener
+   * reads the day there, so that code depends on the days. Each render makes new days, so that
+   * code runs again at each render. Ember's development build also asserts that the render
+   * changed a value that the code read.
+   */
+  dayEvents = modifier((element: HTMLElement, [day]: [CalendarDay]) => {
+    const listeners: [string, (event: Event) => void][] = [
+      ['click', event => this.clickDay(day, event as MouseEvent)],
+      ['focus', () => this.focusDay(day)],
+      ['blur', event => this.blurDay(day, event as FocusEvent)],
+      ['keydown', event => this.keyDay(day, event as KeyboardEvent)],
+    ]
+    for (const [name, listener] of listeners) element.addEventListener(name, listener)
+    return () => {
+      for (const [name, listener] of listeners) element.removeEventListener(name, listener)
+    }
+  })
+
   /** Put it on the root: the calendar keeps its element, for focus. */
   root = modifier((element: HTMLElement) => {
     this.#root = element
@@ -1089,10 +1113,8 @@ export class CalendarState {
 
   /**
    * Put it on each day's button with its `focused` modifier: it takes focus when that's set, once
-   * the render is over. Focusing fires the days' blur and focus handlers, which read their day;
-   * run inside the modifier, those reads would count as the modifier's, and on Ember 6.12 the next
-   * render, which updates those days, would then assert that they were read before they changed
-   * (when focus moves to an earlier week, whose modifiers render first).
+   * the render is over. Focus then fires the days' blur and focus listeners outside the
+   * modifier, so what they read and set does not count as the modifier's.
    */
   focusWhen = modifier((element: HTMLElement, [focused]: [boolean]) => {
     if (!focused) return

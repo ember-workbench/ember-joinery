@@ -8,25 +8,28 @@ import FieldRadio from 'docs-app/examples/field-radio'
 module('Example | field-radio', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('three plans, monthly chosen; a label or the arrow keys choose another', async function (assert) {
+  test('three plans, monthly chosen; a label or the arrow keys choose another', async function () {
     await render(<template><FieldRadio /></template>)
     const set = new FieldSetHarness()
     const plan = new RadioGroupHarness()
 
-    assert.strictEqual(set.legend, 'Subscription Plan')
-    assert.strictEqual(set.legendVariant, 'label')
-    assert.strictEqual(set.description, 'Yearly and lifetime plans offer significant savings.')
-    assert.deepEqual(plan.options, ['monthly', 'yearly', 'lifetime'], 'each item, in its field')
-    assert.strictEqual(plan.value, 'monthly')
-    assert.strictEqual(plan.labelOf('yearly'), 'Yearly ($99.99/year)')
+    await set.read('legend').should.equal('Subscription Plan')
+    await set.read('legendVariant').should.equal('label')
+    await set
+      .read('description')
+      .should.equal('Yearly and lifetime plans offer significant savings.')
+    // each item, in its field
+    await plan.read('options').should.eql(['monthly', 'yearly', 'lifetime'])
+    await plan.read('value').should.equal('monthly')
+    await plan.read('labelOf', 'yearly').should.equal('Yearly ($99.99/year)')
 
     await tab()
-    assert.strictEqual(plan.focused, 'monthly')
+    await plan.read('focused').should.equal('monthly')
     await plan.press('ArrowDown')
-    assert.strictEqual(plan.value, 'yearly')
+    await plan.read('value').should.equal('yearly')
 
     await set.findAll(LabelHarness).at(-1)!.click()
-    assert.strictEqual(plan.value, 'lifetime')
+    await plan.read('value').should.equal('lifetime')
     await a11yAudit()
   })
 })

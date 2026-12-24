@@ -1,0 +1,335 @@
+/*
+ * Joinery's own: materials. shadcn/ui has none, so nothing here is ported from upstream, and it
+ * is the same in every style.
+ *
+ * A material is a surface the page shows through: a blur of what is behind it, under a fill of
+ * the surface's own colour. An element takes one with the `jn-material` class, and
+ * `data-material` picks which: a thickness (`ultrathin`, `thin`, `regular`, `thick`) or a
+ * surface (`bar`, `sidebar`, `sheet`, `popover`, `hud`), each surface a thickness and a colour.
+ *
+ * A material is opaque until the app asks for glass: `data-jn-material="glass"` on an ancestor
+ * (the root, for the whole app) or on the element. `data-jn-material="opaque"` on the element
+ * keeps that one opaque. `data-jn-material="native"` is glass too, but an element marked
+ * `data-material-blending="behind-window"` draws nothing, so the window's own vibrancy
+ * (Electron's `vibrancy`, Tauri's `windowEffects`) shows through it.
+ *
+ * The blur and the fill are on `::before`, not the element: `backdrop-filter` on the element
+ * would make it the containing block of its fixed descendants and the backdrop root of every
+ * material inside it, which could then blur nothing.
+ */
+
+/*
+ * The thickness scale. Each step is a blur, a saturation and how much of the fill colour covers
+ * the backdrop. No fill is below 60%: with less, the theme's text on a white fill over a black
+ * backdrop (or a dark fill over white) falls under WCAG AA's 4.5:1.
+ * test-app/tests/integration/materials-test.gts holds each step to that.
+ */
+:where(:root) {
+  --material-ultrathin-blur: 12px;
+  --material-ultrathin-saturate: 1.8;
+  --material-ultrathin-opacity: 60%;
+  --material-thin-blur: 20px;
+  --material-thin-saturate: 1.8;
+  --material-thin-opacity: 68%;
+  --material-regular-blur: 30px;
+  --material-regular-saturate: 1.8;
+  --material-regular-opacity: 76%;
+  --material-thick-blur: 40px;
+  --material-thick-saturate: 1.6;
+  --material-thick-opacity: 86%;
+
+  /* The light that catches a material's top edge, and the line round it. */
+  --material-highlight: color-mix(in oklab, white 45%, transparent);
+  --material-edge: color-mix(in oklab, var(--border) 60%, transparent);
+  /* How far a soft scroll edge fades below (or above) its bar. */
+  --material-scroll-edge: 1.5rem;
+
+  /*
+   * The space the device and the window keep for themselves: the notch, the home indicator,
+   * and an installed app's window controls. Each is 0 in a browser tab.
+   */
+  --jn-safe-top: env(safe-area-inset-top, 0px);
+  --jn-safe-right: env(safe-area-inset-right, 0px);
+  --jn-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --jn-safe-left: env(safe-area-inset-left, 0px);
+  --jn-titlebar-x: env(titlebar-area-x, 0px);
+  --jn-titlebar-y: env(titlebar-area-y, 0px);
+  --jn-titlebar-width: env(titlebar-area-width, 100%);
+  --jn-titlebar-height: env(titlebar-area-height, 0px);
+  /* The room a window's own controls take at the start of a title bar (macOS: 78px). */
+  --jn-window-controls-inset: 0px;
+}
+
+:where(.dark) {
+  --material-highlight: color-mix(in oklab, white 12%, transparent);
+}
+
+/* The material: its colour and its thickness, which a surface or a thickness below sets. */
+:where(.jn-material) {
+  --jn-material-color: var(--background);
+  --jn-material-blur: var(--material-regular-blur);
+  --jn-material-saturate: var(--material-regular-saturate);
+  --jn-material-opacity: var(--material-regular-opacity);
+  position: relative;
+  isolation: isolate;
+  background-color: var(--jn-material-color);
+}
+
+:where(.jn-material[data-material='ultrathin']) {
+  --jn-material-blur: var(--material-ultrathin-blur);
+  --jn-material-saturate: var(--material-ultrathin-saturate);
+  --jn-material-opacity: var(--material-ultrathin-opacity);
+}
+
+:where(.jn-material[data-material='thin']) {
+  --jn-material-blur: var(--material-thin-blur);
+  --jn-material-saturate: var(--material-thin-saturate);
+  --jn-material-opacity: var(--material-thin-opacity);
+}
+
+:where(.jn-material[data-material='thick']) {
+  --jn-material-blur: var(--material-thick-blur);
+  --jn-material-saturate: var(--material-thick-saturate);
+  --jn-material-opacity: var(--material-thick-opacity);
+}
+
+/* The surfaces: a bar over content, a sidebar, a sheet, a popover or menu, a HUD panel. */
+:where(.jn-material[data-material='bar']) {
+  --jn-material-opacity: var(--material-regular-opacity);
+}
+
+:where(.jn-material[data-material='sidebar']) {
+  --jn-material-color: var(--sidebar);
+  --jn-material-blur: var(--material-thick-blur);
+  --jn-material-saturate: var(--material-thick-saturate);
+  --jn-material-opacity: var(--material-thin-opacity);
+}
+
+:where(.jn-material[data-material='sheet']) {
+  --jn-material-color: var(--popover);
+  --jn-material-blur: var(--material-thick-blur);
+  --jn-material-saturate: var(--material-thick-saturate);
+  --jn-material-opacity: var(--material-thick-opacity);
+}
+
+:where(.jn-material[data-material='popover']) {
+  --jn-material-color: var(--popover);
+  --jn-material-blur: var(--material-thin-blur);
+  --jn-material-saturate: var(--material-thin-saturate);
+  --jn-material-opacity: var(--material-regular-opacity);
+}
+
+/* A HUD is dark in both schemes, as a macOS HUD panel is. */
+:where(.jn-material[data-material='hud']) {
+  --jn-material-color: oklch(0.205 0 0);
+  --jn-material-blur: var(--material-thick-blur);
+  --jn-material-saturate: var(--material-thick-saturate);
+  --jn-material-opacity: var(--material-thin-opacity);
+  color: oklch(0.985 0 0);
+}
+
+/*
+ * Glass, as iOS draws a control: almost clear, so the page shows through, blurred and richer.
+ * The fill is about 11% of the text colour (a soft grey on a dark page), a little lighter down
+ * the middle. The rim is a thin ring, lightest at the top left. Like each material, it is
+ * opaque until the app (or the shell's rail) asks for glass.
+ */
+:where(:root) {
+  --material-glass-fill: color-mix(in oklab, var(--foreground) 11%, transparent);
+  --material-glass-blur: 16px;
+}
+
+:where(.jn-material[data-material='glass']) {
+  --jn-material-blur: var(--material-glass-blur);
+  --jn-material-saturate: 1.8;
+}
+
+/*
+ * Glass: the element itself is clear, and `::before` is the blur under the fill. These rules
+ * have a weight (they are not in `:where()`), so they beat the background a component's own
+ * rule gives the element: set a material's colour with `--jn-material-color`, not `background`.
+ */
+[data-jn-material='glass'] .jn-material:not([data-jn-material='opaque']),
+[data-jn-material='native'] .jn-material:not([data-jn-material='opaque']),
+.jn-material[data-jn-material='glass'] {
+  background-color: transparent;
+}
+
+[data-jn-material='glass'] .jn-material:not([data-jn-material='opaque'])::before,
+[data-jn-material='native'] .jn-material:not([data-jn-material='opaque'])::before,
+.jn-material[data-jn-material='glass']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background-color: color-mix(
+    in oklab,
+    var(--jn-material-color) var(--jn-material-opacity),
+    transparent
+  );
+  -webkit-backdrop-filter: blur(var(--jn-material-blur)) saturate(var(--jn-material-saturate));
+  backdrop-filter: blur(var(--jn-material-blur)) saturate(var(--jn-material-saturate));
+  box-shadow:
+    inset 0 1px 0 0 var(--material-highlight),
+    inset 0 0 0 1px var(--material-edge);
+}
+
+[data-jn-material='glass'] .jn-material[data-material='glass']:not([data-jn-material='opaque']),
+.jn-material[data-material='glass'][data-jn-material='glass'] {
+  border-color: transparent;
+}
+
+[data-jn-material='glass']
+  .jn-material[data-material='glass']:not([data-jn-material='opaque'])::before,
+.jn-material[data-material='glass'][data-jn-material='glass']::before {
+  background:
+    linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in oklab, var(--foreground) 3%, transparent) 50%,
+      transparent
+    ),
+    var(--material-glass-fill);
+  box-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 55%),
+    0 2px 8px rgb(0 0 0 / 22%);
+}
+
+/* The rim: a 1px ring, a soft light at the top left that goes down to almost nothing. */
+[data-jn-material='glass']
+  .jn-material[data-material='glass']:not([data-jn-material='opaque'])::after,
+.jn-material[data-material='glass'][data-jn-material='glass']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    160deg,
+    color-mix(in oklab, var(--foreground) 26%, transparent),
+    color-mix(in oklab, var(--foreground) 9%, transparent) 35%,
+    color-mix(in oklab, var(--foreground) 3%, transparent) 70%,
+    color-mix(in oklab, var(--foreground) 10%, transparent)
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+
+/* Behind the window: the window's own vibrancy is the material, so the page draws none. */
+[data-jn-material='native']
+  .jn-material.jn-material[data-material-blending='behind-window']:not(
+    [data-jn-material='opaque']
+  )::before {
+  background-color: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+:where(html[data-jn-material='native'], html[data-jn-material='native'] body) {
+  background-color: transparent;
+}
+
+/*
+ * A scroll edge: what a bar draws where content scrolls under it. `soft` fades the content out
+ * past the bar's edge (the default on a phone); `hard` is a line (a desktop window's bars).
+ * `data-scroll-edge-side="top"` is for a bar at the bottom, whose edge is its top. The line
+ * needs no material, so a bar that is not one keeps its line. The fade has the colour of the
+ * material, so it needs `.jn-material`.
+ */
+:where([data-scroll-edge='hard']) {
+  border-block-end: 1px solid var(--border);
+}
+
+:where([data-scroll-edge='hard'][data-scroll-edge-side='top']) {
+  border-block-end: 0;
+  border-block-start: 1px solid var(--border);
+}
+
+:where(.jn-material[data-scroll-edge='soft'])::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 100%;
+  height: var(--material-scroll-edge);
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in oklab, var(--jn-material-color) var(--jn-material-opacity), transparent),
+    transparent
+  );
+}
+
+:where(.jn-material[data-scroll-edge='soft'][data-scroll-edge-side='top'])::after {
+  top: auto;
+  bottom: 100%;
+  background: linear-gradient(
+    to top,
+    color-mix(in oklab, var(--jn-material-color) var(--jn-material-opacity), transparent),
+    transparent
+  );
+}
+
+/*
+ * Opaque again, whatever the app asked for, where the user or the browser needs it: the user
+ * asked for less transparency or more contrast, the page is in forced colours, the app set
+ * `data-jn-transparency="reduced"` (Safari has no reduced-transparency query, so an app's own
+ * setting stands in), or the browser has no `backdrop-filter`. Each is its own rule: a query a
+ * browser doesn't know drops only itself. The class is repeated to outweigh the glass rules.
+ */
+@media (prefers-reduced-transparency: reduce) {
+  .jn-material.jn-material.jn-material.jn-material {
+    background-color: var(--jn-material-color);
+  }
+
+  .jn-material.jn-material.jn-material.jn-material::before {
+    content: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .jn-material.jn-material.jn-material.jn-material {
+    background-color: var(--jn-material-color);
+  }
+
+  .jn-material.jn-material.jn-material.jn-material::before {
+    content: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .jn-material.jn-material.jn-material.jn-material {
+    background-color: Canvas;
+  }
+
+  .jn-material.jn-material.jn-material.jn-material::before {
+    content: none;
+  }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .jn-material.jn-material.jn-material.jn-material {
+    background-color: var(--jn-material-color);
+  }
+
+  .jn-material.jn-material.jn-material.jn-material::before {
+    content: none;
+  }
+}
+
+[data-jn-transparency='reduced'] .jn-material.jn-material.jn-material.jn-material {
+  background-color: var(--jn-material-color);
+}
+
+[data-jn-transparency='reduced'] .jn-material.jn-material.jn-material.jn-material::before {
+  content: none;
+}

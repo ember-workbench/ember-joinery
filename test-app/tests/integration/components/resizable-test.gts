@@ -4,14 +4,16 @@ import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@ember-joinery/ember'
-import { ResizableHarness } from '@ember-joinery/test-support'
+import { the } from '@ember-joinery/test-support'
+import { ResizableHarness } from 'test-app/tests/helpers/harnesses/components/resizable'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
 
 const GROUP = 'width: 400px; height: 200px'
 
 module('Integration | components | resizable', function (hooks) {
   setupRenderingTest(hooks)
 
-  test("it renders upstream's slots and classes on Joinery's resizable group", async function (assert) {
+  test("it renders upstream's slots and classes on Joinery's resizable group", async function () {
     await render(
       <template>
         <ResizablePanelGroup @name="layout" @orientation="horizontal" style={{GROUP}}>
@@ -22,26 +24,23 @@ module('Integration | components | resizable', function (hooks) {
       </template>,
     )
     const layout = new ResizableHarness('layout')
-    assert
-      .dom(layout.element)
-      .hasClass('jn-resizable-panel-group')
-      .hasAttribute('data-slot', 'resizable-panel-group')
-      .hasAttribute('data-orientation', 'horizontal')
+    await layout.classesOf().should.include('jn-resizable-panel-group')
+    await layout.attributeOf('element', 'data-slot').should.equal('resizable-panel-group')
+    await layout.attributeOf('element', 'data-orientation').should.equal('horizontal')
     for (const panel of layout.panels)
-      assert.dom(panel).hasAttribute('data-slot', 'resizable-panel')
+      await layout.attributeOf(panel, 'data-slot').should.equal('resizable-panel')
     const handle = layout.handle(0)
-    assert
-      .dom(handle)
-      .hasClass('jn-resizable-handle')
-      .hasAttribute('data-slot', 'resizable-handle')
-      .hasAttribute('role', 'separator')
-      .hasAttribute('aria-orientation', 'vertical')
-    assert.dom('.jn-resizable-handle-icon', handle).exists('@withHandle draws the grip')
-    assert.deepEqual(layout.sizes, [50, 50])
+    await layout.classesOf(handle).should.include('jn-resizable-handle')
+    await layout.attributeOf(handle, 'data-slot').should.equal('resizable-handle')
+    await layout.attributeOf(handle, 'role').should.equal('separator')
+    await layout.attributeOf(handle, 'aria-orientation').should.equal('vertical')
+    // @withHandle draws the grip
+    await layout.locate(layout.grip(0)).should.not.be.absent()
+    await layout.read('sizes').should.eql([50, 50])
     await a11yAudit()
   })
 
-  test('its style sheet draws the handle: a 1px line, and a grip across it', async function (assert) {
+  test('its style sheet draws the handle: a 1px line, and a grip across it', async function () {
     await render(
       <template>
         <ResizablePanelGroup @name="across" style={{GROUP}}>
@@ -62,34 +61,44 @@ module('Integration | components | resizable', function (hooks) {
       </template>,
     )
     const across = new ResizableHarness('across')
-    const handle = getComputedStyle(across.handle(0))
-    assert.strictEqual(handle.width, '1px', 'w-px')
-    assert.strictEqual(handle.height, '200px', 'the height of the group')
-    assert.strictEqual(handle.display, 'flex')
-    assert.strictEqual(handle.position, 'relative')
-    assert.notStrictEqual(handle.backgroundColor, 'rgba(0, 0, 0, 0)', 'bg-border')
-    const grip = getComputedStyle(across.handle(0).querySelector('.jn-resizable-handle-icon')!)
-    assert.strictEqual(grip.height, '24px', 'h-6')
-    assert.strictEqual(grip.width, '4px', 'w-1')
-    assert.strictEqual(grip.zIndex, '10')
-    assert.strictEqual(grip.backgroundColor, handle.backgroundColor, 'bg-border')
-    const hit = getComputedStyle(across.handle(0), '::after')
-    assert.strictEqual(hit.width, '4px', 'a wider hit area: after:w-1')
-    assert.strictEqual(hit.position, 'absolute')
+    const handle = across.handle(0)
+    // w-px
+    await across.styleOf(handle, 'width').should.equal('1px')
+    // the height of the group
+    await across.styleOf(handle, 'height').should.equal('200px')
+    await across.styleOf(handle, 'display').should.equal('flex')
+    await across.styleOf(handle, 'position').should.equal('relative')
+    const line = await across.styleOf(handle, 'background-color')
+    // bg-border
+    await the(line).should.not.equal('rgba(0, 0, 0, 0)')
+    const grip = across.grip(0)
+    // h-6
+    await across.styleOf(grip, 'height').should.equal('24px')
+    // w-1
+    await across.styleOf(grip, 'width').should.equal('4px')
+    await across.styleOf(grip, 'z-index').should.equal('10')
+    // bg-border
+    await across.styleOf(grip, 'background-color').should.equal(line)
+    // a wider hit area: after:w-1
+    await across.styleOf(handle, 'width', '::after').should.equal('4px')
+    await across.styleOf(handle, 'position', '::after').should.equal('absolute')
 
     const stacked = new ResizableHarness('stacked')
-    const line = getComputedStyle(stacked.handle(0))
-    assert.strictEqual(line.height, '1px', 'stacked, the line runs across: h-px')
-    assert.strictEqual(line.width, '400px', 'w-full')
-    const turned = getComputedStyle(stacked.handle(0).querySelector('.jn-resizable-handle-icon')!)
-    assert.notStrictEqual(turned.rotate, 'none', 'and the grip turns: rotate-90')
-    assert.strictEqual(getComputedStyle(stacked.handle(0), '::after').height, '4px', 'after:h-1')
+    // stacked, the line runs across: h-px
+    await stacked.styleOf(stacked.handle(0), 'height').should.equal('1px')
+    // w-full
+    await stacked.styleOf(stacked.handle(0), 'width').should.equal('400px')
+    // and the grip turns: rotate-90
+    await stacked.styleOf(stacked.grip(0), 'rotate').should.not.equal('none')
+    // after:h-1
+    await stacked.styleOf(stacked.handle(0), 'height', '::after').should.equal('4px')
 
-    assert.dom('.jn-resizable-handle-icon', new ResizableHarness('plain').handle(0)).doesNotExist()
+    const plain = new ResizableHarness('plain')
+    await plain.locate(plain.grip(0)).should.be.absent()
     await a11yAudit()
   })
 
-  test('it resizes from the keyboard and the pointer, and a focused handle shows a ring', async function (assert) {
+  test('it resizes from the keyboard and the pointer, and a focused handle shows a ring', async function () {
     await render(
       <template>
         <ResizablePanelGroup style={{GROUP}}>
@@ -101,17 +110,18 @@ module('Integration | components | resizable', function (hooks) {
     )
     const layout = new ResizableHarness()
     await layout.press(0, 'ArrowRight')
-    assert.deepEqual(layout.sizes, [30, 70])
+    await layout.read('sizes').should.eql([30, 70])
     await layout.press(0, 'Home')
-    assert.deepEqual(layout.sizes, [10, 90])
+    await layout.read('sizes').should.eql([10, 90])
     await layout.drag(0, 80)
-    assert.deepEqual(layout.sizes.map(Math.round), [30, 70], '80px of the 399 the panels share')
+    // 80px of the 399 the panels share
+    await the(layout.sizes.map(Math.round)).should.eql([30, 70])
     await layout.focus(0)
-    assert.dom(layout.handle(0)).matchesSelector(':focus-visible, :focus')
+    await layout.read('handleHasFocus', 0).should.be.true()
     await a11yAudit()
   })
 
-  test('right to left, the first panel is on the right and the arrows follow', async function (assert) {
+  test('right to left, the first panel is on the right and the arrows follow', async function () {
     await render(
       <template>
         <DirectionProvider @dir="rtl">
@@ -125,25 +135,26 @@ module('Integration | components | resizable', function (hooks) {
     )
     const layout = new ResizableHarness()
     const [first, second] = layout.panels
-    assert.true(first!.offsetLeft > second!.offsetLeft, 'the first panel is on the right')
+    // the first panel is on the right
+    await the(first!.offsetLeft).should.be.above(second!.offsetLeft)
     await layout.press(0, 'ArrowLeft')
-    assert.deepEqual(layout.sizes, [55, 45])
+    await layout.read('sizes').should.eql([55, 45])
     await a11yAudit()
   })
 
-  test('the group yields its parts and its layout', async function (assert) {
+  test('the group yields its parts and its layout', async function () {
     await render(
       <template>
         <ResizablePanelGroup style={{GROUP}} as |g|>
           <g.Panel @id="a">A</g.Panel>
           <g.Handle aria-label="Resize" />
           <g.Panel @id="b">B</g.Panel>
-          <output>{{g.layout.length}}</output>
+          <output data-test-count>{{g.layout.length}}</output>
         </ResizablePanelGroup>
       </template>,
     )
-    assert.deepEqual(new ResizableHarness().sizes, [50, 50])
-    assert.dom('output').hasText('2')
+    await new ResizableHarness().read('sizes').should.eql([50, 50])
+    await new FixtureHarness('count').textOf().should.equal('2')
     await a11yAudit()
   })
 })

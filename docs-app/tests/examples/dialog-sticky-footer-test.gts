@@ -2,30 +2,30 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { ButtonHarness, DialogHarness } from '@ember-joinery/test-support'
+import { ButtonHarness, the } from '@ember-joinery/test-support'
 import DialogStickyFooter from 'docs-app/examples/dialog-sticky-footer'
+import { StickyFooterDialog } from 'docs-app/tests/helpers/harnesses/examples/dialog-sticky-footer'
 
 module('Example | dialog-sticky-footer', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('the content scrolls, and the footer stays in view', async function (assert) {
+  test('the content scrolls, and the footer stays in view', async function () {
     await render(<template><DialogStickyFooter /></template>)
-    const dialog = new DialogHarness()
+    const dialog = new StickyFooterDialog()
     await dialog.open()
-    assert.strictEqual(dialog.label, 'Sticky Footer')
+    await dialog.read('label').should.equal('Sticky Footer')
 
-    const scroller = dialog.content!.querySelector('.overflow-y-auto')!
-    assert.ok(scroller.scrollHeight > scroller.clientHeight, 'the text is taller than its box')
-    const footer = dialog.content!.querySelector('[data-slot="dialog-footer"]')!
-    assert.ok(
-      footer.getBoundingClientRect().bottom <= window.innerHeight,
-      'the footer is on screen',
-    )
+    // the text is taller than its box
+    await dialog.read('overflows').should.be.true()
+    const footer = await dialog.boxOf('footer')
+    // the footer is on screen
+    await the(footer.bottom <= window.innerHeight).should.be.true()
     await a11yAudit()
 
     const close = dialog.findAll(ButtonHarness).find(button => button.text === 'Close')!
     await close.click()
-    assert.false(dialog.isOpen, "the footer's Close closes it")
+    // the footer's Close closes it
+    await dialog.read('isOpen').should.be.false()
     await a11yAudit()
   })
 })

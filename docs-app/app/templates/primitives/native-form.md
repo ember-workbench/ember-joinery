@@ -1,8 +1,8 @@
 # Native Form
 
-A native `<form>` that hands you its `FormData` as an object, whenever a field changes and when
-it submits: ember-primitives' Form, renamed so it can't clash with Formwright's `<Form>`. There
-is nothing to wire up on the inputs: give each a `name`, and its first value.
+A native `<form>` that gives you its `FormData` as an object, when a field changes and when it
+submits. It is ember-primitives' Form, with a new name so that it cannot clash with Formwright's
+`<Form>`. There is nothing to wire up on the inputs. Give each a `name`, and its first value.
 
 <Example @name="native-form-demo" @title="Native Form" />
 
@@ -19,18 +19,19 @@ import { NativeForm } from '@ember-joinery/primitives/native-form'
 </template>
 ```
 
-`@onChange` is called with the form's data, which event it was (`input` or `submit`), and the
-event. A submit's default, the page load, is prevented. The form is uncontrolled: its controls
-keep their own values.
+The form calls `@onChange` with its data, the event type (`input` or `submit`), and the event.
+It prevents the default of a submit, the page load. The form is uncontrolled: its controls keep
+their own values.
 
-Every value is a string, as a native form's are, but for those it converts, as form-data-utils
-(which ember-primitives uses) does: a number or range input's number, a date input's `Date`, a
-checkbox without a `value` as `true` or `false`, several checkboxes' or a multiple select's
-array, a file input's `File` (or `File[]`), and `null` for a field with nothing chosen.
-Joinery's Checkbox, Switch and Radio Group take part through their hidden inputs.
+Every value is a string, as in a native form. But it converts some values, as form-data-utils
+(which ember-primitives uses) does. A number or range input gives a number, and a date input
+gives a `Date`. A checkbox without a `value` gives `true` or `false`, and several checkboxes or
+a multiple select give an array. A file input gives a `File` (or `File[]`), and a field with
+nothing chosen gives `null`. Joinery's Checkbox, Switch and Radio Group take part through their
+hidden inputs.
 
-`dataFromEvent(event)` reads the same object out of an event of a form of your own (its
-`currentTarget` must be the `<form>`).
+`dataFromEvent(event)` reads the same object from an event of a form of your own. Its
+`currentTarget` must be the `<form>`.
 
 ## API
 
@@ -49,13 +50,14 @@ It takes attributes on its `<form>`, which renders `data-test-jn="native-form"`.
 | `Enter` | In a single-line field, submits the form (`@onChange` hears `submit`) |
 | `Tab`   | Moves between its controls, as in any form                            |
 
-Enter submits through the form's first submit button, which does nothing while it is disabled;
-a form without one submits on Enter only when it has a single text field. In a textarea, Enter
-is a new line. The browser does all of this, as in any native form.
+Enter submits through the form's first submit button, which does nothing while it is disabled. A
+form without a submit button submits on Enter only when it has a single text field. In a
+textarea, Enter makes a new line. The browser does all of this, as in any native form.
 
 ## Accessibility
 
-It is a native `<form>`, so it is as accessible as the controls you put in it: label each.
+It is a native `<form>`, so it is as accessible as the controls that you put in it. Label each
+control.
 
 ## Testing
 
@@ -85,6 +87,7 @@ await profile.submit() // or, from a field: await profile.pressEnter('firstName'
 
 ## Upstream
 
-ember-primitives' [Form](https://github.com/universal-ember/ember-primitives/blob/9584c783bae34e6f0b628ec09a1e1f3cbdb4107e/ember-primitives/src/components/form.gts) at
-universal-ember/ember-primitives@9584c78 (0.64.2). `dataFromEvent` is ported from
-form-data-utils' `dataFrom`, but for a named `<button>`, which counts only as a submitter.
+ember-primitives'
+[Form](https://github.com/universal-ember/ember-primitives/blob/9584c783bae34e6f0b628ec09a1e1f3cbdb4107e/ember-primitives/src/components/form.gts)
+at universal-ember/ember-primitives@9584c78 (0.64.2). Joinery ports `dataFromEvent` from
+form-data-utils' `dataFrom`, except for a named `<button>`, which counts only as a submitter.

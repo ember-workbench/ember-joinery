@@ -16,12 +16,12 @@ class PriceHarness extends Harness {
 module('Example | service-async', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('the rates load once, then every price converts with them', async function (assert) {
+  test('the rates load once, then every price converts with them', async function () {
     await render(<template><ServiceAsync /></template>)
     // render() waits for the import, as it waits for any pending promise.
-    assert.strictEqual(new PriceHarness('USD').text, '€20 is 21.60 USD')
-    assert.strictEqual(new PriceHarness('GBP').text, '€20 is 17.00 GBP')
-    assert.strictEqual(new PriceHarness('JPY').text, '€20 is 3248.00 JPY')
+    await new PriceHarness('USD').read('text').should.equal('€20 is 21.60 USD')
+    await new PriceHarness('GBP').read('text').should.equal('€20 is 17.00 GBP')
+    await new PriceHarness('JPY').read('text').should.equal('€20 is 3248.00 JPY')
     await a11yAudit()
   })
 })

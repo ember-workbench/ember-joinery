@@ -10,7 +10,7 @@ module('Example | questionnaire-skip', function (hooks) {
   setupRenderingTest(hooks)
   setupToaster(hooks)
 
-  test('an optional item skipped on purpose', async function (assert) {
+  test('an optional item skipped on purpose', async function () {
     await render(
       <template>
         <QuestionnaireSkip />
@@ -18,20 +18,23 @@ module('Example | questionnaire-skip', function (hooks) {
       </template>,
     )
     const q = new QuestionnaireHarness()
-    assert.false(q.canSkip, 'a required item has no Skip')
+    // a required item has no Skip
+    await q.read('canSkip').should.be.false()
     await q.choose('fix')
     await q.next()
-    assert.true(q.canSkip)
+    await q.read('canSkip').should.be.true()
     await q.next()
-    assert.strictEqual(q.activeItem, 'constraints', 'an unanswered optional item stays…')
+    // an unanswered optional item stays…
+    await q.read('activeItem').should.equal('constraints')
     await q.skip()
-    assert.strictEqual(q.status('constraints'), 'skipped', '…until it is skipped')
+    // …until it is skipped
+    await q.read('status', 'constraints').should.equal('skipped')
     await q.choose('both')
     await q.submit()
-    assert.strictEqual(
-      new ToasterHarness().toast().description,
-      'Task: fix · Constraints: Skipped · Review: both',
-    )
+    await new ToasterHarness()
+      .toast()
+      .read('description')
+      .should.equal('Task: fix · Constraints: Skipped · Review: both')
     await a11yAudit()
   })
 })

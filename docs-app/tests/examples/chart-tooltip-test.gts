@@ -8,24 +8,28 @@ import ChartTooltip from 'docs-app/examples/chart-tooltip'
 module('Example | chart-tooltip', function (hooks) {
   setupRenderingTest(hooks)
 
-  test("the tooltip's label, names and indicators", async function (assert) {
+  test("the tooltip's label, names and indicators", async function () {
     await render(<template><ChartTooltip /></template>)
     const [label, name, line, dot] = ChartTooltipHarness.findAll()
-    assert.strictEqual(label!.label, 'Page Views')
-    assert.deepEqual(label!.names, ['Desktop', 'Mobile'])
-    assert.deepEqual(label!.entryValues, ['186', '80'])
-    assert.strictEqual(label!.indicator, 'dot')
+    await label!.read('label').should.equal('Page Views')
+    await label!.read('names').should.eql(['Desktop', 'Mobile'])
+    await label!.read('entryValues').should.eql(['186', '80'])
+    await label!.read('indicator').should.equal('dot')
 
-    assert.strictEqual(name!.label, null, 'hideLabel')
-    assert.strictEqual(name!.indicator, 'dashed')
-    assert.deepEqual(name!.names, ['Chrome', 'Firefox'])
+    // hideLabel
+    await name!.read('label').should.be.null()
+    await name!.read('indicator').should.equal('dashed')
+    await name!.read('names').should.eql(['Chrome', 'Firefox'])
 
-    assert.strictEqual(line!.indicator, 'line')
-    assert.strictEqual(line!.label, 'Page Views', 'one entry and a line: the label nests beside it')
-    assert.deepEqual(line!.entryValues, ['12,486'])
+    await line!.read('indicator').should.equal('line')
+    // one entry and a line: the label nests beside it
+    await line!.read('label').should.equal('Page Views')
+    await line!.read('entryValues').should.eql(['12,486'])
 
-    assert.strictEqual(dot!.label, null)
-    assert.dom(dot!.items[0]!.indicator).hasStyle({ width: '10px', height: '10px' })
+    await dot!.read('label').should.be.null()
+    const indicator = dot!.items[0]!.indicator
+    await dot!.styleOf(indicator, 'width').should.equal('10px')
+    await dot!.styleOf(indicator, 'height').should.equal('10px')
     await a11yAudit()
   })
 })

@@ -35,7 +35,7 @@ import {
 } from '@ember-joinery/ember'
 import type { CheckedState } from '@ember-joinery/primitives/checkbox'
 import { idFor } from '@ember-joinery/primitives/id'
-import { ChartContainer, ChartTooltipContent, type ChartConfig } from '@ember-joinery/chart'
+import { ChartContainer, ChartTooltipContent } from '@ember-joinery/chart'
 import {
   DataTable as DataTableRoot,
   columnFilteringFeature,
@@ -267,17 +267,6 @@ const chartData = [
   { month: 'June', desktop: 214, mobile: 140 },
 ]
 
-const chartConfig = {
-  desktop: {
-    label: 'Desktop',
-    color: 'var(--primary)',
-  },
-  mobile: {
-    label: 'Mobile',
-    color: 'var(--primary)',
-  },
-} satisfies ChartConfig
-
 const chartMargin = { left: 0, right: 10 }
 const monthAbbr = (value: string) => value.slice(0, 3)
 
@@ -303,7 +292,9 @@ const TableCellViewer: TOC<CellComponentSignature<Features, Section>> = <templat
               this one can (tabindex="0"), which the accessibility audit asks for. }}
           <div class="flex flex-col gap-4 overflow-y-auto px-4 text-sm" tabindex="0">
             {{#unless sidebar.isMobile}}
-              <ChartContainer @config={{chartConfig}} as |chart|>
+              <ChartContainer as |chart|>
+                <chart.Series @key="desktop" @label="Desktop" @color="var(--primary)" />
+                <chart.Series @key="mobile" @label="Mobile" @color="var(--primary)" />
                 <chart.AreaChart
                   @accessibilityLayer={{true}}
                   @data={{chartData}}

@@ -1,13 +1,14 @@
 # Service
 
-State a whole app shares, such as the toaster's queue or the color scheme, without registering
-an Ember service: `service` makes one instance of a class per owner, the first time it is asked
-for, and destroys it with the owner. Each test has its own owner, so each test starts fresh.
+State that a whole app shares, such as the toaster's queue or the color scheme. It needs no
+registered Ember service. `service` makes one instance of a class for each owner, the first time
+something asks for it. It destroys the instance with the owner. Each test has its own owner, so
+each test starts fresh.
 
 <Example @name="service-counter" @title="One cart for the whole app" />
 
-A name in place of the class reads a service registered with the app, as `@service` does, so a
-template needs no backing class to use one:
+A name in place of the class reads a service that is registered with the app, as `@service`
+does. Thus a template needs no backing class to use one:
 
 <Example @name="service-router" @title="A registered service, by name" />
 
@@ -33,25 +34,25 @@ class AddToCart extends Component {
 <template>{{#let (service Cart) as |cart|}}{{cart.count}}{{/let}}</template>
 ```
 
-The class is constructed with the owner and gets that owner, so `@service` injections work in
-it after its constructor. For cleanup, call `registerDestructor(this, …)` in the constructor.
-A function in place of the class is called once per owner to make the instance:
-`service(this, () => new Cart(42))`.
+Joinery constructs the class with the owner, and sets that owner on it. Thus `@service`
+injections work in it after its constructor. For cleanup, call `registerDestructor(this, …)` in
+the constructor. You can give a function in place of the class. Joinery calls it once for each
+owner to make the instance: `service(this, () => new Cart(42))`.
 
-Unlike `@service`, nothing is registered by name, so a module that never asks for the class
+Unlike `@service`, it registers nothing by name. Thus a module that never asks for the class
 never loads it. It is ember-primitives' `createService`, with a template form.
 
 ## A registered service
 
 `(service "router")` in a template, and `service(this, 'router')` in JavaScript, return the
-service registered under that name, typed through `@ember/service`'s `Registry`. It throws if
-there is none.
+service registered under that name. Its type comes through `@ember/service`'s `Registry`. It
+throws if there is none.
 
 ## Loading a service on demand
 
-`asyncService` is for a service whose class pulls in something large: the loader runs the first
-time any part of the app asks, and everything that asks with the same loader then shares one
-instance per owner.
+`asyncService` is for a service whose class pulls in something large. The loader runs the first
+time that any part of the app asks. After that, everything that asks with the same loader shares
+one instance for each owner.
 
 <Example @name="service-async" @title="A service loaded when first asked for" />
 
@@ -67,10 +68,10 @@ class Price extends Component {
 }
 ```
 
-It returns a reactive state rather than the instance: `isLoading` while the class loads, then
-`resolved` (the instance) or `error` (`{ reason, original }`). The loader resolves with the
-class, a function returning the instance, or a module whose default export is either; the
-loader itself is the key, so share one function.
+It returns a reactive state, not the instance. The state is `isLoading` while the class loads,
+then `resolved` (the instance) or `error` (`{ reason, original }`). The loader resolves with the
+class, a function returning the instance, or a module whose default export is either. The loader
+itself is the key, so share one function.
 
 ### From ember-primitives
 
@@ -82,5 +83,5 @@ loader itself is the key, so share one function.
 
 ## Testing
 
-Tests can reach the same instance through the test's owner, `service(this.owner, Cart)`, but
-prefer driving the components that use it, as a user would.
+A test can get the same instance through the test's owner, `service(this.owner, Cart)`. But
+prefer to drive the components that use it, as a user would.

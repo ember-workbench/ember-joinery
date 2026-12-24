@@ -8,20 +8,21 @@ import QuestionnaireHeadless from 'docs-app/examples/questionnaire-headless'
 module('Example | questionnaire-headless', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('the headless parts, styled by the page, with the same behaviour', async function (assert) {
+  test('the headless parts, styled by the page, with the same behaviour', async function () {
     await render(<template><QuestionnaireHeadless /></template>)
     const q = new QuestionnaireHarness()
-    assert.dom(q.form).doesNotHaveAttribute('data-slot', 'no styled slots')
-    assert.strictEqual(q.progressText, 'Question 1 of 2')
-    assert.strictEqual(q.shortcut('questions'), 'B')
+    // no styled slots
+    await q.attributeOf('form', 'data-slot').should.be.null()
+    await q.read('progressText').should.equal('Question 1 of 2')
+    await q.read('shortcut', 'questions').should.equal('B')
     await q.next()
-    assert.strictEqual(q.error(), 'Choose an answer to continue.')
+    await q.read('error').should.equal('Choose an answer to continue.')
     await q.focusChoice('delegation')
     await q.press('b')
-    assert.true(q.isChecked('questions'))
+    await q.read('isChecked', 'questions').should.be.true()
     await q.next()
-    assert.strictEqual(q.activeItem, 'detail')
-    assert.true(q.canSkip)
+    await q.read('activeItem').should.equal('detail')
+    await q.read('canSkip').should.be.true()
     await a11yAudit()
   })
 })

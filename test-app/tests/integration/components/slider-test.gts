@@ -6,7 +6,7 @@ import { tracked } from '@glimmer/tracking'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
 import { Slider } from '@ember-joinery/ember'
-import { SliderHarness } from '@ember-joinery/test-support'
+import { SliderHarness, the } from '@ember-joinery/test-support'
 
 /** A rendered length in pixels. */
 const px = (value: string) => Number.parseFloat(value)
@@ -29,35 +29,31 @@ class Range {
 module('Integration | components | slider', function (hooks) {
   setupRenderingTest(hooks)
 
-  test("it renders upstream's track, range and a thumb per value", async function (assert) {
+  test("it renders upstream's track, range and a thumb per value", async function () {
     await render(<template><Slider @defaultValue={{array 25 50}} @name="price" /></template>)
     const slider = new SliderHarness('price')
-    assert
-      .dom(slider.element)
-      .hasTagName('span')
-      .hasClass('jn-slider')
-      .hasAttribute('data-slot', 'slider')
-      .hasAttribute('data-orientation', 'horizontal')
-    assert
-      .dom(slider.part('track'))
-      .hasClass('jn-slider-track')
-      .hasAttribute('data-slot', 'slider-track')
-    assert
-      .dom(slider.part('range'))
-      .hasClass('jn-slider-range')
-      .hasAttribute('data-slot', 'slider-range')
-    assert.dom(slider.part('track')).hasAttribute('data-orientation', 'horizontal')
-    assert.strictEqual(slider.thumbs.length, 2)
+    await slider.tagNameOf('element').should.equal('span')
+    await slider.classesOf('element').should.include('jn-slider')
+    await slider.attributeOf('element', 'data-slot').should.equal('slider')
+    await slider.attributeOf('element', 'data-orientation').should.equal('horizontal')
+    await slider.classesOf(slider.part('track')).should.include('jn-slider-track')
+    await slider.attributeOf(slider.part('track'), 'data-slot').should.equal('slider-track')
+    await slider.classesOf(slider.part('range')).should.include('jn-slider-range')
+    await slider.attributeOf(slider.part('range'), 'data-slot').should.equal('slider-range')
+    await slider.attributeOf(slider.part('track'), 'data-orientation').should.equal('horizontal')
+    await the(slider.thumbs.length).should.equal(2)
     for (const thumb of slider.thumbs) {
-      assert.dom(thumb).hasClass('jn-slider-thumb').hasAttribute('data-slot', 'slider-thumb')
+      await slider.classesOf(thumb).should.include('jn-slider-thumb')
+      await slider.attributeOf(thumb, 'data-slot').should.equal('slider-thumb')
     }
-    assert.deepEqual(slider.value, [25, 50])
-    assert.deepEqual(slider.labels, ['Minimum', 'Maximum'])
-    assert.strictEqual(slider.max, 100, "upstream's default max")
+    await slider.read('value').should.eql([25, 50])
+    await slider.read('labels').should.eql(['Minimum', 'Maximum'])
+    // upstream's default max
+    await slider.read('max').should.equal(100)
     await a11yAudit()
   })
 
-  test('its style sheet sizes and colours it, without Tailwind', async function (assert) {
+  test('its style sheet sizes and colours it, without Tailwind', async function () {
     await render(
       <template>
         <div style="width: 300px">
@@ -71,31 +67,43 @@ module('Integration | components | slider', function (hooks) {
     const range = getComputedStyle(slider.part('range'))
     const thumb = getComputedStyle(slider.thumb())
 
-    assert.strictEqual(root.display, 'flex')
-    assert.strictEqual(root.position, 'relative')
-    assert.strictEqual(root.width, '300px', 'w-full')
-    assert.strictEqual(root.touchAction, 'none')
-    assert.strictEqual(root.userSelect, 'none')
-    assert.strictEqual(track.height, '4px', 'data-horizontal:h-1')
-    assert.strictEqual(track.width, '300px', 'data-horizontal:w-full')
-    assert.true(px(track.borderTopLeftRadius) > 1000, 'rounded-full')
-    assert.strictEqual(track.overflow, 'hidden')
-    assert.strictEqual(track.backgroundColor, colour('var(--muted)'), 'bg-muted')
-    assert.strictEqual(range.position, 'absolute')
-    assert.strictEqual(range.height, '4px', 'data-horizontal:h-full')
-    assert.strictEqual(range.width, '150px', 'to the thumb, halfway')
-    assert.strictEqual(range.backgroundColor, colour('var(--primary)'), 'bg-primary')
-    assert.strictEqual(thumb.width, '12px', 'size-3')
-    assert.strictEqual(thumb.height, '12px')
-    assert.strictEqual(thumb.borderTopWidth, '1px')
-    assert.strictEqual(thumb.borderTopColor, colour('var(--ring)'), 'border-ring')
-    assert.strictEqual(thumb.backgroundColor, 'rgb(255, 255, 255)', 'bg-white')
-    assert.true(px(thumb.borderTopLeftRadius) > 1000, 'rounded-full')
-    assert.strictEqual(thumb.boxSizing, 'border-box')
+    await the(root.display).should.equal('flex')
+    await the(root.position).should.equal('relative')
+    // w-full
+    await the(root.width).should.equal('300px')
+    await the(root.touchAction).should.equal('none')
+    await the(root.userSelect).should.equal('none')
+    // data-horizontal:h-1
+    await the(track.height).should.equal('4px')
+    // data-horizontal:w-full
+    await the(track.width).should.equal('300px')
+    // rounded-full
+    await the(px(track.borderTopLeftRadius) > 1000).should.be.true()
+    await the(track.overflow).should.equal('hidden')
+    // bg-muted
+    await the(track.backgroundColor).should.equal(colour('var(--muted)'))
+    await the(range.position).should.equal('absolute')
+    // data-horizontal:h-full
+    await the(range.height).should.equal('4px')
+    // to the thumb, halfway
+    await the(range.width).should.equal('150px')
+    // bg-primary
+    await the(range.backgroundColor).should.equal(colour('var(--primary)'))
+    // size-3
+    await the(thumb.width).should.equal('12px')
+    await the(thumb.height).should.equal('12px')
+    await the(thumb.borderTopWidth).should.equal('1px')
+    // border-ring
+    await the(thumb.borderTopColor).should.equal(colour('var(--ring)'))
+    // bg-white
+    await the(thumb.backgroundColor).should.equal('rgb(255, 255, 255)')
+    // rounded-full
+    await the(px(thumb.borderTopLeftRadius) > 1000).should.be.true()
+    await the(thumb.boxSizing).should.equal('border-box')
     await a11yAudit()
   })
 
-  test('vertical: it stands at least 10rem tall, with the track down its middle', async function (assert) {
+  test('vertical: it stands at least 10rem tall, with the track down its middle', async function () {
     await render(
       <template>
         {{! h-full: as tall as its container, but no less than 10rem }}
@@ -106,26 +114,31 @@ module('Integration | components | slider', function (hooks) {
     )
     const slider = new SliderHarness('level')
     const root = getComputedStyle(slider.element)
-    assert.strictEqual(slider.orientation, 'vertical')
-    assert.strictEqual(root.flexDirection, 'column', 'data-vertical:flex-col')
-    assert.strictEqual(root.minHeight, '160px', 'data-vertical:min-h-40')
+    await slider.read('orientation').should.equal('vertical')
+    // data-vertical:flex-col
+    await the(root.flexDirection).should.equal('column')
+    // data-vertical:min-h-40
+    await the(root.minHeight).should.equal('160px')
     const track = getComputedStyle(slider.part('track'))
-    assert.strictEqual(track.width, '4px', 'data-vertical:w-1')
-    assert.strictEqual(px(track.height), 160)
-    assert.strictEqual(getComputedStyle(slider.part('range')).height, '80px', 'halfway up')
+    // data-vertical:w-1
+    await the(track.width).should.equal('4px')
+    await the(px(track.height)).should.equal(160)
+    // halfway up
+    await the(getComputedStyle(slider.part('range')).height).should.equal('80px')
     await a11yAudit()
   })
 
-  test('disabled: dimmed, and out of the tab order', async function (assert) {
+  test('disabled: dimmed, and out of the tab order', async function () {
     await render(<template><Slider @defaultValue={{array 50}} @disabled={{true}} /></template>)
     const slider = new SliderHarness()
-    assert.true(slider.isDisabled)
-    assert.strictEqual(getComputedStyle(slider.element).opacity, '0.5', 'data-disabled:opacity-50')
-    assert.dom(slider.thumb()).doesNotHaveAttribute('tabindex')
+    await slider.read('isDisabled').should.be.true()
+    // data-disabled:opacity-50
+    await the(getComputedStyle(slider.element).opacity).should.equal('0.5')
+    await slider.attributeOf(slider.thumb(), 'tabindex').should.be.null()
     await a11yAudit()
   })
 
-  test('the keys, controlled', async function (assert) {
+  test('the keys, controlled', async function () {
     const range = new Range()
     await render(
       <template>
@@ -134,16 +147,16 @@ module('Integration | components | slider', function (hooks) {
     )
     const slider = new SliderHarness()
     await slider.press('ArrowRight', { thumb: 0 })
-    assert.deepEqual(range.value, [30, 75])
+    await the(range.value).should.eql([30, 75])
     await slider.press('End', { thumb: 1 })
-    assert.deepEqual(slider.value, [30, 100])
+    await slider.read('value').should.eql([30, 100])
     range.value = [0, 10]
     await settled()
-    assert.deepEqual(slider.value, [0, 10])
+    await slider.read('value').should.eql([0, 10])
     await a11yAudit()
   })
 
-  test('RTL: the range fills from the right', async function (assert) {
+  test('RTL: the range fills from the right', async function () {
     await render(
       <template>
         <div style="width: 200px">
@@ -155,16 +168,15 @@ module('Integration | components | slider', function (hooks) {
     )
     const slider = new SliderHarness()
     const range = getComputedStyle(slider.part('range'))
-    assert.strictEqual(range.right, '0px', 'its start is the right')
-    assert.strictEqual(range.width, '50px')
+    // its start is the right
+    await the(range.right).should.equal('0px')
+    await the(range.width).should.equal('50px')
     const thumb = slider.thumb().parentElement!
-    assert.strictEqual(
-      px(getComputedStyle(thumb).right),
-      50 - 3,
-      'a quarter in, less a quarter of its size',
-    )
+    // a quarter in, less a quarter of its size
+    await the(px(getComputedStyle(thumb).right)).should.equal(50 - 3)
     await slider.press('ArrowLeft')
-    assert.deepEqual(slider.value, [26], 'the left arrow steps up')
+    // the left arrow steps up
+    await slider.read('value').should.eql([26])
     await a11yAudit()
   })
 })

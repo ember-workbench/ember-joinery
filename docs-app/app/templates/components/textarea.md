@@ -1,6 +1,6 @@
 # Textarea
 
-Displays a form textarea or a component that looks like a textarea.
+Shows a form textarea or a component that looks like a textarea.
 
 <Example @name="textarea-demo" @title="Textarea" />
 
@@ -10,15 +10,15 @@ Displays a form textarea or a component that looks like a textarea.
 pnpm add @ember-joinery/ember
 ```
 
-Or copy the source into your app, to change it as your own
+Or copy the source into your app, so that you can change it
 ([Copy components](/getting-started/copy.md)):
 
 ```bash
 npx ember-joinery add textarea
 ```
 
-Import Joinery's CSS once (see [Installation](/getting-started/installation.md)), then the
-component where you use it:
+Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). Then import
+the component where you use it:
 
 ```gts
 import { Textarea } from '@ember-joinery/ember'
@@ -30,9 +30,9 @@ import { Textarea } from '@ember-joinery/ember'
 <Textarea />
 ```
 
-It renders a native `<textarea>` that grows with its text (`field-sizing: content`, from 4rem
-tall), so `placeholder`, `rows`, `name`, `disabled`, `aria-*` and listeners go on it as
-attributes. Its value is yours to control, or its own:
+It renders a native `<textarea>` that grows with its text (`field-sizing: content`, from 4rem tall).
+So `placeholder`, `rows`, `name`, `disabled`, `aria-*` and listeners go on it as attributes. You can
+control its value, or let it keep its own:
 
 ```gts
 <Textarea @value={{this.message}} @onValueChange={{this.setMessage}} />
@@ -60,35 +60,35 @@ give the `Field` component `@invalid={{true}}` (upstream's `data-invalid`).
 
 <Example @name="textarea-invalid" @title="Invalid" />
 
-Give it the value `"true"`: React renders upstream's bare `aria-invalid` as `"true"`, but in a
-template a bare `aria-invalid` is empty, which ARIA reads as false.
+Give it the value `"true"`. React renders upstream's bare `aria-invalid` as `"true"`. But in a
+template, a bare `aria-invalid` is empty, which ARIA reads as false.
 
 ## Button
 
-Pair with [`Button`](/components/button.md) to create a textarea with a submit button.
+Use it with [`Button`](/components/button.md) to create a textarea with a submit button.
 
 <Example @name="textarea-button" @title="Button" />
 
 ## RTL
 
-Joinery's styles use logical properties, so a textarea lays itself out right to left inside
-any element with `dir="rtl"` (see [Direction](/primitives/direction.md)).
+Joinery's styles use logical properties. Inside an element with `dir="rtl"`, the textarea lays out
+from right to left (see [Direction](/primitives/direction.md)).
 
 <Example @name="textarea-rtl" @title="RTL" @dir="rtl" />
 
 ## Controlled
 
-Joinery's own section: upstream's Textarea is a plain `<textarea>`, so it leaves the value to
-React. Joinery's takes Radix's pattern. Pass `@value` and `@onValueChange` to own the value:
-the textarea shows `@value`, tells you each change, and shows whatever you pass back. Here the
-parent counts what's left and clears it:
+This section is Joinery's own. Upstream's Textarea is a plain `<textarea>`, so it leaves the value
+to React. Joinery's Textarea uses Radix's pattern. To own the value, pass `@value` and
+`@onValueChange`. The textarea shows `@value`, tells you each change, and shows what you pass back.
+Here the parent counts the characters that are left, and clears the message:
 
 <Example @name="textarea-controlled" @title="Controlled" />
 
-Leave `@value` out and the textarea keeps its own value, starting from `@defaultValue`;
-`@onValueChange` still hears each change. Either way, a form reset puts back the value it
-started with, and tells `@onValueChange`. The behaviour is the
-[Native Value](/primitives/native-value.md) primitive.
+If you leave `@value` out, the textarea keeps its own value, which starts as `@defaultValue`.
+`@onValueChange` still hears each change. In both cases, a form reset puts back the start value and
+tells `@onValueChange`. The behaviour comes from the [Native Value](/primitives/native-value.md)
+primitive.
 
 ## API Reference
 
@@ -98,17 +98,17 @@ started with, and tells `@onValueChange`. The behaviour is the
 | ---------------- | ------------------------- | ------- | ---------------------------------------------------------------------------------- |
 | `@value`         | `string`                  |         | The value, when you control it: it shows it, and a change goes to `@onValueChange` |
 | `@onValueChange` | `(value: string) => void` |         | Called with each new value (on `input`), controlled or not                         |
-| `@defaultValue`  | `string`                  |         | The value it starts with when you don't control it                                 |
+| `@defaultValue`  | `string`                  |         | The value it starts with when you do not control it                                |
 | `@name`          | `string`                  |         | Its name, for `TextareaHarness` (`data-test-jn-name`); the form field's is `name`  |
 
 It yields nothing, and takes attributes on its `<textarea>`.
 
 ### The `asTextarea` modifier
 
-`{{asTextarea name=…}}` makes a `<textarea>` of your own look like Joinery's, such as one an
-editor library renders: it adds the class and attributes below, and keeps them current.
-`textareaClasses()` and `textareaAttributes(options)` return the same. It leaves the value to
-the element; add [`{{nativeValue}}`](/primitives/native-value.md) for `@value`'s behaviour.
+`{{asTextarea name=…}}` makes a `<textarea>` of your own look like Joinery's, such as one that an
+editor library renders. It adds the class and attributes below, and keeps them current.
+`textareaClasses()` and `textareaAttributes(options)` return the same. It leaves the value to the
+element. For `@value`'s behaviour, add [`{{nativeValue}}`](/primitives/native-value.md).
 
 ### Data attributes
 
@@ -126,13 +126,13 @@ the element; add [`{{nativeValue}}`](/primitives/native-value.md) for `@value`'s
 | `Tab`  | Moves focus to the textarea, and past it |
 | Typing | Edits its value; `Enter` adds a line     |
 
-It's a native `<textarea>`, so the browser handles editing and selection. A disabled textarea
+It is a native `<textarea>`, so the browser handles editing and selection. A disabled textarea
 leaves the tab order.
 
 ## Accessibility
 
 - Name it with a `<label for>` (or a [Field](/components/field.md)'s `FieldLabel`), `aria-label` or `aria-labelledby`.
-- Mark an error with `aria-invalid="true"`, and point `aria-describedby` at the message.
+- Mark an error with `aria-invalid="true"`. Point `aria-describedby` at the message.
 
 ## Testing
 
@@ -144,7 +144,7 @@ import { TextareaHarness } from '@ember-joinery/test-support'
 
 const message = new TextareaHarness('message') // <Textarea @name="message">
 await message.fillIn('Hello')
-assert.strictEqual(message.value, 'Hello')
+await message.read('value').should.equal('Hello')
 ```
 
 | Member              | What it is                                                                                     |

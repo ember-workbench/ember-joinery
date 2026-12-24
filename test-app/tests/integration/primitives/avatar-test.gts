@@ -4,7 +4,11 @@ import { getSettledState, render, rerender, settled, waitUntil } from '@ember/te
 import { tracked } from '@glimmer/tracking'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { Avatar, ImageLoader, type ImageLoadingStatus } from '@ember-joinery/primitives/avatar'
-import { AvatarHarness } from '@ember-joinery/test-support'
+import { AvatarHarness, the } from '@ember-joinery/test-support'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
+
+/** The test's own status text with `data-test-status`, the nth in the document. */
+const status = (index = 0) => new FixtureHarness('status', index)
 
 // A 1×1 grey PNG, so an image loads without the network.
 const IMAGE =
@@ -54,7 +58,7 @@ module('Integration | primitives | avatar', function (hooks) {
     window.Image = PendingImage as unknown as typeof Image
   }
 
-  test("the image renders once it has loaded, and the fallback doesn't", async function (assert) {
+  test("the image renders once it has loaded, and the fallback doesn't", async function () {
     await render(
       <template>
         <Avatar @name="loaded" as |a|>
@@ -64,17 +68,22 @@ module('Integration | primitives | avatar', function (hooks) {
       </template>,
     )
     const avatar = new AvatarHarness('loaded')
-    assert.dom(avatar.element).hasTagName('span').hasNoAttribute('data-loading')
-    assert.dom(avatar.element).hasNoAttribute('data-error')
-    assert.dom(avatar.image).hasTagName('img').hasAttribute('src', IMAGE).hasAttribute('alt', 'Ada')
-    assert.strictEqual(avatar.fallback, null, 'no fallback once the image shows')
-    assert.strictEqual(avatar.status, 'loaded')
-    assert.strictEqual(avatar.label, 'Ada')
-    assert.strictEqual(avatar.size, null, 'the headless avatar has no size')
+    await avatar.tagNameOf('element').should.equal('span')
+    await avatar.attributeOf('element', 'data-loading').should.be.null()
+    await avatar.attributeOf('element', 'data-error').should.be.null()
+    await avatar.tagNameOf('image').should.equal('img')
+    await avatar.attributeOf('image', 'src').should.equal(IMAGE)
+    await avatar.attributeOf('image', 'alt').should.equal('Ada')
+    // no fallback once the image shows
+    await avatar.read('fallback').should.be.null()
+    await avatar.read('status').should.equal('loaded')
+    await avatar.read('label').should.equal('Ada')
+    // the headless avatar has no size
+    await avatar.read('size').should.be.null()
     await a11yAudit()
   })
 
-  test('a broken image leaves the fallback, and marks the avatar data-error', async function (assert) {
+  test('a broken image leaves the fallback, and marks the avatar data-error', async function () {
     await render(
       <template>
         <Avatar @name="broken" as |a|>
@@ -84,41 +93,43 @@ module('Integration | primitives | avatar', function (hooks) {
       </template>,
     )
     const avatar = new AvatarHarness('broken')
-    assert.strictEqual(avatar.image, null)
-    assert.dom(avatar.fallback).hasTagName('span').hasText('AL')
-    assert.dom(avatar.element).hasAttribute('data-error')
-    assert.true(avatar.isError)
-    assert.strictEqual(avatar.label, 'AL', 'the fallback names it')
+    await avatar.read('image').should.be.null()
+    await avatar.tagNameOf('fallback').should.equal('span')
+    await avatar.textOf('fallback').should.equal('AL')
+    await avatar.attributeOf('element', 'data-error').should.not.be.null()
+    await avatar.read('isError').should.be.true()
+    // the fallback names it
+    await avatar.read('label').should.equal('AL')
     await a11yAudit()
   })
 
-  test("ember-primitives' way: @src on the avatar, and its state yielded", async function (assert) {
+  test("ember-primitives' way: @src on the avatar, and its state yielded", async function () {
     await render(
       <template>
         <Avatar @src={{IMAGE}} @name="root" as |a|>
           <a.Image alt="Ada" />
           <a.Fallback>AL</a.Fallback>
-          <span data-status>{{a.status}} {{if a.isLoaded "loaded"}}</span>
+          <span data-test-status>{{a.status}} {{if a.isLoaded "loaded"}}</span>
         </Avatar>
         <Avatar @src={{BROKEN}} @name="root-broken" as |a|>
           <a.Image alt="Ada" />
           <a.Fallback>AL</a.Fallback>
-          <span data-status>{{a.status}} {{if a.isError "error"}}</span>
+          <span data-test-status>{{a.status}} {{if a.isError "error"}}</span>
         </Avatar>
       </template>,
     )
     const loaded = new AvatarHarness('root')
-    assert.dom(loaded.image).hasAttribute('src', IMAGE)
-    assert.dom('[data-status]', loaded.element).hasText('loaded loaded')
+    await loaded.attributeOf('image', 'src').should.equal(IMAGE)
+    await status(0).textOf().should.equal('loaded loaded')
 
     const broken = new AvatarHarness('root-broken')
-    assert.strictEqual(broken.image, null)
-    assert.strictEqual(broken.fallbackText, 'AL')
-    assert.dom('[data-status]', broken.element).hasText('error error')
+    await broken.read('image').should.be.null()
+    await broken.read('fallbackText').should.equal('AL')
+    await status(1).textOf().should.equal('error error')
     await a11yAudit()
   })
 
-  test('while the image loads, the fallback shows and the avatar is data-loading', async function (assert) {
+  test('while the image loads, the fallback shows and the avatar is data-loading', async function () {
     holdImages()
     const statuses: ImageLoadingStatus[] = []
     const record = (status: ImageLoadingStatus) => statuses.push(status)
@@ -133,39 +144,43 @@ module('Integration | primitives | avatar', function (hooks) {
             alt="Ada"
           />
           <a.Fallback>AL</a.Fallback>
-          <span data-status>{{a.status}}</span>
+          <span data-test-status>{{a.status}}</span>
         </Avatar>
       </template>,
     )
     await waitUntil(() => statuses.length > 0)
     const avatar = new AvatarHarness('pending')
-    assert.true(avatar.isLoading)
-    assert.dom(avatar.element).hasAttribute('data-loading')
-    assert.strictEqual(avatar.fallbackText, 'AL', 'the fallback shows while it loads')
-    assert.strictEqual(avatar.image, null, 'no <img> until it has loaded')
-    assert.dom('[data-status]', avatar.element).hasText('loading')
-    assert.true(getSettledState().hasPendingWaiters, 'tests wait for the image')
+    await avatar.read('isLoading').should.be.true()
+    await avatar.attributeOf('element', 'data-loading').should.not.be.null()
+    // the fallback shows while it loads
+    await avatar.read('fallbackText').should.equal('AL')
+    // no <img> until it has loaded
+    await avatar.read('image').should.be.null()
+    await status().textOf().should.equal('loading')
+    // tests wait for the image
+    await the(getSettledState().hasPendingWaiters).should.be.true()
 
     const [image] = PendingImage.made
-    assert.strictEqual(PendingImage.made.length, 1, 'one image loads')
-    assert.strictEqual(image!.src, IMAGE)
-    assert.strictEqual(image!.crossOrigin, 'anonymous', 'fetched as the <img> will be')
-    assert.strictEqual(image!.referrerPolicy, 'no-referrer')
+    // one image loads
+    await the(PendingImage.made).should.have.length(1)
+    await the(image!.src).should.equal(IMAGE)
+    // fetched as the <img> will be
+    await the(image!.crossOrigin).should.equal('anonymous')
+    await the(image!.referrerPolicy).should.equal('no-referrer')
 
     image!.load()
     await rendered
-    assert.true(avatar.isLoaded)
-    assert.dom(avatar.element).hasNoAttribute('data-loading')
-    assert
-      .dom(avatar.image)
-      .hasAttribute('crossorigin', 'anonymous')
-      .hasAttribute('referrerpolicy', 'no-referrer')
-    assert.strictEqual(avatar.fallback, null)
-    assert.deepEqual(statuses, ['loading', 'loaded'], '@onLoadingStatusChange heard each')
+    await avatar.read('isLoaded').should.be.true()
+    await avatar.attributeOf('element', 'data-loading').should.be.null()
+    await avatar.attributeOf('image', 'crossorigin').should.equal('anonymous')
+    await avatar.attributeOf('image', 'referrerpolicy').should.equal('no-referrer')
+    await avatar.read('fallback').should.be.null()
+    // @onLoadingStatusChange heard each
+    await the(statuses).should.eql(['loading', 'loaded'])
     await a11yAudit()
   })
 
-  test('a new @src loads the new image, and a failure brings the fallback back', async function (assert) {
+  test('a new @src loads the new image, and a failure brings the fallback back', async function () {
     class State {
       @tracked src = IMAGE
     }
@@ -179,21 +194,21 @@ module('Integration | primitives | avatar', function (hooks) {
       </template>,
     )
     const avatar = new AvatarHarness('change')
-    assert.true(avatar.isLoaded)
+    await avatar.read('isLoaded').should.be.true()
 
     state.src = BROKEN
     await settled()
-    assert.true(avatar.isError)
-    assert.strictEqual(avatar.fallbackText, 'AL')
+    await avatar.read('isError').should.be.true()
+    await avatar.read('fallbackText').should.equal('AL')
 
     state.src = `${IMAGE}#again`
     await settled()
-    assert.true(avatar.isLoaded)
-    assert.strictEqual(avatar.src, `${IMAGE}#again`)
+    await avatar.read('isLoaded').should.be.true()
+    await avatar.read('src').should.equal(`${IMAGE}#again`)
     await a11yAudit()
   })
 
-  test('@delayMs holds the fallback back, so a fast connection never sees it', async function (assert) {
+  test('@delayMs holds the fallback back, so a fast connection never sees it', async function () {
     holdImages()
     const rendered = render(
       <template>
@@ -205,20 +220,22 @@ module('Integration | primitives | avatar', function (hooks) {
     )
     await waitUntil(() => PendingImage.made.length === 1)
     const avatar = new AvatarHarness('delayed')
-    assert.true(avatar.isLoading)
-    assert.strictEqual(avatar.fallback, null, 'not yet')
+    await avatar.read('isLoading').should.be.true()
+    // not yet
+    await avatar.read('fallback').should.be.null()
 
     await waitUntil(() => avatar.fallback !== null, { timeout: 2000 })
-    assert.strictEqual(avatar.fallbackText, 'AL', 'after the delay, while it still loads')
+    // after the delay, while it still loads
+    await avatar.read('fallbackText').should.equal('AL')
 
     PendingImage.made[0]!.fail()
     await rendered
-    assert.true(avatar.isError)
-    assert.strictEqual(avatar.fallbackText, 'AL')
+    await avatar.read('isError').should.be.true()
+    await avatar.read('fallbackText').should.equal('AL')
     await a11yAudit()
   })
 
-  test('a new @delayMs starts the wait over, as in Radix, and none ends it', async function (assert) {
+  test('a new @delayMs starts the wait over, as in Radix, and none ends it', async function () {
     class State {
       @tracked delay: number | undefined = 60_000
     }
@@ -234,23 +251,26 @@ module('Integration | primitives | avatar', function (hooks) {
     )
     await waitUntil(() => PendingImage.made.length === 1)
     const avatar = new AvatarHarness('redelayed')
-    assert.strictEqual(avatar.fallback, null, 'waiting out a minute')
+    // waiting out a minute
+    await avatar.read('fallback').should.be.null()
 
     state.delay = 50
     await waitUntil(() => avatar.fallback !== null, { timeout: 2000 })
-    assert.strictEqual(avatar.fallbackText, 'AL', 'after the new, shorter wait')
+    // after the new, shorter wait
+    await avatar.read('fallbackText').should.equal('AL')
 
     state.delay = 60_000
     await rerender() // not settled(): that would wait for the image, which the test holds
-    assert.strictEqual(avatar.fallbackText, 'AL', 'once it has shown, a new delay changes nothing')
+    // once it has shown, a new delay changes nothing
+    await avatar.read('fallbackText').should.equal('AL')
 
     PendingImage.made[0]!.fail()
     await rendered
-    assert.true(avatar.isError)
+    await avatar.read('isError').should.be.true()
     await a11yAudit()
   })
 
-  test('taking @delayMs away while it waits shows the fallback at once', async function (assert) {
+  test('taking @delayMs away while it waits shows the fallback at once', async function () {
     class State {
       @tracked delay: number | undefined = 60_000
     }
@@ -266,19 +286,20 @@ module('Integration | primitives | avatar', function (hooks) {
     )
     await waitUntil(() => PendingImage.made.length === 1)
     const avatar = new AvatarHarness('undelayed')
-    assert.strictEqual(avatar.fallback, null)
+    await avatar.read('fallback').should.be.null()
 
     state.delay = undefined
     await waitUntil(() => avatar.fallback !== null, { timeout: 2000 })
-    assert.strictEqual(avatar.fallbackText, 'AL', 'at once, without waiting out the minute')
+    // at once, without waiting out the minute
+    await avatar.read('fallbackText').should.equal('AL')
 
     PendingImage.made[0]!.fail()
     await rendered
-    assert.strictEqual(avatar.fallbackText, 'AL')
+    await avatar.read('fallbackText').should.equal('AL')
     await a11yAudit()
   })
 
-  test("with a @src on both, only the image's loads: the avatar's would show nowhere", async function (assert) {
+  test("with a @src on both, only the image's loads: the avatar's would show nowhere", async function () {
     holdImages()
     const rendered = render(
       <template>
@@ -293,53 +314,53 @@ module('Integration | primitives | avatar', function (hooks) {
 
     PendingImage.made[0]!.load()
     await rendered
-    assert.true(avatar.isLoaded)
-    assert.strictEqual(avatar.src, IMAGE)
-    assert.deepEqual(
-      PendingImage.made.map(image => image.src),
-      [IMAGE],
-      'one request, for the image it shows',
-    )
+    await avatar.read('isLoaded').should.be.true()
+    await avatar.read('src').should.equal(IMAGE)
+    // one request, for the image it shows
+    await the(PendingImage.made.map(image => image.src)).should.eql([IMAGE])
     await a11yAudit()
   })
 
-  test('without an image, the avatar is idle and shows its fallback', async function (assert) {
+  test('without an image, the avatar is idle and shows its fallback', async function () {
     await render(
       <template>
         <Avatar @name="idle" @as="div" as |a|>
           <a.Fallback @as="div">AL</a.Fallback>
-          <span data-status>{{a.status}}</span>
+          <span data-test-status>{{a.status}}</span>
         </Avatar>
       </template>,
     )
     const avatar = new AvatarHarness('idle')
-    assert.dom(avatar.element).hasTagName('div')
-    assert.dom(avatar.fallback).hasTagName('div')
-    assert.strictEqual(avatar.status, 'idle')
-    assert.dom('[data-status]', avatar.element).hasText('idle')
+    await avatar.tagNameOf('element').should.equal('div')
+    await avatar.tagNameOf('fallback').should.equal('div')
+    await avatar.read('status').should.equal('idle')
+    await status().textOf().should.equal('idle')
     await a11yAudit()
   })
 
-  test('ImageLoader: a loaded, a broken and a missing image, and destroy', async function (assert) {
+  test('ImageLoader: a loaded, a broken and a missing image, and destroy', async function () {
     const loaded = new ImageLoader(IMAGE)
     const broken = new ImageLoader(BROKEN)
     const missing = new ImageLoader(undefined)
-    assert.strictEqual(missing.status, 'error', 'no src is an error, as in Radix')
+    // no src is an error, as in Radix
+    await the(missing.status).should.equal('error')
     await settled()
-    assert.strictEqual(loaded.status, 'loaded')
-    assert.strictEqual(broken.status, 'error')
+    await the(loaded.status).should.equal('loaded')
+    await the(broken.status).should.equal('error')
 
     holdImages()
     const pending = new ImageLoader(IMAGE)
     const heard: ImageLoadingStatus[] = []
     pending.subscribe(status => heard.push(status))
-    assert.strictEqual(pending.status, 'loading')
-    assert.true(getSettledState().hasPendingWaiters)
+    await the(pending.status).should.equal('loading')
+    await the(getSettledState().hasPendingWaiters).should.be.true()
     pending.destroy()
-    assert.false(getSettledState().hasPendingWaiters, 'destroying it stops the wait')
+    // destroying it stops the wait
+    await the(getSettledState().hasPendingWaiters).should.be.false()
     PendingImage.made[0]!.load()
-    assert.strictEqual(pending.status, 'loading', 'a destroyed loader hears nothing')
-    assert.deepEqual(heard, [])
+    // a destroyed loader hears nothing
+    await the(pending.status).should.equal('loading')
+    await the(heard).should.eql([])
     for (const loader of [loaded, broken, missing]) loader.destroy()
   })
 })

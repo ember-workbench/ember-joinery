@@ -1,6 +1,6 @@
 # Calendar
 
-A calendar component that allows users to select a date or a range of dates.
+A calendar component in which users can select a date or a range of dates.
 
 <Example @name="calendar-demo" @title="Calendar" />
 
@@ -10,17 +10,17 @@ A calendar component that allows users to select a date or a range of dates.
 pnpm add @ember-joinery/ember
 ```
 
-Or copy the source into your app, to change it as your own
+Or copy the source into your app, so that you can change it
 ([Copy components](/getting-started/copy.md)):
 
 ```bash
 npx ember-joinery add calendar
 ```
 
-It copies the components it uses too: Button and Icon.
+It also copies the components that it uses: Button and Icon.
 
-Import Joinery's CSS once (see [Installation](/getting-started/installation.md)), then the
-component where you use it:
+Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). Then import
+the component where you use it:
 
 ```gts
 import { Calendar } from '@ember-joinery/ember'
@@ -50,21 +50,21 @@ export default class Example extends Component {
 ```
 
 `@mode` picks what it selects: `single` (a `Date`), `multiple` (`Date[]`) or `range`
-(`{ from, to }`). Pass `@value` and `@onValueChange` to own the selection; with
+(`{ from, to }`). Pass `@value` and `@onValueChange` to own the selection. With
 `@onValueChange` and no `@defaultValue`, the calendar shows `@value` even while it is
-`undefined`, as react-day-picker's `selected` and `onSelect` do. Leave both out, or give
-`@defaultValue`, and it keeps the selection itself.
+`undefined`. The `selected` and `onSelect` of react-day-picker do the same. If you leave both
+out, or give `@defaultValue`, the calendar keeps the selection itself.
 
 Upstream's options are arguments, with upstream's names (`@numberOfMonths`,
-`@captionLayout`, `@showWeekNumber`…); see [API Reference](#api-reference).
+`@captionLayout`, `@showWeekNumber`…). See [API Reference](#api-reference).
 
 ## About
 
-Upstream's Calendar is built on [React DayPicker](https://react-day-picker.js.org). Joinery's
+Upstream's Calendar uses [React DayPicker](https://react-day-picker.js.org). Joinery's Calendar
 replaces it with its own, `@ember-joinery/primitives/calendar` (see the
-[Calendar primitive](/primitives/calendar.md)), which takes DayPicker's options and renders its
-markup, with no date library: dates go in and out as `Date`s at local midnight, and every
-name, number and week start comes from `Intl` in `@locale`.
+[Calendar primitive](/primitives/calendar.md)). It takes DayPicker's options and renders its
+markup, with no date library. Dates go in and out as `Date`s at local midnight. Every name,
+number and week start comes from `Intl` in `@locale`.
 
 ## Date Picker
 
@@ -75,8 +75,8 @@ more information.
 ## Persian / Hijri / Jalali Calendar
 
 Upstream swaps `react-day-picker` for `react-day-picker/persian`. Joinery's Calendar works in
-any calendar `Intl` knows: pass `@calendar="persian"` (or `islamic-umalqura`, `hebrew`…), with
-the locale and numerals to show it in.
+any calendar that `Intl` knows. Pass `@calendar="persian"` (or `islamic-umalqura`, `hebrew`…),
+with the locale and numerals to show it in.
 
 ```gts
 <Calendar
@@ -90,17 +90,17 @@ the locale and numerals to show it in.
 
 <Example @name="calendar-hijri" @title="Persian / Hijri / Jalali Calendar" />
 
-Months and years are the calendar's own (the dropdowns, `@startMonth`, the week numbers);
-the dates going in and out are still `Date`s. A locale's own calendar and numbering system
-count too, when its tag names them (`fa-IR-u-ca-persian-nu-arabext`); otherwise the calendar is
-Gregorian with Latin digits, as react-day-picker's is, whatever the locale.
+Months and years are the calendar's own (the dropdowns, `@startMonth`, the week numbers). The
+dates that go in and out are still `Date`s. A locale's own calendar and numbering system also
+count, when its tag names them (`fa-IR-u-ca-persian-nu-arabext`). Otherwise the calendar is
+Gregorian with Latin digits, whatever the locale, as react-day-picker's is.
 
 ## Selected Date (With TimeZone)
 
-Upstream's Calendar takes a `timeZone` to keep a selected day from shifting when the server and
-the browser are in different time zones. Joinery's works in the browser's time zone: each day
-is a `Date` at local midnight, so the 20th is the 20th wherever the page runs. To keep a day in
-another zone, store it as its `yyyy-MM-dd` (`isoDate(date)` from
+Upstream's Calendar takes a `timeZone`. With it, a selected day does not move when the server and
+the browser are in different time zones. Joinery's Calendar works in the browser's time zone.
+Each day is a `Date` at local midnight, so the 20th is the 20th wherever the page runs. To keep a
+day in another zone, store it as its `yyyy-MM-dd` (`isoDate(date)` from
 `@ember-joinery/primitives/calendar`, and `parseIsoDate` back).
 
 ## Basic
@@ -137,8 +137,8 @@ Use `@captionLayout="dropdown"` to show month and year dropdowns.
 
 <Example @name="calendar-custom-days" @title="Custom Cell Size" />
 
-You can customize the size of calendar cells using the `--cell-size` CSS variable. You can also
-make it responsive by using breakpoint-specific values:
+You can customize the size of calendar cells with the `--cell-size` CSS variable. You can also
+make it responsive with breakpoint-specific values:
 
 ```gts
 <Calendar
@@ -161,7 +161,7 @@ Or use fixed values:
 ```
 
 The `<:day>` block draws what each day's button shows, as upstream's custom `DayButton`
-does: it gets the day, with its `date`, `label` (its number), `outside` and `modifiers`.
+does. It gets the day, with its `date`, `label` (its number), `outside` and `modifiers`.
 
 ## Week Numbers
 
@@ -171,15 +171,15 @@ Use `@showWeekNumber` to show week numbers.
 
 ## RTL
 
-Joinery's Calendar takes its direction from the nearest `dir` (see
-[Direction](/primitives/direction.md)), or from `@dir`: right to left, the week runs from the
-right, the chevrons turn, and the left arrow moves to the next day. See also the
+Joinery's Calendar gets its direction from the nearest `dir` (see
+[Direction](/primitives/direction.md)), or from `@dir`. Right to left, the week runs from the
+right. The chevrons turn. The left arrow moves to the next day. See also the
 [Persian calendar](#persian--hijri--jalali-calendar).
 
 <Example @name="calendar-rtl" @title="RTL" @dir="rtl" />
 
-Upstream passes react-day-picker's `arSA` locale and `dir`; Joinery's takes the locale as a
-tag, `@locale="ar-SA"`, and its names from `Intl`.
+Upstream passes react-day-picker's `arSA` locale and `dir`. Joinery's Calendar takes the locale
+as a tag, `@locale="ar-SA"`, and its names from `Intl`.
 
 ## API Reference
 
@@ -207,9 +207,9 @@ tag, `@locale="ar-SA"`, and its names from `Intl`.
 | `@showWeekNumber`        | `boolean`                                                        | `false`           | Whether a column of week numbers shows                                    |
 | `@hideWeekdays`          | `boolean`                                                        | `false`           | Whether the weekday names are left out                                    |
 | `@hideNavigation`        | `boolean`                                                        | `false`           | Whether the previous and next buttons are left out                        |
-| `@disableNavigation`     | `boolean`                                                        | `false`           | Whether you can't move to another month                                   |
-| `@disabled`              | `Matcher \| Matcher[]`                                           |                   | The days you can't select                                                 |
-| `@hidden`                | `Matcher \| Matcher[]`                                           |                   | The days that aren't shown                                                |
+| `@disableNavigation`     | `boolean`                                                        | `false`           | Whether you cannot move to another month                                  |
+| `@disabled`              | `Matcher \| Matcher[]`                                           |                   | The days you cannot select                                                |
+| `@hidden`                | `Matcher \| Matcher[]`                                           |                   | The days that the calendar does not show                                  |
 | `@modifiers`             | `Record<string, Matcher \| Matcher[]>`                           |                   | Modifiers of your own                                                     |
 | `@modifiersClassNames`   | `Record<string, string>`                                         |                   | A class for each modifier, on the day's cell                              |
 | `@today`                 | `Date`                                                           | today             | The day counted as today                                                  |
@@ -226,17 +226,17 @@ tag, `@locale="ar-SA"`, and its names from `Intl`.
 | `@buttonVariant`         | a Button `@variant`                                              | `"ghost"`         | The look of the previous and next buttons                                 |
 | `@name`                  | `string`                                                         |                   | Its name, for `CalendarHarness` (`data-test-jn-name`)                     |
 
-\* With a year dropdown (`@captionLayout="dropdown"` or `"dropdown-years"`); otherwise there is
+\* With a year dropdown (`@captionLayout="dropdown"` or `"dropdown-years"`). Otherwise there is
 no bound.
 
-A `Matcher` is react-day-picker's: `true`, a `Date`, an array of them, `{ from, to }`,
-`{ before }`, `{ after }`, both, `{ dayOfWeek: [0, 6] }`, or a function of the date. Attributes
-go on the root `<div>`.
+A `Matcher` is react-day-picker's. It can be `true`, a `Date` or an array of dates. It can also
+be `{ from, to }`, `{ before }`, `{ after }`, both, `{ dayOfWeek: [0, 6] }`, or a function of the
+date. Attributes go on the root `<div>`.
 
 The `<:day as |day|>` block replaces what each day's button shows (`{{day.label}}` by
 default). `CalendarLabels` and `CalendarFormatters` are react-day-picker's `labels` and
-`formatters`, each a function of the date and the calendar's `CalendarLocale` (whose
-`format(date, options)` is `Intl.DateTimeFormat` in its locale, calendar and numerals):
+`formatters`. Each is a function of the date and the calendar's `CalendarLocale`. Its
+`format(date, options)` is `Intl.DateTimeFormat` in its locale, calendar and numerals:
 
 | Label                   | Default                                                |
 | ----------------------- | ------------------------------------------------------ |
@@ -258,13 +258,13 @@ default). `CalendarLabels` and `CalendarFormatters` are react-day-picker's `labe
 | `formatDay`              | `12`                                                                                                             |
 | `formatMonthDropdown`    | `Jan`, as upstream's (react-day-picker's is `January`)                                                           |
 | `formatYearDropdown`     | `2026`                                                                                                           |
-| `formatWeekdayName`      | `Su` (Intl's short name; two letters in English, as date-fns', and the narrow one where the short one is a word) |
+| `formatWeekdayName`      | `Su` (Intl's short name: two letters in English, like date-fns'. Where the short name is a word, the narrow one) |
 | `formatWeekNumber`       | `03`                                                                                                             |
 | `formatWeekNumberHeader` | none                                                                                                             |
 
 ### Data attributes
 
-The markup is react-day-picker's, with its `rdp-*` classes, which Joinery's styles hang on:
+The markup is react-day-picker's, with its `rdp-*` classes, which Joinery's styles target:
 
 | Part               | `class`                                                                        | Data attributes                                                                                                          |
 | ------------------ | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
@@ -276,10 +276,10 @@ The markup is react-day-picker's, with its `rdp-*` classes, which Joinery's styl
 | Day cell           | `rdp-day` and its modifiers' (`rdp-today`, `rdp-selected`, `rdp-range_start`…) | `data-day` (`yyyy-MM-dd`), `data-selected`, `data-disabled`, `data-hidden`, `data-outside`, `data-focused`, `data-today` |
 | Day button         | an icon Button's, `jn-calendar-day-button`, `rdp-day_button`                   | `data-day`, `data-selected-single`, `data-range-start`, `data-range-middle`, `data-range-end`                            |
 
-The root also has `data-test-jn="calendar"` and `data-test-jn-name`; the parts have
+The root also has `data-test-jn="calendar"` and `data-test-jn-name`. The parts have
 `data-test-jn-part` (`nav`, `previous`, `next`, `month`, `caption`, `month-dropdown`,
-`year-dropdown`, `grid`, `weekday`, `week`, `week-number`, `day`, `day-button`), and each
-month, day and day button `data-test-jn-value` (its `yyyy-MM-dd`).
+`year-dropdown`, `grid`, `weekday`, `week`, `week-number`, `day`, `day-button`). Each month, day
+and day button has `data-test-jn-value` (its `yyyy-MM-dd`).
 
 ## Keyboard interactions
 
@@ -293,28 +293,31 @@ month, day and day button `data-test-jn-value` (its `yyyy-MM-dd`).
 | `Shift` + `ArrowLeft`, `ArrowRight` | The previous or next month                          |
 | `Shift` + `ArrowUp`, `ArrowDown`    | The previous or next year                           |
 | `Home`, `End`                       | The first or last day of the week                   |
-| `Enter`, `Space`                    | Selects the focused day (or lets it go)             |
+| `Enter`, `Space`                    | Selects or deselects the focused day                |
 
 That is the [APG date picker dialog](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/)'s
-grid, with react-day-picker's keys. A move skips disabled days, stops at `@startMonth` and
-`@endMonth`, and shows the month it lands in (with `@disableNavigation`, it stays in the months
-shown). One day is in the tab order: the focused day, else the one focused last, the selected
-day, today, or the month's first.
+grid, with react-day-picker's keys. A move skips disabled days, and stops at `@startMonth` and
+`@endMonth`. It shows the month that it lands in. With `@disableNavigation`, it stays in the
+months shown. One day is in the tab order. It is the focused day, else the one focused last, the
+selected day, today, or the month's first.
 
 ## Accessibility
 
-- Each month is a `role="grid"` named by its month, its weeks rows and its days `gridcell`s
-  with `aria-selected`. Each day is a button named by its full date (`Today, Thursday, January
-15, 2026, selected`), so the weekday headings are hidden from assistive technology, as
-  react-day-picker's are. The caption is a polite live region, so a new month is announced.
-- The month and year dropdowns are native `<select>`s, invisible over their labels, so they
+- Each month is a `role="grid"` named by its month. Its weeks are rows, and its days are
+  `gridcell`s with `aria-selected`. Each day is a button named by its full date
+  (`Today, Thursday, January
+15, 2026, selected`). Thus the weekday headings are hidden from assistive technology, as
+  react-day-picker's are. The caption is a polite live region, so a screen reader announces a
+  new month.
+- The month and year dropdowns are native `<select>`s, invisible over their labels. Thus they
   work with every assistive technology and on touch.
 - Upstream's week numbers are `td`s with `scope="row"`, which HTML allows only on a `th`
-  (axe's `scope-attr-valid`); Joinery's keep `role="rowheader"` and leave the scope off.
-- Every name is English by default; `@labels` gives words of your own, or another language.
-- The custom days example puts each day's price in its button's name, which starts with what
-  the button shows (WCAG 2.5.3, axe's `label-content-name-mismatch`); upstream's names only the
-  date.
+  (axe's `scope-attr-valid`). Joinery's week numbers keep `role="rowheader"` and leave the scope
+  off.
+- Every name is English by default. `@labels` gives words of your own, or another language.
+- The custom days example puts each day's price in its button's name. The name starts with what
+  the button shows (WCAG 2.5.3, axe's `label-content-name-mismatch`). Upstream's example names
+  only the date.
 
 ## Testing
 
@@ -326,9 +329,9 @@ import { CalendarHarness } from '@ember-joinery/test-support'
 
 const calendar = new CalendarHarness('booking') // <Calendar @name="booking">
 await calendar.select('2026-01-12')
-assert.deepEqual(calendar.selectedDays, ['2026-01-12'])
+await calendar.read('selectedDays').should.eql(['2026-01-12'])
 await calendar.press('ArrowRight')
-assert.strictEqual(calendar.focusedDay, '2026-01-13')
+await calendar.read('focusedDay').should.equal('2026-01-13')
 await calendar.chooseYear(1990)
 ```
 

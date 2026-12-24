@@ -18,7 +18,11 @@ export interface ParityModel {
  * - `align=start|end` places it as upstream's preview does (centred otherwise);
  * - `fullWidth=true` stretches it across the stage, as `<Example @fullWidth={{true}}>` does;
  * - `style=<style>` and `base=<base colour>` show it in another style or base colour (Nova and
- *   Neutral by default), as the parity app's `base` does.
+ *   Neutral by default), as the parity app's `base` does;
+ * - `material=glass` asks for glass on the stage (`data-jn-material="glass"`), as an app does
+ *   on its root, for the materials;
+ * - `block=true` gives the example the whole page with no padding, as an app gives a shell: the
+ *   site's shell gallery frames each shell this way.
  */
 export default class ParityRoute extends Route {
   queryParams = {
@@ -28,6 +32,8 @@ export default class ParityRoute extends Route {
     fullWidth: { refreshModel: false },
     style: { refreshModel: false },
     base: { refreshModel: false },
+    material: { refreshModel: false },
+    block: { refreshModel: false },
   }
 
   async model({ name }: { name: string }): Promise<ParityModel> {

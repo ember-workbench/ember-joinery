@@ -1,6 +1,6 @@
 # Empty
 
-Use the Empty component to display an empty state.
+Use the Empty component to show an empty state.
 
 <Example @name="empty-demo" @title="Empty" />
 
@@ -10,15 +10,15 @@ Use the Empty component to display an empty state.
 pnpm add @ember-joinery/ember lucide
 ```
 
-Or copy the source into your app, to change it as your own
+Or copy the source into your app, so that you can change it
 ([Copy components](/getting-started/copy.md)):
 
 ```bash
 npx ember-joinery add empty
 ```
 
-Import Joinery's CSS once (see [Installation](/getting-started/installation.md)), then the
-component where you use it:
+Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). Then import
+the component where you use it:
 
 ```gts
 import { Empty } from '@ember-joinery/ember'
@@ -48,8 +48,8 @@ import { Button, Empty, Icon } from '@ember-joinery/ember'
 
 ## Composition
 
-Use the following composition to build an `Empty` state. Its parts are yielded (`e.Header`), so
-they need no import of their own:
+Use the following composition to build an `Empty` state. The component yields its parts
+(`e.Header`), so they need no import of their own:
 
 ```text
 Empty
@@ -62,9 +62,9 @@ Empty
 
 ## Outline
 
-Use the `border` utility class to create an outline empty state. The empty state's border is
-already dashed, with no width, so a width is all it needs; without Tailwind, set
-`border-width: 1px` in your own CSS.
+Use the `border` utility class to create an outline empty state. The empty state's border is already
+dashed, with no width, so it needs only a width. Without Tailwind, set `border-width: 1px` in your
+own CSS.
 
 <Example @name="empty-outline" @title="Outline" />
 
@@ -76,13 +76,13 @@ Use the `bg-*` and `bg-gradient-*` utilities to add a background to the empty st
 
 ## Avatar
 
-Use `e.Media` to display an avatar in the empty state.
+Use `e.Media` to show an avatar in the empty state.
 
 <Example @name="empty-avatar" @title="Avatar" />
 
 ## Avatar Group
 
-Use `e.Media` to display an avatar group in the empty state.
+Use `e.Media` to show an avatar group in the empty state.
 
 <Example @name="empty-avatar-group" @title="Avatar Group" />
 
@@ -94,10 +94,9 @@ You can add an [`InputGroup`](/components/input-group.md) component to `e.Conten
 
 ## RTL
 
-Joinery's styles use logical properties, so an empty state lays itself out right to left inside
-any element with `dir="rtl"` (see [Direction](/primitives/direction.md)): a row of actions runs
-from the right. Mirror an arrow with `rtl:rotate-*` in a Tailwind app, or your own
-`[dir="rtl"]` rule.
+Joinery's styles use logical properties. Inside an element with `dir="rtl"`, the empty state lays
+out from right to left (see [Direction](/primitives/direction.md)). A row of actions runs from the
+right. Mirror an arrow with `rtl:rotate-*` in a Tailwind app, or with your own `[dir="rtl"]` rule.
 
 <Example @name="empty-rtl" @title="RTL" @dir="rtl" />
 
@@ -105,8 +104,8 @@ from the right. Mirror an arrow with `rtl:rotate-*` in a Tailwind app, or your o
 
 ### Empty
 
-The main component of the empty state. It fills the space it is given (`flex-1`) and centres
-what it holds.
+The main component of the empty state. It fills the available space (`flex-1`) and centres what it
+holds.
 
 | Argument | Type     | Default | What it does                                       |
 | -------- | -------- | ------- | -------------------------------------------------- |
@@ -142,9 +141,9 @@ It takes attributes on its element, `class` included.
 
 ### The part modifiers
 
-Each part is yielded as a modifier too, to make an element or component of your own that part,
-with the same classes and attributes: `{{e.header}}`, `{{e.title}}`, `{{e.description}}`,
-`{{e.content}}`, and `{{e.media}}`, which takes `variant=`.
+The component also yields each part as a modifier. A modifier makes an element or component of your
+own that part, with the same classes and attributes. The modifiers are `{{e.header}}`,
+`{{e.title}}`, `{{e.description}}`, `{{e.content}}`, and `{{e.media}}`, which takes `variant=`.
 
 ```gts
 <Empty as |e|>
@@ -178,15 +177,15 @@ with the same classes and attributes: `{{e.header}}`, `{{e.title}}`, `{{e.descri
 
 ## Keyboard interactions
 
-None of its own: an empty state doesn't take focus. Its buttons and links are in the tab order
-as usual.
+An empty state has no keyboard interactions of its own, and it does not take focus. Its buttons and
+links are in the tab order as usual.
 
 ## Accessibility
 
-- The media's icon is decorative (an `<Icon>` without `@label`): the title says what the state
-  means. An image that adds something needs its own `alt`.
-- The title is a `div` unless you give it `@as`; where the empty state fills a page or a
-  section, make it a heading at the level it belongs (`<e.Title @as="h2">`).
+- The media's icon is decorative (an `<Icon>` without `@label`). The title says what the state
+  means. An image that adds information needs its own `alt`.
+- The title is a `div` unless you give it `@as`. If the empty state fills a page or section, make
+  the title a heading at the correct level (`<e.Title @as="h2">`).
 - An icon-only button or link in the content needs `aria-label`.
 
 ## Testing
@@ -197,7 +196,7 @@ as usual.
 import { ButtonHarness, EmptyHarness } from '@ember-joinery/test-support'
 
 const empty = new EmptyHarness('projects') // <Empty @name="projects">
-assert.strictEqual(empty.title, 'No Projects Yet')
+await empty.read('title').should.equal('No Projects Yet')
 await empty.find(ButtonHarness).click()
 ```
 

@@ -1,6 +1,6 @@
 # Tabs
 
-A set of layered sections of content—known as tab panels—that are displayed one at a time.
+A set of layered sections of content (tab panels) that show one at a time.
 
 <Example @name="tabs-demo" @title="Tabs" />
 
@@ -10,15 +10,15 @@ A set of layered sections of content—known as tab panels—that are displayed 
 pnpm add @ember-joinery/ember
 ```
 
-Or copy the source into your app, to change it as your own
+Or copy the source into your app, so that you can change it
 ([Copy components](/getting-started/copy.md)):
 
 ```bash
 npx ember-joinery add tabs
 ```
 
-Import Joinery's CSS once (see [Installation](/getting-started/installation.md)), then the
-component where you use it:
+Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). Then import
+the component where you use it:
 
 ```gts
 import { Tabs } from '@ember-joinery/ember'
@@ -37,14 +37,14 @@ import { Tabs } from '@ember-joinery/ember'
 </Tabs>
 ```
 
-Start it on a tab with `@defaultValue`, or own the selection with `@value` and
-`@onValueChange`, which hears each new value and the one before it. With neither, the first tab
-that isn't disabled is selected, as in ember-primitives (Radix selects none; pass
-`@defaultValue=""` for that).
+Start it on a tab with `@defaultValue`. Or own the selection with `@value` and `@onValueChange`,
+which hears each new value and the one before it. With neither, the tabs select the first tab that
+is not disabled, as in ember-primitives. Radix selects none. To select none, pass
+`@defaultValue=""`.
 
-Joinery's tabs select a tab as soon as it takes focus (`@activationMode="automatic"`, as
-Radix's), so the arrow keys show each panel in turn. With `@activationMode="manual"`, the arrows
-only move focus, and Enter, Space or a click selects; use it when a panel is slow to show. The
+Joinery's tabs select a tab as soon as it takes focus (`@activationMode="automatic"`, as Radix's
+do). So the arrow keys show each panel in turn. With `@activationMode="manual"`, the arrows only
+move focus. Then Enter, Space or a click selects. Use manual mode when a panel is slow to show. The
 headless [Tabs](/primitives/tabs.md) primitive's example is manual.
 
 ## Composition
@@ -60,8 +60,9 @@ Tabs
 └── t.Content
 ```
 
-`Tabs` yields its parts as `t.List`, `t.Trigger` and `t.Content`, and as the modifiers `t.list`,
-`t.trigger` and `t.content` for elements and components of your own, which render the same:
+`Tabs` yields its parts as `t.List`, `t.Trigger` and `t.Content`. It also yields them as the
+modifiers `t.list`, `t.trigger` and `t.content`, for elements and components of your own. The
+modifiers render the same:
 
 ```gts
 <Tabs @value={{this.router.currentRouteName}} as |t|>
@@ -73,9 +74,9 @@ Tabs
 </Tabs>
 ```
 
-A tab that is a link (`<a href>`, or a `LinkTo`) is a link tab: it navigates, so focus never
-selects it, whatever `@activationMode` says, and the selection comes from the route, through
-`@value`. One panel around the `{{outlet}}`, with the selected value, holds the routed page.
+A tab that is a link (`<a href>`, or a `LinkTo`) is a link tab. It navigates, so focus never selects
+it, whatever `@activationMode` says. The selection comes from the route, through `@value`. One panel
+around the `{{outlet}}`, with the selected value, holds the routed page.
 
 ## Line
 
@@ -96,8 +97,8 @@ between horizontal ones.
 
 <Example @name="tabs-disabled" @title="Disabled" />
 
-Disable a tab with `@disabled={{true}}` (not the `disabled` attribute), so it is marked
-`data-disabled` and the arrow keys pass it by.
+Disable a tab with `@disabled={{true}}` (not the `disabled` attribute). Then the tab gets
+`data-disabled`, and the arrow keys skip it.
 
 ## Icons
 
@@ -105,9 +106,9 @@ Disable a tab with `@disabled={{true}}` (not the `disabled` attribute), so it is
 
 ## RTL
 
-To enable RTL support, see the [Direction](/primitives/direction.md) guide. The tabs take their
-direction from the nearest `dir`, or from `@dir`: right to left, they run from the right, the
-left arrow moves forward, and a vertical line tab's line moves to the left side.
+To enable RTL support, see the [Direction](/primitives/direction.md) guide. The tabs get their
+direction from the nearest `dir`, or from `@dir`. Right to left, they run from the right. The left
+arrow moves forward. A vertical line tab's line moves to the left side.
 
 <Example @name="tabs-rtl" @title="RTL" @dir="rtl" />
 
@@ -137,7 +138,7 @@ It yields `t.List`, `t.Trigger`, `t.Content`, the modifiers `t.list`, `t.trigger
 | `@loop`    | `boolean`             | `true`      | Whether the arrows wrap round from end to start |
 | `@as`      | tag name              | `div`       | The tag to render                               |
 
-`{{t.list variant=… loop=…}}` is the same on your own element; `tabsListClasses()` and
+`{{t.list variant=… loop=…}}` is the same on your own element. `tabsListClasses()` and
 `tabsListAttributes()` return its look, as upstream's `tabsListVariants` does.
 
 ### t.Trigger
@@ -145,7 +146,7 @@ It yields `t.List`, `t.Trigger`, `t.Content`, the modifiers `t.list`, `t.trigger
 | Argument    | Type      | Default  | What it does                                             |
 | ----------- | --------- | -------- | -------------------------------------------------------- |
 | `@value`    | `string`  |          | The value it selects, unique among the tabs              |
-| `@disabled` | `boolean` | `false`  | Whether it can't be selected; focus passes it by         |
+| `@disabled` | `boolean` | `false`  | Whether it cannot be selected; focus skips it            |
 | `@as`       | tag name  | `button` | The tag to render; `a`, with `href`, makes it a link tab |
 
 `{{t.trigger value=… disabled=…}}` is the same on your own element or component. On a
@@ -172,9 +173,9 @@ renders (`hidden` hides it).
 | t.Trigger | `jn-tabs-trigger`                                             | `data-slot="tabs-trigger"`, `data-state` (`active` or `inactive`), `data-disabled`, `data-orientation` |
 | t.Content | `jn-tabs-content`                                             | `data-slot="tabs-content"`, `data-state`, `data-orientation`                                           |
 
-The root also has `data-test-jn="tabs"` and `data-test-jn-name`; the list
-`data-test-jn-part="list"`; each tab `data-test-jn-part="trigger"` and each panel
-`data-test-jn-part="content"`, both with `data-test-jn-value`, their `@value`.
+The root also has `data-test-jn="tabs"` and `data-test-jn-name`. The list has
+`data-test-jn-part="list"`. Each tab has `data-test-jn-part="trigger"`, and each panel has
+`data-test-jn-part="content"`. Both also have `data-test-jn-value`, their `@value`.
 
 ## Keyboard interactions
 
@@ -187,20 +188,20 @@ The root also has `data-test-jn="tabs"` and `data-test-jn-name`; the list
 | `Home`, `End`             | Moves to the first or last tab (and selects it)                    |
 | `Enter`, `Space`          | Selects the focused tab, with `@activationMode="manual"`           |
 
-That is the [APG tabs pattern](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/). The tabs share
-one tab stop (a [roving tabindex](/primitives/roving-focus.md)), the arrows wrap round unless
-`@loop={{false}}`, and right to left, left and right swap. With automatic activation, moving to
-a tab selects it; disabled tabs are passed by.
+That is the [APG tabs pattern](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/). The tabs share one
+tab stop (a [roving tabindex](/primitives/roving-focus.md)). The arrows wrap round unless
+`@loop={{false}}`. Right to left, left and right swap. With automatic activation, a move to a tab
+selects it. The arrows skip disabled tabs.
 
 ## Accessibility
 
-- The list is a `role="tablist"` with `aria-orientation`; give it an `aria-label` when its
-  purpose isn't clear from around it.
-- Each tab is a `role="tab"` with `aria-selected`, and `aria-controls` naming its panel, once
-  the panel is rendered (upstream's examples show tabs with no panels). Each panel is a
-  `role="tabpanel"`, labelled by its tab, and in the tab order (`tabindex="0"`), so a panel
-  with nothing to focus can still be reached. Give a panel `tabindex="-1"` of your own when its
-  first element takes focus.
+- The list is a `role="tablist"` with `aria-orientation`. Give it an `aria-label` when its purpose
+  is not clear from the content around it.
+- Each tab is a `role="tab"` with `aria-selected`. Once its panel renders, the tab also has
+  `aria-controls`, which names the panel. Upstream's examples show tabs with no panels. Each panel
+  is a `role="tabpanel"`, and its tab labels it. The panel is in the tab order (`tabindex="0"`), so
+  the keyboard can reach a panel with nothing to focus. Give a panel `tabindex="-1"` of your own
+  when its first element takes focus.
 - A disabled tab is `disabled` (`aria-disabled` on a link tab).
 
 ## Testing
@@ -212,8 +213,8 @@ import { TabsHarness } from '@ember-joinery/test-support'
 
 const settings = new TabsHarness('settings') // <Tabs @name="settings">
 await settings.select('password')
-assert.strictEqual(settings.selected, 'password')
-assert.strictEqual(settings.panelText, 'Change your password here.')
+await settings.read('selected').should.equal('password')
+await settings.read('panelText').should.equal('Change your password here.')
 ```
 
 | Member                       | What it is                                                    |

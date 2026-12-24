@@ -1,6 +1,6 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
-import { click, focus, render, settled } from '@ember/test-helpers'
+import { render, settled } from '@ember/test-helpers'
 import { on } from '@ember/modifier'
 import { array, fn } from '@ember/helper'
 import { tracked } from '@glimmer/tracking'
@@ -12,15 +12,15 @@ import {
   defaultFilter,
   matchesHotkey,
 } from '@ember-joinery/primitives/command'
-import {
-  CommandDialogHarness,
-  CommandHarness,
-  pressEscape,
-  pressKey,
-} from '@ember-joinery/test-support'
+import { CommandDialogHarness, pressEscape, pressKey, the } from '@ember-joinery/test-support'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
+import { CommandParts } from 'test-app/tests/helpers/harnesses/primitives/command'
 
 const SUGGESTIONS = ['Calendar', 'Search Emoji', 'Calculator']
 const SETTINGS = ['Profile', 'Billing', 'Settings']
+
+/** The test's own element with `data-test-<id>`. */
+const fixture = (id: string) => new FixtureHarness(id)
 
 class Choices {
   values: string[] = []
@@ -34,7 +34,7 @@ class Choices {
 module('Integration | primitives | command', function (hooks) {
   setupRenderingTest(hooks)
 
-  test("it renders cmdk's anatomy, with the first item selected", async function (assert) {
+  test("it renders cmdk's anatomy, with the first item selected", async function () {
     await render(
       <template>
         <Command @name="menu" as |c|>
@@ -56,67 +56,67 @@ module('Integration | primitives | command', function (hooks) {
         </Command>
       </template>,
     )
-    const command = new CommandHarness('menu')
-    assert
-      .dom(command.element)
-      .hasAttribute('cmdk-root', '')
-      .hasAttribute('tabindex', '-1')
-      .hasAttribute('data-test-jn', 'command')
-    assert
-      .dom(command.input)
-      .hasTagName('input')
-      .hasAttribute('type', 'text')
-      .hasAttribute('role', 'combobox')
-      .hasAttribute('aria-autocomplete', 'list')
-      .hasAttribute('aria-expanded', 'true')
-      .hasAttribute('aria-controls', command.list.id)
-      .hasAttribute('autocomplete', 'off')
-      .hasAttribute('spellcheck', 'false')
-      .hasAttribute('cmdk-input', '')
-      .doesNotHaveAttribute('aria-labelledby', 'no @label, so nothing labels it')
-    assert
-      .dom(command.list)
-      .hasAttribute('role', 'listbox')
-      .hasAttribute('tabindex', '-1')
-      .hasAttribute('aria-label', 'Suggestions')
-      .hasAttribute('cmdk-list', '')
-    assert.dom('[cmdk-list-sizer]', command.list).exists()
+    const command = new CommandParts('menu')
+    await command.attributeOf('element', 'cmdk-root').should.equal('')
+    await command.attributeOf('element', 'tabindex').should.equal('-1')
+    await command.attributeOf('element', 'data-test-jn').should.equal('command')
+    await command.tagNameOf('input').should.equal('input')
+    await command.attributeOf('input', 'type').should.equal('text')
+    await command.attributeOf('input', 'role').should.equal('combobox')
+    await command.attributeOf('input', 'aria-autocomplete').should.equal('list')
+    await command.attributeOf('input', 'aria-expanded').should.equal('true')
+    await command.attributeOf('input', 'aria-controls').should.equal(command.list.id)
+    await command.attributeOf('input', 'autocomplete').should.equal('off')
+    await command.attributeOf('input', 'spellcheck').should.equal('false')
+    await command.attributeOf('input', 'cmdk-input').should.equal('')
+    // no @label, so nothing labels it
+    await command.attributeOf('input', 'aria-labelledby').should.be.null()
+    await command.attributeOf('list', 'role').should.equal('listbox')
+    await command.attributeOf('list', 'tabindex').should.equal('-1')
+    await command.attributeOf('list', 'aria-label').should.equal('Suggestions')
+    await command.attributeOf('list', 'cmdk-list').should.equal('')
+    await command.locate('sizer').should.not.be.absent()
 
-    assert.deepEqual(command.itemValues, [...SUGGESTIONS, ...SETTINGS], 'values are their text')
+    // values are their text
+    await command.read('itemValues').should.eql([...SUGGESTIONS, ...SETTINGS])
     for (const item of command.items) {
-      assert.dom(item).hasAttribute('role', 'option').hasAttribute('cmdk-item', '')
-      assert.dom(item).hasAttribute('aria-disabled', 'false').hasAttribute('data-disabled', 'false')
+      await command.attributeOf(item, 'role').should.equal('option')
+      await command.attributeOf(item, 'cmdk-item').should.equal('')
+      await command.attributeOf(item, 'aria-disabled').should.equal('false')
+      await command.attributeOf(item, 'data-disabled').should.equal('false')
     }
-    assert.deepEqual(command.headings, ['Suggestions', 'Settings'])
+    await command.read('headings').should.eql(['Suggestions', 'Settings'])
     const [group] = command.groups
-    assert.dom(group).hasAttribute('role', 'presentation').hasAttribute('cmdk-group', '')
-    const heading = group!.querySelector('[cmdk-group-heading]')!
-    assert.dom(heading).hasAttribute('aria-hidden', 'true').hasText('Suggestions')
-    assert
-      .dom('[cmdk-group-items]', group)
-      .hasAttribute('role', 'group')
-      .hasAttribute('aria-labelledby', heading.id)
-    assert.strictEqual(command.separators.length, 1)
-    assert
-      .dom(command.separators[0])
-      .hasAttribute('role', 'separator')
-      .hasAttribute('aria-hidden', 'true', 'a listbox holds only options and groups')
-    assert.false(command.isEmpty)
-    assert.strictEqual(command.status, '6 results')
-    assert.dom(command.part('status')).hasAttribute('role', 'status')
+    await command.attributeOf(group!, 'role').should.equal('presentation')
+    await command.attributeOf(group!, 'cmdk-group').should.equal('')
+    const heading = command.headingOf(group!)
+    await command.attributeOf(heading, 'aria-hidden').should.equal('true')
+    await command.textOf(heading).should.equal('Suggestions')
+    await command.attributeOf(command.groupItemsOf(group!), 'role').should.equal('group')
+    await command
+      .attributeOf(command.groupItemsOf(group!), 'aria-labelledby')
+      .should.equal(heading.id)
+    await the(command.separators.length).should.equal(1)
+    await command.attributeOf(command.separators[0]!, 'role').should.equal('separator')
+    // a listbox holds only options and groups
+    await command.attributeOf(command.separators[0]!, 'aria-hidden').should.equal('true')
+    await command.read('isEmpty').should.be.false()
+    await command.read('status').should.equal('6 results')
+    await command.attributeOf(command.part('status'), 'role').should.equal('status')
 
-    assert.strictEqual(command.selected, 'Calendar', 'the first item is selected')
-    assert
-      .dom(command.item('Calendar'))
-      .hasAttribute('aria-selected', 'true')
-      .hasAttribute('data-selected', 'true')
-    assert.dom(command.item('Profile')).hasAttribute('aria-selected', 'false')
-    assert.strictEqual(command.activeItem, command.item('Calendar'))
-    assert.dom(command.list).hasAttribute('aria-activedescendant', command.item('Calendar').id)
+    // the first item is selected
+    await command.read('selected').should.equal('Calendar')
+    await command.attributeOf(command.item('Calendar'), 'aria-selected').should.equal('true')
+    await command.attributeOf(command.item('Calendar'), 'data-selected').should.equal('true')
+    await command.attributeOf(command.item('Profile'), 'aria-selected').should.equal('false')
+    await command.read('activeItem').should.equal(command.item('Calendar'))
+    await command
+      .attributeOf('list', 'aria-activedescendant')
+      .should.equal(command.item('Calendar').id)
     await a11yAudit()
   })
 
-  test('@label names the input with a visually hidden label', async function (assert) {
+  test('@label names the input with a visually hidden label', async function () {
     await render(
       <template>
         <Command @label="Command Menu" as |c|>
@@ -125,19 +125,18 @@ module('Integration | primitives | command', function (hooks) {
         </Command>
       </template>,
     )
-    const command = new CommandHarness()
+    const command = new CommandParts()
     const label = command.part('label')
-    assert
-      .dom(label)
-      .hasTagName('label')
-      .hasText('Command Menu')
-      .hasAttribute('for', command.input.id)
-    assert.dom(command.input).hasAttribute('aria-labelledby', label.id)
-    assert.strictEqual(getComputedStyle(label).position, 'absolute', 'visually hidden')
+    await command.tagNameOf(label).should.equal('label')
+    await command.textOf(label).should.equal('Command Menu')
+    await command.attributeOf(label, 'for').should.equal(command.input.id)
+    await command.attributeOf('input', 'aria-labelledby').should.equal(label.id)
+    // visually hidden
+    await command.styleOf(label, 'position').should.equal('absolute')
     await a11yAudit()
   })
 
-  test('typing filters the items and ranks the best first', async function (assert) {
+  test('typing filters the items and ranks the best first', async function () {
     await render(
       <template>
         <Command as |c|>
@@ -159,57 +158,55 @@ module('Integration | primitives | command', function (hooks) {
         </Command>
       </template>,
     )
-    const command = new CommandHarness()
+    const command = new CommandParts()
 
     await command.search('e')
-    assert.deepEqual(
-      command.itemValues,
-      ['Search Emoji', 'Calendar', 'Profile', 'Settings'],
-      "cmdk's ranking: the start of a word (Emoji) beats a letter inside one",
-    )
-    assert.deepEqual(command.groupValues('Suggestions'), ['Search Emoji', 'Calendar'])
-    assert.strictEqual(command.separators.length, 0, 'separators hide during a search')
-    assert.strictEqual(command.selected, 'Search Emoji', 'the best match is selected')
-    assert.strictEqual(command.status, '4 results')
-    assert
-      .dom(command.items[0])
-      .hasAttribute('aria-posinset', '1')
-      .hasAttribute('aria-setsize', '4')
-    assert.false(command.hasItem('Billing'), 'what the search hides is not rendered')
+    // cmdk's ranking: the start of a word (Emoji) beats a letter inside one
+    await command.read('itemValues').should.eql(['Search Emoji', 'Calendar', 'Profile', 'Settings'])
+    await command.read('groupValues', 'Suggestions').should.eql(['Search Emoji', 'Calendar'])
+    // separators hide during a search
+    await the(command.separators.length).should.equal(0)
+    // the best match is selected
+    await command.read('selected').should.equal('Search Emoji')
+    await command.read('status').should.equal('4 results')
+    await command.attributeOf(command.items[0]!, 'aria-posinset').should.equal('1')
+    await command.attributeOf(command.items[0]!, 'aria-setsize').should.equal('4')
+    // what the search hides is not rendered
+    await command.read('hasItem', 'Billing').should.be.false()
     await a11yAudit()
 
     await command.search('cal')
-    assert.deepEqual(command.itemValues, ['Calendar', 'Calculator'])
-    assert.deepEqual(command.headings, ['Suggestions'], 'a group with nothing left hides')
-    assert.true(command.parts('group')[1]!.hidden)
+    await command.read('itemValues').should.eql(['Calendar', 'Calculator'])
+    // a group with nothing left hides
+    await command.read('headings').should.eql(['Suggestions'])
+    await the(command.parts('group')[1]!.hidden).should.be.true()
 
     await command.search('xyz')
-    assert.true(command.isEmpty)
-    assert.dom(command.empty).hasText('No results found.').hasAttribute('role', 'presentation')
-    assert
-      .dom(command.list)
-      .doesNotHaveAttribute(
-        'role',
-        'a listbox holds options; with none to show, it is a plain element',
-      )
-      .doesNotHaveAttribute('aria-label')
-    assert.strictEqual(command.status, '0 results')
-    assert.strictEqual(command.selected, null)
-    assert.dom(command.input).doesNotHaveAttribute('aria-activedescendant')
+    await command.read('isEmpty').should.be.true()
+    await command.textOf('empty').should.equal('No results found.')
+    await command.attributeOf('empty', 'role').should.equal('presentation')
+    // a listbox holds options; with none to show, it is a plain element
+    await command.attributeOf('list', 'role').should.be.null()
+    await command.attributeOf('list', 'aria-label').should.be.null()
+    await command.read('status').should.equal('0 results')
+    await command.read('selected').should.be.null()
+    await command.attributeOf('input', 'aria-activedescendant').should.be.null()
     await a11yAudit()
 
     await command.clear()
-    assert.deepEqual(command.itemValues, [...SUGGESTIONS, ...SETTINGS], 'back in their own order')
-    assert.strictEqual(command.separators.length, 1)
-    assert.strictEqual(command.status, '6 results')
-    assert.strictEqual(command.selected, 'Calendar')
+    // back in their own order
+    await command.read('itemValues').should.eql([...SUGGESTIONS, ...SETTINGS])
+    await the(command.separators.length).should.equal(1)
+    await command.read('status').should.equal('6 results')
+    await command.read('selected').should.equal('Calendar')
     for (const item of command.items) {
-      assert.strictEqual(item.style.order, '', 'no order left behind')
-      assert.dom(item).doesNotHaveAttribute('aria-posinset')
+      // no order left behind
+      await the(item.style.order).should.equal('')
+      await command.attributeOf(item, 'aria-posinset').should.be.null()
     }
   })
 
-  test('groups show by their best item, after the items outside a group', async function (assert) {
+  test('groups show by their best item, after the items outside a group', async function () {
     await render(
       <template>
         <Command as |c|>
@@ -228,36 +225,40 @@ module('Integration | primitives | command', function (hooks) {
         </Command>
       </template>,
     )
-    const command = new CommandHarness()
+    const command = new CommandParts()
     await command.search('app')
-    assert.deepEqual(command.itemValues, ['Appendix', 'App', 'Apple', 'Pineapple'])
-    assert.deepEqual(command.headings, ['Tools', 'Fruit'])
-    assert.strictEqual(command.selected, 'Appendix')
+    await command.read('itemValues').should.eql(['Appendix', 'App', 'Apple', 'Pineapple'])
+    await command.read('headings').should.eql(['Tools', 'Fruit'])
+    await command.read('selected').should.equal('Appendix')
     await command.press('ArrowDown')
-    assert.strictEqual(command.selected, 'App', 'the keys follow the order they show in')
+    // the keys follow the order they show in
+    await command.read('selected').should.equal('App')
     await command.press('ArrowDown', { altKey: true })
-    assert.strictEqual(command.selected, 'Apple', 'and so does Alt')
+    // and so does Alt
+    await command.read('selected').should.equal('Apple')
     await a11yAudit()
 
     await command.clear()
-    assert.deepEqual(command.itemValues, ['Pineapple', 'Apple', 'Hammer', 'App', 'Appendix'])
-    assert.deepEqual(command.headings, ['Fruit', 'Tools'])
+    await command.read('itemValues').should.eql(['Pineapple', 'Apple', 'Hammer', 'App', 'Appendix'])
+    await command.read('headings').should.eql(['Fruit', 'Tools'])
   })
 
-  test('the default filter is cmdk’s', function (assert) {
-    assert.strictEqual(
-      defaultFilter('Calendar', 'calendar', []),
-      1 * 0.9999 ** 1,
-      'case costs a little',
-    )
-    assert.strictEqual(defaultFilter('apple', 'apple', []), 1)
-    assert.strictEqual(defaultFilter('apple', 'xyz', []), 0)
-    assert.true(defaultFilter('Search Emoji', 'e', []) > defaultFilter('Calendar', 'e', []))
-    assert.true(defaultFilter('Apple', 'fruit', ['fruit']) > 0, 'keywords match too')
-    assert.true(defaultFilter('cut-paste', 'cp', []) > defaultFilter('accept', 'cp', []))
+  test('the default filter is cmdk’s', async function () {
+    // case costs a little
+    await the(defaultFilter('Calendar', 'calendar', [])).should.equal(1 * 0.9999 ** 1)
+    await the(defaultFilter('apple', 'apple', [])).should.equal(1)
+    await the(defaultFilter('apple', 'xyz', [])).should.equal(0)
+    await the(
+      defaultFilter('Search Emoji', 'e', []) > defaultFilter('Calendar', 'e', []),
+    ).should.be.true()
+    // keywords match too
+    await the(defaultFilter('Apple', 'fruit', ['fruit']) > 0).should.be.true()
+    await the(
+      defaultFilter('cut-paste', 'cp', []) > defaultFilter('accept', 'cp', []),
+    ).should.be.true()
   })
 
-  test('keyboard: the arrows, Home and End move the selection; disabled items are passed over', async function (assert) {
+  test('keyboard: the arrows, Home and End move the selection; disabled items are passed over', async function () {
     const choices = new Choices()
     await render(
       <template>
@@ -272,37 +273,44 @@ module('Integration | primitives | command', function (hooks) {
         </Command>
       </template>,
     )
-    const command = new CommandHarness()
-    assert.strictEqual(command.selected, 'Apple')
-    assert.true(command.isDisabled('Banana'))
-    assert.dom(command.item('Banana')).hasAttribute('data-disabled', 'true')
+    const command = new CommandParts()
+    await command.read('selected').should.equal('Apple')
+    await command.read('isDisabled', 'Banana').should.be.true()
+    await command.attributeOf(command.item('Banana'), 'data-disabled').should.equal('true')
 
     await command.press('ArrowDown')
-    assert.strictEqual(command.selected, 'Cherry', 'past the disabled one')
-    assert.true(command.hasFocus, 'focus stays in the input')
-    assert.strictEqual(command.activeItem, command.item('Cherry'))
+    // past the disabled one
+    await command.read('selected').should.equal('Cherry')
+    // focus stays in the input
+    await command.read('hasFocus').should.be.true()
+    await command.read('activeItem').should.equal(command.item('Cherry'))
     await command.press('ArrowDown')
-    assert.strictEqual(command.selected, 'Date')
+    await command.read('selected').should.equal('Date')
     await command.press('ArrowDown')
-    assert.strictEqual(command.selected, 'Date', 'no wrapping without @loop')
+    // no wrapping without @loop
+    await command.read('selected').should.equal('Date')
     await command.press('ArrowUp')
-    assert.strictEqual(command.selected, 'Cherry')
+    await command.read('selected').should.equal('Cherry')
     await command.press('Home')
-    assert.strictEqual(command.selected, 'Apple')
+    await command.read('selected').should.equal('Apple')
     await command.press('End')
-    assert.strictEqual(command.selected, 'Date')
+    await command.read('selected').should.equal('Date')
     await command.press('ArrowUp', { metaKey: true })
-    assert.strictEqual(command.selected, 'Apple', '⌘↑ to the first')
+    // ⌘↑ to the first
+    await command.read('selected').should.equal('Apple')
     await command.press('ArrowDown', { metaKey: true })
-    assert.strictEqual(command.selected, 'Date', '⌘↓ to the last')
+    // ⌘↓ to the last
+    await command.read('selected').should.equal('Date')
 
     await command.press('Enter')
-    assert.deepEqual(choices.values, ['Date'], 'Enter chooses the selected item')
-    assert.true(choices.events[0] instanceof MouseEvent, 'as a click')
+    // Enter chooses the selected item
+    await the(choices.values).should.eql(['Date'])
+    // as a click
+    await the(choices.events[0] instanceof MouseEvent).should.be.true()
     await a11yAudit()
   })
 
-  test('the Vim keys, @loop and @vimBindings', async function (assert) {
+  test('the Vim keys, @loop and @vimBindings', async function () {
     class State {
       @tracked vim = true
     }
@@ -319,30 +327,38 @@ module('Integration | primitives | command', function (hooks) {
         </Command>
       </template>,
     )
-    const command = new CommandHarness()
+    const command = new CommandParts()
     await command.press('ArrowUp')
-    assert.strictEqual(command.selected, 'Cherry', '@loop wraps round to the last')
+    // @loop wraps round to the last
+    await command.read('selected').should.equal('Cherry')
     await command.press('ArrowDown')
-    assert.strictEqual(command.selected, 'Apple', 'and back to the first')
+    // and back to the first
+    await command.read('selected').should.equal('Apple')
     await command.press('n', { ctrlKey: true })
-    assert.strictEqual(command.selected, 'Banana', 'Ctrl+N')
+    // Ctrl+N
+    await command.read('selected').should.equal('Banana')
     await command.press('j', { ctrlKey: true })
-    assert.strictEqual(command.selected, 'Cherry', 'Ctrl+J')
+    // Ctrl+J
+    await command.read('selected').should.equal('Cherry')
     await command.press('p', { ctrlKey: true })
-    assert.strictEqual(command.selected, 'Banana', 'Ctrl+P')
+    // Ctrl+P
+    await command.read('selected').should.equal('Banana')
     await command.press('k', { ctrlKey: true })
-    assert.strictEqual(command.selected, 'Apple', 'Ctrl+K')
+    // Ctrl+K
+    await command.read('selected').should.equal('Apple')
     await command.press('n')
-    assert.strictEqual(command.selected, 'Apple', 'n alone is a letter')
+    // n alone is a letter
+    await command.read('selected').should.equal('Apple')
 
     state.vim = false
     await settled()
     await command.press('n', { ctrlKey: true })
-    assert.strictEqual(command.selected, 'Apple', 'off with @vimBindings={{false}}')
+    // off with @vimBindings={{false}}
+    await command.read('selected').should.equal('Apple')
     await a11yAudit()
   })
 
-  test('Alt and an arrow jump to the next or previous group', async function (assert) {
+  test('Alt and an arrow jump to the next or previous group', async function () {
     await render(
       <template>
         <Command as |c|>
@@ -360,16 +376,16 @@ module('Integration | primitives | command', function (hooks) {
         </Command>
       </template>,
     )
-    const command = new CommandHarness()
+    const command = new CommandParts()
     await command.press('ArrowDown', { altKey: true })
-    assert.strictEqual(command.selected, 'Carrot')
+    await command.read('selected').should.equal('Carrot')
     await command.press('ArrowDown')
     await command.press('ArrowUp', { altKey: true })
-    assert.strictEqual(command.selected, 'Apple')
+    await command.read('selected').should.equal('Apple')
     await a11yAudit()
   })
 
-  test('while an input method composes, the keys are its own', async function (assert) {
+  test('while an input method composes, the keys are its own', async function () {
     await render(
       <template>
         <Command as |c|>
@@ -381,17 +397,17 @@ module('Integration | primitives | command', function (hooks) {
         </Command>
       </template>,
     )
-    const command = new CommandHarness()
-    await focus(command.input)
+    const command = new CommandParts()
+    await command.locate('input').focus()
     command.input.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'ArrowDown', isComposing: true, bubbles: true }),
     )
     await settled()
-    assert.strictEqual(command.selected, 'Apple')
+    await command.read('selected').should.equal('Apple')
     await a11yAudit()
   })
 
-  test('the pointer selects what it moves over, and a click chooses', async function (assert) {
+  test('the pointer selects what it moves over, and a click chooses', async function () {
     const choices = new Choices()
     const own = new Choices()
     await render(
@@ -406,22 +422,26 @@ module('Integration | primitives | command', function (hooks) {
         </Command>
       </template>,
     )
-    const command = new CommandHarness()
+    const command = new CommandParts()
     await command.hover('cherry')
-    assert.strictEqual(command.selected, 'cherry')
+    await command.read('selected').should.equal('cherry')
     await command.hover('Banana')
-    assert.strictEqual(command.selected, 'cherry', 'not a disabled item')
+    // not a disabled item
+    await command.read('selected').should.equal('cherry')
     await command.choose('Banana')
-    assert.deepEqual(own.values, [], 'nor does a click choose it')
+    // nor does a click choose it
+    await the(own.values).should.eql([])
 
     await command.choose('cherry')
-    assert.deepEqual(own.values, ['cherry'], "the item's @onSelect, with its @value")
-    assert.deepEqual(choices.values, ['cherry'], "and the command's")
-    assert.true(choices.events[0] instanceof MouseEvent)
+    // the item's @onSelect, with its @value
+    await the(own.values).should.eql(['cherry'])
+    // and the command's
+    await the(choices.values).should.eql(['cherry'])
+    await the(choices.events[0] instanceof MouseEvent).should.be.true()
     await a11yAudit()
   })
 
-  test('@disablePointerSelection leaves the selection to the keys', async function (assert) {
+  test('@disablePointerSelection leaves the selection to the keys', async function () {
     await render(
       <template>
         <Command @disablePointerSelection={{true}} as |c|>
@@ -433,13 +453,13 @@ module('Integration | primitives | command', function (hooks) {
         </Command>
       </template>,
     )
-    const command = new CommandHarness()
+    const command = new CommandParts()
     await command.hover('Banana')
-    assert.strictEqual(command.selected, 'Apple')
+    await command.read('selected').should.equal('Apple')
     await a11yAudit()
   })
 
-  test('controlled: @value and @onValueChange, @search and @onSearchChange', async function (assert) {
+  test('controlled: @value and @onValueChange, @search and @onSearchChange', async function () {
     class State {
       @tracked value = 'Banana'
       @tracked search = ''
@@ -475,33 +495,35 @@ module('Integration | primitives | command', function (hooks) {
         </Command>
       </template>,
     )
-    const command = new CommandHarness()
-    assert.strictEqual(command.selected, 'Banana')
-    assert.dom('[data-test-value]').hasText('Banana')
+    const command = new CommandParts()
+    await command.read('selected').should.equal('Banana')
+    await fixture('value').textOf().should.equal('Banana')
 
     await command.press('ArrowDown')
-    assert.deepEqual(state.values, ['Cherry'])
-    assert.strictEqual(command.selected, 'Cherry')
+    await the(state.values).should.eql(['Cherry'])
+    await command.read('selected').should.equal('Cherry')
 
     state.value = 'Apple'
     await settled()
-    assert.strictEqual(command.selected, 'Apple', 'it follows @value')
+    // it follows @value
+    await command.read('selected').should.equal('Apple')
 
     await command.search('CH')
-    assert.deepEqual(state.searches, ['CH'])
-    assert.strictEqual(command.query, 'ch', 'the input shows the search you keep')
-    assert.dom('[data-test-search]').hasText('ch')
-    assert.deepEqual(command.itemValues, ['Cherry'])
-    assert.strictEqual(command.selected, 'Cherry')
+    await the(state.searches).should.eql(['CH'])
+    // the input shows the search you keep
+    await command.read('query').should.equal('ch')
+    await fixture('search').textOf().should.equal('ch')
+    await command.read('itemValues').should.eql(['Cherry'])
+    await command.read('selected').should.equal('Cherry')
 
     state.search = ''
     await settled()
-    assert.strictEqual(command.query, '')
-    assert.strictEqual(command.itemValues.length, 3)
+    await command.read('query').should.equal('')
+    await the(command.itemValues.length).should.equal(3)
     await a11yAudit()
   })
 
-  test('@defaultSearch and @defaultValue', async function (assert) {
+  test('@defaultSearch and @defaultValue', async function () {
     await render(
       <template>
         <Command @defaultSearch="b" as |c|>
@@ -521,15 +543,16 @@ module('Integration | primitives | command', function (hooks) {
         </Command>
       </template>,
     )
-    const command = new CommandHarness()
-    assert.strictEqual(command.query, 'b')
-    assert.deepEqual(command.itemValues, ['Banana', 'Blueberry'], 'it starts filtered')
-    assert.strictEqual(command.selected, 'Banana')
-    assert.strictEqual(new CommandHarness('value').selected, 'Cherry')
+    const command = new CommandParts()
+    await command.read('query').should.equal('b')
+    // it starts filtered
+    await command.read('itemValues').should.eql(['Banana', 'Blueberry'])
+    await command.read('selected').should.equal('Banana')
+    await the(new CommandParts('value').selected).should.equal('Cherry')
     await a11yAudit()
   })
 
-  test('@value, @keywords, @filter and @shouldFilter', async function (assert) {
+  test('@value, @keywords, @filter and @shouldFilter', async function () {
     const startsWith = (value: string, search: string) =>
       value.toLowerCase().startsWith(search.toLowerCase()) ? 1 : 0
     await render(
@@ -557,29 +580,29 @@ module('Integration | primitives | command', function (hooks) {
         </Command>
       </template>,
     )
-    const keywords = new CommandHarness('keywords')
-    assert.deepEqual(keywords.itemValues, ['apple', 'carrot'], 'values are trimmed')
+    const keywords = new CommandParts('keywords')
+    // values are trimmed
+    await keywords.read('itemValues').should.eql(['apple', 'carrot'])
     await keywords.search('red')
-    assert.deepEqual(keywords.itemValues, ['apple'], 'a keyword matches')
+    // a keyword matches
+    await keywords.read('itemValues').should.eql(['apple'])
 
-    const filter = new CommandHarness('filter')
+    const filter = new CommandParts('filter')
     await filter.search('a')
-    assert.deepEqual(
-      filter.itemValues,
-      [],
-      "cmdk's filter would match both; this one matches neither",
-    )
+    // cmdk's filter would match both; this one matches neither
+    await filter.read('itemValues').should.eql([])
     await filter.search('ca')
-    assert.deepEqual(filter.itemValues, ['Cabbage'])
+    await filter.read('itemValues').should.eql(['Cabbage'])
 
-    const unfiltered = new CommandHarness('unfiltered')
+    const unfiltered = new CommandParts('unfiltered')
     await unfiltered.search('zzz')
-    assert.deepEqual(unfiltered.itemValues, ['Banana', 'Cabbage'], 'nothing is filtered')
-    assert.strictEqual(unfiltered.status, '2 results')
+    // nothing is filtered
+    await unfiltered.read('itemValues').should.eql(['Banana', 'Cabbage'])
+    await unfiltered.read('status').should.equal('2 results')
     await a11yAudit()
   })
 
-  test('@forceMount items and groups, and @alwaysRender separators', async function (assert) {
+  test('@forceMount items and groups, and @alwaysRender separators', async function () {
     await render(
       <template>
         <Command as |c|>
@@ -595,23 +618,21 @@ module('Integration | primitives | command', function (hooks) {
         </Command>
       </template>,
     )
-    const command = new CommandHarness()
-    assert.strictEqual(command.status, '1 result', 'a forced item is not a result')
+    const command = new CommandParts()
+    // a forced item is not a result
+    await command.read('status').should.equal('1 result')
     await command.search('apple')
-    assert.deepEqual(
-      command.itemValues,
-      ['Help', 'Apple'],
-      'it shows, and its group keeps its place ahead of the ranked items, as in cmdk',
-    )
-    assert.deepEqual(command.headings, ['Always'])
-    assert.strictEqual(command.separators.length, 1)
+    // it shows, and its group keeps its place ahead of the ranked items, as in cmdk
+    await command.read('itemValues').should.eql(['Help', 'Apple'])
+    await command.read('headings').should.eql(['Always'])
+    await the(command.separators.length).should.equal(1)
     await command.search('zzz')
-    assert.true(command.isEmpty)
-    assert.deepEqual(command.itemValues, ['Help'])
+    await command.read('isEmpty').should.be.true()
+    await command.read('itemValues').should.eql(['Help'])
     await a11yAudit()
   })
 
-  test('items can come, go and change their text', async function (assert) {
+  test('items can come, go and change their text', async function () {
     class State {
       @tracked fruit = ['Apple', 'Banana']
       @tracked label = 'Cherry'
@@ -630,28 +651,30 @@ module('Integration | primitives | command', function (hooks) {
         </Command>
       </template>,
     )
-    const command = new CommandHarness()
-    assert.strictEqual(command.status, '3 results')
+    const command = new CommandParts()
+    await command.read('status').should.equal('3 results')
 
     state.fruit = ['Apricot', 'Apple', 'Banana']
     await settled()
-    assert.deepEqual(command.itemValues, ['Apricot', 'Apple', 'Banana', 'Cherry'])
-    assert.strictEqual(command.status, '4 results')
+    await command.read('itemValues').should.eql(['Apricot', 'Apple', 'Banana', 'Cherry'])
+    await command.read('status').should.equal('4 results')
 
     state.label = 'Date'
     await settled()
     await command.search('date')
-    assert.deepEqual(command.itemValues, ['Date'], 'it searches the new text')
+    // it searches the new text
+    await command.read('itemValues').should.eql(['Date'])
 
     await command.clear()
-    assert.strictEqual(command.selected, 'Apricot')
+    await command.read('selected').should.equal('Apricot')
     state.fruit = ['Banana']
     await settled()
-    assert.strictEqual(command.selected, 'Banana', 'the selected item went, so the first is')
+    // the selected item went, so the first is
+    await command.read('selected').should.equal('Banana')
     await a11yAudit()
   })
 
-  test('@resultsText says the count in your words', async function (assert) {
+  test('@resultsText says the count in your words', async function () {
     const resultsText = (count: number) => `${count} résultats`
     await render(
       <template>
@@ -664,14 +687,14 @@ module('Integration | primitives | command', function (hooks) {
         </Command>
       </template>,
     )
-    const command = new CommandHarness()
-    assert.strictEqual(command.status, '2 résultats')
+    const command = new CommandParts()
+    await command.read('status').should.equal('2 résultats')
     await command.search('pom')
-    assert.strictEqual(command.status, '1 résultats')
+    await command.read('status').should.equal('1 résultats')
     await a11yAudit()
   })
 
-  test('@hotkey calls @onOpen from anywhere on the page', async function (assert) {
+  test('@hotkey calls @onOpen from anywhere on the page', async function () {
     class State {
       opened = 0
       open = () => this.opened++
@@ -679,7 +702,7 @@ module('Integration | primitives | command', function (hooks) {
     const state = new State()
     await render(
       <template>
-        <button type="button">Elsewhere</button>
+        <button type="button" data-test-elsewhere>Elsewhere</button>
         <Command @hotkey="mod+k" @onOpen={{state.open}} as |c|>
           <c.Input aria-label="Search" />
           <c.List><c.Item>Apple</c.Item></c.List>
@@ -687,19 +710,23 @@ module('Integration | primitives | command', function (hooks) {
       </template>,
     )
     const palette = new CommandDialogHarness()
-    await focus('button')
+    await fixture('elsewhere').locate().focus()
     await palette.pressHotkey('mod+k')
-    assert.strictEqual(state.opened, 1)
+    await the(state.opened).should.equal(1)
     await palette.pressHotkey('shift+mod+k')
-    assert.strictEqual(state.opened, 1, 'every other modifier must be up')
+    // every other modifier must be up
+    await the(state.opened).should.equal(1)
 
     const event = new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, metaKey: true })
-    assert.false(matchesHotkey(event, 'mod+k'), 'only the platform’s mod key')
-    assert.true(matchesHotkey(new KeyboardEvent('keydown', { key: 'K', altKey: true }), 'alt+k'))
+    // only the platform’s mod key
+    await the(matchesHotkey(event, 'mod+k')).should.be.false()
+    await the(
+      matchesHotkey(new KeyboardEvent('keydown', { key: 'K', altKey: true }), 'alt+k'),
+    ).should.be.true()
     await a11yAudit()
   })
 
-  test('an item that is a link: Enter clicks it, and a modified click leaves the command be', async function (assert) {
+  test('an item that is a link: Enter clicks it, and a modified click leaves the command be', async function () {
     const choices = new Choices()
     const stay = (event: Event) => event.preventDefault()
     await render(
@@ -712,21 +739,24 @@ module('Integration | primitives | command', function (hooks) {
         </Command>
       </template>,
     )
-    const command = new CommandHarness()
-    assert.dom(command.item('Settings')).hasTagName('a').hasAttribute('role', 'option')
+    const command = new CommandParts()
+    await command.tagNameOf(command.item('Settings')).should.equal('a')
+    await command.attributeOf(command.item('Settings'), 'role').should.equal('option')
 
     let clicks = 0
     command.item('Settings').addEventListener('click', () => clicks++)
     await command.press('Enter')
-    assert.strictEqual(clicks, 1, 'Enter is a real click on the link')
-    assert.deepEqual(choices.values, ['Settings'])
+    // Enter is a real click on the link
+    await the(clicks).should.equal(1)
+    await the(choices.values).should.eql(['Settings'])
 
-    await click(command.item('Settings'), { metaKey: true })
-    assert.deepEqual(choices.values, ['Settings'], 'a ⌘-click opens it elsewhere')
+    await command.metaClick('Settings')
+    // a ⌘-click opens it elsewhere
+    await the(choices.values).should.eql(['Settings'])
     await a11yAudit()
   })
 
-  test('focus on the root goes back to the input when the selection moves', async function (assert) {
+  test('focus on the root goes back to the input when the selection moves', async function () {
     await render(
       <template>
         <Command as |c|>
@@ -738,15 +768,15 @@ module('Integration | primitives | command', function (hooks) {
         </Command>
       </template>,
     )
-    const command = new CommandHarness()
-    await focus(command.element)
+    const command = new CommandParts()
+    await command.locate().focus()
     await pressKey('ArrowDown')
-    assert.strictEqual(command.selected, 'Banana')
-    assert.true(command.hasFocus)
+    await command.read('selected').should.equal('Banana')
+    await command.read('hasFocus').should.be.true()
     await a11yAudit()
   })
 
-  test('RTL: the keys are the same, up and down', async function (assert) {
+  test('RTL: the keys are the same, up and down', async function () {
     await render(
       <template>
         <DirectionProvider @dir="rtl">
@@ -760,20 +790,21 @@ module('Integration | primitives | command', function (hooks) {
         </DirectionProvider>
       </template>,
     )
-    const command = new CommandHarness()
-    assert.strictEqual(getComputedStyle(command.element).direction, 'rtl')
+    const command = new CommandParts()
+    await command.styleOf('element', 'direction').should.equal('rtl')
     await command.press('ArrowDown')
-    assert.strictEqual(command.selected, 'الآلة الحاسبة')
+    await command.read('selected').should.equal('الآلة الحاسبة')
     await command.press('ArrowLeft')
-    assert.strictEqual(command.selected, 'الآلة الحاسبة', 'the inline arrows stay with the caret')
+    // the inline arrows stay with the caret
+    await command.read('selected').should.equal('الآلة الحاسبة')
     await a11yAudit()
   })
 
-  test('CommandDialog: a command in a modal dialog, opened and closed by its hotkey', async function (assert) {
+  test('CommandDialog: a command in a modal dialog, opened and closed by its hotkey', async function () {
     const choices = new Choices()
     await render(
       <template>
-        <button type="button">Before</button>
+        <button type="button" data-test-before>Before</button>
         <CommandDialog @hotkey="mod+k" @name="palette" as |d|>
           <Command @onSelect={{fn d.setOpen false}} as |c|>
             <c.Input placeholder="Type a command or search..." />
@@ -786,42 +817,47 @@ module('Integration | primitives | command', function (hooks) {
       </template>,
     )
     const palette = new CommandDialogHarness('palette')
-    assert.false(palette.isOpen)
-    assert.strictEqual(palette.content, null)
+    await palette.read('isOpen').should.be.false()
+    await palette.read('content').should.be.null()
 
-    await focus('button')
+    await fixture('before').locate().focus()
     await palette.pressHotkey('mod+k')
-    assert.true(palette.isOpen)
-    assert.true(palette.isModal)
-    assert.true(palette.isInTopLayer)
-    assert.strictEqual(palette.label, 'Command Palette')
-    assert.strictEqual(palette.descriptionText, 'Search for a command to run...')
-    assert.dom(palette.content).hasAttribute('cmdk-dialog', '')
-    assert.dom(palette.overlay).hasAttribute('cmdk-overlay', '')
-    assert.true(palette.command.hasFocus, 'focus moves into the input')
+    await palette.read('isOpen').should.be.true()
+    await palette.read('isModal').should.be.true()
+    await palette.read('isInTopLayer').should.be.true()
+    await palette.read('label').should.equal('Command Palette')
+    await palette.read('descriptionText').should.equal('Search for a command to run...')
+    await palette.attributeOf('content', 'cmdk-dialog').should.equal('')
+    await palette.attributeOf('overlay', 'cmdk-overlay').should.equal('')
+    // focus moves into the input
+    await palette.command.read('hasFocus').should.be.true()
     await a11yAudit()
 
     await palette.command.search('calc')
     await palette.command.press('Enter')
-    assert.false(palette.isOpen, 'choosing closes it')
-    assert.dom('button').isFocused('focus goes back')
+    // choosing closes it
+    await palette.read('isOpen').should.be.false()
+    // focus goes back
+    await fixture('before').isFocusedAt().should.be.true()
 
     await palette.pressHotkey('mod+k')
     await palette.command.press('Enter')
-    assert.deepEqual(choices.values, ['Calendar'])
+    await the(choices.values).should.eql(['Calendar'])
 
     await palette.pressHotkey('mod+k')
-    assert.true(palette.isOpen)
+    await palette.read('isOpen').should.be.true()
     await palette.pressHotkey('mod+k')
-    assert.false(palette.isOpen, 'the hotkey closes it too')
+    // the hotkey closes it too
+    await palette.read('isOpen').should.be.false()
 
     await palette.pressHotkey('mod+k')
     await pressEscape()
-    assert.false(palette.isOpen, 'Escape closes it')
+    // Escape closes it
+    await palette.read('isOpen').should.be.false()
     await a11yAudit()
   })
 
-  test('CommandDialog: controlled, with a title and description of your own', async function (assert) {
+  test('CommandDialog: controlled, with a title and description of your own', async function () {
     class State {
       @tracked open = false
       setOpen = (open: boolean) => (this.open = open)
@@ -829,7 +865,7 @@ module('Integration | primitives | command', function (hooks) {
     const state = new State()
     await render(
       <template>
-        <button type="button" {{on "click" (fn state.setOpen true)}}>Open Menu</button>
+        <button type="button" data-test-open {{on "click" (fn state.setOpen true)}}>Open Menu</button>
         <CommandDialog
           @open={{state.open}}
           @onOpenChange={{state.setOpen}}
@@ -845,16 +881,18 @@ module('Integration | primitives | command', function (hooks) {
         </CommandDialog>
       </template>,
     )
-    await click('button')
+    await fixture('open').locate().click()
     const palette = new CommandDialogHarness()
-    assert.true(palette.isOpen)
-    assert.strictEqual(palette.label, 'Palette')
-    assert.strictEqual(palette.descriptionText, 'Run a command')
-    assert.dom(palette.content).hasClass('palette', 'its attributes go on the dialog')
-    assert.dom(palette.overlay).hasClass('backdrop', '@overlayClass on the overlay')
+    await palette.read('isOpen').should.be.true()
+    await palette.read('label').should.equal('Palette')
+    await palette.read('descriptionText').should.equal('Run a command')
+    // its attributes go on the dialog
+    await palette.classesOf('content').should.include('palette')
+    // @overlayClass on the overlay
+    await palette.classesOf('overlay').should.include('backdrop')
     await palette.pressEscape()
-    assert.false(state.open)
-    assert.dom('button').isFocused()
+    await the(state.open).should.be.false()
+    await fixture('open').isFocusedAt().should.be.true()
     await a11yAudit()
   })
 })

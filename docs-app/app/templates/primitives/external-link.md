@@ -1,8 +1,8 @@
 # ExternalLink
 
 The `<ExternalLink />` component is a light wrapper around the [anchor
-element](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a), which will always make
-your link an external link. It is ember-primitives' `ExternalLink`.
+element](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a). It always makes your link
+an external link. It is ember-primitives' `ExternalLink`.
 
 Unlike `<Link />`, `<ExternalLink />` uses the native `href` attribute.
 
@@ -20,7 +20,7 @@ import { ExternalLink } from '@ember-joinery/primitives/external-link'
 </template>
 ```
 
-Without an `href`, its `href` is `##missing##`, so a link that lost its address shows it.
+Without an `href`, its `href` is `##missing##`, so you can see a link that lost its address.
 Your own `target` or `rel` replaces its own. [`Link`](/primitives/link.md) renders one for an
 `@href` on another site.
 
@@ -34,8 +34,8 @@ Attributes, `href` among them, go on the `<a>`.
 
 ## Accessibility
 
-A new tab can surprise: say in the link's text, or with an icon that has a label, that it
-opens one.
+A new tab can surprise the user. Say in the link's text that the link opens a new tab. Or use an
+icon with a label that says so.
 
 ## Testing
 

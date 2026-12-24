@@ -1,20 +1,19 @@
 # Link
 
-A light wrapper around the [anchor element](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a),
-which will appropriately make your link an external link if the passed `@href` is not on the
-same domain. It is ember-primitives' `Link`.
+A light wrapper around the [anchor
+element](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a). If the `@href` that you
+pass is not on the same domain, it makes your link an external link. It is ember-primitives'
+`Link`.
 
-Most of the time, for in-app navigations especially, you'll want to use the native `<a>`
-element. However, for consistent usage and behavior within a design system, it'll be beneficial
-to lint against `<a>`, and use a design-system-provided version of `<Link />`, which wraps
-_this_ `<Link />`.
+Most of the time, especially for in-app navigation, use the native `<a>` element. For consistent
+usage and behavior in a design system, lint against `<a>`. Use the design system's own version
+of `<Link />`, which wraps _this_ `<Link />`.
 
-The `<Link />` component provides additional behavior and utilities for styling and providing
-additional context, such as within `<nav>` or other UI patterns which persist across multiple
-page navigations.
+The `<Link />` component gives more behavior and utilities for styles and for context. An
+example is a `<nav>`, or another UI pattern that stays across page navigations.
 
-`<Link />` will automatically externalize a `href` which specify different domains (add
-`target='_blank'` and `rel='noreferrer noopener'`).
+`<Link />` automatically makes an `href` on a different domain external. It adds
+`target='_blank'` and `rel='noreferrer noopener'`.
 
 <Example @name="link-demo" @title="An internal and an external link" />
 
@@ -37,10 +36,10 @@ import { Link } from '@ember-joinery/primitives/link'
 </template>
 ```
 
-A click on a link to one of the app's routes is a transition, so `<Link>` works without
-[`properLinks`](/primitives/proper-links.md); with it, nothing changes. The `@href` is the full
-path, with the app's `rootURL`. The active state comes from the
-[link helper](/primitives/link-helper.md), which you can use to write a link of your own.
+A click on a link to one of the app's routes is a transition. Thus `<Link>` works without
+[`properLinks`](/primitives/proper-links.md), and with it, nothing changes. The `@href` is the
+full path, with the app's `rootURL`. The active state comes from the [link
+helper](/primitives/link-helper.md). You can use that helper to write a link of your own.
 
 ## API
 
@@ -52,9 +51,9 @@ path, with the app's `rootURL`. The active state comes from the
 | `@name`                     | `string`           | Its name, for its harness                                           |
 
 With `@includeActiveQueryParams={{true}}`, the link is active only where every query param
-matches its own; with a list, only those params count. With `@activeOnSubPaths`, `/forum/1` is
-active on `/forum/1`, `/forum/1/posts` and anything else below it; without it, on `/forum/1`
-alone.
+matches its own. With a list, only those params count. With `@activeOnSubPaths`, `/forum/1` is
+active on `/forum/1`, `/forum/1/posts` and anything else below it. Without it, the link is
+active on `/forum/1` alone.
 
 | Yielded      | What it is                                                                         |
 | ------------ | ---------------------------------------------------------------------------------- |
@@ -72,18 +71,18 @@ alone.
 
 ### From ember-primitives
 
-The same component, on Joinery's [link helper](/primitives/link-helper.md), so an `@href`
-with the app's `rootURL` is active when query params count too, and with
-`@includeActiveQueryParams={{true}}` its own params must match as well (see the helper's
+It is the same component, on Joinery's [link helper](/primitives/link-helper.md). Thus an
+`@href` with the app's `rootURL` is active when query params count too. With
+`@includeActiveQueryParams={{true}}`, its own params must match as well (see the helper's
 notes).
 
 ## Accessibility
 
 The current page's link has `aria-current="page"`, which screen readers announce. A link with
-`@activeOnSubPaths` marks a section rather than one page, so wherever it is active, on its own
-route as well as the routes below it, it has `aria-current="true"`, as ember-primitives' does. An
-external link opens a new tab: say so, with text or an icon that has a label, as `isExternal`
-lets you.
+`@activeOnSubPaths` marks a section, not one page. Thus, wherever it is active, it has
+`aria-current="true"`, as ember-primitives' does. This is true on its own route and on the
+routes below it. An external link opens a new tab. Say so, with text or an icon that has a
+label: `isExternal` tells you when.
 
 ## Testing
 

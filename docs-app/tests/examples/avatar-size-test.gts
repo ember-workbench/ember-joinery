@@ -2,7 +2,7 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { AvatarHarness } from '@ember-joinery/test-support'
+import { AvatarHarness, the } from '@ember-joinery/test-support'
 import AvatarSize from 'docs-app/examples/avatar-size'
 
 /**
@@ -20,19 +20,14 @@ const BUT_THE_INITIALS = {
 module('Example | avatar-size', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('small, default and large', async function (assert) {
+  test('small, default and large', async function () {
     await render(<template><AvatarSize /></template>)
     const avatars = AvatarHarness.findAll()
-    assert.deepEqual(
-      avatars.map(avatar => avatar.size),
-      ['sm', 'default', 'lg'],
-    )
-    assert.deepEqual(
-      avatars.map(avatar => getComputedStyle(avatar.element).width),
-      ['24px', '32px', '40px'],
-    )
-    for (const avatar of avatars) {
-      assert.strictEqual(avatar.label, avatar.isLoaded ? '@shadcn' : 'CN')
+    await the(avatars.map(avatar => avatar.size)).should.eql(['sm', 'default', 'lg'])
+    const widths = ['24px', '32px', '40px']
+    for (const [index, avatar] of avatars.entries()) {
+      await avatar.styleOf('element', 'width').should.equal(widths[index]!)
+      await avatar.read('label').should.equal(avatar.isLoaded ? '@shadcn' : 'CN')
     }
     await a11yAudit(ALL_BUT_CONTRAST)
     await a11yAudit(BUT_THE_INITIALS, { runOnly: ['color-contrast'] })

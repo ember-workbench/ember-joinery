@@ -20,14 +20,16 @@ const BUT_THE_INITIALS = {
 module('Example | avatar-group-count-icon', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('three avatars, and a plus where the count goes', async function (assert) {
+  test('three avatars, and a plus where the count goes', async function () {
     await render(<template><AvatarGroupCountIcon /></template>)
     const group = new AvatarGroupHarness()
-    assert.strictEqual(group.avatars.length, 3)
-    assert.strictEqual(group.count, '', 'an icon, no text')
+    await group.read('avatars').should.have.length(3)
+    // an icon, no text
+    await group.read('count').should.equal('')
     const icon = group.find(IconHarness)
-    assert.true(icon.isDecorative)
-    assert.strictEqual(getComputedStyle(icon.element).width, '16px', 'size-4 in the count')
+    await icon.read('isDecorative').should.be.true()
+    // size-4 in the count
+    await icon.styleOf('element', 'width').should.equal('16px')
     await a11yAudit(ALL_BUT_CONTRAST)
     await a11yAudit(BUT_THE_INITIALS, { runOnly: ['color-contrast'] })
   })

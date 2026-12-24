@@ -1,20 +1,20 @@
 # Field Layout
 
-`JoineryFieldLayout` is a Formwright field layout that sets each field out as shadcn's
-[Field](/components/field.md): a `Field` (`role="group"`, `data-slot="field"`,
-`data-orientation`, `data-invalid`, `data-disabled`) around a `FieldLabel`, the control, a
-`FieldDescription` (the field's `@hint`) and a `FieldError` (its errors, while it has any). A
-group control (`radio`, `checkbox-group`, `toggle-group`) is a `FieldSet` under a `FieldLegend`.
+`JoineryFieldLayout` is a Formwright field layout that sets out each field as shadcn's
+[Field](/components/field.md). Each field is a `Field` (`role="group"`, `data-slot="field"`,
+`data-orientation`, `data-invalid`, `data-disabled`). It holds a `FieldLabel`, the control, a
+`FieldDescription` (the field's `@hint`) and a `FieldError` (its errors, if any). A group control
+(`radio`, `checkbox-group`, `toggle-group`) is a `FieldSet` under a `FieldLegend`.
 
-Formwright's parts keep their own ids, `aria-*` and `data-test-fw-*` attributes, so Formwright's
-harnesses read the field as they always do; the layout adds Joinery's classes, `data-slot`s and
-`data-test-jn-*` to them.
+Formwright's parts keep their own ids, `aria-*` and `data-test-fw-*` attributes. Thus,
+Formwright's harnesses read the field as they always do. The layout adds Joinery's classes,
+`data-slot`s and `data-test-jn-*` to the parts.
 
 ## Orientation
 
-Each control has the orientation upstream's examples give it: a checkbox before its label, a
-switch and a toggle after their label and hint (in a `FieldContent`), and the rest stacked. A
-form's or a field's `@layout` picks another:
+Each control has the orientation that upstream's examples give it. A checkbox comes before its
+label. A switch and a toggle come after their label and hint (in a `FieldContent`). The other
+controls are stacked. A form's or a field's `@layout` picks a different layout:
 
 | `@layout`            | Sets each field                                                         |
 | -------------------- | ----------------------------------------------------------------------- |
@@ -23,8 +23,8 @@ form's or a field's `@layout` picks another:
 | `joinery-horizontal` | its label, hint and errors in a `FieldContent`, beside the control      |
 | `joinery-responsive` | stacked until its `FieldGroup` is 28rem wide, then side by side         |
 
-`@layout` on a `<Form>` holds for its fields and its nested forms, and on an `<f.Field>` for that
-field. For a field's own options, give the layout component them:
+`@layout` on a `<Form>` applies to its fields and its nested forms. On an `<f.Field>`, it applies
+to that field. For a field's own options, give them to the layout component:
 
 ```gts
 import { JoineryFieldLayout } from '@ember-joinery/formwright'
@@ -50,10 +50,10 @@ example horizontal, and the [Checkbox](/formwright/forms.md#checkbox) example's 
 
 ## Your own layout
 
-A layout is a component that places the parts Formwright gives it (`@parts.Label`, `Hint`,
-`Control`, `Errors`, `Group`) and reads the field's state (`@field.isInvalid`,
-`@field.disabled`, `@field.controlName`). Joinery's part modifiers draw each in shadcn's anatomy,
-and `asFieldErrors` makes the error region a `FieldError`:
+A layout is a component. It places the parts that Formwright gives it (`@parts.Label`, `Hint`,
+`Control`, `Errors`, `Group`). It reads the field's state (`@field.isInvalid`,
+`@field.disabled`, `@field.controlName`). Joinery's part modifiers draw each part in shadcn's
+anatomy. `asFieldErrors` makes the error region a `FieldError`:
 
 ```gts
 import type { TOC } from '@ember/component/template-only'
@@ -73,26 +73,27 @@ const EmailLayout: TOC<FieldLayoutSignature> = <template>
 </template>
 ```
 
-The [Array Fields](/formwright/forms.md#array-fields) example sets each address out with that
-one. Render the errors only while the field is invalid, as `JoineryFieldLayout` does: an empty
-region would take a place in the field, and move its description's spacing.
+The [Array Fields](/formwright/forms.md#array-fields) example sets out each address with that
+layout. Render the errors only while the field is invalid, as `JoineryFieldLayout` does. An empty
+region would take a place in the field and change its description's spacing.
 
 ## How it fits
 
-Formwright wraps each field in a `div.fw-field` and each control in a `div.fw-control-area`,
-which upstream's Field has no such boxes for. Joinery's CSS (`formwright.css` in `joinery.css`)
-takes both out of the box tree (`display: contents`, but for a control in a callout, which is a
-popover) and restates the Field's rules for the elements directly inside it one wrapper down:
-a vertical field stretches its control, a responsive one sizes it to its content once wide, a
-checkbox beside a `FieldContent` comes down a pixel, and a `FieldSet` of checkboxes or radios
-sets them closer. So a field looks as upstream's does in every style.
+Formwright wraps each field in a `div.fw-field` and each control in a `div.fw-control-area`.
+Upstream's Field has no such boxes. Joinery's CSS (`formwright.css` in `joinery.css`) takes both
+out of the box tree (`display: contents`). The exception is a control in a callout, which is a
+popover.
 
-Formwright's inline and confirm modes (`@inline`, `@requireConfirm`) keep Formwright's own
-markup for the value shown and the ✔ and ✘ buttons, which Joinery doesn't style. In an inline
-form's callout (`@callout`), which is a popover, the controls with floating parts of their own
-(Select, Combobox, Date Picker) need nothing of Formwright's `@callout`: their lists and calendar
-open in the top layer above the callout, as popovers inside it, so picking in them leaves the
-callout open.
+The CSS also restates the Field's rules for the elements directly inside it, one wrapper down. A
+vertical field stretches its control, and a responsive field sizes it to its content when wide. A
+checkbox beside a `FieldContent` comes down a pixel, and a `FieldSet` of checkboxes or radios
+sets them closer. Thus, a field looks as upstream's does in every style.
+
+Formwright's inline and confirm modes (`@inline`, `@requireConfirm`) keep Formwright's own markup
+for the value shown and the ✔ and ✘ buttons. Joinery does not style this markup. An inline form's
+callout (`@callout`) is a popover. In it, the controls with floating parts of their own (Select,
+Combobox, Date Picker) need nothing of Formwright's `@callout`. Their lists and calendar open in the
+top layer above the callout, as popovers inside it. Thus, a pick in them leaves the callout open.
 
 ## API Reference
 

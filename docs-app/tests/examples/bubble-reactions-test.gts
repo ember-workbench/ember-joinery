@@ -8,6 +8,7 @@ import {
   ButtonHarness,
   ToasterHarness,
   setupToaster,
+  the,
 } from '@ember-joinery/test-support'
 import BubbleReactions from 'docs-app/examples/bubble-reactions'
 
@@ -22,7 +23,7 @@ module('Example | bubble-reactions', function (hooks) {
   setupRenderingTest(hooks)
   setupToaster(hooks)
 
-  test('reactions on either edge and end, and a quick action that runs', async function (assert) {
+  test('reactions on either edge and end, and a quick action that runs', async function () {
     // The app renders its Toaster once, in its application template; a test renders its own.
     await render(
       <template>
@@ -32,23 +33,24 @@ module('Example | bubble-reactions', function (hooks) {
     )
     const [tests, bold, passed, confirm] = BubbleHarness.findAll()
 
-    assert.strictEqual(tests!.reactionsLabel, 'Reactions: thumbs up, surprised')
-    assert.deepEqual([tests!.reactionsSide, tests!.reactionsAlign], ['bottom', 'start'])
-    assert.strictEqual(bold!.reactionsLabel, 'Reactions: eyes, rocket, and 2 more')
-    assert.deepEqual([bold!.reactionsSide, bold!.reactionsAlign], ['bottom', 'end'])
-    assert.strictEqual(passed!.reactionsLabel, 'Reactions: party popper, clapping hands')
-    assert.deepEqual([passed!.reactionsSide, passed!.reactionsAlign], ['top', 'start'])
-    const top = passed!.reactions.getBoundingClientRect()
-    const bubble = passed!.element.getBoundingClientRect()
-    assert.ok(top.top < bubble.top, 'side="top": above the top edge')
+    await tests!.read('reactionsLabel').should.equal('Reactions: thumbs up, surprised')
+    await the([tests!.reactionsSide, tests!.reactionsAlign]).should.eql(['bottom', 'start'])
+    await bold!.read('reactionsLabel').should.equal('Reactions: eyes, rocket, and 2 more')
+    await the([bold!.reactionsSide, bold!.reactionsAlign]).should.eql(['bottom', 'end'])
+    await passed!.read('reactionsLabel').should.equal('Reactions: party popper, clapping hands')
+    await the([passed!.reactionsSide, passed!.reactionsAlign]).should.eql(['top', 'start'])
+    const top = await passed!.boxOf('reactions')
+    const bubble = await passed!.boxOf()
+    // side="top": above the top edge
+    await the(top.top < bubble.top).should.be.true()
 
-    assert.strictEqual(confirm!.variant, 'destructive')
+    await confirm!.read('variant').should.equal('destructive')
     const run = confirm!.find(ButtonHarness)
-    assert.strictEqual(run.label, 'Yes, run it')
+    await run.read('label').should.equal('Yes, run it')
     await run.click()
     const toast = new ToasterHarness().toast()
-    assert.strictEqual(toast.title, 'You clicked yes, running command...')
-    assert.strictEqual(toast.type, 'success')
+    await toast.read('title').should.equal('You clicked yes, running command...')
+    await toast.read('type').should.equal('success')
     await a11yAudit(ALL_BUT_CONTRAST)
     await a11yAudit(BUT_THE_DESTRUCTIVE_TEXT, { runOnly: ['color-contrast'] })
   })

@@ -8,8 +8,9 @@
 //
 // The root files are the only copies kept in git; each package lists both in its `files`, and
 // its `prepack` copies them in before it builds, so every pack (`pnpm pack`, `pnpm release`,
-// `node scripts/publish.mjs --dry-run`) has them as they are at the root. The copies are
-// gitignored. scripts/legal-files.test.mjs holds every public package to this.
+// `node scripts/release-kit/publish.mjs --dry-run`) has them as they are at the root. The copies
+// are gitignored. scripts/legal-files.test.mjs holds every public package to this, and
+// release-kit.json names them in npm.legalFiles, so the publish refuses a tarball without them.
 import { copyFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'

@@ -1,6 +1,6 @@
 import { isFunction, isObject } from '@sindresorhus/is'
 import Component from '@glimmer/component'
-import type { ControlSignature } from '@ember-formwright/ember'
+import type { ControlSignature, OptionArgs } from '@ember-formwright/ember'
 import { Select, type SelectBlockParams, type SelectSize } from '@ember-joinery/ember'
 import type { SelectPosition } from '@ember-joinery/primitives/select'
 import {
@@ -13,7 +13,7 @@ import {
 } from '../-private/options.ts'
 
 export interface SelectControlSignature {
-  Args: ControlSignature['Args'] & {
+  Args: ControlSignature<unknown, OptionArgs>['Args'] & {
     /** Where the list opens: `item-aligned` (the default), over the trigger, or `popper`, below it. */
     position?: SelectPosition
     /** The trigger's `@size`: `default` or `sm`. */

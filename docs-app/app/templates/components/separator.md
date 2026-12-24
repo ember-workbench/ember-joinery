@@ -10,15 +10,15 @@ Visually or semantically separates content.
 pnpm add @ember-joinery/ember
 ```
 
-Or copy the source into your app, to change it as your own
+Or copy the source into your app, so that you can change it
 ([Copy components](/getting-started/copy.md)):
 
 ```bash
 npx ember-joinery add separator
 ```
 
-Import Joinery's CSS once (see [Installation](/getting-started/installation.md)), then the
-component where you use it:
+Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). Then import
+the component where you use it:
 
 ```gts
 import { Separator } from '@ember-joinery/ember'
@@ -30,9 +30,8 @@ import { Separator } from '@ember-joinery/ember'
 <Separator />
 ```
 
-Like upstream's, it is decorative unless you say otherwise: assistive technology skips it. For
-a separator a screen reader should announce, between sections of a menu, say, pass
-`@decorative={{false}}`.
+Like upstream's, it is decorative by default, so assistive technology skips it. To make a screen
+reader announce a separator, for example between sections of a menu, pass `@decorative={{false}}`.
 
 ## Vertical
 
@@ -54,8 +53,8 @@ Horizontal separators between list items.
 
 ## RTL
 
-A separator is the same in both directions; the content around it lays itself out right to
-left inside any element with `dir="rtl"` (see [Direction](/primitives/direction.md)).
+A separator is the same in both directions. Inside an element with `dir="rtl"`, the content
+around it lays out from right to left (see [Direction](/primitives/direction.md)).
 
 <Example @name="separator-rtl" @title="RTL" @dir="rtl" />
 
@@ -77,23 +76,24 @@ Radix's.
 ### The `asSeparator` modifier
 
 `{{asSeparator orientation=… decorative=… name=…}}` makes any element or component a separator,
-as upstream's `asChild` does: the class, ARIA and attributes below, kept current.
+as upstream's `asChild` does. It gives the class, ARIA and attributes below, and keeps them
+current.
 `separatorClasses()` and `separatorAttributes(options)` return them, for code of your own.
 
 ### Data attributes
 
-| Attribute           | Value                                                      |
-| ------------------- | ---------------------------------------------------------- |
-| `class`             | `jn-separator`                                             |
-| `data-slot`         | `separator`                                                |
-| `data-orientation`  | `horizontal` or `vertical`                                 |
-| `role`              | `none` when decorative, `separator` when not               |
-| `aria-hidden`       | `true` when decorative                                     |
-| `aria-orientation`  | `vertical`, for a vertical separator that isn't decorative |
-| `data-test-jn`      | `separator`                                                |
-| `data-test-jn-name` | its `@name`                                                |
+| Attribute           | Value                                                       |
+| ------------------- | ----------------------------------------------------------- |
+| `class`             | `jn-separator`                                              |
+| `data-slot`         | `separator`                                                 |
+| `data-orientation`  | `horizontal` or `vertical`                                  |
+| `role`              | `none` when decorative, `separator` when not                |
+| `aria-hidden`       | `true` when decorative                                      |
+| `aria-orientation`  | `vertical`, for a vertical separator that is not decorative |
+| `data-test-jn`      | `separator`                                                 |
+| `data-test-jn-name` | its `@name`                                                 |
 
-Upstream's Separator has no semantic class of its own, so `jn-separator` carries its inline
+Upstream's Separator has no semantic class of its own, so `jn-separator` has its inline
 utilities (`shrink-0 bg-border data-horizontal:h-px …`).
 
 ## Keyboard interactions
@@ -104,11 +104,11 @@ is the splitter in Resizable.)
 ## Accessibility
 
 - A decorative separator (the default) has `role="none"`, as Radix's, and `aria-hidden`, as
-  ember-primitives', so it isn't read.
-- One that isn't decorative has the `separator` role, and `aria-orientation="vertical"` when it
-  is vertical.
-- Use a decorative one where the content on either side already says it is separate: headings,
-  list items, menu groups with their own labels.
+  ember-primitives'. So a screen reader does not read it.
+- A separator that is not decorative has the `separator` role, and `aria-orientation="vertical"`
+  when it is vertical.
+- Use a decorative one where the content on either side already shows that it is separate.
+  Examples are headings, list items and menu groups with their own labels.
 
 ## Testing
 
@@ -119,8 +119,8 @@ is the splitter in Resizable.)
 import { SeparatorHarness } from '@ember-joinery/test-support'
 
 const [first] = SeparatorHarness.findAll()
-assert.strictEqual(first.orientation, 'vertical')
-assert.true(first.isDecorative)
+await first.read('orientation').should.equal('vertical')
+await first.read('isDecorative').should.be.true()
 ```
 
 | Member         | What it is                                                                    |

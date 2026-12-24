@@ -1,7 +1,7 @@
 # @ember-joinery/power-calendar
 
 Calendars and date pickers in shadcn/ui's look for Ember, an opt-in add-on to
-[Joinery](https://joegaudet.com/ember-joinery/), on
+[Joinery](https://ember-workbench.dev/joinery/), on
 [ember-power-calendar](https://ember-power-calendar.com) 2: a calendar to choose a day, a range or
 several days, and pickers that open one in a Popover from a button or an input. Dates are the
 browser's `Date`, worked out and written with `Intl`; there is no date library to install.
@@ -64,14 +64,14 @@ import { DatePickerHarness, PowerCalendarHarness } from '@ember-joinery/power-ca
 
 const due = new DatePickerHarness('due') // <DatePicker @name="due">
 await due.select('2026-03-04') // opens it, pages to March 2026 and presses the 4th
-assert.strictEqual(due.text, 'March 4, 2026')
+await due.read('text').should.equal('March 4, 2026')
 
 const stay = new PowerCalendarHarness('stay')
 await stay.selectRange('2026-03-04', '2026-03-09')
-assert.deepEqual(stay.selected.length, 6)
+await stay.read('selected').should.have.length(6)
 ```
 
 Full documentation: the Power Calendar and Date Picker pages of the guide at
-**https://joegaudet.com/ember-joinery/guide/**. Built on
+**https://ember-workbench.dev/joinery/guide/**. Built on
 [ember-power-calendar](https://github.com/ember-power-addons/ember-power-calendar) (MIT); design
 from [shadcn/ui](https://ui.shadcn.com/) (MIT).

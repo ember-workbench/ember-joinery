@@ -2,30 +2,28 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { ButtonHarness, CardHarness } from '@ember-joinery/test-support'
+import { ButtonHarness, CardHarness, the } from '@ember-joinery/test-support'
 import CardSmall from 'docs-app/examples/card-small'
 
 module('Example | card-small', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a small card, with tighter spacing and a full-width button', async function (assert) {
+  test('a small card, with tighter spacing and a full-width button', async function () {
     await render(<template><CardSmall /></template>)
     const card = new CardHarness()
-    assert.strictEqual(card.size, 'sm')
-    assert.strictEqual(card.title, 'Small Card')
-    assert.strictEqual(card.description, 'This card uses the small size variant.')
-    assert.strictEqual(getComputedStyle(card.element).paddingTop, '12px', 'the sm spacing')
-    assert.strictEqual(getComputedStyle(card.part('title')).fontSize, '14px')
+    await card.read('size').should.equal('sm')
+    await card.read('title').should.equal('Small Card')
+    await card.read('description').should.equal('This card uses the small size variant.')
+    // the sm spacing
+    await card.styleOf('element', 'padding-top').should.equal('12px')
+    await the(await card.styleOf(card.part('title'), 'font-size')).should.equal('14px')
 
     const action = card.find(ButtonHarness)
-    assert.strictEqual(action.label, 'Action')
-    assert.strictEqual(action.variant, 'outline')
-    assert.strictEqual(action.size, 'sm')
-    assert.strictEqual(
-      action.element.offsetWidth,
-      card.footer.clientWidth - 24,
-      'w-full, inside the footer',
-    )
+    await action.read('label').should.equal('Action')
+    await action.read('variant').should.equal('outline')
+    await action.read('size').should.equal('sm')
+    // w-full, inside the footer
+    await the(action.element.offsetWidth).should.equal(card.footer.clientWidth - 24)
     await a11yAudit()
   })
 })

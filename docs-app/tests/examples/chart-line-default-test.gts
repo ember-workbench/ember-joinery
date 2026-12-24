@@ -2,28 +2,31 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { CardHarness } from '@ember-joinery/test-support'
+import { CardHarness, the } from '@ember-joinery/test-support'
 import { ChartHarness } from '@ember-joinery/chart/test-support'
 import ChartLineDefault from 'docs-app/examples/chart-line-default'
 
 module('Example | chart-line-default', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a natural line without dots', async function (assert) {
+  test('a natural line without dots', async function () {
     await render(<template><ChartLineDefault /></template>)
     const card = new CardHarness()
-    assert.strictEqual(card.title, 'Line Chart')
-    assert.strictEqual(card.description, 'January - June 2024')
+    await card.read('title').should.equal('Line Chart')
+    await card.read('description').should.equal('January - June 2024')
     const chart = card.find(ChartHarness)
     const line = chart.seriesFor('desktop')
-    assert.strictEqual(line.type, 'line')
-    assert.strictEqual(line.stroke, 'var(--color-desktop)')
-    assert.true(line.path!.includes('C'), 'a natural curve')
-    assert.deepEqual(chart.dots('desktop'), [], 'dot={false}')
-    assert.deepEqual(chart.xTicks, ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'])
+    await the(line.type).should.equal('line')
+    await the(line.stroke).should.equal('var(--color-desktop)')
+    // a natural curve
+    await the(line.path!.includes('C')).should.be.true()
+    // dot={false}
+    await chart.read('dots', 'desktop').should.eql([])
+    await chart.read('xTicks').should.eql(['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'])
     await chart.hover(4)
-    assert.strictEqual(chart.tooltip!.label, null, 'hideLabel')
-    assert.deepEqual(chart.tooltip!.entryValues, ['209'])
+    // hideLabel
+    await chart.tooltip!.read('label').should.be.null()
+    await chart.tooltip!.read('entryValues').should.eql(['209'])
     await a11yAudit()
   })
 })

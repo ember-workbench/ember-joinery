@@ -1,0 +1,138 @@
+/*
+ * Joinery's own: shadcn/ui has no WindowFrame, so nothing here is ported from upstream's style
+ * sheets, and it is the same in every style. The frame wraps the app, so its elements are
+ * styled by `data-jn-window-frame-*` attributes, not `data-slot` (base.css resets every
+ * `[data-slot]` and all it holds).
+ *
+ * A grid: the title bar and the status bar across, and between them the sidebar and the body.
+ * The frame clips its content to its radius. `--window-frame-inner-radius` is the radius for
+ * content that is concentric with the frame: the radius less the inset and the border.
+ */
+:where([data-jn-window-frame]) {
+  --window-frame-width: 100%;
+  --window-frame-radius: var(--radius-xl);
+  --window-frame-inset: 0px;
+  --window-frame-inner-radius: max(
+    0px,
+    calc(var(--window-frame-radius) - var(--window-frame-inset) - 1px)
+  );
+  --window-frame-shadow: 0 24px 60px -16px rgb(0 0 0 / 0.35), 0 4px 12px -4px rgb(0 0 0 / 0.15);
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'title-bar title-bar'
+    'sidebar body'
+    'status-bar status-bar';
+  width: var(--window-frame-width);
+  max-width: 100%;
+  height: 100%;
+  min-width: 0;
+  overflow: hidden;
+  overflow: clip;
+  padding: var(--window-frame-inset);
+  border: 1px solid var(--border);
+  border-radius: var(--window-frame-radius);
+  background-color: var(--background);
+  color: var(--foreground);
+  box-shadow: var(--window-frame-shadow);
+}
+
+:where([data-jn-window-frame][data-full-height-sidebar]) {
+  grid-template-areas:
+    'sidebar title-bar'
+    'sidebar body'
+    'sidebar status-bar';
+}
+
+:where([data-jn-window-frame][data-inactive]) {
+  --window-frame-shadow: 0 12px 30px -12px rgb(0 0 0 / 0.2), 0 2px 6px -2px rgb(0 0 0 / 0.1);
+}
+
+/* A settings window: a fixed width, and as tall as its content. */
+:where([data-jn-window-frame][data-variant='settings']) {
+  --window-frame-width: 40rem;
+  height: auto;
+}
+
+/* A panel and a HUD: small, as tall as their content, and over the windows. */
+:where([data-jn-window-frame][data-variant='panel'], [data-jn-window-frame][data-variant='hud']) {
+  --window-frame-width: 17.5rem;
+  --window-frame-radius: var(--radius-lg);
+  --window-frame-shadow: 0 32px 80px -16px rgb(0 0 0 / 0.5), 0 8px 20px -6px rgb(0 0 0 / 0.25);
+  height: auto;
+}
+
+/* The HUD is a material: its colour is the material's, and glass makes it translucent. */
+:where([data-jn-window-frame][data-variant='hud']) {
+  background-color: var(--jn-material-color);
+}
+
+/* The root of an app: the viewport, with no window look. */
+:where([data-jn-window-frame][data-fill]) {
+  --window-frame-width: 100%;
+  --window-frame-radius: 0px;
+  height: 100vh;
+  height: 100dvh;
+  border-width: 0;
+  box-shadow: none;
+}
+
+:where([data-jn-window-frame] > *) {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+:where([data-jn-window-frame-title-bar]) {
+  grid-area: title-bar;
+}
+
+:where([data-jn-window-frame-status-bar]) {
+  grid-area: status-bar;
+}
+
+:where([data-jn-window-frame-sidebar]) {
+  grid-area: sidebar;
+  min-height: 0;
+  overflow-y: auto;
+  border-inline-end: 1px solid var(--border);
+}
+
+:where([data-jn-window-frame-body]) {
+  grid-area: body;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+/*
+ * The bars in the frame. These rules have a weight, to beat the bars' own and the material's:
+ * a panel and a HUD have a small title bar, and a bar in a HUD or in the sidebar shows the
+ * surface it is on.
+ */
+[data-jn-window-frame]:is([data-variant='panel'], [data-variant='hud']) [data-jn-title-bar] {
+  --title-bar-height: 1.75rem;
+  --title-bar-inset: 0.5rem;
+}
+
+[data-jn-window-frame][data-variant='hud'] :is([data-jn-title-bar], [data-jn-status-bar]),
+[data-jn-window-frame-sidebar] [data-jn-title-bar] {
+  --jn-material-color: transparent;
+}
+
+/*
+ * Native vibrancy (`data-jn-material="native"`): the window draws the blur behind the sidebar,
+ * so the frame behind the sidebar is clear, and the body has the page's colour. These rules
+ * have a weight, to beat the frame's own.
+ */
+[data-jn-material='native'] [data-jn-window-frame]:not([data-variant='hud']) {
+  background-color: transparent;
+}
+
+[data-jn-material='native']
+  [data-jn-window-frame]:not([data-variant='hud'])
+  > [data-jn-window-frame-body] {
+  background-color: var(--background);
+}

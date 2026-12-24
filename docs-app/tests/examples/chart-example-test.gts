@@ -1,4 +1,5 @@
 import { module, test } from 'qunit'
+import { the } from '@ember-joinery/test-support'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
@@ -8,20 +9,19 @@ import ChartExample from 'docs-app/examples/chart-example'
 module('Example | chart-example', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('two bars a month, from the config', async function (assert) {
+  test('two bars a month, from the config', async function () {
     await render(<template><ChartExample /></template>)
     const chart = new ChartHarness()
-    assert.deepEqual(
-      chart.series.map(series => [series.key, series.type, series.fill]),
-      [
-        ['desktop', 'bar', 'var(--color-desktop)'],
-        ['mobile', 'bar', 'var(--color-mobile)'],
-      ],
-    )
-    assert.strictEqual(chart.bars('desktop').length, 6)
-    assert.strictEqual(chart.color('desktop'), '#2563eb')
-    assert.deepEqual(chart.gridLines, { horizontal: [], vertical: [] }, 'no grid')
-    assert.deepEqual(chart.xTicks, [], 'no axis')
+    await the(chart.series.map(series => [series.key, series.type, series.fill])).should.eql([
+      ['desktop', 'bar', 'var(--color-desktop)'],
+      ['mobile', 'bar', 'var(--color-mobile)'],
+    ])
+    await chart.read('bars', 'desktop').should.have.length(6)
+    await chart.read('color', 'desktop').should.equal('#2563eb')
+    // no grid
+    await chart.read('gridLines').should.eql({ horizontal: [], vertical: [] })
+    // no axis
+    await chart.read('xTicks').should.eql([])
     await a11yAudit()
   })
 })

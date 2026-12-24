@@ -1,8 +1,8 @@
 # Combobox
 
-An input with a list of suggestions, as Base UI's `Combobox`: typing filters the items, the
-arrow keys highlight one while focus stays in the input, and Enter or a press chooses it. It has
-no styles; the styled [Combobox](/components/combobox.md) is built on it.
+An input with a list of suggestions, as Base UI's `Combobox`. The text that the user types
+filters the items. The arrow keys highlight an item while focus stays in the input. Enter or a
+press chooses it. It has no styles. The styled [Combobox](/components/combobox.md) uses it.
 
 <Example @name="combobox-headless" @title="A combobox of your own" />
 
@@ -29,32 +29,35 @@ import { Combobox } from '@ember-joinery/primitives/combobox'
 </template>
 ```
 
-- **Items.** `@items` is a list of items, or of groups (`{ value, items }`), which the List
-  yields one at a time; a Group yields the `Collection` of its own. An item's text is its
-  `label`, its `value` or itself (`@itemToStringLabel` to say otherwise).
-- **Filtering.** The default filter matches the query anywhere in the label with an
-  `Intl.Collator` (case, accents and punctuation ignored), and a single combobox whose input
-  shows its value's label shows every item until the user types. `@filter` takes your own, and
-  `@filter={{null}}` shows `@items` unfiltered, for results you fetch as `@onInputValueChange`
-  tells you the query. `@limit` caps the list.
-- **One or several.** The value is one item (or `null`), or with `@multiple` an array, shown in
-  chips: `{{c.chips}}` on their container, and `c.Chip` for each, which yields its `Remove`
-  button. Backspace in the empty input removes the last; the arrows move between them.
+- **Items.** `@items` is a list of items, or of groups (`{ value, items }`). The List yields
+  them one at a time. A Group yields its own `Collection`. The text of an item is its `label`,
+  its `value` or the item itself. `@itemToStringLabel` can give another text.
+- **Filtering.** The default filter finds the query anywhere in the label. Its `Intl.Collator`
+  ignores case, accents and punctuation. A single combobox whose input shows the label of its
+  value shows every item until the user types. `@filter` takes your own filter, and
+  `@filter={{null}}` shows `@items` with no filter. Use that for results that you fetch when
+  `@onInputValueChange` gives you the query. `@limit` sets the maximum length of the list.
+- **One or several.** The value is one item (or `null`). With `@multiple`, it is an array, shown
+  in chips. Put `{{c.chips}}` on their container, and `c.Chip` for each chip. A chip yields its
+  `Remove` button. Backspace in the empty input removes the last chip, and the arrows move
+  between the chips.
 - **The input inside the popup.** Put `c.Input` inside `c.Content`, and the trigger becomes the
-  combobox: the popup is a `dialog` named by it, focus moves to the input when it opens and back
-  to the trigger when it closes, and the input starts empty each time.
-- **Placement.** The popup goes below the input (the trigger, with the input inside it), or
-  against `@anchor`, with Base UI's custom properties (`--anchor-width`, `--available-height`…).
-- **Dismissal.** Escape, a press outside, or focus leaving closes it; Escape on the closed list
-  clears the input and the value. It isn't modal: the page stays as it is.
-- **Forms.** With `@formName`, hidden inputs carry each value (`@itemToStringValue` for an
-  object's).
+  combobox. The popup is then a `dialog` that the trigger names. When the popup opens, focus
+  moves to the input. When it closes, focus goes back to the trigger. The input starts empty
+  each time.
+- **Placement.** The popup goes below the input, or below the trigger when the input is inside
+  the popup. Or it goes against `@anchor`. It has Base UI's custom properties (`--anchor-width`,
+  `--available-height`…).
+- **Dismissal.** Escape, a press outside, or focus that leaves it closes the popup. Escape on
+  the closed list clears the input and the value. It is not modal: the page stays as it is.
+- **Forms.** With `@formName`, hidden inputs hold each value. For an object,
+  `@itemToStringValue` gives the value.
 
 ## From Base UI
 
-Base UI's parts are yielded under their names, but `Positioner`, `Popup` and `Portal` are one
-`Content`, in the top layer; `GroupLabel` is `GroupLabel` here and `Label` in the styled
-Combobox, as shadcn names it. Its props are arguments: `items`, `value`, `inputValue`, `open`,
-`multiple`, `autoHighlight`, `filter`, `itemToStringLabel`… Base UI's `name` is `@formName`,
-and `@name` names it for `ComboboxHarness`. The separator is hidden from assistive technology
-rather than `role="separator"`, which a listbox may not hold.
+The combobox yields Base UI's parts under their names. But `Positioner`, `Popup` and `Portal`
+are one `Content`, in the top layer. `GroupLabel` is `GroupLabel` here, and `Label` in the
+styled Combobox, as shadcn names it. The combobox hides the separator from assistive technology,
+because a listbox must not hold a `role="separator"`. Base UI's `name` is `@formName`, and
+`@name` names it for `ComboboxHarness`. Its props are arguments: `items`, `value`, `inputValue`,
+`open`, `multiple`, `autoHighlight`, `filter`, `itemToStringLabel`…

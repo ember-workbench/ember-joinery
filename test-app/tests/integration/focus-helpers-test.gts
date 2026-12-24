@@ -1,9 +1,13 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
-import { find, focus, getRootElement, render } from '@ember/test-helpers'
+import { focus, getRootElement, render } from '@ember/test-helpers'
 import { on } from '@ember/modifier'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { pressKey, tab, tabOrder, typeKeys } from '@ember-joinery/test-support'
+import { pressKey, tab, tabOrder, the, typeKeys } from '@ember-joinery/test-support'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
+
+/** Whether the test's own element with this id has focus. */
+const focused = (id: string) => FixtureHarness.byId(id).isFocusedAt()
 
 function ids(elements: Element[]): string[] {
   return elements.map(element => element.id)
@@ -12,7 +16,7 @@ function ids(elements: Element[]): string[] {
 module('Integration | test-support | focus', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('tabOrder lists what the Tab key visits, in the order a browser visits it', async function (assert) {
+  test('tabOrder lists what the Tab key visits, in the order a browser visits it', async function () {
     await render(
       <template>
         <button id="a" type="button">A</button>
@@ -38,7 +42,7 @@ module('Integration | test-support | focus', function (hooks) {
         </fieldset>
       </template>,
     )
-    assert.deepEqual(ids(tabOrder(getRootElement() as Element)), [
+    await the(ids(tabOrder(getRootElement() as Element))).should.eql([
       'a',
       'link',
       'summary',
@@ -49,7 +53,7 @@ module('Integration | test-support | focus', function (hooks) {
     await a11yAudit()
   })
 
-  test('tabOrder puts positive tabindexes first, lowest first', async function (assert) {
+  test('tabOrder puts positive tabindexes first, lowest first', async function () {
     await render(
       <template>
         <p>Positive tabindexes fail the audit, so they stay off the page.</p>
@@ -62,12 +66,12 @@ module('Integration | test-support | focus', function (hooks) {
       <button id="one" type="button" tabindex="1">One</button>
       <button id="also-one" type="button" tabindex="1">Also one</button>`
     ;(getRootElement() as Element).append(container)
-    assert.deepEqual(ids(tabOrder(container)), ['one', 'also-one', 'two', 'zero'])
+    await the(ids(tabOrder(container))).should.eql(['one', 'also-one', 'two', 'zero'])
     container.remove()
     await a11yAudit()
   })
 
-  test('tab() moves focus through the tab order, and Shift+Tab back', async function (assert) {
+  test('tab() moves focus through the tab order, and Shift+Tab back', async function () {
     await render(
       <template>
         <button id="a" type="button">A</button>
@@ -77,21 +81,22 @@ module('Integration | test-support | focus', function (hooks) {
         <button id="c" type="button">C</button>
       </template>,
     )
-    await focus('#a')
+    await FixtureHarness.byId('a').locate().focus()
     await tab()
-    assert.dom('#b').isFocused()
+    await focused('b').should.be.true()
     await tab()
-    assert.dom('#c').isFocused()
+    await focused('c').should.be.true()
     await tab({ shift: true })
-    assert.dom('#b').isFocused()
+    await focused('b').should.be.true()
 
-    await focus('#group')
+    await FixtureHarness.byId('group').locate().focus()
     await tab()
-    assert.dom('#b').isFocused('from an element outside the order, to the next one after it')
+    // from an element outside the order, to the next one after it
+    await focused('b').should.be.true()
     await a11yAudit()
   })
 
-  test('tab() leaves the page after the last element, and respects preventDefault()', async function (assert) {
+  test('tab() leaves the page after the last element, and respects preventDefault()', async function () {
     const stay = (event: KeyboardEvent) => {
       if (event.key === 'Tab') event.preventDefault()
     }
@@ -101,22 +106,20 @@ module('Integration | test-support | focus', function (hooks) {
         <button id="b" type="button">B</button>
       </template>,
     )
-    await focus('#a')
+    await FixtureHarness.byId('a').locate().focus()
     await tab()
-    assert.dom('#a').isFocused('the page kept focus where it was')
+    // the page kept focus where it was
+    await focused('a').should.be.true()
 
     const last = tabOrder().at(-1)!
     await focus(last)
     await tab()
-    assert.strictEqual(
-      document.activeElement,
-      document.body,
-      'past the last, focus leaves the page',
-    )
+    // past the last, focus leaves the page
+    await the(document.activeElement).should.equal(document.body)
     await a11yAudit()
   })
 
-  test('pressKey and typeKeys send key events to the focused element', async function (assert) {
+  test('pressKey and typeKeys send key events to the focused element', async function () {
     const keys: string[] = []
     const record = (event: KeyboardEvent) => {
       keys.push(`${event.type}:${event.key}${event.shiftKey ? '+shift' : ''}`)
@@ -129,13 +132,15 @@ module('Integration | test-support | focus', function (hooks) {
         </div>
       </template>,
     )
-    await focus('#target')
-    assert.false(await pressKey('ArrowDown'))
-    assert.true(await pressKey('Enter'), 'it says when the keydown was prevented')
+    await FixtureHarness.byId('target').locate().focus()
+    await the(await pressKey('ArrowDown')).should.be.false()
+    // it says when the keydown was prevented
+    await the(await pressKey('Enter')).should.be.true()
     await pressKey('Tab', { shiftKey: true })
-    assert.dom(find('#target')).isFocused('pressKey sends the key events only')
+    // pressKey sends the key events only
+    await focused('target').should.be.true()
     await typeKeys('ab')
-    assert.deepEqual(keys, [
+    await the(keys).should.eql([
       'keydown:ArrowDown',
       'keyup:ArrowDown',
       'keydown:Enter',

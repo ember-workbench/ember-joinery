@@ -8,24 +8,26 @@ import PopoverBasic from 'docs-app/examples/popover-basic'
 module('Example | popover-basic', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('the button opens a popover with a title and a description, at its start', async function (assert) {
+  test('the button opens a popover with a title and a description, at its start', async function () {
     await render(<template><PopoverBasic /></template>)
     const popover = new PopoverHarness()
     const button = new ButtonHarness()
-    assert.strictEqual(button.label, 'Open Popover')
-    assert.strictEqual(button.variant, 'outline')
-    assert.false(popover.isOpen)
+    await button.read('label').should.equal('Open Popover')
+    await button.read('variant').should.equal('outline')
+    await popover.read('isOpen').should.be.false()
 
     await button.click()
-    assert.true(popover.isOpen)
-    assert.strictEqual(popover.label, 'Dimensions', 'its title names it')
-    assert.strictEqual(popover.description, 'Set the dimensions for the layer.')
-    assert.strictEqual(popover.align, 'start')
+    await popover.read('isOpen').should.be.true()
+    // its title names it
+    await popover.read('label').should.equal('Dimensions')
+    await popover.read('description').should.equal('Set the dimensions for the layer.')
+    await popover.read('align').should.equal('start')
     await a11yAudit()
 
     await popover.pressEscape()
-    assert.false(popover.isOpen)
-    assert.true(button.isFocused, 'focus is back on the button')
+    await popover.read('isOpen').should.be.false()
+    // focus is back on the button
+    await button.read('isFocused').should.be.true()
     await a11yAudit()
   })
 })

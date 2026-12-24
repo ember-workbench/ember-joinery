@@ -24,21 +24,21 @@ class ArticleHarness extends Harness {
 module('Example | viewport-deferred', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('the comments render once they scroll near, and stay', async function (assert) {
+  test('the comments render once they scroll near, and stay', async function () {
     await render(<template><ViewportDeferred /></template>)
     const article = new ArticleHarness()
     await article.scrollToTop()
-    assert.deepEqual(article.comments, [], 'not rendered below the fold')
+    // not rendered below the fold
+    await article.read('comments').should.eql([])
 
     await article.scrollToComments()
-    assert.deepEqual(article.comments, [
-      'Great write-up.',
-      'This saved me a day.',
-      'Could it work with RTL?',
-    ])
+    await article
+      .read('comments')
+      .should.eql(['Great write-up.', 'This saved me a day.', 'Could it work with RTL?'])
 
     await article.scrollToTop()
-    assert.strictEqual(article.comments.length, 3, 'still there')
+    // still there
+    await article.read('comments').should.have.length(3)
     await a11yAudit()
   })
 })

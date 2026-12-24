@@ -1,0 +1,2114 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The template is the configuration</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="prd:version" content="1">
+<!-- skillsaw:style --><link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InQiPgogIDx0aXRsZSBpZD0idCI+Sm9pbmVyeTwvdGl0bGU+CiAgPHN0eWxlPgogICAgLmEgeyBzdG9wLWNvbG9yOiAjZjU5ZTBiOyB9CiAgICAuYiB7IHN0b3AtY29sb3I6ICM3YzJkMTI7IH0KICAgIC5kIHsgY29sb3I6ICM0MzE0MDc7IH0KICAgIEBtZWRpYSAocHJlZmVycy1jb2xvci1zY2hlbWU6IGRhcmspIHsKICAgICAgLmEgeyBzdG9wLWNvbG9yOiAjZmJiZjI0OyB9CiAgICAgIC5iIHsgc3RvcC1jb2xvcjogIzlhMzQxMjsgfQogICAgICAuZCB7IGNvbG9yOiAjNGExNjA4OyB9CiAgICB9CiAgPC9zdHlsZT4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iZyIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPgogICAgICA8c3RvcCBjbGFzcz0iYSIgb2Zmc2V0PSIwIi8+CiAgICAgIDxzdG9wIGNsYXNzPSJiIiBvZmZzZXQ9IjEiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8cmFkaWFsR3JhZGllbnQgaWQ9ImgiIGN4PSIxNiIgY3k9IjQiIHI9IjU0IiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2ZmZiIgc3RvcC1vcGFjaXR5PSIwLjI2Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2ZmZiIgc3RvcC1vcGFjaXR5PSIwIi8+CiAgICA8L3JhZGlhbEdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJyIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2ZmZiIgc3RvcC1vcGFjaXR5PSIwLjY1Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMC40IiBzdG9wLWNvbG9yPSIjZmZmIiBzdG9wLW9wYWNpdHk9IjAiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIwLjYiIHN0b3AtY29sb3I9IiMwMDAiIHN0b3Atb3BhY2l0eT0iMCIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwMDAiIHN0b3Atb3BhY2l0eT0iMC4zNCIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iZiIgeDE9IjAiIHkxPSIxMiIgeDI9IjAiIHkyPSI1MiIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNmZmYiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjZmVmM2M3Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJvIiB4MT0iMCIgeTE9IjEyIiB4Mj0iMCIgeTI9IjUyIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2ZkZTY4YSIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNmNTllMGIiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8ZmlsdGVyIGlkPSJzIiB4PSItMjAlIiB5PSItMjAlIiB3aWR0aD0iMTQwJSIgaGVpZ2h0PSIxNTAlIj4KICAgICAgPGZlRHJvcFNoYWRvdyBkeD0iMCIgZHk9IjEuOCIgc3RkRGV2aWF0aW9uPSIxLjUiIGZsb29kLWNvbG9yPSIjMDAwIiBmbG9vZC1vcGFjaXR5PSIwLjMiLz4KICAgIDwvZmlsdGVyPgogICAgPG1hc2sgaWQ9ImsiIG1hc2tVbml0cz0idXNlclNwYWNlT25Vc2UiIHg9IjAiIHk9IjAiIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCI+CiAgICAgIDxyZWN0IHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgZmlsbD0iI2ZmZiIvPgogICAgICA8cGF0aCBkPSJNMzMgMTJoMTVhNCA0IDAgMCAxIDQgNHYzMmE0IDQgMCAwIDEtNCA0SDMzdi02LjVMMTkgNDlWMzVsMTQgMy41di0xM0wxOSAyOVYxNWwxNCAzLjVaIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMy40IiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CiAgICA8L21hc2s+CiAgPC9kZWZzPgogIDxyZWN0IHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgcng9IjE0IiBmaWxsPSJ1cmwoI2cpIi8+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9InVybCgjaCkiLz4KICA8cmVjdCB4PSIwLjc1IiB5PSIwLjc1IiB3aWR0aD0iNjIuNSIgaGVpZ2h0PSI2Mi41IiByeD0iMTMuMjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0idXJsKCNyKSIgc3Ryb2tlLXdpZHRoPSIxLjUiLz4KICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgtMS41IC0xLjc1KSI+CiAgICA8cGF0aCBkPSJNMTYgMTJoMTd2NDBIMTZhNCA0IDAgMCAxLTQtNFYxNmE0IDQgMCAwIDEgNC00WiIgZmlsbD0idXJsKCNmKSIgb3BhY2l0eT0iMC41NSIgbWFzaz0idXJsKCNrKSIvPgogICAgPGcgZmlsdGVyPSJ1cmwoI3MpIj4KICAgICAgPGcgY2xhc3M9ImQiIG9wYWNpdHk9IjAuODgiPjxnIGlkPSJlMCIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMC4yMSAwLjI1KSI+CiAgICAgIDxwYXRoIGQ9Ik0zMyAxMmgxNWE0IDQgMCAwIDEgNCA0djMyYTQgNCAwIDAgMS00IDRIMzN2LTYuNUwxOSA0OVYzNWwxNCAzLjV2LTEzTDE5IDI5VjE1bDE0IDMuNVoiIGZpbGw9ImN1cnJlbnRDb2xvciIgc3Ryb2tlPSJjdXJyZW50Q29sb3IiIHN0cm9rZS13aWR0aD0iMC44IiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PC9nPjx1c2UgaHJlZj0iI2UwIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwLjQzIDAuNSkiLz48dXNlIGhyZWY9IiNlMCIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMC42NCAwLjc1KSIvPjx1c2UgaHJlZj0iI2UwIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwLjg2IDEpIi8+PHVzZSBocmVmPSIjZTAiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDEuMDcgMS4yNSkiLz48dXNlIGhyZWY9IiNlMCIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMS4yOSAxLjUpIi8+PHVzZSBocmVmPSIjZTAiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDEuNSAxLjc1KSIvPjx1c2UgaHJlZj0iI2UwIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxLjcxIDIpIi8+PHVzZSBocmVmPSIjZTAiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDEuOTMgMi4yNSkiLz48dXNlIGhyZWY9IiNlMCIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMi4xNCAyLjUpIi8+PHVzZSBocmVmPSIjZTAiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDIuMzYgMi43NSkiLz48dXNlIGhyZWY9IiNlMCIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMi41NyAzKSIvPjx1c2UgaHJlZj0iI2UwIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgyLjc5IDMuMjUpIi8+PHVzZSBocmVmPSIjZTAiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDMgMy41KSIvPjwvZz4KICAgICAgPHBhdGggZD0iTTMzIDEyaDE1YTQgNCAwIDAgMSA0IDR2MzJhNCA0IDAgMCAxLTQgNEgzM3YtNi41TDE5IDQ5VjM1bDE0IDMuNXYtMTNMMTkgMjlWMTVsMTQgMy41WiIgZmlsbD0idXJsKCNmKSIgc3Ryb2tlPSJ1cmwoI2YpIiBzdHJva2Utd2lkdGg9IjAuOCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogICAgPC9nPgogICAgPHBhdGggY2xhc3M9ImQiIGQ9Ik0zNiAxN2gxMk0zNyAyMS41aDlNMzYgMjdoMTJNMzYgMzJoMTNNMzcgMzdoMTBNMzYgNDJoMTJNMzcgNDdoMTBNMjIgMjBoOU0yMiAyNC41aDhNMjIgNDBoOU0yMiA0NC41aDgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iY3VycmVudENvbG9yIiBzdHJva2Utb3BhY2l0eT0iMC4yNiIgc3Ryb2tlLXdpZHRoPSIwLjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDwvZz4KPC9zdmc+"><style>
+:root{--accent:#b45309;--font-sans:-apple-system, "Segoe UI", system-ui, sans-serif;--font-serif:"Iowan Old Style", Georgia, serif;--font-mono:ui-monospace, "SF Mono", Menlo, monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--accent:#f5b04c}}
+:root[data-theme="dark"]{--accent:#f5b04c}
+/* skillsaw base styles. `skillsaw <kind> build` inlines this file into each artifact, after the
+   livery variables (--accent and the three font stacks). Each tint comes from --accent, so one
+   colour themes the page. Layout: a paper canvas, one document sheet, a sticky contents rail. */
+:root{
+  --paper:#f4f3f0;--surface:#ffffff;--surface-2:#faf9f7;--line:#eceae6;--line-strong:#dcdad5;
+  --muted:#5b5b5b;--text:#2e2e2e;--ink:#181818;
+  --accent-soft:color-mix(in oklab,var(--accent) 12%,var(--surface));
+  --accent-line:color-mix(in oklab,var(--accent) 38%,var(--surface));
+  --accent-strong:color-mix(in oklab,var(--accent) 86%,var(--ink));
+  --accent-ink:color-mix(in oklab,var(--accent) 62%,var(--ink));
+  --ok-bg:#e6f4ec;--ok:#157347;--warn-bg:#fbf1dd;--warn:#a05a12;--bad-bg:#fbeae8;--bad:#b42318;--info-bg:#e6eefb;--info:#1f5bb8;
+  --shadow-subtle:0 1px 0 rgba(24,24,24,.04),0 1px 2px rgba(24,24,24,.06);
+  --shadow-pop:0 1px 0 rgba(24,24,24,.06),0 12px 32px rgba(24,24,24,.12);
+  --focus-ring:0 0 0 2px var(--surface),0 0 0 4px var(--accent);
+  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-6:24px;--space-8:32px;--space-10:40px;--space-12:48px;
+  --radius-sm:4px;--radius-md:8px;--radius-pill:9999px;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#141416;--surface:#1f1f23;--surface-2:#18181b;--line:#2a2a2f;--line-strong:#3a3a42;
+  --muted:#a0a0a6;--text:#d4d4d8;--ink:#ededee;
+  --ok-bg:#16301f;--ok:#6fcf97;--warn-bg:#33240f;--warn:#e8a65e;--bad-bg:#3a1a18;--bad:#f28b82;--info-bg:#1c2a42;--info:#8db4f5;
+  --shadow-subtle:0 1px 2px rgba(0,0,0,.4);--shadow-pop:0 1px 0 rgba(0,0,0,.3),0 12px 32px rgba(0,0,0,.5);
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#141416;--surface:#1f1f23;--surface-2:#18181b;--line:#2a2a2f;--line-strong:#3a3a42;
+  --muted:#a0a0a6;--text:#d4d4d8;--ink:#ededee;
+  --ok-bg:#16301f;--ok:#6fcf97;--warn-bg:#33240f;--warn:#e8a65e;--bad-bg:#3a1a18;--bad:#f28b82;--info-bg:#1c2a42;--info:#8db4f5;
+  --shadow-subtle:0 1px 2px rgba(0,0,0,.4);--shadow-pop:0 1px 0 rgba(0,0,0,.3),0 12px 32px rgba(0,0,0,.5);
+  color-scheme:dark}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--paper);color:var(--text);font:400 16px/1.5 var(--font-sans);-webkit-font-smoothing:antialiased}
+
+.shell{max-width:1180px;margin:0 auto;padding-block:var(--space-10);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;grid-template-columns:200px minmax(0,1fr);gap:var(--space-8);align-items:start}
+.shell.single{grid-template-columns:minmax(0,1fr)}
+.toc{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--space-6));display:flex;flex-direction:column;gap:var(--space-1);max-height:calc(100vh - var(--space-12));overflow-y:auto}
+@media (max-width:900px){.shell{grid-template-columns:minmax(0,1fr);padding-block:var(--space-4)}.toc{display:none}}
+.toc .overline{margin-bottom:var(--space-2)}
+.toc a{font-size:14px;color:var(--text);text-decoration:none;padding:6px var(--space-3);border-radius:var(--radius-sm)}
+.toc a:hover{background:var(--accent-soft);color:var(--accent-strong)}
+.toc a.sub{padding-left:var(--space-6);font-size:13px}
+.toc a.on{background:var(--accent-soft);color:var(--accent-ink);font-weight:600}
+.toc a:focus-visible{outline:none;box-shadow:var(--focus-ring)}
+
+.sheet{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-md);box-shadow:var(--shadow-subtle);padding:var(--space-12) var(--space-12) var(--space-10);min-width:0}
+@media (max-width:640px){.sheet{padding:var(--space-6) var(--space-4)}}
+.sheet section>*{max-width:740px}
+.sheet section>.wide,.sheet section>figure,.sheet section>.table-wrap,.sheet section>.grid,.sheet section>.tabs,.sheet section>.tab-panel{max-width:none}
+
+/* brand bar: the livery logo and the light / dark toggle */
+.brand{display:flex;align-items:center;justify-content:space-between;gap:var(--space-4);margin-bottom:var(--space-8);padding-bottom:var(--space-4);border-bottom:1px solid var(--line)}
+.brand-logo{display:inline-flex;align-items:center;gap:var(--space-3);color:var(--ink);min-width:0}
+.brand-mark{display:inline-flex}
+.brand-mark svg,.brand-mark img{height:28px;width:auto;display:block}
+.brand-name{font-weight:700;font-size:16px;letter-spacing:-.01em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.theme-toggle{font:500 13px/1 var(--font-sans);color:var(--text);background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--radius-pill);padding:7px 12px;cursor:pointer;white-space:nowrap}
+.theme-toggle:hover{border-color:var(--accent-line);color:var(--accent-strong)}
+
+.overline{font:500 12px/1.5 var(--font-sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:32px;line-height:1.25;font-weight:700;letter-spacing:-.01em;color:var(--ink);margin:var(--space-2) 0 var(--space-3);text-wrap:balance}
+h2{font-size:24px;line-height:1.3;font-weight:600;color:var(--ink);margin:var(--space-12) 0 var(--space-3);padding-top:var(--space-8);border-top:1px solid var(--line);text-wrap:balance;scroll-margin-top:var(--space-6)}
+h3{font-size:19px;line-height:1.4;font-weight:600;color:var(--ink);margin:var(--space-8) 0 var(--space-2);text-wrap:balance;scroll-margin-top:var(--space-6)}
+h4{font-size:15px;line-height:1.4;font-weight:600;color:var(--ink);margin:var(--space-6) 0 var(--space-2)}
+p,li{margin:0 0 var(--space-4)}
+li{margin-bottom:var(--space-2)}
+strong{color:var(--ink);font-weight:600}
+a{color:var(--accent-strong)}
+a:hover{color:var(--accent-ink)}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:none;box-shadow:var(--focus-ring);border-radius:var(--radius-sm)}
+code{font:400 .86em/1.4 var(--font-mono);background:var(--line);color:var(--ink);padding:1px 5px;border-radius:var(--radius-sm);overflow-wrap:anywhere}
+pre{font:400 13px/1.5 var(--font-mono);background:var(--surface-2);border:1px solid var(--line-strong);border-radius:var(--radius-md);padding:var(--space-3) var(--space-4);overflow-x:auto}
+pre code{background:none;padding:0;overflow-wrap:normal}
+.lead{font-size:18px;color:var(--text)}
+.foot{margin-top:var(--space-12);padding-top:var(--space-4);border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+
+/* header metadata */
+.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--space-3) var(--space-6);margin:var(--space-6) 0 0;padding:var(--space-4) 0 0;border-top:1px solid var(--line)}
+.meta div{min-width:0}
+.meta dt{font:500 11px/1.5 var(--font-sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.meta dd{margin:2px 0 0;font-size:14px;color:var(--ink);overflow-wrap:anywhere}
+.meta dd a{display:inline-block;margin-right:var(--space-2)}
+
+/* status tags: put data-status on the tag's parent */
+.tag{display:inline-block;font-size:12px;line-height:1.5;padding:1px 10px;border-radius:24px;white-space:nowrap;font-weight:600;background:var(--line);color:var(--text)}
+[data-status="in-review"] .tag,[data-status="proposed"] .tag,[data-status="open"] .tag{background:var(--info-bg);color:var(--info)}
+[data-status="approved"] .tag{background:var(--accent-soft);color:var(--accent-ink)}
+[data-status="building"] .tag,[data-status="warn"] .tag,[data-status="closed"] .tag{background:var(--warn-bg);color:var(--warn)}
+[data-status="shipped"] .tag,[data-status="accepted"] .tag,[data-status="applied"] .tag,[data-status="pass"] .tag,[data-status="up"] .tag{background:var(--ok-bg);color:var(--ok)}
+[data-status="superseded"] .tag,[data-status="fail"] .tag,[data-status="down"] .tag{background:var(--bad-bg);color:var(--bad)}
+
+/* callouts and state markers */
+.state{display:inline-block;font:500 11px/1.5 var(--font-sans);letter-spacing:.08em;text-transform:uppercase;padding:1px 8px;border-radius:var(--radius-sm);vertical-align:2px;margin-right:var(--space-2)}
+.state.current{background:var(--line);color:var(--muted)}
+.state.proposed{background:var(--accent-soft);color:var(--accent-strong)}
+.callout{border:1px solid var(--line-strong);border-left:4px solid var(--accent);border-radius:var(--radius-md);padding:var(--space-3) var(--space-4);margin:var(--space-4) 0;background:var(--surface-2)}
+.callout.warn{border-left-color:var(--warn)}
+.callout.bad{border-left-color:var(--bad)}
+.callout.ok{border-left-color:var(--ok)}
+.callout>:last-child{margin-bottom:0}
+
+/* tables */
+.table-wrap{overflow-x:auto;border:1px solid var(--line-strong);border-radius:var(--radius-md);margin:var(--space-4) 0 var(--space-6)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{background:var(--surface-2);color:var(--muted);font-weight:600;text-align:left;padding:var(--space-3) var(--space-4);border-bottom:1px solid var(--line-strong);white-space:nowrap}
+td{padding:var(--space-3) var(--space-4);border-bottom:1px solid var(--line);vertical-align:top;color:var(--text)}
+tr:last-child td{border-bottom:0}
+td.num,th.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+/* The interview record on a phone: each row is a small card, with the question, then the answer,
+   then the source. Three columns do not fit in 390 px. */
+@media (max-width:640px){
+  table.interview,table.interview tbody,table.interview tr,table.interview td{display:block}
+  table.interview thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  table.interview tr{padding:var(--space-3) var(--space-4);border-bottom:1px solid var(--line)}
+  table.interview tr:last-child{border-bottom:0}
+  table.interview td{padding:0;border:0;overflow-wrap:anywhere}
+  table.interview td:first-child{font-weight:600;color:var(--ink);margin-bottom:var(--space-1)}
+  table.interview td:nth-child(3){margin-top:var(--space-2);font-size:13px;color:var(--muted)}
+  table.interview td:nth-child(3)::before{content:"Source: ";font-weight:600}
+}
+
+/* cards and grids */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:var(--space-3);margin:var(--space-4) 0 var(--space-6)}
+.card{border:1px solid var(--line-strong);border-radius:var(--radius-md);padding:var(--space-4);background:var(--surface);min-width:0;scroll-margin-top:var(--space-6)}
+.card>:last-child{margin-bottom:0}
+.card h3,.card h4{margin-top:0}
+.card:target{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.id{font:600 12px/1.5 var(--font-mono);background:var(--accent-soft);color:var(--accent-ink);padding:2px 8px;border-radius:var(--radius-sm);margin-right:var(--space-2);vertical-align:1px;white-space:nowrap}
+
+/* tabs: .tabs > button[data-tab="x"], then .tab-panel[data-tab="x"] */
+.tabs{display:flex;flex-wrap:wrap;gap:var(--space-1);border-bottom:1px solid var(--line-strong);margin:var(--space-6) 0 var(--space-4)}
+.tabs button{font:500 14px/1 var(--font-sans);color:var(--muted);background:none;border:0;border-bottom:2px solid transparent;padding:10px 12px;margin-bottom:-1px;cursor:pointer}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected="true"]{color:var(--accent-ink);border-bottom-color:var(--accent);font-weight:600}
+
+/* form controls for filters */
+.filter,select.filter{font:400 14px/1.4 var(--font-sans);color:var(--ink);background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--radius-md);padding:8px 12px;max-width:100%}
+
+figure{margin:var(--space-6) 0}
+figcaption{font-size:13px;color:var(--muted);margin-top:var(--space-2)}
+img{max-width:100%;height:auto}
+.clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+@media print{.toc,.theme-toggle,.tabs{display:none}.shell{display:block;padding:0}.sheet{border:0;box-shadow:none;padding:0}body{background:#fff}}
+
+/* PRD and ADR styles. `skillsaw prd build` and `skillsaw adr build` inline this file after base.css.
+   It has only the parts that base.css does not have. Colour comes from the base variables, so the
+   livery of the host repo themes each part. */
+
+/* state marker of a section heading: <h2 data-state="current">. The text is not in the DOM, so the
+   contents rail shows the heading only. */
+h2[data-state]::before{display:inline-block;font:500 11px/1.5 var(--font-sans);letter-spacing:.08em;text-transform:uppercase;padding:1px 8px;border-radius:var(--radius-sm);vertical-align:4px;margin-right:var(--space-2)}
+h2[data-state="current"]::before{content:"As-is";background:var(--line);color:var(--muted)}
+h2[data-state="proposed"]::before{content:"To-be";background:var(--accent-soft);color:var(--accent-strong)}
+[data-status="rejected"] .tag,[data-status="deprecated"] .tag{background:var(--line);color:var(--text)}
+
+/* cards: requirements, work items, future work, decisions */
+.req,.work,.future,.decision{border:1px solid var(--line-strong);border-radius:var(--radius-md);padding:var(--space-4);margin:0 0 var(--space-3);scroll-margin-top:var(--space-6)}
+.req h3,.work h3,.future h3,.decision h3,.prior h3{margin:0 0 var(--space-2);font-size:16px}
+.req:target,.work:target,.future:target,.decision:target{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.req-id,.future-id,.decision-id,.work-id{font:600 12px/1.5 var(--font-mono);background:var(--accent-soft);color:var(--accent-ink);padding:2px 8px;border-radius:var(--radius-sm);margin-right:var(--space-2);vertical-align:1px}
+.work-id{background:var(--line);color:var(--ink)}
+.ac{list-style:none;padding:0;margin:var(--space-2) 0 0;display:grid;gap:var(--space-2)}
+/* Gherkin: one step on each line, with the keywords in one column */
+.ac li{margin:0;padding:var(--space-2) var(--space-3);background:var(--surface-2);border-radius:var(--radius-sm);font-size:14px;line-height:1.7}
+.ac b{display:inline-block;width:4.2em;font:600 11px/1.5 var(--font-sans);letter-spacing:.06em;text-transform:uppercase;color:var(--accent-strong)}
+.work>p,.future>p{margin-bottom:var(--space-3)}
+.work-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:var(--space-2) var(--space-4);margin:0;padding-top:var(--space-3);border-top:1px solid var(--line)}
+.work-meta div{min-width:0}
+.work-meta dt{font:500 11px/1.5 var(--font-sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.work-meta dd{margin:2px 0 0;font-size:14px;color:var(--ink);overflow-wrap:anywhere}
+.work-new{color:var(--muted)}
+.future .decides{padding:var(--space-2) var(--space-3);background:var(--surface-2);border-radius:var(--radius-sm)}
+
+/* diagrams */
+figure.uml{margin:var(--space-6) 0 var(--space-8);border:1px solid var(--line);border-radius:var(--radius-md);background:var(--surface-2);overflow:hidden}
+figure.uml>figcaption{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-2) var(--space-4);margin:0;padding:var(--space-3) var(--space-4);border-bottom:1px solid var(--line);background:var(--surface)}
+.uml-title{font-size:15px;font-weight:600;color:var(--ink)}
+.uml-bar{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center}
+.uml-group{display:inline-flex;border:1px solid var(--line-strong);border-radius:var(--radius-md);overflow:hidden}
+.uml-bar button{font:500 13px/1 var(--font-sans);color:var(--text);background:var(--surface);border:0;padding:7px 10px;cursor:pointer;min-width:32px}
+.uml-group button+button{border-left:1px solid var(--line-strong)}
+.uml-bar button:hover{background:var(--accent-soft);color:var(--accent-ink)}
+.uml-bar button[aria-pressed="true"]{background:var(--accent);color:var(--surface)}
+.uml-step-label{font-size:13px;color:var(--text);font-variant-numeric:tabular-nums;max-width:28ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.uml-body{display:grid;grid-template-columns:minmax(0,1fr)}
+.uml-view{position:relative;overflow:hidden;min-height:160px;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.uml-view.dragging{cursor:grabbing}
+.uml-view svg{display:block;transform-origin:0 0;max-width:none!important}
+.uml-hint{margin-left:auto;font-style:normal;color:var(--muted)}
+.uml-error{padding:var(--space-4);color:var(--bad);background:var(--bad-bg);font:13px/1.5 var(--font-mono);white-space:pre-wrap}
+.uml-legend{display:flex;flex-wrap:wrap;gap:var(--space-3);padding:var(--space-2) var(--space-4);border-top:1px solid var(--line);font-size:12px;color:var(--text);background:var(--surface)}
+.uml-legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px;border:2px solid currentColor}
+.uml-legend .added{color:var(--ok)}
+.uml-legend .changed{color:var(--warn)}
+.uml-legend .removed{color:var(--bad)}
+.uml-legend .linked{color:var(--accent-strong)}
+.uml-legend .missing{color:var(--bad);font-weight:600}
+.uml-legend .linked::before,.uml-legend .missing::before{border-radius:50%}
+
+/* each element opens its explanation; an element with no explanation has a red glow, so that the author sees it */
+.uml-hit{cursor:pointer}
+.uml-hit:hover,.uml-hit.uml-hover,.uml-hit:focus,.uml-hit.uml-sel{outline:none;filter:drop-shadow(0 0 5px var(--accent))}
+.uml-hit.uml-missing{filter:drop-shadow(0 0 2px var(--bad))}
+.uml-panel.is-missing h4 span,.uml-panel.is-missing p{color:var(--bad)}
+.uml-tip{position:fixed;z-index:30;max-width:280px;pointer-events:none;background:var(--ink);color:var(--surface);font-size:12px;line-height:1.4;padding:6px 8px;border-radius:var(--radius-sm);box-shadow:var(--shadow-pop)}
+.uml-tip b{display:block;font-size:13px}
+.uml-panel{border-top:1px solid var(--line);background:var(--surface);padding:var(--space-4);font-size:14px}
+.uml-panel h4{margin:0 0 var(--space-2);font-size:15px;color:var(--ink);display:flex;justify-content:space-between;gap:var(--space-3)}
+.uml-panel h4 button{font:inherit;font-size:13px;background:none;border:0;color:var(--muted);cursor:pointer}
+.uml-panel p{margin:0 0 var(--space-2)}
+.uml-panel .why{border-left:3px solid var(--accent);padding-left:var(--space-3)}
+.uml-panel .chips{display:flex;flex-wrap:wrap;gap:var(--space-2);margin:var(--space-2) 0 0;padding:0;list-style:none}
+.uml-panel .chips li{margin:0}
+
+/* sequence steps */
+.uml-dim{opacity:.2;transition:opacity .15s}
+.uml-dim.uml-hover{opacity:.9}
+.uml-now{stroke:var(--accent)!important;stroke-width:2.5px!important}
+text.uml-now,.uml-now text{fill:var(--accent)!important;stroke:none!important;font-weight:600}
+
+/* full screen: a class, not the Fullscreen API, so that phones and embedded viewers work the same */
+figure.uml.is-full{position:fixed;inset:0;z-index:20;margin:0;border-radius:0;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+figure.uml.is-full .uml-body{flex:1;min-height:0}
+figure.uml.is-full .uml-body:has(.uml-panel:not([hidden])){grid-template-columns:minmax(0,1fr) minmax(0,320px)}
+figure.uml.is-full .uml-view{max-height:none;height:100%;touch-action:none}
+figure.uml.is-full .uml-panel{border-top:0;border-left:1px solid var(--line);overflow-y:auto}
+@media (max-width:640px){
+  figure.uml.is-full .uml-body:has(.uml-panel:not([hidden])){grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,40%)}
+  figure.uml.is-full .uml-panel{border-left:0;border-top:1px solid var(--line)}
+}
+/* ER entities and classes that prd.js marks from the current and proposed sources */
+.uml-view g.uml-diff-added :is(rect,path,polygon){stroke:var(--ok)!important;stroke-width:2.5px!important}
+.uml-view g.uml-diff-changed :is(rect,path,polygon){stroke:var(--warn)!important;stroke-width:2.5px!important}
+.uml-view g.uml-diff-removed :is(rect,path,polygon){stroke:var(--bad)!important;stroke-width:2.5px!important;stroke-dasharray:5 4}
+/* the work items are a gantt chart with no real dates, so the axis labels are hidden */
+figure.work-graph .tick text{display:none}
+
+/* compliance regimes: the Applies tag follows data-applies of the row */
+[data-applies="yes"] .tag{background:var(--warn-bg);color:var(--warn)}
+[data-applies="no"] .tag{background:var(--line);color:var(--text)}
+[data-applies="tbd"] .tag{background:var(--bad-bg);color:var(--bad)}
+table.regimes td:first-child{font-weight:600;color:var(--ink);white-space:nowrap}
+
+/* user interface: before and after screens, each an image or a mock-up page in a frame */
+figure.screen{margin:var(--space-6) 0 var(--space-8);border:1px solid var(--line);border-radius:var(--radius-md);background:var(--surface-2);overflow:hidden}
+figure.screen>.screen-title{display:block;padding:var(--space-3) var(--space-4);border-bottom:1px solid var(--line);background:var(--surface);font-size:15px;font-weight:600;color:var(--ink)}
+.screen-states{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-4);padding:var(--space-4)}
+.screen-state{min-width:0;display:grid;gap:var(--space-2);align-content:start}
+.screen-state::before{font:500 11px/1.5 var(--font-sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.screen-state[data-state="current"]::before{content:"Before"}
+.screen-state[data-state="proposed"]::before{content:"After";color:var(--accent-strong)}
+.screen-state[data-state="proposed"]:only-child::before{content:"Proposed"}
+.screen-state img,.prior img{display:block;max-width:100%;height:auto;border:1px solid var(--line-strong);border-radius:var(--radius-md)}
+.screen-state iframe,.prior iframe{display:block;width:100%;aspect-ratio:16 / 10;border:1px solid var(--line-strong);border-radius:var(--radius-md);background:#fff}
+.screen-state iframe[data-shape="phone"],.prior iframe[data-shape="phone"]{width:min(100%,390px);aspect-ratio:9 / 19;justify-self:center}
+.screen ol.pins{margin:0;padding:var(--space-3) var(--space-4) var(--space-3) var(--space-10);border-top:1px solid var(--line);background:var(--surface);font-size:14px}
+.screen ol.pins li{margin:0 0 var(--space-1)}
+.screen ol.pins li::marker{font-weight:700;color:var(--accent-strong)}
+
+/* link to the walkthrough */
+a.walkthrough{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--space-1) var(--space-3);margin:var(--space-4) 0;padding:var(--space-3) var(--space-4);border:1px solid var(--accent-line);border-radius:var(--radius-md);background:var(--accent-soft);color:var(--accent-ink);font-weight:600;text-decoration:none}
+a.walkthrough::after{content:"Open \2197";margin-left:auto;font-size:13px;color:var(--accent-strong)}
+a.walkthrough span{font-weight:400;font-size:14px;color:var(--text)}
+a.walkthrough[href=""]{pointer-events:none;border-style:dashed;background:transparent}
+a.walkthrough[href=""]::after{content:"Not made yet";color:var(--muted)}
+
+/* prior art */
+.priors{display:grid;gap:var(--space-3);margin:var(--space-4) 0}
+.prior{border:1px solid var(--line-strong);border-radius:var(--radius-md);padding:var(--space-4);min-width:0}
+.prior p{margin:0 0 var(--space-2);font-size:14px}
+.prior p:last-child{margin-bottom:0}
+.prior-where{font-size:13px;color:var(--muted)}
+.prior-shot{margin:0 0 var(--space-3)}
+.prior .source{font-size:13px}
+.prior[data-kind]::before{display:inline-block;margin-bottom:var(--space-2);font:500 11px/1.5 var(--font-sans);letter-spacing:.08em;text-transform:uppercase;padding:1px 8px;border-radius:var(--radius-pill);background:var(--line);color:var(--text)}
+.prior[data-kind="competitor"]::before{content:"Competitor"}
+.prior[data-kind="standard"]::before{content:"UX standard"}
+
+/* alternatives: one card for each decision, with the chosen option marked */
+.decision[data-kind]::before{content:attr(data-kind);float:right;font:500 11px/1.5 var(--font-sans);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);border:1px solid var(--line-strong);border-radius:var(--radius-pill);padding:1px 8px}
+table.options td:first-child{font-weight:500}
+table.options tr.chosen td{background:var(--accent-soft);color:var(--ink)}
+table.options tr.chosen td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+table.options tr.chosen td:first-child::after{content:"Chosen";margin-left:var(--space-2);font:600 11px/1.5 var(--font-sans);background:var(--accent);color:var(--surface);padding:1px 8px;border-radius:var(--radius-pill);vertical-align:1px}
+table.options tr.do-nothing td{color:var(--muted)}
+.decision .revisit,.decision .adr,.decision .review{margin:var(--space-2) 0 0;font-size:14px;color:var(--text)}
+
+/* data model and API: an endpoint opens to its semantics and its request and response */
+.data-model,.api,.frontend{margin:var(--space-6) 0 0}
+details.endpoint{border:1px solid var(--line-strong);border-radius:var(--radius-md);margin:0 0 var(--space-2);scroll-margin-top:var(--space-6)}
+details.endpoint>summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--space-2) var(--space-3);padding:var(--space-3) var(--space-4);cursor:pointer;list-style:none}
+details.endpoint>summary::-webkit-details-marker{display:none}
+details.endpoint>summary::before{content:"▸";color:var(--muted);transition:transform .15s}
+details.endpoint[open]>summary::before{transform:rotate(90deg)}
+details.endpoint>summary:focus-visible{outline:none;box-shadow:var(--focus-ring);border-radius:var(--radius-md)}
+details.endpoint .method{font:600 12px/1.5 var(--font-mono);padding:1px 8px;border-radius:var(--radius-sm);background:var(--line);color:var(--text)}
+details.endpoint[data-change="added"] .method{background:var(--ok-bg);color:var(--ok)}
+details.endpoint[data-change="changed"] .method{background:var(--warn-bg);color:var(--warn)}
+details.endpoint[data-change="removed"] .method{background:var(--bad-bg);color:var(--bad)}
+details.endpoint[data-change="removed"] .route{text-decoration:line-through}
+details.endpoint[data-change="removed"] .signature{text-decoration:line-through}
+details.endpoint .signature,details.endpoint .route{font:500 13px/1.5 var(--font-mono);color:var(--ink);background:none;padding:0;overflow-wrap:anywhere}
+details.endpoint .purpose{color:var(--muted);font-size:14px}
+details.endpoint>summary::after{margin-left:auto;font:500 11px/1.5 var(--font-sans);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+details.endpoint[data-change="added"]>summary::after{content:"Added"}
+details.endpoint[data-change="changed"]>summary::after{content:"Changed"}
+details.endpoint[data-change="removed"]>summary::after{content:"Removed"}
+details.endpoint>:not(summary){padding:0 var(--space-4) var(--space-4)}
+details.endpoint .exchange{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:var(--space-3)}
+details.endpoint pre{margin:var(--space-1) 0 0;padding:var(--space-3);border-radius:var(--radius-sm);font:12px/1.6 var(--font-mono);overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+details.endpoint ins{text-decoration:none;background:var(--ok-bg);color:var(--ok)}
+details.endpoint del{background:var(--bad-bg);color:var(--bad)}
+
+dl.glossary{display:grid;grid-template-columns:minmax(120px,max-content) 1fr;gap:var(--space-2) var(--space-6);margin:0}
+dl.glossary div{display:contents}
+dl.glossary dt{font-weight:600;color:var(--ink)}
+dl.glossary dd{margin:0;color:var(--text)}
+@media (max-width:600px){dl.glossary{grid-template-columns:1fr}dl.glossary dd{margin-bottom:var(--space-2)}}
+
+/* interview record */
+table.interview td:first-child{color:var(--ink)}
+@media (min-width:641px){table.interview td:first-child{width:45%}}
+ul.assumptions li::marker{color:var(--accent-strong)}
+@media print{figure.uml .uml-bar,.uml-hint{display:none}}
+.decision .review[data-state="in-review"]::before{content:"In review";display:inline-block;font:600 11px/1.5 var(--font-sans);text-transform:uppercase;letter-spacing:.06em;background:var(--info-bg);color:var(--info);border-radius:var(--radius-pill);padding:0 8px;margin-right:var(--space-2)}
+</style><!-- /skillsaw:style --><!-- skillsaw:crumbs --><nav class="sk-crumbs" aria-label="Breadcrumb"><ol><li><a href="https://ember-workbench.dev/knowledge-base/">Ember Workbench</a></li><li><a href="https://claude.ai/artifact/SiLbSr9aCZ3hNxT7wdhuY4#group-plan">Plans</a></li><li><a href="https://ember-workbench.dev/joinery/docs/prd/2026-11-11-joinery-plan/index.html">Joinery: shadcn/ui for Ember, as a Formwright sibling</a></li><li><span aria-current="page">The template is the configuration</span></li></ol></nav><style>.sk-crumbs{max-width:1180px;margin:0 auto;padding:12px max(16px,env(safe-area-inset-left,0px)) 0;font-size:13px;color:var(--muted)}.sk-crumbs ol{display:flex;flex-wrap:wrap;gap:4px;list-style:none;margin:0;padding:0}.sk-crumbs li+li::before{content:"\203A";margin-right:4px;color:var(--muted)}.sk-crumbs a{color:var(--accent);text-decoration:none}.sk-crumbs a:hover{text-decoration:underline}.sk-crumbs [aria-current]{color:var(--muted)}</style><script type="application/json" class="sk-nav">{"here":"prd/2026-12-04-template-configuration","kb":"https://claude.ai/artifact/SiLbSr9aCZ3hNxT7wdhuY4","groups":[{"title":"Plans","projects":[{"title":"Joinery: shadcn/ui for Ember, as a Formwright sibling","href":"https://claude.ai/artifact/SiLbSr9aCZ3hNxT7wdhuY4#p-prd-2026-11-11-joinery-plan","docs":[{"key":"prd/2026-11-11-joinery-plan","label":"PRD","title":"Joinery: shadcn/ui for Ember, as a Formwright sibling","href":"https://ember-workbench.dev/joinery/docs/prd/2026-11-11-joinery-plan/index.html"},{"key":"prd/2026-12-04-template-configuration","label":"PRD","title":"The template is the configuration","href":"#"}]},{"title":"Plan: copy components into your app (npx ember-joinery add)","href":"https://claude.ai/artifact/SiLbSr9aCZ3hNxT7wdhuY4#p-prd-2026-11-20-copy-components-cli","docs":[{"key":"prd/2026-11-20-copy-components-cli","label":"PRD","title":"Plan: copy components into your app (npx ember-joinery add)","href":"https://ember-workbench.dev/joinery/docs/prd/2026-11-20-copy-components-cli/index.html"}]}]},{"title":"Not placed","projects":[{"title":"Camera Controls","href":"https://claude.ai/artifact/SiLbSr9aCZ3hNxT7wdhuY4#p-one-pager-2026-12-08-camera-controls","docs":[{"key":"one-pager/2026-12-08-camera-controls","label":"One-pager","title":"Camera Controls","href":"https://ember-workbench.dev/joinery/docs/one-pagers/2026-12-08-camera-controls/index.html"},{"key":"prd/2026-12-08-camera-controls","label":"PRD","title":"Camera Controls","href":"https://ember-workbench.dev/joinery/docs/prd/2026-12-08-camera-controls/index.html"},{"key":"adr/0001-joinery-only-parts-in-core","label":"ADR","title":"Joinery-Only Camera Parts Go Into Core","href":"https://ember-workbench.dev/joinery/docs/adr/0001-joinery-only-parts-in-core/index.html"},{"key":"adr/0002-three-js-renderer","label":"ADR","title":"The Scene Add-On Renders With Three.js","href":"https://ember-workbench.dev/joinery/docs/adr/0002-three-js-renderer/index.html"}]},{"title":"Joinery Auth","href":"https://claude.ai/artifact/SiLbSr9aCZ3hNxT7wdhuY4#p-prd-2026-12-08-auth","docs":[{"key":"prd/2026-12-08-auth","label":"PRD","title":"Joinery Auth","href":"https://claude.ai/artifact/WsajvrE864KZwhdDFjZe91"}]}]}]}</script><script type="application/json" class="sk-share">{"key":"prd/2026-12-04-template-configuration","title":"The template is the configuration","publicBase":"https://ember-workbench.dev/joinery","links":[{"kind":"public","url":"https://ember-workbench.dev/joinery/docs/prd/2026-12-04-template-configuration/index.html"}]}</script><!-- /skillsaw:crumbs -->
+
+<div class="shell">
+<nav class="toc" aria-label="Contents"></nav>
+<main class="sheet">
+
+<header>
+  <div class="overline">Product requirements</div>
+  <h1>The template is the configuration</h1>
+  <p class="lead">An app writes the columns of a Joinery data table and the series of a chart in its template. Each other Joinery part that takes content or structure in JS gets a template form too.</p>
+  <dl class="meta">
+    <div><dt>Status</dt><dd data-meta="status" data-status="building"><span class="tag">Building</span></dd></div>
+    <div><dt>Owner</dt><dd data-meta="owner">Joe Gaudet</dd></div>
+    <div><dt>Created</dt><dd data-meta="created"><time>2026-12-04</time></dd></div>
+    <div><dt>Updated</dt><dd data-meta="updated"><time>2026-12-05</time></dd></div>
+    <div><dt>One-pager</dt><dd data-meta="one-pager">None</dd></div>
+    <div><dt>Related</dt><dd data-meta="related"><a href="https://ember-workbench.dev/ember-lattice/docs/prd/2026-12-04-template-configuration/index.html">Lattice PRD: The template is the configuration</a></dd></div>
+  </dl>
+</header>
+
+<section id="summary">
+  <h2>Summary</h2>
+  <p>A team review of a Lattice example said that "the template is the configuration", and the maintainer agreed. An audit of Joinery found the same problem in two places and a smaller form of it in four more. The data table needs a JS table, a column array and one component for each custom cell or header. The chart needs a JS config object for the label and the colour of each series. This PRD adds a template form to the data table, the chart, the questionnaire, the rich text toolbar and four Formwright choice controls. The upstream shapes stay, so the parity with shadcn/ui and the copy CLI do not change. It has 12 functional and 5 non-functional requirements in 11 work items, one spike and two stretch goals. The most risk is in the cell blocks of the data table. Glimmer cannot pass a block as a value, so spike FW-1 must prove one render and the cost.</p>
+  <p><strong>Changes during the build</strong></p>
+  <ul>
+    <li>2026-12-05: Joe Gaudet approved the plan (DEC-1) and asked to build it. The template form is the default of each guide page. FW-2 and FW-3 stay out of scope. The release is a minor release.</li>
+    <li>FW-1 passes. The test renders 1,000 rows by 10 columns, with blocks in 5 columns, on a development build. The template form takes 3,665 ms and the upstream shape takes 3,497 ms (median of 3 runs): a ratio of 1.05. The first render and an <code>if</code> that adds a column give no backtracking assertion. A column that an <code>if</code> adds later goes to its place in the template.</li>
+    <li>DEC-4 changed: row mode replaces cell mode. The table renders the block one time in each body row, and each declaration renders its own cell. So the headers and the cells follow the template order. The column order state and the pinning state of the table do not change that order. Visibility stays with the table. Joe Gaudet agreed on 2026-12-05.</li>
+    <li>NFR-4 passes: the template form adds 3,043 B gzip to <code>@ember-joinery/data-table</code>. The limit is 3,072 B. The package is 5,636 B gzip.</li>
+    <li>The development checks of the data table use <code>@embroider/macros</code>, a new dependency of the package.</li>
+    <li><code>DataTableHarness</code> has <code>scrollToEnd()</code>, for the sentinel of <code>&lt;:bodyEnd&gt;</code>. The name comes from the <code>ListHarness</code> of Lattice.</li>
+    <li>FR-9 correction: Next of a questionnaire stays enabled, as before this work. On a required item with no answer, Next keeps the item and shows its error. The acceptance test of FR-9 said that Next is disabled.</li>
+    <li>The questionnaire renders its block two times: one time outside the page, where the items declare themselves, and one time in the page. The headless <code>Questionnaire</code> of the primitives still needs <code>@items</code>.</li>
+    <li>FR-12: two guide examples use <code>createTable(</code>, and the test of FR-12 expected one. They are <code>data-table-upstream</code> and the <code>dashboard-01</code> block. Each row of the block needs a drag-handle modifier, and the template form has no part for it. The counting test records this exception.</li>
+    <li>77 of the 78 chart examples use <code>chart.Series</code>. <code>chart-pie-interactive</code> keeps <code>@config</code>, because its <code>ChartStyle</code> is outside the chart. <code>chart-tooltip</code> has no chart.</li>
+    <li>The default groups of the rich text toolbar are <code>role="group"</code> elements. Before, they were toggle group roots. A <code>&lt;button&gt;</code> of the app in the toolbar joins the arrow keys: <code>RovingFocus</code> has <code>adopt</code> and <code>isItem</code> for this. Undo and redo have a 4 px gap. The history group has no <code>data-test-jn-value</code>.</li>
+    <li>The combobox and the native select give their option block only the option, as the toggle group does. The block of a choice list always puts the option in <code>FieldContent</code>.</li>
+    <li>NFR-2 passes: <code>pnpm parity --require-complete</code> passes. The template-form demo of the data table has the same pixels as the old demo, in light and dark.</li>
+    <li>Open: a server render (FastBoot) has no <code>document</code>, so the declarations cannot register. There, a data table needs <code>@table</code> and a questionnaire needs <code>@items</code>.</li>
+    <li>Open: when an <code>each</code> changes the order of its items, the columns and the questionnaire items keep their first order.</li>
+  </ul>
+</section>
+
+<section id="glossary">
+  <h2>Glossary</h2>
+  <dl class="glossary">
+    <div><dt>Template form</dt><dd>The new API: the app declares columns, series, items or tools as components in its <code>.gts</code> template.</dd></div>
+    <div><dt>Upstream shape</dt><dd>The API of today, which follows shadcn/ui and its React libraries: <code>createTable</code> with column objects, and <code>@config</code> with a <code>ChartConfig</code> object.</dd></div>
+    <div><dt>Declaration</dt><dd>A yielded component, such as <code>&lt;t.Column&gt;</code> or <code>&lt;chart.Series&gt;</code>, that renders no DOM. Its args and blocks configure its parent.</dd></div>
+    <div><dt>Part registry</dt><dd>The object of one parent that keeps its declarations in template order. The chart has one today.</dd></div>
+    <div><dt>Content and structure</dt><dd>What the user sees and in which order: labels, colours, icons, markup, and the set and order of parts.</dd></div>
+    <div><dt>Data function</dt><dd>A function that reads a value or makes text from a value: an accessor, <code>@format</code>, a formatter, a filter or an accessible-name callback.</dd></div>
+  </dl>
+</section>
+
+<section id="problem">
+  <h2>Problem and context</h2>
+  <p>On 2026-12-04 a team review of the Lattice guide said: "the template is the configuration". The JS table form of the guide example "breaks the abstraction", and the maintainer agreed. The review asked for the same check in Joinery. Decision 11 of the Joinery plan already says "Yielded parts". The audit found these exceptions.</p>
+  <ul>
+    <li><b>Data table.</b> <code>DataTable</code> has one data argument, <code>@table</code>, "from <code>createTable()</code>" (<code class="path">packages/data-table/src/components/data-table.gts:121</code>). The demo (now the example <code>data-table-upstream</code>) makes 4 state fields, one feature set and a table in a class (<code class="path">docs-app/app/examples/data-table-upstream.gts:219</code>). Its column array has 9 <code>flexComponent</code> calls (<code class="path">docs-app/app/examples/data-table-upstream.gts:181</code>). Each custom cell and header is a separate component, so the file has 10 templates. The app then writes the header loop and the body loop with <code>FlexRender</code> (<code class="path">docs-app/app/examples/data-table-upstream.gts:283</code>).</li>
+    <li><b>Chart.</b> <code>ChartContainer</code> requires <code>@config</code>, a JS object with the label, the icon and the colour of each series (<code class="path">packages/chart/src/components/chart-container.gts:50</code>, <code class="path">packages/chart/src/types.ts:33</code>). 79 guide examples declare <code>chartConfig ... satisfies ChartConfig</code> at module scope.</li>
+    <li><b>Questionnaire.</b> <code>@items</code> repeats the names, the required flags and the fixed answers of the items that the template renders (<code class="path">packages/ember/src/components/questionnaire.gts:642</code>). Without it, progress and the shortcuts are wrong on the first render. All 15 examples pass it.</li>
+    <li><b>Rich text editor.</b> <code>@toolbar</code> is an array of tool names, in the order of their groups (<code class="path">packages/tiptap/src/components/rich-text-editor/index.gts:53</code>). An app cannot add its own button between two tools.</li>
+    <li><b>Formwright choice controls.</b> The radio group, the checkbox group, the combobox and the native select show each option from accessors such as <code>optionDescription</code> (<code class="path">packages/formwright/src/controls/radio-group.gts:39</code>). The select and the toggle group controls already take a block for the options (<code class="path">packages/formwright/src/controls/select.gts:22</code>, <code class="path">packages/formwright/src/controls/toggle-group.gts:29</code>).</li>
+  </ul>
+  <p>The audit found no problem in the other components. Most take yielded parts. The values that stay in JS are data: rows, items, options, dates and data functions.</p>
+</section>
+
+<section id="goals">
+  <h2>Goals and non-goals</h2>
+  <h3 id="goals-in">Goals</h3>
+  <ul>
+    <li>The guide shows the template form first on the page of each changed component. These are the data table, the chart, the questionnaire, the rich text editor and the choice controls.</li>
+    <li>For each column option of the data-table demo, the template form makes the same column def as the upstream shape. One test compares them.</li>
+    <li>The first render has the headers, the series colours and the progress of the questionnaire. No part renders twice.</li>
+    <li>Each parity mapping keeps its result in light and dark, and <code>--require-complete</code> passes.</li>
+    <li>The change is additive: each upstream shape keeps working, so each package gets a minor release.</li>
+  </ul>
+  <h3 id="goals-out">Non-goals</h3>
+  <ul>
+    <li>No removal of <code>createTable</code>, <code>FlexRender</code>, <code>flexComponent</code>, <code>@config</code> or <code>@toolbar</code>. They are the upstream shapes, and the shadcn guide uses them.</li>
+    <li>No change to data functions: accessors, <code>@format</code>, the tick formatters, the calendar formatters, the filters and the accessible-name callbacks stay functions (DEC-2).</li>
+    <li>No change to the imperative <code>toast()</code> API (<code class="path">packages/primitives/src/toast/state.ts:598</code>). It follows Sonner, and a toast can already show a component.</li>
+    <li>No change to the Formwright <code>Field</code> API in <code>ember-workbench/ember-formwright</code>. The work uses <code>field.Control</code>, which takes a block today.</li>
+    <li>No move of the data table onto Lattice. The Lattice plan owns that question.</li>
+  </ul>
+</section>
+
+<section id="customers">
+  <h2>Customers</h2>
+  <ul class="customers">
+    <li>Ember app developers who show a data table: they write the columns, the cells and the headers in one template. They need no table in a class.</li>
+    <li>Ember app developers who show a chart: they declare each series with its label and colour next to the chart.</li>
+    <li>Apps that use the upstream shapes today: no change. They can move one component at a time.</li>
+    <li>Users of <code>npx ember-joinery add</code>: the copied components get the template form with the same imports.</li>
+    <li>Apps that move from the data table to Lattice: the column args have the same names (DEC-3).</li>
+  </ul>
+</section>
+
+<section id="stakeholders">
+  <h2>Internal stakeholders</h2>
+  <p>Joe Gaudet, maintainer: approves the change to the plan, the API names and the scope. The reviewer of 2026-12-04: reviews the template form. The Lattice track: the shared column names and the result of its spike on cell blocks.</p>
+</section>
+
+<section id="users">
+  <h2>Users and scenarios</h2>
+  <ul>
+    <li>An app developer writes a payments table with a selection column and a status column. A sortable email column has a lowercase cell, and an amount column has a currency format. The file has one template and no class.</li>
+    <li>An app developer writes a bar chart with two series. Each <code>chart.Series</code> gives the label and the colour that the tooltip and the legend show.</li>
+    <li>An app developer loads more rows when the user scrolls to the end of the table. A sentinel in the <code>&lt;:bodyEnd&gt;</code> block appends the next page to <code>@data</code>.</li>
+    <li>Error case: two columns have the same <code>@id</code>. The table asserts in development with the id and the table name.</li>
+  </ul>
+  <figure class="uml" id="fig-use-cases" data-title="Use cases" data-new>
+    <script type="text/x-mermaid">
+      flowchart LR
+        Dev([App developer]) --> Cols((Declare table columns))
+        Dev --> Series((Declare chart series))
+        Dev --> Parts((Write items, tools and options as parts))
+        Dev --> Upstream((Use the upstream shape))
+        Copy([Copy CLI user]) --> Parts
+    </script>
+    <script type="application/json" class="uml-details">
+      {"Dev": {"title": "App developer", "summary": "Writes the template.", "body": "An Ember developer who writes a .gts file.", "reqs": ["FR-1"]},
+       "Cols": {"title": "Declare table columns", "summary": "t.Column for each column.", "body": "The args give the column def. The blocks give the cell and the header content.", "reqs": ["FR-1", "FR-2", "FR-3"]},
+       "Series": {"title": "Declare chart series", "summary": "chart.Series for each key.", "body": "The args give the label, the colour and the icon of one config key.", "reqs": ["FR-8"]},
+       "Parts": {"title": "Items, tools and options as parts", "summary": "Questionnaire, toolbar and choice controls.", "body": "The questionnaire items register. The toolbar takes its tools as parts. A choice control takes a block for its options.", "reqs": ["FR-9", "FR-10", "FR-11"]},
+       "Upstream": {"title": "Use the upstream shape", "summary": "Stays.", "body": "createTable, FlexRender and @config keep working, for the shadcn guide and for generated columns.", "reqs": ["FR-6"]},
+       "Copy": {"title": "Copy CLI user", "summary": "Copies a core component.", "body": "The questionnaire is a core component, so the copy CLI gives its template form.", "reqs": ["FR-9"]}}
+    </script>
+  </figure>
+</section>
+
+<section id="current-state">
+  <h2 data-state="current">Current state</h2>
+  <p>The app makes the table with <code>createTable()</code> (<code class="path">packages/data-table/src/table.ts:76</code>). A custom cell is a component that <code>flexComponent</code> wraps (<code class="path">packages/data-table/src/components/flex-render.gts:104</code>). <code>DataTable</code> renders a wrapper element and yields modifiers that mark the parts for the harness. The app writes the whole table markup, and <code>FlexRender</code> renders each header and cell (<code class="path">docs-app/app/examples/data-table-upstream.gts:296</code>).</p>
+  <p>The chart parts register with their chart in their constructors, and the chart reads the list after its block (<code class="path">packages/primitives/src/part-registry.ts:32</code>). The container renders the colour style from <code>@config</code> before its block (<code class="path">packages/chart/src/components/chart-container.gts:140</code>).</p>
+  <figure class="uml" id="fig-current-flow" data-title="How an app makes a data table today">
+    <script type="text/x-mermaid">
+      flowchart LR
+        App[App class] --> CT[createTable]
+        Cols[columns array with flexComponent] --> CT
+        Feat[tableFeatures] --> CT
+        CT --> Table[Table]
+        Table --> DT[DataTable @table]
+        Table --> Markup[App table markup with FlexRender]
+    </script>
+    <script type="application/json" class="uml-details">
+      {"App": {"title": "App class", "summary": "Owns the table and its state.", "body": "The demo has four tableState fields and passes each to createTable.", "paths": ["docs-app/app/examples/data-table-upstream.gts:219"]},
+       "Cols": {"title": "columns array", "summary": "Content in JS.", "body": "Each custom header and cell is a separate component, wrapped by flexComponent.", "paths": ["docs-app/app/examples/data-table-upstream.gts:181"]},
+       "Feat": {"title": "tableFeatures", "summary": "Engine plug-ins.", "body": "The demo picks filtering, visibility, pagination, selection and sorting, with their row models."},
+       "CT": {"title": "createTable", "summary": "TanStack table-core with Ember reactivity.", "body": "The upstream useTable.", "paths": ["packages/data-table/src/table.ts:76"]},
+       "Table": {"title": "Table", "summary": "State and row models.", "body": "The table of @tanstack/table-core."},
+       "DT": {"title": "DataTable", "summary": "A wrapper with modifiers.", "body": "It renders no table. It marks the parts for DataTableHarness and gives aria-sort.", "paths": ["packages/data-table/src/components/data-table.gts:117"]},
+       "Markup": {"title": "App table markup", "summary": "Header and body loops.", "body": "The app writes each loop and calls FlexRender for each header and cell.", "paths": ["docs-app/app/examples/data-table-upstream.gts:283"]}}
+    </script>
+  </figure>
+</section>
+
+<section id="proposed">
+  <h2 data-state="proposed">Proposed state</h2>
+  <p>The app gives the rows as <code>@data</code> and declares the columns in the block of the table. <code>DataTable</code> makes the table from the declarations and renders it with the Table parts of Joinery.</p>
+  <pre><code>import { DataTable } from '@ember-joinery/data-table'
+import { Badge } from '@ember-joinery/ember'
+import { payments, usd, idOf } from './data/payments.ts'
+
+&lt;template&gt;
+  &lt;DataTable @data=&#123;&#123;payments&#125;&#125; @getRowId=&#123;&#123;idOf&#125;&#125; @name='payments' as |t|&gt;
+    &lt;t.SelectionColumn /&gt;
+    &lt;t.Column @id='status' @label='Status'&gt;
+      &lt;:cell as |c|&gt;&lt;Badge @variant='outline'&gt;&#123;&#123;c.value&#125;&#125;&lt;/Badge&gt;&lt;/:cell&gt;
+    &lt;/t.Column&gt;
+    &lt;t.Column @id='email' @label='Email' @sortable=&#123;&#123;true&#125;&#125;&gt;
+      &lt;:cell as |c|&gt;&lt;span class='lowercase'&gt;&#123;&#123;c.value&#125;&#125;&lt;/span&gt;&lt;/:cell&gt;
+    &lt;/t.Column&gt;
+    &lt;t.Column @id='amount' @label='Amount' @format=&#123;&#123;usd&#125;&#125; @align='end' /&gt;
+  &lt;/DataTable&gt;
+&lt;/template&gt;</code></pre>
+  <p>A chart declares its config keys next to the chart:</p>
+  <pre><code>&lt;ChartContainer as |chart|&gt;
+  &lt;chart.Series @key='desktop' @label='Desktop' @color='var(--chart-1)' /&gt;
+  &lt;chart.Series @key='mobile' @label='Mobile' @color='var(--chart-2)' /&gt;
+  &lt;chart.BarChart @data=&#123;&#123;chartData&#125;&#125; as |c|&gt; … &lt;/chart.BarChart&gt;
+&lt;/ChartContainer&gt;</code></pre>
+  <ul>
+    <li>Each declaration adds itself to a part registry in its constructor. The parent renders the block before it reads the registry, so the first render is complete (NFR-1). The chart does this today, and the registry moves to <code>@ember-joinery/primitives</code> (DEC-6).</li>
+    <li>The data table renders a cell block in each cell of its column, in the cell element that the table owns (DEC-4). Columns with no block show the text of the value or of <code>@format</code>.</li>
+    <li>The named blocks <code>&lt;:toolbar&gt;</code>, <code>&lt;:footer&gt;</code>, <code>&lt;:empty&gt;</code> and <code>&lt;:bodyEnd&gt;</code> hold the parts around the table. They get the modifiers of today and the table.</li>
+    <li>The questionnaire items, the toolbar tools and the options of four choice controls follow the same rule: the template gives the parts.</li>
+  </ul>
+  <figure class="uml" id="fig-flow" data-title="How an app makes a data table" data-default="proposed">
+    <script type="text/x-mermaid" data-state="current">
+      flowchart LR
+        App[App class] --> CT[createTable]
+        Cols[columns array with flexComponent] --> CT
+        Feat[tableFeatures] --> CT
+        CT --> Table[Table]
+        Table --> DT[DataTable @table]
+        Table --> Markup[App table markup with FlexRender]
+    </script>
+    <script type="text/x-mermaid" data-state="proposed">
+      flowchart LR
+        Tpl[App template]:::added --> Decl[t.Column declarations]:::added
+        Decl --> Reg[Part registry]:::added
+        Tpl --> DT[DataTable @data]:::changed
+        Reg --> CT[createTable]
+        Feat[tableFeatures]:::changed --> CT
+        DT --> CT
+        CT --> Table[Table]
+        Table --> Render[Table parts with cell blocks]:::added
+        App[App class] --> Cols[columns array with flexComponent]
+        Cols --> CT
+    </script>
+    <script type="application/json" class="uml-details">
+      {"Tpl": {"title": "App template (new path)", "summary": "Holds the configuration.", "body": "The table, its declarations and the cell and header blocks are in one template.", "reqs": ["FR-1", "FR-2"]},
+       "Decl": {"title": "Declarations", "summary": "t.Column and t.SelectionColumn.", "body": "Each declaration renders no DOM. Its args map to one column def.", "reqs": ["FR-1", "FR-2", "FR-7"]},
+       "Reg": {"title": "Part registry", "summary": "Moves to primitives.", "body": "One registry for each table. It keeps the declarations in template order.", "reqs": ["FR-3", "NFR-1"]},
+       "DT": {"title": "DataTable", "summary": "Takes @data, or @table.", "body": "With @data, it makes and owns the table, and renders it. With @table, it works as today.", "reqs": ["FR-4", "FR-6"], "paths": ["packages/data-table/src/components/data-table.gts:117"]},
+       "CT": {"title": "createTable", "summary": "No change.", "body": "The template form calls it inside DataTable.", "paths": ["packages/data-table/src/table.ts:76"]},
+       "Feat": {"title": "tableFeatures", "summary": "A default set in the template form.", "body": "The demo set is the default. @features replaces it.", "reqs": ["FR-4"]},
+       "Table": {"title": "Table", "summary": "No change.", "body": "The same table-core state and row models."},
+       "Markup": {"title": "App table markup", "summary": "Upstream shape only.", "body": "The app writes the header and body loops with FlexRender. The template form renders them in DataTable.", "paths": ["docs-app/app/examples/data-table-upstream.gts:283"]},
+       "Render": {"title": "Table parts", "summary": "DataTable renders the table.", "body": "The header row, the body rows and the cells, with the Table parts of Joinery. A cell with a block renders the block.", "reqs": ["FR-2", "FR-5"]},
+       "App": {"title": "App class", "summary": "Upstream shape only.", "body": "The shadcn guide example and generated columns keep the class and @table."},
+       "Cols": {"title": "columns array", "summary": "Upstream shape only.", "body": "No change. The template form makes the same column defs (FR-6).", "paths": ["docs-app/app/examples/data-table-upstream.gts:181"]}}
+    </script>
+  </figure>
+  <figure class="uml" id="fig-first-render" data-title="The first render of the template form" data-new>
+    <script type="text/x-mermaid">
+      sequenceDiagram
+        participant D as DataTable
+        participant B as Table block
+        participant R as Part registry
+        participant T as Table
+        D->>B: yield the declaration API
+        B->>R: each t.Column adds its def in its constructor
+        D->>R: read the defs after the block
+        D->>T: createTable with the defs, @data and the features
+        D->>T: read the header groups and the rows
+        Note over D,T: Same render. No afterRender pass.
+    </script>
+    <script type="application/json" class="uml-details">
+      {"D": {"title": "DataTable", "summary": "Renders the block first.", "body": "The block comes before the table element, so nothing reads the columns before the declarations run.", "reqs": ["NFR-1"]},
+       "B": {"title": "Table block", "summary": "The declarations of the app.", "body": "Declarations only. The named blocks hold the other parts.", "reqs": ["FR-1"]},
+       "R": {"title": "Part registry", "summary": "Template order.", "body": "On the first render, the constructor order is the template order. FW-1 checks a column that an if block adds later.", "reqs": ["FR-3"]},
+       "T": {"title": "Table", "summary": "Made once.", "body": "DataTable makes the table one time. A later change goes through setOptions.", "reqs": ["FR-4"]},
+       "1": {"title": "Yield", "summary": "The block gets t.", "body": "t has Column, SelectionColumn and the modifiers of today."},
+       "2": {"title": "Register", "summary": "A write to the registry.", "body": "No render has read the registry yet, so the write is safe."},
+       "3": {"title": "Read the defs", "summary": "After the block.", "body": "DataTable reads the registry in the getter that gives the table."},
+       "4": {"title": "Make the table", "summary": "One createTable call.", "body": "With the column defs, @data, @getRowId, @initialState and the features."},
+       "5": {"title": "Render", "summary": "Headers and rows.", "body": "The first render has the headers."}}
+    </script>
+  </figure>
+</section>
+
+<section id="ui">
+  <h2>User interface and prior art</h2>
+  <p class="no-ui">No UI change: the work changes the API that an app writes. The DOM, the classes and the keys of each component stay the same, so the parity screenshots do not change.</p>
+  <h3 id="ui-prior">Prior art</h3>
+  <p>Other libraries put the columns of a table in the template. Two of them, and one standard, set limits for this PRD.</p>
+  <div class="priors">
+    <article class="prior" data-kind="competitor">
+      <h3>ember-yeti-table: columns in the template</h3>
+      <p class="prior-where">An Ember table add-on, version 2.0.2: <code>&lt;table.header as |header|&gt;&lt;header.column @prop="firstName"&gt;</code></p>
+      <div class="prior-shot"><img alt="A sketch of a table template: a header block with three column components, then a body block that writes one cell for each column." src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 170'%3E%3Crect width='640' height='170' fill='%23fff'/%3E%3Ctext x='24' y='34' font-family='monospace' font-size='14' fill='%23333'%3E%26lt;YetiTable @data as |table|%26gt;%3C/text%3E%3Ctext x='48' y='60' font-family='monospace' font-size='14' fill='%23333'%3E%26lt;table.header as |header|%26gt;%3C/text%3E%3Ctext x='72' y='86' font-family='monospace' font-size='14' fill='%23333'%3E%26lt;header.column @prop='name'%26gt;Name%26lt;/header.column%26gt;%3C/text%3E%3Ctext x='48' y='112' font-family='monospace' font-size='14' fill='%23333'%3E%26lt;table.body as |body row|%26gt; ... %26lt;/table.body%26gt;%3C/text%3E%3Ctext x='24' y='138' font-family='monospace' font-size='14' fill='%23333'%3E%26lt;/YetiTable%26gt;%3C/text%3E%3C/svg%3E"></div>
+      <p>Each column component registers with the table in its constructor. The table adds it to a tracked list in <code>schedule('afterRender')</code>, so the columns arrive in a second render.</p>
+      <p><b>Take:</b> A column component in the template, and registration from its constructor.</p>
+      <p><b>Avoid:</b> The second render. The headers must be in the first render.</p>
+      <p><a class="source" href="https://github.com/miguelcobain/ember-yeti-table">Source</a></p>
+    </article>
+    <article class="prior" data-kind="competitor">
+      <h3>PrimeVue DataTable: a Column component with a body slot</h3>
+      <p class="prior-where">A Vue table: <code>&lt;Column field="code" header="Code" sortable&gt;</code> with a <code>#body</code> slot</p>
+      <div class="prior-shot"><img alt="A sketch of a Vue table template: three Column elements with field, header and sortable attributes, and one Column with a body slot that shows a badge." src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 150'%3E%3Crect width='640' height='150' fill='%23fff'/%3E%3Ctext x='24' y='34' font-family='monospace' font-size='14' fill='%23333'%3E%26lt;DataTable :value='rows'%26gt;%3C/text%3E%3Ctext x='48' y='60' font-family='monospace' font-size='14' fill='%23333'%3E%26lt;Column field='code' header='Code' sortable /%26gt;%3C/text%3E%3Ctext x='48' y='86' font-family='monospace' font-size='14' fill='%23333'%3E%26lt;Column field='status' header='Status'%26gt;%26lt;template %23body%26gt;...%3C/text%3E%3Ctext x='24' y='112' font-family='monospace' font-size='14' fill='%23333'%3E%26lt;/DataTable%26gt;%3C/text%3E%3C/svg%3E"></div>
+      <p>The column gives the field, the header text and the flags as attributes. A slot gives the cell content. The table renders each cell.</p>
+      <p><b>Take:</b> The header text as an attribute, and the cell content as a slot of the column.</p>
+      <p><b>Avoid:</b> Nothing for the API. Vue can read the slots of a child as values. Glimmer cannot, so FW-1 measures the cost of the Glimmer path.</p>
+      <p><a class="source" href="https://primevue.org/datatable/">Source</a></p>
+    </article>
+    <article class="prior" data-kind="standard">
+      <h3>WAI-ARIA Authoring Practices: sortable table</h3>
+      <p class="prior-where">The sortable table example: a button in each sortable header, and <code>aria-sort</code> on the header cell</p>
+      <div class="prior-shot"><img alt="A sketch of a table header row with three header cells. The second cell has a sort button and the attribute aria-sort ascending." src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 110'%3E%3Crect width='640' height='110' fill='%23fff'/%3E%3Crect x='40' y='35' width='180' height='40' fill='%23f4f3f0' stroke='%23999'/%3E%3Crect x='220' y='35' width='200' height='40' fill='%23f4f3f0' stroke='%23999'/%3E%3Crect x='420' y='35' width='180' height='40' fill='%23f4f3f0' stroke='%23999'/%3E%3Ctext x='130' y='60' font-family='sans-serif' font-size='13' text-anchor='middle'%3EStatus%3C/text%3E%3Ctext x='320' y='60' font-family='sans-serif' font-size='13' text-anchor='middle'%3EEmail (button, aria-sort)%3C/text%3E%3Ctext x='510' y='60' font-family='sans-serif' font-size='13' text-anchor='middle'%3EAmount%3C/text%3E%3C/svg%3E"></div>
+      <p>A sortable header has a button, and its cell has <code>aria-sort</code>. The Joinery data table adds <code>aria-sort</code>, which the upstream table leaves out.</p>
+      <p><b>Take:</b> The table renders the sort button and <code>aria-sort</code> for each <code>@sortable</code> column, also when a header block gives the content.</p>
+      <p><b>Avoid:</b> A header block that must write the sort button itself.</p>
+      <p><a class="source" href="https://www.w3.org/WAI/ARIA/apg/patterns/table/examples/sortable-table/">Source</a></p>
+    </article>
+  </div>
+</section>
+
+<section id="requirements">
+  <h2>Requirements</h2>
+  <p>A functional requirement is <code>FR-n</code>. A non-functional requirement is <code>NFR-n</code>. Each has Given/When/Then acceptance criteria, which become the first tests.</p>
+  <article class="req" id="FR-1">
+    <h3><span class="req-id">FR-1</span>Data table columns in the template</h3>
+    <p><code>DataTable</code> takes <code>@data</code> and yields <code>t</code>. Each <code>&lt;t.Column&gt;</code> declares one column. <code>@id</code> and <code>@label</code> are required. <code>@label</code> is a string, because the column menu and the harness read the header as text.</p>
+    <ul class="ac">
+      <li><b>Given</b> 5 payments and three <code>t.Column</code> declarations (Status, Email, Amount)<br><b>When</b> the table renders<br><b>Then</b> the first render has three header cells in template order<br><b>And</b> the app has no <code>createTable</code> call<br></li>
+      <li><b>Given</b> a table with <code>@data</code> from a tracked field<br><b>When</b> the app sets the field to a new array with one changed row<br><b>Then</b> the table shows the new value<br><b>And</b> the app does not call <code>setOptions</code><br></li>
+    </ul>
+  </article>
+  <article class="req" id="FR-2">
+    <h3><span class="req-id">FR-2</span>Cell and header content in the template</h3>
+    <p>A declaration gives its content in named blocks: <code>&lt;:cell as |c|&gt;</code> with <code>c.value</code>, <code>c.row</code>, <code>c.column</code> and <code>c.table</code>, and <code>&lt;:header as |h|&gt;</code>. <code>@format</code> and <code>@align</code> style a cell with no block.</p>
+    <ul class="ac">
+      <li><b>Given</b> a Status declaration with a cell block that renders a <code>Badge</code><br><b>When</b> the table renders 10 rows<br><b>Then</b> each Status cell has one <code>Badge</code> with the value of its row<br></li>
+      <li><b>Given</b> an Email declaration with <code>@sortable=&#123;&#123;true&#125;&#125;</code> and a header block<br><b>When</b> the user clicks the sort button of the header<br><b>Then</b> the rows sort by email<br><b>And</b> the header cell has <code>aria-sort="ascending"</code><br></li>
+      <li><b>Given</b> an Amount declaration with <code>@format=&#123;&#123;usd&#125;&#125;</code> and no cell block<br><b>When</b> the table renders<br><b>Then</b> each Amount cell shows the formatted text<br></li>
+    </ul>
+  </article>
+  <article class="req" id="FR-3">
+    <h3><span class="req-id">FR-3</span>Columns in <code>if</code> and <code>each</code> blocks</h3>
+    <p>A declaration in a control-flow block adds or removes its column in template order. The state of the other columns stays. Two declarations with one <code>@id</code> are an error.</p>
+    <ul class="ac">
+      <li><b>Given</b> a Fee declaration between Email and Amount, in an <code>&#123;&#123;#if this.isAdmin&#125;&#125;</code> block, and a sort on Email<br><b>When</b> <code>isAdmin</code> becomes true<br><b>Then</b> Fee shows between Email and Amount<br><b>And</b> the sort stays<br><b>And</b> the development runtime gives no backtracking assertion<br></li>
+      <li><b>Given</b> two declarations with <code>@id='email'</code><br><b>When</b> the table renders in development<br><b>Then</b> an assertion names the id and the table name<br></li>
+    </ul>
+  </article>
+  <article class="req" id="FR-4">
+    <h3><span class="req-id">FR-4</span>Table options as args</h3>
+    <p>The args <code>@data</code>, <code>@getRowId</code>, <code>@initialState</code>, <code>@state</code>, <code>@onStateChange</code> and <code>@features</code> give the table options. The default features are the set of the demo: sorting, filtering, pagination, visibility and selection.</p>
+    <ul class="ac">
+      <li><b>Given</b> a declaration with <code>@sortable=&#123;&#123;true&#125;&#125;</code> and no <code>@features</code><br><b>When</b> the user sorts by that column<br><b>Then</b> the rows sort<br></li>
+      <li><b>Given</b> <code>@state</code> with a sort on Amount and <code>@onStateChange</code><br><b>When</b> the user sorts by Email<br><b>Then</b> <code>@onStateChange</code> gets the new sort<br><b>And</b> the table shows the sort of <code>@state</code><br></li>
+      <li><b>Given</b> <code>@features</code> with no sorting feature and a declaration with <code>@sortable=&#123;&#123;true&#125;&#125;</code><br><b>When</b> the table renders in development<br><b>Then</b> a warning names <code>rowSortingFeature</code> and <code>@features</code><br></li>
+    </ul>
+  </article>
+  <article class="req" id="FR-5">
+    <h3><span class="req-id">FR-5</span>The table and the parts around it</h3>
+    <p>With <code>@data</code>, <code>DataTable</code> renders the table with the Table parts of Joinery. The named blocks <code>&lt;:toolbar&gt;</code>, <code>&lt;:footer&gt;</code>, <code>&lt;:empty&gt;</code> and <code>&lt;:bodyEnd&gt;</code> get the modifiers of today and <code>table</code>.</p>
+    <ul class="ac">
+      <li><b>Given</b> the data-table demo in the template form, with the email filter in <code>&lt;:toolbar&gt;</code> and the pagination in <code>&lt;:footer&gt;</code><br><b>When</b> the parity run compares it with the upstream example<br><b>Then</b> the result is the same as for the upstream shape, in light and dark<br></li>
+      <li><b>Given</b> a filter that matches no row and an <code>&lt;:empty&gt;</code> block<br><b>When</b> the table renders<br><b>Then</b> one row with one cell over all columns shows the block<br></li>
+      <li><b>Given</b> a sentinel in <code>&lt;:bodyEnd&gt;</code> that appends the next page to <code>@data</code><br><b>When</b> the sentinel scrolls into view<br><b>Then</b> the new rows show after the old rows<br><b>And</b> the sort and the selection stay<br></li>
+    </ul>
+  </article>
+  <article class="req" id="FR-6">
+    <h3><span class="req-id">FR-6</span>The upstream shape stays</h3>
+    <p><code>@table</code>, <code>createTable</code>, <code>FlexRender</code> and <code>flexComponent</code> do not change. For each column option, the template form makes the same column def as the upstream shape. A table with <code>@table</code> and <code>@data</code> is an error.</p>
+    <ul class="ac">
+      <li><b>Given</b> each column option of the data-table demo<br><b>When</b> a test renders it in both forms<br><b>Then</b> the two column defs are equal, except for the cell and header functions<br></li>
+      <li><b>Given</b> a <code>DataTable</code> with <code>@table</code> and <code>@data</code><br><b>When</b> it renders in development<br><b>Then</b> an assertion says to give one of them<br></li>
+    </ul>
+  </article>
+  <article class="req" id="FR-7">
+    <h3><span class="req-id">FR-7</span>A selection column in the template</h3>
+    <p><code>&lt;t.SelectionColumn /&gt;</code> declares the column of the demo: a select-all checkbox in the header and a checkbox in each row, with their accessible names.</p>
+    <ul class="ac">
+      <li><b>Given</b> a table with <code>t.SelectionColumn</code> and 5 rows<br><b>When</b> the user checks the header checkbox<br><b>Then</b> 5 rows are selected<br><b>And</b> the checkbox of each row has the name of today<br></li>
+    </ul>
+  </article>
+  <article class="req" id="FR-8">
+    <h3><span class="req-id">FR-8</span>Chart series in the template</h3>
+    <p><code>ChartContainer</code> yields <code>chart.Series</code>. Each declaration gives one config key: <code>@key</code>, <code>@label</code>, <code>@color</code> or <code>@theme</code>, and <code>@icon</code>. <code>@config</code> stays. With both, a declaration replaces the entry of its key.</p>
+    <ul class="ac">
+      <li><b>Given</b> the bar chart example with <code>chart.Series @key='desktop' @label='Desktop' @color='var(--chart-1)'</code> and no <code>@config</code><br><b>When</b> the chart renders<br><b>Then</b> the chart has <code>--color-desktop</code> in the first render<br><b>And</b> the tooltip shows the label "Desktop"<br><b>And</b> the parity result is the same as with <code>@config</code><br></li>
+      <li><b>Given</b> a pie chart with one <code>chart.Series</code> for each browser and <code>@theme</code> colours<br><b>When</b> the theme changes to dark<br><b>Then</b> each slice and each legend item gets the dark colour<br></li>
+    </ul>
+  </article>
+  <article class="req" id="FR-9">
+    <h3><span class="req-id">FR-9</span>Questionnaire items from the template</h3>
+    <p>Each item of a questionnaire registers its name, its required and disabled flags and its fixed answers. <code>@items</code> becomes unnecessary. When an app gives it, it stays the source.</p>
+    <ul class="ac">
+      <li><b>Given</b> a questionnaire with 4 items, one of them required, and no <code>@items</code><br><b>When</b> it renders<br><b>Then</b> the first render shows "1 of 4"<br><b>And</b> the letter shortcuts pick the fixed answers of the active item<br><b>And</b> Next is disabled until the required item has an answer<br></li>
+    </ul>
+  </article>
+  <article class="req" id="FR-10">
+    <h3><span class="req-id">FR-10</span>Rich text toolbar in the template</h3>
+    <p><code>RichTextEditor</code> yields <code>e.Toolbar</code> with one part for each tool, <code>tb.Group</code> and <code>tb.Separator</code>. An app part can go between two tools. <code>@toolbar</code> stays for the default toolbar.</p>
+    <ul class="ac">
+      <li><b>Given</b> a toolbar block with Bold, Italic, an app button and Link<br><b>When</b> the editor renders<br><b>Then</b> the toolbar shows the four controls in template order<br><b>And</b> the arrow keys move the focus through them as in a WAI-ARIA toolbar<br></li>
+    </ul>
+  </article>
+  <article class="req" id="FR-11">
+    <h3><span class="req-id">FR-11</span>Option content in the template for choice controls</h3>
+    <p>The radio group, checkbox group, combobox and native select controls take a block for their options, as the select and toggle group controls do. <code>@options</code> stays the data, and the accessors stay the default.</p>
+    <ul class="ac">
+      <li><b>Given</b> a radio group control with <code>@variant='card'</code> and a block that writes each option with a title, a description and a badge<br><b>When</b> the user picks the second option<br><b>Then</b> the field stores the second option<br><b>And</b> the arrow keys work as in a WAI-ARIA radio group<br></li>
+    </ul>
+  </article>
+  <article class="req" id="FR-12">
+    <h3><span class="req-id">FR-12</span>The guide shows the template form first</h3>
+    <p>Each guide page of a changed component shows a template-form example first. The upstream examples keep their parity mappings. The site, <code>llms.txt</code> and the READMEs show the template form.</p>
+    <ul class="ac">
+      <li><b>Given</b> the guide<br><b>When</b> a test counts the examples with <code>createTable(</code><br><b>Then</b> the count is 1, the upstream example "Data Table"<br></li>
+      <li><b>Given</b> the questionnaire page<br><b>When</b> a test counts the examples with <code>@items</code><br><b>Then</b> the count is 1, the example of <code>@items</code><br></li>
+    </ul>
+  </article>
+  <article class="req" id="NFR-1">
+    <h3><span class="req-id">NFR-1</span>One render</h3>
+    <p>The first render has the headers of the table, the colours of the chart and the progress of the questionnaire. No part uses <code>schedule('afterRender')</code>, and the tests give no backtracking assertion on the development runtime.</p>
+    <ul class="ac">
+      <li><b>Given</b> each guide example of a changed component<br><b>When</b> it renders once in a test on the development build<br><b>Then</b> the harness reads the final headers, colours or progress with no settled second render<br></li>
+    </ul>
+  </article>
+  <article class="req" id="NFR-2">
+    <h3><span class="req-id">NFR-2</span>Parity</h3>
+    <p>Each parity mapping keeps its result in light and dark. The parity run passes with <code>--require-complete</code>.</p>
+    <ul class="ac">
+      <li><b>Given</b> the parity map after the work<br><b>When</b> CI runs the parity job<br><b>Then</b> no example has a larger difference than before<br></li>
+    </ul>
+  </article>
+  <article class="req" id="NFR-3">
+    <h3><span class="req-id">NFR-3</span>Accessibility</h3>
+    <p>Each new render test ends in an axe audit. The keyboard tests of the WAI-ARIA patterns of each changed component pass in both forms.</p>
+    <ul class="ac">
+      <li><b>Given</b> a component in the template form<br><b>When</b> its render test ends<br><b>Then</b> the axe audit finds no violation<br></li>
+    </ul>
+  </article>
+  <article class="req" id="NFR-4">
+    <h3><span class="req-id">NFR-4</span>Bundle size</h3>
+    <p>The template form adds at most 3 KB gzip to <code>@ember-joinery/data-table</code>, with the default features. A test prints the size.</p>
+    <ul class="ac">
+      <li><b>Given</b> the data-table package built for production<br><b>When</b> the size test measures the template form and the upstream shape<br><b>Then</b> the difference is 3 KB gzip or less<br></li>
+    </ul>
+  </article>
+  <article class="req" id="NFR-5">
+    <h3><span class="req-id">NFR-5</span>Types</h3>
+    <p>Glint types <code>c.row</code> as the row type of <code>@data</code>. Each yielded part has a typed signature, as the plan requires.</p>
+    <ul class="ac">
+      <li><b>Given</b> a table with <code>@data</code> of type <code>Payment[]</code><br><b>When</b> a cell block reads <code>c.row.emial</code><br><b>Then</b> <code>pnpm typecheck</code> fails<br></li>
+    </ul>
+  </article>
+</section>
+
+<section id="data-api">
+  <h2>Data model and API changes</h2>
+  <div class="data-model">
+    <h3 id="data-model">Data model</h3>
+    <p class="no-change">No change: the work stores nothing. The table state keys each column by id, and the declarations keep the ids.</p>
+  </div>
+  <div class="api">
+    <h3 id="api">API</h3>
+    <p>New components and args in <code>@ember-joinery/data-table</code>, <code>@ember-joinery/chart</code>, <code>@ember-joinery/ember</code>, <code>@ember-joinery/tiptap</code>, <code>@ember-joinery/formwright</code> and <code>@ember-joinery/primitives</code>.</p>
+    <details class="endpoint" id="api-1" data-change="changed" data-kind="function" data-reqs="FR-1 FR-4 FR-5">
+      <summary><code class="signature">&lt;DataTable @data as |t|&gt;</code><span class="purpose">The data table makes and renders its table from the template</span></summary>
+      <div class="semantics"><p>Give <code>@data</code> or <code>@table</code>. With <code>@data</code>, the table owns its table-core table, renders the table and yields the declarations. With <code>@table</code>, it works as today. The named blocks get the modifiers of today and <code>table</code>.</p></div>
+      <div class="exchange">
+        <div><div class="overline">Call</div><pre class="request"><code>&lt;DataTable
+<del>  @table=&#123;&#123;this.table&#125;&#125;</del>
+<ins>  @data=&#123;&#123;payments&#125;&#125;</ins>
+<ins>  @initialState=&#123;&#123;hash pagination=FIRST_PAGE&#125;&#125;</ins>
+  @name='payments'
+&gt;
+<ins>  &lt;:columns as |t|&gt; … &lt;/:columns&gt;</ins>
+<ins>  &lt;:toolbar as |t|&gt;&lt;Input &#123;&#123;t.filter 'email'&#125;&#125; /&gt;&lt;/:toolbar&gt;</ins>
+<ins>  &lt;:footer as |t|&gt;&lt;Button &#123;&#123;t.nextPage&#125;&#125;&gt;Next&lt;/Button&gt;&lt;/:footer&gt;</ins>
+&lt;/DataTable&gt;</code></pre></div>
+        <div><div class="overline">Result</div><pre class="response"><code>div[data-test-jn-name="payments"]
+<ins>  (the toolbar block)</ins>
+<ins>  div.jn-table-container &gt; table (header and rows)</ins>
+<ins>  (the footer block)</ins></code></pre></div>
+      </div>
+    </details>
+    <details class="endpoint" id="api-2" data-change="added" data-kind="function" data-reqs="FR-1 FR-2 FR-3 FR-7">
+      <summary><code class="signature">&lt;t.Column @id @label …&gt;</code><span class="purpose">Declare one column</span></summary>
+      <div class="semantics"><p>Renders no DOM. <code>@id</code> maps to <code>id</code>, <code>@field</code> to <code>accessorKey</code> (default: <code>@id</code>), <code>@value</code> to <code>accessorFn</code> and <code>@label</code> to <code>header</code>. <code>@sortable</code> and <code>@hideable</code> map to the <code>enable*</code> options, and <code>@filter</code> to <code>filterFn</code>. <code>@format</code>, <code>@align</code> and <code>@size</code> style the cell. <code>&lt;t.SelectionColumn /&gt;</code> declares the selection column.</p></div>
+      <div class="exchange">
+        <div><div class="overline">Call</div><pre class="request"><code>&lt;t.Column @id='email' @label='Email' @sortable=&#123;&#123;true&#125;&#125;&gt;
+  &lt;:cell as |c|&gt;&lt;span class='lowercase'&gt;&#123;&#123;c.value&#125;&#125;&lt;/span&gt;&lt;/:cell&gt;
+&lt;/t.Column&gt;</code></pre></div>
+        <div><div class="overline">Column def</div><pre class="response"><code>{ id: 'email', accessorKey: 'email', header: 'Email',
+  enableSorting: true, meta: { joinery: { cellBlock: true } } }</code></pre></div>
+      </div>
+    </details>
+    <details class="endpoint" id="api-3" data-change="added" data-kind="function" data-reqs="FR-8">
+      <summary><code class="signature">&lt;chart.Series @key @label @color&gt;</code><span class="purpose">Declare one key of the chart config</span></summary>
+      <div class="semantics"><p>Renders no DOM. <code>ChartContainer</code> makes its config from the declarations and <code>@config</code>. It renders the colour style after its block, so the style reads the declarations.</p></div>
+      <div class="exchange">
+        <div><div class="overline">Call</div><pre class="request"><code>&lt;ChartContainer as |chart|&gt;
+  &lt;chart.Series @key='desktop' @label='Desktop' @color='var(--chart-1)' /&gt;
+  &lt;chart.BarChart …&gt; … &lt;/chart.BarChart&gt;
+&lt;/ChartContainer&gt;</code></pre></div>
+        <div><div class="overline">Config</div><pre class="response"><code>{ desktop: { label: 'Desktop', color: 'var(--chart-1)' } }
+[data-chart=chart-1] { --color-desktop: var(--chart-1) }</code></pre></div>
+      </div>
+    </details>
+    <details class="endpoint" id="api-4" data-change="changed" data-kind="function" data-reqs="FR-9">
+      <summary><code class="signature">&lt;Questionnaire as |q|&gt;</code><span class="purpose">Items register, so <code>@items</code> is unnecessary</span></summary>
+      <div class="semantics"><p>Each <code>q.Item</code> registers its definition in its constructor. The progress and the actions read the registry after the block. <code>@items</code> stays, and wins when an app gives it.</p></div>
+      <div class="exchange">
+        <div><div class="overline">Call</div><pre class="request"><code>&lt;Questionnaire
+<del>  @items=&#123;&#123;items&#125;&#125;</del>
+  as |q|
+&gt;
+  &lt;q.Item @name='role' @required=&#123;&#123;true&#125;&#125;&gt; … &lt;/q.Item&gt;
+&lt;/Questionnaire&gt;</code></pre></div>
+        <div><div class="overline">Result</div><pre class="response"><code>The same DOM. The first render shows "1 of 4".</code></pre></div>
+      </div>
+    </details>
+    <details class="endpoint" id="api-5" data-change="added" data-kind="function" data-reqs="FR-10">
+      <summary><code class="signature">&lt;e.Toolbar as |tb|&gt;</code><span class="purpose">The tools of the rich text toolbar as parts</span></summary>
+      <div class="semantics"><p>One part for each value of <code>RichTextTool</code>, and <code>tb.Group</code> and <code>tb.Separator</code>. Without the block, the toolbar of <code>@toolbar</code> shows as today.</p></div>
+      <div class="exchange">
+        <div><div class="overline">Call</div><pre class="request"><code>&lt;RichTextEditor @value=&#123;&#123;this.body&#125;&#125; as |e|&gt;
+  &lt;e.Toolbar as |tb|&gt;
+    &lt;tb.Group&gt;&lt;tb.Bold /&gt;&lt;tb.Italic /&gt;&lt;/tb.Group&gt;
+    &lt;tb.Separator /&gt;
+    &lt;InsertMention @editor=&#123;&#123;e.editor&#125;&#125; /&gt;
+  &lt;/e.Toolbar&gt;
+&lt;/RichTextEditor&gt;</code></pre></div>
+        <div><div class="overline">Result</div><pre class="response"><code>div[role=toolbar] with Bold, Italic, a separator and the app button</code></pre></div>
+      </div>
+    </details>
+    <details class="endpoint" id="api-6" data-change="changed" data-kind="function" data-reqs="FR-11">
+      <summary><code class="signature">&lt;field.Control as |o|&gt;</code><span class="purpose">A block for the options of four choice controls</span></summary>
+      <div class="semantics"><p>The radio group, checkbox group, combobox and native select controls yield one part for each option. The block writes its content. Without a block, the accessors work as today.</p></div>
+      <div class="exchange">
+        <div><div class="overline">Call</div><pre class="request"><code>&lt;f.Field @for='plan' @control='radio' @options=&#123;&#123;plans&#125;&#125; as |field|&gt;
+<ins>  &lt;field.Control @variant='card' as |option plan|&gt;</ins>
+<ins>    &lt;option.Title&gt;&#123;&#123;plan.name&#125;&#125;&lt;/option.Title&gt;</ins>
+<ins>    &lt;option.Description&gt;&#123;&#123;plan.price&#125;&#125;&lt;/option.Description&gt;</ins>
+<ins>  &lt;/field.Control&gt;</ins>
+&lt;/f.Field&gt;</code></pre></div>
+        <div><div class="overline">Result</div><pre class="response"><code>div[role=radiogroup] with one card for each plan</code></pre></div>
+      </div>
+    </details>
+    <details class="endpoint" id="api-7" data-change="added" data-kind="function" data-reqs="NFR-1 FR-3">
+      <summary><code class="signature">new PartRegistry&lt;T&gt;()</code><span class="purpose">The registry of the chart, as a primitive</span></summary>
+      <div class="semantics"><p>Moves from <code>packages/chart/src/-private/registry.ts</code> to <code>@ember-joinery/primitives</code>. <code>add</code> and <code>remove</code> set one tracked revision. <code>items</code> reads it. The rule of the chart stays: nothing reads <code>items</code> before the block that registers.</p></div>
+      <div class="exchange">
+        <div><div class="overline">Call</div><pre class="request"><code>const columns = new PartRegistry&lt;ColumnDeclaration&gt;()
+columns.add(this)        // in the constructor of t.Column
+columns.items            // in DataTable, after the block</code></pre></div>
+        <div><div class="overline">Return</div><pre class="response"><code>readonly ColumnDeclaration[] (in template order)</code></pre></div>
+      </div>
+    </details>
+    <figure class="uml" id="fig-backend" data-layer="backend" data-title="Registry and table classes" data-default="proposed">
+      <script type="text/x-mermaid" data-state="current">
+        classDiagram
+          class Registry {
+            +items
+            +add(item)
+            +remove(item)
+          }
+          class Table {
+            +options
+            +setOptions(updater)
+            +getHeaderGroups()
+          }
+      </script>
+      <script type="text/x-mermaid" data-state="proposed">
+        classDiagram
+          class PartRegistry {
+            +items
+            +add(item)
+            +remove(item)
+          }
+          class Table {
+            +options
+            +setOptions(updater)
+            +getHeaderGroups()
+          }
+          class ColumnDeclaration {
+            +columnDef() ColumnDef
+            +hasCellBlock boolean
+          }
+          ColumnDeclaration --> PartRegistry
+          PartRegistry --> Table
+      </script>
+      <script type="application/json" class="uml-details">
+        {"Registry": {"title": "Registry (today)", "summary": "Private to the chart.", "body": "A plain array and one tracked revision.", "paths": ["packages/primitives/src/part-registry.ts:32"]},
+         "PartRegistry": {"title": "PartRegistry", "summary": "The same class, in primitives.", "body": "The chart, the data table and the questionnaire use it.", "why": "Glimmer has no context, so a declaration needs an object of its parent to register with. Three packages need the same rule.", "reqs": ["NFR-1", "FR-3"]},
+         "Table": {"title": "Table", "summary": "No change.", "body": "The table of @tanstack/table-core. DataTable calls createTable and setOptions on it.", "paths": ["packages/data-table/src/table.ts:76"]},
+         "ColumnDeclaration": {"title": "ColumnDeclaration (new)", "summary": "The state of one t.Column.", "body": "Maps the args to a column def, and says if the column has a cell block.", "why": "The table needs the defs before it renders its rows.", "reqs": ["FR-1", "FR-6"]}}
+      </script>
+    </figure>
+  </div>
+  <div class="frontend">
+    <h3 id="frontend">Frontend</h3>
+    <p>The data table and the chart get declaration components. Three more components take their parts from the template.</p>
+    <figure class="uml" id="fig-frontend" data-layer="frontend" data-title="Components of the template form" data-default="proposed">
+      <script type="text/x-mermaid" data-state="current">
+        classDiagram
+          class DataTable {
+            +table
+            +name
+          }
+          class ChartContainer {
+            +config
+          }
+          class Questionnaire {
+            +items
+          }
+          class RichTextEditor {
+            +toolbar
+          }
+      </script>
+      <script type="text/x-mermaid" data-state="proposed">
+        classDiagram
+          class DataTable {
+            +table
+            +data
+            +features
+            +columns block
+            +toolbar block
+            +footer block
+            +empty block
+            +bodyEnd block
+          }
+          class DataTableColumn {
+            +id
+            +label
+            +field
+            +cell block
+            +header block
+          }
+          class ChartContainer {
+            +config
+            +Series
+          }
+          class ChartSeries {
+            +key
+            +label
+            +color
+            +icon
+          }
+          class Questionnaire {
+            +items
+          }
+          class RichTextEditor {
+            +toolbar
+            +Toolbar
+          }
+          DataTableColumn --> DataTable
+          ChartSeries --> ChartContainer
+      </script>
+      <script type="application/json" class="uml-details">
+        {"DataTable": {"title": "DataTable", "summary": "Gets @data, @features and named blocks.", "body": "With @data it owns and renders the table. With @table it works as today.", "why": "An app must show a table with no JS table object.", "reqs": ["FR-1", "FR-4", "FR-5", "FR-6"], "paths": ["packages/data-table/src/components/data-table.gts:117"]},
+         "DataTableColumn": {"title": "DataTableColumn (new)", "summary": "t.Column.", "body": "Maps its args to a column def and gives its blocks to the cells.", "why": "The column is the unit that an app configures.", "reqs": ["FR-1", "FR-2", "FR-3"]},
+         "ChartContainer": {"title": "ChartContainer", "summary": "Yields chart.Series; @config is optional.", "body": "Makes the config from the declarations and @config.", "why": "The label and the colour of a series are content, so they go in the template.", "reqs": ["FR-8"], "paths": ["packages/chart/src/components/chart-container.gts:36"]},
+         "ChartSeries": {"title": "ChartSeries (new)", "summary": "chart.Series.", "body": "One config key: label, colour or theme, and icon.", "why": "Each entry of ChartConfig becomes one declaration.", "reqs": ["FR-8"]},
+         "Questionnaire": {"title": "Questionnaire", "summary": "Items register.", "body": "@items stays. The rendered items give the same definitions.", "why": "Today the app writes each item twice.", "reqs": ["FR-9"], "paths": ["packages/ember/src/components/questionnaire.gts:633"]},
+         "RichTextEditor": {"title": "RichTextEditor", "summary": "Yields e.Toolbar.", "body": "@toolbar stays for the default toolbar.", "why": "An app cannot put its own control in the toolbar today.", "reqs": ["FR-10"], "paths": ["packages/tiptap/src/components/rich-text-editor/index.gts:47"]}}
+      </script>
+    </figure>
+  </div>
+</section>
+
+<section id="security">
+  <h2>Security and permissions</h2>
+  <p>No new data flow and no new permission. Blocks are app templates, compiled at build time. No component renders HTML from a string.</p>
+</section>
+
+<section id="observability">
+  <h2>Observability and success metrics</h2>
+  <ul>
+    <li>Guide examples with <code>createTable(</code>: from 3 to 1, the upstream example. A guide test counts them.</li>
+    <li>Questionnaire examples with <code>@items</code>: from 15 to 1. A guide test counts them.</li>
+    <li>Chart examples with <code>satisfies ChartConfig</code>: from 79 to the number that Joe picks (open question 2).</li>
+    <li>Backtracking assertions in the test suites on the development runtime: 0.</li>
+    <li>Parity: the same result for each mapped example, with <code>--require-complete</code>.</li>
+  </ul>
+</section>
+
+<section id="rollout">
+  <h2>Rollout and migration</h2>
+  <p>Each changed package gets a minor release with a changeset. No API is removed and nothing is deprecated. An app moves one component at a time. To go back, it uses the upstream shape again. The copy CLI registry comes from <code>packages/ember/src</code>, so the questionnaire copy gets the template form, and <code>scripts/cli-registry.test.mjs</code> checks it. First come the Lattice spike and FW-1, then the registry. Then come the data table and the chart, and last the other parts and the guide.</p>
+</section>
+
+<section id="work-items">
+  <h2>Work items</h2>
+  <p>Proposed issues for the tracker. One item or more covers each requirement. Each item is one pull request, with the tests first. It ships whole: the harness, the axe audits, the guide page, the parity mapping and a changeset.</p>
+  <figure class="work-graph" id="fig-work-items" data-title="Work item dependencies"></figure>
+  <article class="work" id="WI-1" data-depends="" data-reqs="NFR-1 FR-3" data-estimate="2" data-team="Components" data-issue="">
+    <h3><span class="work-id">WI-1</span>Part registry in primitives</h3>
+    <p>Move <code>Registry</code> from the chart to <code>@ember-joinery/primitives</code> as <code>PartRegistry</code>. The chart imports it. Add a test that a part in an <code>if</code> block registers with no backtracking assertion.</p>
+  </article>
+  <article class="work" id="WI-2" data-depends="WI-1" data-reqs="FR-1 FR-3 NFR-1" data-estimate="5" data-team="Data table" data-issue="">
+    <h3><span class="work-id">WI-2</span>Data table declarations</h3>
+    <p>Starts after FW-1. <code>@data</code>, <code>t.Column</code> with <code>@id</code>, <code>@field</code>, <code>@value</code> and <code>@label</code>, the registry, the render of the table with text cells, template order, and the duplicate id assertion. <code>DataTableHarness</code> reads both forms.</p>
+  </article>
+  <article class="work" id="WI-3" data-depends="WI-2" data-reqs="FR-2 NFR-3" data-estimate="5" data-team="Data table" data-issue="">
+    <h3><span class="work-id">WI-3</span>Cell and header blocks</h3>
+    <p>The <code>&lt;:cell&gt;</code> and <code>&lt;:header&gt;</code> blocks, by the path that FW-1 chose. The sort button and <code>aria-sort</code> for a header block. <code>@format</code> and <code>@align</code>.</p>
+  </article>
+  <article class="work" id="WI-4" data-depends="WI-2" data-reqs="FR-4 FR-7" data-estimate="3" data-team="Data table" data-issue="">
+    <h3><span class="work-id">WI-4</span>Table options, features and the selection column</h3>
+    <p><code>@initialState</code>, <code>@state</code>, <code>@onStateChange</code>, <code>@getRowId</code> and <code>@features</code>, the default feature set, the warning for a missing feature, and <code>t.SelectionColumn</code>.</p>
+  </article>
+  <article class="work" id="WI-5" data-depends="WI-3 WI-4" data-reqs="FR-5" data-estimate="3" data-team="Data table" data-issue="">
+    <h3><span class="work-id">WI-5</span>The blocks around the table</h3>
+    <p><code>&lt;:columns&gt;</code>, <code>&lt;:toolbar&gt;</code>, <code>&lt;:footer&gt;</code>, <code>&lt;:empty&gt;</code> and <code>&lt;:bodyEnd&gt;</code>. The demo in the template form, with its parity mapping. An example that loads the next page from a sentinel.</p>
+  </article>
+  <article class="work" id="WI-6" data-depends="WI-3 WI-4" data-reqs="FR-6 NFR-4 NFR-5" data-estimate="3" data-team="Data table" data-issue="">
+    <h3><span class="work-id">WI-6</span>Equivalence suite, types and size</h3>
+    <p>One suite renders each column option in both forms and compares the defs. The assertion for <code>@table</code> with <code>@data</code>. The generic Glint signature over the row type. The size test.</p>
+  </article>
+  <article class="work" id="WI-7" data-depends="WI-1" data-reqs="FR-8 NFR-1 NFR-2" data-estimate="3" data-team="Chart" data-issue="">
+    <h3><span class="work-id">WI-7</span>Chart series in the template</h3>
+    <p><code>chart.Series</code>, the merge with <code>@config</code>, and the colour style after the block. A test that the tooltip, the legend and the pie slices read the declarations.</p>
+  </article>
+  <article class="work" id="WI-8" data-depends="WI-1" data-reqs="FR-9 NFR-1" data-estimate="3" data-team="Components" data-issue="">
+    <h3><span class="work-id">WI-8</span>Questionnaire items register</h3>
+    <p>Each item registers its definition. Progress, the actions and the shortcuts read the registry. <code>@items</code> stays and wins. The copy CLI test passes.</p>
+  </article>
+  <article class="work" id="WI-9" data-depends="" data-reqs="FR-10 NFR-3" data-estimate="3" data-team="Components" data-issue="">
+    <h3><span class="work-id">WI-9</span>Rich text toolbar parts</h3>
+    <p><code>e.Toolbar</code>, one part for each tool, <code>tb.Group</code> and <code>tb.Separator</code>. The default toolbar renders the same parts from <code>@toolbar</code>.</p>
+  </article>
+  <article class="work" id="WI-10" data-depends="" data-reqs="FR-11 NFR-3" data-estimate="3" data-team="Formwright bridge" data-issue="">
+    <h3><span class="work-id">WI-10</span>Option blocks of four choice controls</h3>
+    <p>A block for the radio group, checkbox group, combobox and native select controls, as the select control has. The harness of each control reads both forms.</p>
+  </article>
+  <article class="work" id="WI-11" data-depends="WI-5 WI-6 WI-7 WI-8 WI-9 WI-10" data-reqs="FR-12 NFR-2" data-estimate="8" data-team="Docs" data-issue="">
+    <h3><span class="work-id">WI-11</span>Guide, site, llms.txt, READMEs and parity map</h3>
+    <p>A template-form example first on each changed page, the chart examples that Joe picks, the counting tests, the site, <code>llms.txt</code>, the READMEs and the parity map.</p>
+  </article>
+</section>
+
+<section id="future-work">
+  <h2>Future work and research</h2>
+  <p>One spike decides DEC-4 before WI-2. Two stretch goals follow the work items.</p>
+  <article class="future" id="FW-1" data-kind="spike" data-timebox="2d" data-reqs="FR-2 NFR-1">
+    <h3><span class="future-id">FW-1</span>Can the data table render cell blocks in one render, at a good cost?</h3>
+    <p>Start from the result of the Lattice spike on cell blocks. Build the registry and the cell path in a branch. Measure three things. First, a backtracking assertion on the first render and on an <code>if</code> that adds a column. Second, the template order of a column that an <code>if</code> adds later. Third, the render time of 1,000 rows by 10 columns, with blocks in 5 columns, against the upstream shape.</p>
+    <p class="decides"><b>Decides:</b> DEC-4. If the block path is more than 20% slower, cells use <code>@cell</code> components only. Joe Gaudet decides.</p>
+    <p><b>Result (2026-12-05):</b> No backtracking assertion on the first render or on an <code>if</code> that adds a column, and the added column takes its template place. On a development build, 1,000 rows by 10 columns take 3,665 ms in the template form. The upstream shape takes 3,497 ms: a ratio of 1.05. The block path is less than 20% slower, so cell blocks stay.</p>
+  </article>
+  <article class="future" id="FW-2" data-kind="stretch" data-depends="WI-7">
+    <h3><span class="future-id">FW-2</span>Tooltip and legend content as blocks</h3>
+    <p>A <code>&lt;:content&gt;</code> block on <code>c.ChartTooltip</code> and <code>c.ChartLegend</code>, in addition to <code>@content=&#123;&#123;component …&#125;&#125;</code> (<code class="path">packages/chart/src/-private/parts.gts:656</code>).</p>
+  </article>
+  <article class="future" id="FW-3" data-kind="stretch" data-depends="WI-1">
+    <h3><span class="future-id">FW-3</span>A caption block for the calendar</h3>
+    <p>A <code>&lt;:caption&gt;</code> block next to the <code>day</code> block of today (<code class="path">packages/ember/src/components/calendar.gts:28</code>). The formatters stay for the text of the dropdowns and the accessible names.</p>
+  </article>
+</section>
+
+<section id="alternatives">
+  <h2>Alternatives considered</h2>
+  <p>Three product decisions and three technical decisions had real alternatives.</p>
+  <h3>Product decisions</h3>
+  <article class="decision" id="DEC-1" data-kind="product" data-reqs="FR-1 FR-6 FR-8">
+    <h3><span class="decision-id">DEC-1</span>Which form does an app write?</h3>
+    <p>Decision 11 of the plan says "Yielded parts", but the data table and the chart follow the React shapes of upstream. A review asked for the template.</p>
+    <div class="table-wrap"><table class="options">
+      <thead><tr><th>Option</th><th>Cost</th><th>Verdict</th></tr></thead>
+      <tbody>
+        <tr class="chosen"><td>The template form; the upstream shapes stay for the shadcn guide and generated columns</td><td>The work items of this page, about 41 points</td><td>The configuration is in the template, as in the other Joinery components. <a href="#FR-1">FR-1</a></td></tr>
+        <tr class="do-nothing"><td>Do nothing: the upstream shapes only</td><td>No work</td><td>The data table and the chart stay the two components that need a JS object, and the review stays open.</td></tr>
+        <tr><td>Replace the upstream shapes</td><td>A major release of two packages</td><td>It breaks the port of the shadcn guide and each app that uses <code>createTable</code> or <code>@config</code> today.</td></tr>
+      </tbody>
+    </table></div>
+    <p class="revisit"><b>Revisit if:</b> FW-1 shows that cell blocks cannot meet the cost limit, or most apps need generated columns.</p>
+  </article>
+  <article class="decision" id="DEC-2" data-kind="product" data-reqs="FR-2 FR-11">
+    <h3><span class="decision-id">DEC-2</span>Which values move into the template?</h3>
+    <p>The audit found JS values of two kinds: content and structure, and data functions. A rule keeps the scope of this PRD clear.</p>
+    <div class="table-wrap"><table class="options">
+      <thead><tr><th>Option</th><th>Cost</th><th>Verdict</th></tr></thead>
+      <tbody>
+        <tr class="chosen"><td>Content and structure move. Data and data functions stay values.</td><td>Five components change</td><td>A label, a colour, an icon, markup and the set of parts are in the template. A function that makes text stays, because sort, filter, export and accessible names need the text. <a href="#goals-out">Non-goals</a></td></tr>
+        <tr class="do-nothing"><td>Do nothing: each component keeps its API</td><td>No work</td><td>No rule, so each new component decides again.</td></tr>
+        <tr><td>All presentation moves, also the formatters</td><td>Blocks for each formatter</td><td>A block gives DOM. The calendar, the chart axes and the accessible names need a string.</td></tr>
+      </tbody>
+    </table></div>
+    <p class="revisit"><b>Revisit if:</b> A data function is found that only makes markup.</p>
+  </article>
+  <article class="decision" id="DEC-3" data-kind="product" data-reqs="FR-1 FR-2">
+    <h3><span class="decision-id">DEC-3</span>Do Joinery and Lattice use one column vocabulary?</h3>
+    <p>Lattice gets a template form for its grid in the same week. The Lattice guide has a page to move from the Joinery data table.</p>
+    <div class="table-wrap"><table class="options">
+      <thead><tr><th>Option</th><th>Cost</th><th>Verdict</th></tr></thead>
+      <tbody>
+        <tr class="chosen"><td>The same names: <code>@id</code>, <code>@field</code>, <code>@value</code>, <code>@label</code>, <code>@size</code>, <code>@sortable</code>, <code>@hideable</code>, <code>@format</code>, <code>@align</code>, <code>&lt;:cell&gt;</code>, <code>&lt;:header&gt;</code></td><td>One review of the names across two repos</td><td>A move from the data table to Lattice changes the import and the component name. <a href="#api-2">api-2</a></td></tr>
+        <tr class="do-nothing"><td>Do nothing: each library names its args</td><td>No coordination</td><td>Two names for one idea, and a harder move.</td></tr>
+      </tbody>
+    </table></div>
+    <p class="revisit"><b>Revisit if:</b> A Lattice arg cannot have the same meaning in a table with no virtualization.</p>
+  </article>
+  <h3>Technical decisions</h3>
+  <article class="decision" id="DEC-4" data-kind="technical" data-reqs="FR-2 NFR-1">
+    <h3><span class="decision-id">DEC-4</span>How does a cell block reach its cell?</h3>
+    <p>Glimmer cannot pass a block as a value. The declaration renders no DOM, and the table owns the cell elements.</p>
+    <div class="table-wrap"><table class="options">
+      <thead><tr><th>Option</th><th>Cost</th><th>Verdict</th></tr></thead>
+      <tbody>
+        <tr class="chosen"><td>Row mode (build change, 2026-12-05): the table renders the declarations block one time in each body row; each declaration renders its own cell</td><td>One declarations block for each row</td><td>The cells follow the template order. The column order and the pinning state of the table do not move a column. Visibility stays with the table. <a href="#FR-2">FR-2</a></td></tr>
+        <tr><td>Cell mode: in each cell of a block column, the table renders the declarations block; only the matching declaration renders its cell block</td><td>One declaration call for each declaration in each block cell; FW-1 measures it</td><td>The first choice. Row mode replaced it during the build. Column visibility and order stay with the table.</td></tr>
+        <tr><td>The app writes each row: <code>&lt;:row as |row|&gt;&lt;row.Cell @column='email'&gt;</code></td><td>Small</td><td>The app writes the column order twice. Each cell must hide itself when its column is hidden.</td></tr>
+        <tr><td><code>@cell=&#123;&#123;StatusCell&#125;&#125;</code> only</td><td>No new cost</td><td>The fallback if FW-1 fails. The content is a template, but outside the column.</td></tr>
+      </tbody>
+    </table></div>
+    <p class="revisit"><b>Revisit if:</b> Glimmer gets a way to pass a block as a value.</p>
+    <p><b>Changed during the build (2026-12-05):</b> row mode replaces cell mode. The table renders the block one time in each body row, and each declaration renders its own cell. So the cells follow the template order. Joe Gaudet agreed on 2026-12-05. See the Summary.</p>
+  </article>
+  <article class="decision" id="DEC-5" data-kind="technical" data-reqs="FR-8">
+    <h3><span class="decision-id">DEC-5</span>Where does an app declare the label and colour of a series?</h3>
+    <p>The config is keyed by a series key or by a category value of a pie. The tooltip, the legend and the colour style read it.</p>
+    <div class="table-wrap"><table class="options">
+      <thead><tr><th>Option</th><th>Cost</th><th>Verdict</th></tr></thead>
+      <tbody>
+        <tr class="chosen"><td><code>chart.Series</code> declarations in the container, one for each key</td><td>One component and a merge with <code>@config</code></td><td>One declaration maps to one config entry, also for a pie category. <a href="#api-3">api-3</a></td></tr>
+        <tr><td><code>@label</code> and <code>@color</code> on the marks: <code>&lt;c.Bar @dataKey='desktop' @label='Desktop'&gt;</code></td><td>Args on 8 mark parts</td><td>A pie category is not a mark, and the colour style is outside the chart.</td></tr>
+        <tr><td><code>@config</code> only</td><td>No work</td><td>The configuration stays a JS object.</td></tr>
+      </tbody>
+    </table></div>
+    <p class="revisit"><b>Revisit if:</b> The parity of an example needs a config entry that no declaration can give.</p>
+  </article>
+  <article class="decision" id="DEC-6" data-kind="technical" data-reqs="NFR-1">
+    <h3><span class="decision-id">DEC-6</span>Where does the part registry live?</h3>
+    <p>The chart has a private registry with the rule for one render. The data table and the questionnaire need the same rule.</p>
+    <div class="table-wrap"><table class="options">
+      <thead><tr><th>Option</th><th>Cost</th><th>Verdict</th></tr></thead>
+      <tbody>
+        <tr class="chosen"><td><code>PartRegistry</code> in <code>@ember-joinery/primitives</code></td><td>One move</td><td>Each package already depends on primitives. One copy of the rule and its tests. <a href="#api-7">api-7</a></td></tr>
+        <tr><td>A copy in each package</td><td>Three copies</td><td>Three places to fix one bug.</td></tr>
+        <tr><td>The data table imports the private registry of the chart</td><td>A new dependency</td><td>A private path across packages.</td></tr>
+      </tbody>
+    </table></div>
+    <p class="revisit"><b>Revisit if:</b> Ember gets a context API that a declaration can use.</p>
+  </article>
+</section>
+
+<section id="risks">
+  <h2>Risks</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Risk</th><th>Likelihood</th><th>Impact</th><th>Mitigation</th></tr></thead>
+    <tbody>
+      <tr><td>A read of the columns before the block gives a backtracking assertion</td><td>Medium</td><td>High</td><td>The block renders first. The colour style of the chart moves after its block (<code class="path">packages/chart/src/components/chart-container.gts:140</code>). The tests run on the development runtime.</td></tr>
+      <tr><td>A column that an <code>if</code> adds later gets the wrong place</td><td>Medium</td><td>Medium</td><td>FW-1 and the Lattice spike test it. The chart registry has the same case today.</td></tr>
+      <tr><td>Cell mode costs too much</td><td>Low</td><td>Medium</td><td>The data table shows one page of rows. FW-1 measures it. The fallback is <code>@cell</code> components.</td></tr>
+      <tr><td>A rewritten example changes its parity result</td><td>Medium</td><td>Medium</td><td>The DOM stays the same. The parity job runs on each pull request (NFR-2).</td></tr>
+      <tr><td>Two forms to document and test</td><td>High</td><td>Low</td><td>The equivalence suite (WI-6) and one upstream example on each page.</td></tr>
+      <tr><td>Lattice and Joinery choose different names</td><td>Medium</td><td>Medium</td><td>DEC-3, and one review of the names before WI-2 of each PRD.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="open-questions">
+  <h2>Open questions</h2>
+  <p>No question is open. Joe Gaudet answered each one on 2026-12-05.</p>
+  <ul>
+    <li>Does this PRD extend decisions 11 and 24 of the plan as proposed? Yes. Joe Gaudet approved the plan, and the Joinery plan records the change.</li>
+    <li>Which chart examples change to <code>chart.Series</code>? All of them.</li>
+    <li>Where do the declarations go? In the default block. When the app also uses another named block, such as <code>&lt;:toolbar&gt;</code>, they go in <code>&lt;:columns&gt;</code>. Lattice uses the same rule.</li>
+    <li>The names: <code>chart.Series</code> is also the name for a pie category. <code>@label</code> and <code>&lt;:bodyEnd&gt;</code> stay as DEC-3 proposed, with the approval of the plan.</li>
+    <li>Is FW-2 (tooltip and legend blocks) in this release? No. FW-2 and FW-3 are out of scope.</li>
+  </ul>
+</section>
+
+<section id="interview">
+  <h2>Interview record</h2>
+  <p>Each question of the interview with its answer and its source. A fact from the code or a document, a question that the author did not ask, and an assumption are rows too.</p>
+  <div class="table-wrap"><table class="interview">
+    <thead><tr><th>Question</th><th>Answer</th><th>Source</th></tr></thead>
+    <tbody>
+      <tr><td>What did the review ask?</td><td>"The template is the configuration": the JS table form "breaks the abstraction". The review showed a table with <code>&lt;t.Column @name @sortable&gt;</code> declarations and a composed infinite scroll.</td><td>Review</td></tr>
+      <tr><td>Does the maintainer agree?</td><td>Yes: "Yeah good call I agree" (2026-12-04).</td><td>User</td></tr>
+      <tr><td>What is the scope?</td><td>Each component in Lattice and Joinery that is configured in JS.</td><td>User</td></tr>
+      <tr><td>Which Joinery components take content or structure in JS?</td><td>The data table, the chart, the questionnaire, the rich text toolbar and four choice controls.</td><td>Code</td></tr>
+      <tr><td>Which JS values stay?</td><td>Rows, items, options and data functions: the combobox <code>@items</code>, the calendar formatters, the file upload labels, the date picker <code>@format</code> and <code>toast()</code>.</td><td>Code</td></tr>
+      <tr><td>Can a part register during the render of its parent?</td><td>Yes, if nothing reads the list earlier in that render. The chart does it today.</td><td>Code</td></tr>
+      <tr><td>Do the select and toggle group controls take a block for their options?</td><td>Yes. The other four choice controls do not.</td><td>Code</td></tr>
+      <tr><td>Does the parity run compare code or screenshots?</td><td>Screenshots, so an example can change its form and keep its result.</td><td>2026-11-11-joinery-plan</td></tr>
+      <tr><td>Is the release additive?</td><td>Yes: a minor release of each package, with the upstream shapes kept.</td><td>Assumption</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="changelog">
+  <h2>Changelog</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Date</th><th>Author</th><th>Change</th></tr></thead>
+    <tbody><tr><td class="num">2026-12-04</td><td>Joe Gaudet (agent)</td><td>First draft, from the review of 2026-12-04 and an audit of the Joinery packages.</td></tr>
+<tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>Status Building: Joe Gaudet approved the plan. WI-1 to WI-11 and FW-1 are built, and the gate passes. The FW-1 result, the DEC-4 change and the changes during the build are in the Summary.</td></tr>
+<tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>Joe Gaudet agreed to the DEC-4 change: row mode is the chosen option. Each open question has its answer.</td></tr></tbody>
+  </table></div>
+</section>
+
+<p class="foot">The <code>prd</code> skill of skillsaw wrote this page. The HTML in this file is the source of truth. The diagrams are the Mermaid sources in it.</p>
+</main>
+</div>
+<!-- skillsaw:script --><!-- mermaid 11.17.2: its licence is in ../_assets/mermaid.LICENSE.txt -->
+<script src="../_assets/mermaid.min.js"></script><script>
+window.SKILLSAW={"brand":"\u003cspan class=\"brand-mark\">\u003csvg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" role=\"img\" aria-labelledby=\"t\">\n  \u003ctitle id=\"t\">Joinery\u003c/title>\n  \u003cstyle>\n    .a { stop-color: #f59e0b; }\n    .b { stop-color: #7c2d12; }\n    .d { color: #431407; }\n    @media (prefers-color-scheme: dark) {\n      .a { stop-color: #fbbf24; }\n      .b { stop-color: #9a3412; }\n      .d { color: #4a1608; }\n    }\n  \u003c/style>\n  \u003cdefs>\n    \u003clinearGradient id=\"g\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\">\n      \u003cstop class=\"a\" offset=\"0\"/>\n      \u003cstop class=\"b\" offset=\"1\"/>\n    \u003c/linearGradient>\n    \u003cradialGradient id=\"h\" cx=\"16\" cy=\"4\" r=\"54\" gradientUnits=\"userSpaceOnUse\">\n      \u003cstop offset=\"0\" stop-color=\"#fff\" stop-opacity=\"0.26\"/>\n      \u003cstop offset=\"1\" stop-color=\"#fff\" stop-opacity=\"0\"/>\n    \u003c/radialGradient>\n    \u003clinearGradient id=\"r\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n      \u003cstop offset=\"0\" stop-color=\"#fff\" stop-opacity=\"0.65\"/>\n      \u003cstop offset=\"0.4\" stop-color=\"#fff\" stop-opacity=\"0\"/>\n      \u003cstop offset=\"0.6\" stop-color=\"#000\" stop-opacity=\"0\"/>\n      \u003cstop offset=\"1\" stop-color=\"#000\" stop-opacity=\"0.34\"/>\n    \u003c/linearGradient>\n    \u003clinearGradient id=\"f\" x1=\"0\" y1=\"12\" x2=\"0\" y2=\"52\" gradientUnits=\"userSpaceOnUse\">\n      \u003cstop offset=\"0\" stop-color=\"#fff\"/>\n      \u003cstop offset=\"1\" stop-color=\"#fef3c7\"/>\n    \u003c/linearGradient>\n    \u003clinearGradient id=\"o\" x1=\"0\" y1=\"12\" x2=\"0\" y2=\"52\" gradientUnits=\"userSpaceOnUse\">\n      \u003cstop offset=\"0\" stop-color=\"#fde68a\"/>\n      \u003cstop offset=\"1\" stop-color=\"#f59e0b\"/>\n    \u003c/linearGradient>\n    \u003cfilter id=\"s\" x=\"-20%\" y=\"-20%\" width=\"140%\" height=\"150%\">\n      \u003cfeDropShadow dx=\"0\" dy=\"1.8\" stdDeviation=\"1.5\" flood-color=\"#000\" flood-opacity=\"0.3\"/>\n    \u003c/filter>\n    \u003cmask id=\"k\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"64\" height=\"64\">\n      \u003crect width=\"64\" height=\"64\" fill=\"#fff\"/>\n      \u003cpath d=\"M33 12h15a4 4 0 0 1 4 4v32a4 4 0 0 1-4 4H33v-6.5L19 49V35l14 3.5v-13L19 29V15l14 3.5Z\" stroke=\"#000\" stroke-width=\"3.4\" stroke-linejoin=\"round\"/>\n    \u003c/mask>\n  \u003c/defs>\n  \u003crect width=\"64\" height=\"64\" rx=\"14\" fill=\"url(#g)\"/>\n  \u003crect width=\"64\" height=\"64\" rx=\"14\" fill=\"url(#h)\"/>\n  \u003crect x=\"0.75\" y=\"0.75\" width=\"62.5\" height=\"62.5\" rx=\"13.25\" fill=\"none\" stroke=\"url(#r)\" stroke-width=\"1.5\"/>\n  \u003cg transform=\"translate(-1.5 -1.75)\">\n    \u003cpath d=\"M16 12h17v40H16a4 4 0 0 1-4-4V16a4 4 0 0 1 4-4Z\" fill=\"url(#f)\" opacity=\"0.55\" mask=\"url(#k)\"/>\n    \u003cg filter=\"url(#s)\">\n      \u003cg class=\"d\" opacity=\"0.88\">\u003cg id=\"e0\" transform=\"translate(0.21 0.25)\">\n      \u003cpath d=\"M33 12h15a4 4 0 0 1 4 4v32a4 4 0 0 1-4 4H33v-6.5L19 49V35l14 3.5v-13L19 29V15l14 3.5Z\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"0.8\" stroke-linejoin=\"round\"/>\u003c/g>\u003cuse href=\"#e0\" transform=\"translate(0.43 0.5)\"/>\u003cuse href=\"#e0\" transform=\"translate(0.64 0.75)\"/>\u003cuse href=\"#e0\" transform=\"translate(0.86 1)\"/>\u003cuse href=\"#e0\" transform=\"translate(1.07 1.25)\"/>\u003cuse href=\"#e0\" transform=\"translate(1.29 1.5)\"/>\u003cuse href=\"#e0\" transform=\"translate(1.5 1.75)\"/>\u003cuse href=\"#e0\" transform=\"translate(1.71 2)\"/>\u003cuse href=\"#e0\" transform=\"translate(1.93 2.25)\"/>\u003cuse href=\"#e0\" transform=\"translate(2.14 2.5)\"/>\u003cuse href=\"#e0\" transform=\"translate(2.36 2.75)\"/>\u003cuse href=\"#e0\" transform=\"translate(2.57 3)\"/>\u003cuse href=\"#e0\" transform=\"translate(2.79 3.25)\"/>\u003cuse href=\"#e0\" transform=\"translate(3 3.5)\"/>\u003c/g>\n      \u003cpath d=\"M33 12h15a4 4 0 0 1 4 4v32a4 4 0 0 1-4 4H33v-6.5L19 49V35l14 3.5v-13L19 29V15l14 3.5Z\" fill=\"url(#f)\" stroke=\"url(#f)\" stroke-width=\"0.8\" stroke-linejoin=\"round\"/>\n    \u003c/g>\n    \u003cpath class=\"d\" d=\"M36 17h12M37 21.5h9M36 27h12M36 32h13M37 37h10M36 42h12M37 47h10M22 20h9M22 24.5h8M22 40h9M22 44.5h8\" fill=\"none\" stroke=\"currentColor\" stroke-opacity=\"0.26\" stroke-width=\"0.8\" stroke-linecap=\"round\"/>\n  \u003c/g>\n\u003c/svg>\u003c/span>\u003cspan class=\"brand-name\">Joinery\u003c/span>","name":"Joinery"}</script>
+<script>
+// skillsaw base runtime. `skillsaw <kind> build` inlines this file into each artifact.
+// It adds the brand bar, the light / dark toggle, the contents rail and the tabs.
+// Data comes from window.SKILLSAW = { brand: "<html of the logo>", name: "<project name>" }.
+(() => {
+  const root = document.documentElement;
+  const data = window.SKILLSAW || {};
+
+  // ---------- theme ----------
+  const KEY = 'skillsaw-theme';
+  const isDark = () => root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  try { const t = localStorage.getItem(KEY); if (t === 'light' || t === 'dark') root.dataset.theme = t; } catch (e) {}
+
+  function themeButton() {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'theme-toggle';
+    const label = () => {
+      btn.textContent = isDark() ? '☀ Light' : '☾ Dark';
+      btn.setAttribute('aria-label', isDark() ? 'Switch to light mode' : 'Switch to dark mode');
+    };
+    btn.addEventListener('click', () => {
+      const next = isDark() ? 'light' : 'dark';
+      root.dataset.theme = next;
+      label();
+      try { localStorage.setItem(KEY, next); } catch (e) {}
+      document.dispatchEvent(new CustomEvent('skillsaw:theme', { detail: next }));
+    });
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', label);
+    label();
+    return btn;
+  }
+
+  // ---------- brand bar ----------
+  function brandBar() {
+    const sheet = document.querySelector('main.sheet');
+    if (!sheet || sheet.querySelector(':scope > .brand')) return;
+    const bar = document.createElement('div');
+    bar.className = 'brand';
+    const logo = document.createElement('span');
+    logo.className = 'brand-logo';
+    logo.innerHTML = data.brand || ''; // built by the CLI from the livery; the logo SVG is sanitised there
+    bar.append(logo, themeButton());
+    sheet.prepend(bar);
+  }
+
+  // ---------- contents rail ----------
+  function contents() {
+    const nav = document.querySelector('nav.toc');
+    if (!nav || nav.children.length) return;
+    const heads = [...document.querySelectorAll('main.sheet section[id] > h2')];
+    if (!heads.length) return;
+    const over = document.createElement('div');
+    over.className = 'overline';
+    over.textContent = 'Contents';
+    nav.append(over);
+    const links = heads.map((h) => {
+      const a = document.createElement('a');
+      a.href = '#' + h.parentElement.id;
+      a.textContent = h.textContent;
+      nav.append(a);
+      return a;
+    });
+    if (!('IntersectionObserver' in window)) return;
+    const seen = new Set();
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) e.isIntersecting ? seen.add(e.target) : seen.delete(e.target);
+      const first = heads.findIndex((h) => seen.has(h.parentElement));
+      links.forEach((a, i) => a.classList.toggle('on', i === first));
+    }, { rootMargin: '-10% 0px -60% 0px' });
+    heads.forEach((h) => io.observe(h.parentElement));
+  }
+
+  // ---------- tabs ----------
+  // <div class="tabs" data-group="g"><button data-tab="a">A</button>…</div>
+  // <div class="tab-panel" data-group="g" data-tab="a">…</div>
+  function tabs() {
+    document.querySelectorAll('.tabs').forEach((bar) => {
+      const group = bar.dataset.group || '';
+      const buttons = [...bar.querySelectorAll('button[data-tab]')];
+      const panels = [...document.querySelectorAll('.tab-panel')].filter((p) => (p.dataset.group || '') === group);
+      bar.setAttribute('role', 'tablist');
+      const show = (name) => {
+        buttons.forEach((b) => { b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(b.dataset.tab === name)); });
+        panels.forEach((p) => { p.hidden = p.dataset.tab !== name; });
+      };
+      buttons.forEach((b) => b.addEventListener('click', () => show(b.dataset.tab)));
+      const start = buttons.find((b) => b.getAttribute('aria-selected') === 'true') || buttons[0];
+      if (start) show(start.dataset.tab);
+    });
+  }
+
+  const start = () => { brandBar(); contents(); tabs(); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
+</script>
+<script>
+/* PRD and ADR runtime. `skillsaw prd build` and `skillsaw adr build` inline this file after Mermaid and base.js.
+   base.js makes the brand bar, the theme toggle and the contents rail. This file makes each
+   <figure class="uml"> an interactive diagram: pan, zoom, full screen, an explanation for each element,
+   a Current / Proposed toggle, diff colours and sequence steps. It also shows the facts of the work items.
+   Markup contract: skills/prd/reference/diagrams.md */
+(() => {
+  'use strict';
+
+  const root = document.documentElement;
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+  // Resolve a CSS token to #rrggbb: Mermaid's colour maths and classDef syntax both reject `rgb(a b c)`.
+  const probe = document.createElement('span');
+  function token(name) {
+    probe.style.color = `var(${name})`;
+    if (!probe.isConnected) document.body.appendChild(probe);
+    const m = getComputedStyle(probe).color.match(/\d+(\.\d+)?/g) || ['0', '0', '0'];
+    return '#' + m.slice(0, 3).map((n) => Math.round(+n).toString(16).padStart(2, '0')).join('');
+  }
+  const isDark = () =>
+    root.dataset.theme === 'dark' || (root.dataset.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+
+  function mermaidConfig() {
+    const font = getComputedStyle(root).getPropertyValue('--font-sans').trim();
+    return {
+      startOnLoad: false,
+      securityLevel: 'strict',
+      theme: 'base',
+      fontFamily: font,
+      sequence: { mirrorActors: true }, // participant boxes at the top and bottom of every lifeline
+      themeVariables: {
+        darkMode: isDark(),
+        fontFamily: font,
+        fontSize: '14px',
+        background: token('--surface-2'),
+        primaryColor: token('--surface'),
+        primaryTextColor: token('--ink'),
+        primaryBorderColor: token('--accent'),
+        secondaryColor: token('--accent-soft'),
+        tertiaryColor: token('--surface-2'),
+        lineColor: token('--muted'),
+        textColor: token('--text'),
+        edgeLabelBackground: token('--surface'),
+        noteBkgColor: token('--warn-bg'),
+        noteTextColor: token('--ink'),
+        noteBorderColor: token('--warn'),
+      },
+    };
+  }
+
+  // ---------- diagrams ----------
+  const DIFF = ['added', 'changed', 'removed'];
+  // Diagram types whose every element must carry an explanation (the same list as EXTRACTORS in src/prd/diagrams.ts).
+  const ENFORCED = /^(flowchart|graph|classDiagram|erDiagram|stateDiagram(-v2)?|sequenceDiagram|gantt)$/;
+
+  function dedent(text) {
+    const lines = text.replace(/^\s*\n/, '').replace(/\s+$/, '').split('\n');
+    const pad = Math.min(...lines.filter((l) => l.trim()).map((l) => l.match(/^\s*/)[0].length));
+    return lines.map((l) => l.slice(pad)).join('\n');
+  }
+
+  // Give `:::added` / `class X changed` real colours from the theme, unless the author defined them.
+  function withDiffClasses(code) {
+    const used = DIFF.filter((c) => new RegExp(`(:::${c}\\b)|(^\\s*class\\s+.+\\s${c}\\s*;?$)|(cssClass\\s+.+\\s${c}\\b)`, 'm').test(code));
+    if (!used.length) return { code, used };
+    if (!DIFF_TYPES.test(code)) return { code, used: [] }; // no classDef support, so no colours to put in the legend
+    const colours = {
+      added: [token('--ok-bg'), token('--ok'), ''],
+      changed: [token('--warn-bg'), token('--warn'), ''],
+      removed: [token('--bad-bg'), token('--bad'), ',stroke-dasharray:5 4'],
+    };
+    const defs = used
+      .filter((c) => !new RegExp(`classDef\\s+${c}\\b`).test(code))
+      .map((c) => `  classDef ${c} fill:${colours[c][0]},stroke:${colours[c][1]},stroke-width:2px${colours[c][2]}`)
+      .join('\n');
+    return { code: defs ? code.replace(DIFF_TYPES, (line) => `${line}\n${defs}`) : code, used };
+  }
+
+
+  // skillsaw:pure
+  // The declaration line of a diagram type that takes classDef diff colours. The word must end at whitespace or the
+  // line's end, so a `flowchart:` key inside Mermaid's YAML front matter is not mistaken for it.
+  const DIFF_TYPES = /^\s*(flowchart|graph|stateDiagram(-v2)?|classDiagram)(?=\s|$).*$/m;
+
+  // Pure helpers, tested by tests/prd/diagrams.test.ts: keep them free of the DOM.
+
+  // ER and class diagrams: Mermaid's ER diagrams take no diff classes and class-diagram classes don't colour
+  // reliably, so compare the two sources. An element only in the proposed source is added, one whose body
+  // (attributes or members) differs is changed, one only in the current source is removed.
+  function diagramDiff(type, current, proposed) {
+    const word = '[A-Za-z_][\\w-]*';
+    const parse = (code) => {
+      const names = new Set();
+      const bodies = new Map();
+      const add = (n, line) => {
+        names.add(n);
+        if (line != null) bodies.set(n, [bodies.get(n), line].filter(Boolean).join(' '));
+      };
+      if (type === 'erDiagram') {
+        for (const m of code.matchAll(new RegExp(`^\\s*(${word})\\s+[|}{o.\\-]+\\s+(${word})\\s*:`, 'gm'))) { add(m[1]); add(m[2]); }
+        for (const m of code.matchAll(new RegExp(`^\\s*(${word})(?:\\[[^\\]]*\\])?\\s*\\{([^}]*)\\}`, 'gm'))) add(m[1], m[2].trim().split(/\s+/).join(' '));
+      } else {
+        for (const m of code.matchAll(new RegExp(`^\\s*class\\s+(${word})(?:\\s*\\{([^}]*)\\})?`, 'gm'))) add(m[1], m[2] == null ? null : m[2].trim().split(/\s+/).join(' '));
+        for (const m of code.matchAll(new RegExp(`^\\s*(${word})\\s*:\\s*(.+)$`, 'gm'))) add(m[1], m[2].trim());
+        const rel = new RegExp(`^\\s*(${word})\\s*(?:"[^"]*"\\s*)?(?:<\\|--|\\*--|o--|-->|--\\*|--o|--\\|>|--|\\.\\.>|\\.\\.\\|>|<\\.\\.|\\.\\.)\\s*(?:"[^"]*"\\s*)?(${word})`, 'gm');
+        for (const m of code.matchAll(rel)) { add(m[1]); add(m[2]); }
+        names.delete('class');
+        names.delete('cssClass');
+      }
+      return { names, bodies };
+    };
+    const c = parse(current);
+    const p = parse(proposed);
+    const out = { added: [], changed: [], removed: [] };
+    p.names.forEach((n) => {
+      if (!c.names.has(n)) out.added.push(n);
+      else if ((c.bodies.get(n) || '') !== (p.bodies.get(n) || '')) out.changed.push(n);
+    });
+    c.names.forEach((n) => { if (!p.names.has(n)) out.removed.push(n); });
+    return out;
+  }
+
+  // Work items as a Mermaid gantt: one section per team, each bar as long as its points, starting after
+  // the items it depends on. The dates are arbitrary; the page hides the axis because a PRD has no schedule.
+  function workGantt(items) {
+    const gid = (id) => id.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const label = (t) => t.replace(/[:;#]/g, ' -').replace(/\s+/g, ' ').trim();
+    const teams = [...new Set(items.map((i) => i.team || 'Unassigned'))];
+    // Bars are as long as their points, too short for titles: label them by id; hover and the cards carry the rest.
+    const lines = [
+      '---', 'config:', '  gantt:', '    barHeight: 22', '    barGap: 6', '    fontSize: 13', '    sectionFontSize: 13',
+      '    leftPadding: 110', '    rightPadding: 40', '    topPadding: 36', '    useWidth: 1100', '---',
+      'gantt', '  dateFormat YYYY-MM-DD', '  axisFormat %d', '  todayMarker off',
+    ];
+    teams.forEach((team) => {
+      lines.push(`  section ${label(team)}`);
+      items.filter((i) => (i.team || 'Unassigned') === team).forEach((i) => {
+        const start = i.depends.length ? `after ${i.depends.map(gid).join(' ')}` : '2026-01-05';
+        lines.push(`  ${i.id} :${gid(i.id)}, ${start}, ${Math.max(1, +i.estimate || 0)}d`);
+      });
+    });
+    return lines.join('\n');
+  }
+  // /skillsaw:pure
+
+  let renderSeq = 0;
+  let queue = Promise.resolve();
+  const tip = document.createElement('div');
+  tip.className = 'uml-tip';
+  tip.hidden = true;
+
+  class Diagram {
+    constructor(fig) {
+      this.fig = fig;
+      this.sources = [...fig.querySelectorAll('script[type="text/x-mermaid"]')].map((s) => ({
+        state: s.dataset.state || 'current',
+        code: dedent(s.textContent),
+      }));
+      if (!this.sources.length) throw new Error('it has no \x3Cscript type="text/x-mermaid"> source');
+      const det = fig.querySelector('script.uml-details');
+      try {
+        this.details = det ? JSON.parse(det.textContent) : {};
+      } catch (e) {
+        this.details = {};
+        console.error(`skillsaw: ${fig.id} has invalid details JSON`, e);
+      }
+      const wanted = fig.dataset.default;
+      this.state = this.sources.some((s) => s.state === wanted) ? wanted : this.sources[0].state;
+      this.k = 1; this.tx = 0; this.ty = 0; this.touched = false;
+      this.step = 0; this.steps = []; this.all = true; // `all` is its own state: step n is also a real step
+      this.build();
+    }
+
+    build() {
+      const fig = this.fig;
+      const states = this.sources.map((s) => s.state);
+      const cap = document.createElement('figcaption');
+      cap.innerHTML = `<span class="uml-title">${esc(fig.dataset.title || '')}</span><div class="uml-bar"></div>`;
+      const bar = cap.querySelector('.uml-bar');
+      const group = (html) => {
+        const g = document.createElement('div');
+        g.className = 'uml-group';
+        g.innerHTML = html;
+        bar.appendChild(g);
+        return g;
+      };
+      if (states.length > 1) {
+        this.stateGroup = group(
+          states.map((s) => `<button type="button" data-state="${esc(s)}">${s === 'current' ? 'Current' : s === 'proposed' ? 'Proposed' : esc(s)}</button>`).join('')
+        );
+        this.stateGroup.addEventListener('click', (e) => {
+          const b = e.target.closest('button');
+          if (b && b.dataset.state !== this.state) { this.state = b.dataset.state; this.touched = false; this.render(); }
+        });
+      }
+      this.stepGroup = group(
+        '<button type="button" data-step="first" aria-label="First step">⏮</button><button type="button" data-step="prev" aria-label="Previous step">◀</button><button type="button" data-step="next" aria-label="Next step">▶</button><button type="button" data-step="all">All</button>'
+      );
+      this.stepGroup.hidden = true;
+      this.stepLabel = document.createElement('span');
+      this.stepLabel.className = 'uml-step-label';
+      this.stepLabel.hidden = true;
+      bar.appendChild(this.stepLabel);
+      this.stepGroup.addEventListener('click', (e) => {
+        const b = e.target.closest('button');
+        const n = this.steps.length;
+        if (!b || !n) return;
+        if (b.dataset.step === 'all') {
+          this.all = true;
+          this.step = n;
+        } else {
+          const from = this.all ? 0 : this.step;
+          this.step = { first: 1, prev: Math.max(1, from - 1), next: Math.min(n, from + 1) }[b.dataset.step];
+          this.all = false;
+        }
+        this.showStep();
+      });
+      const zoom = group(
+        '<button type="button" data-z="out" aria-label="Zoom out">−</button><button type="button" data-z="fit">Fit</button><button type="button" data-z="in" aria-label="Zoom in">+</button><button type="button" data-z="full" aria-label="Toggle fullscreen">⛶</button>'
+      );
+      zoom.addEventListener('click', (e) => {
+        const b = e.target.closest('button');
+        if (!b) return;
+        const r = this.view.getBoundingClientRect();
+        if (b.dataset.z === 'in') this.zoomAt(1.25, r.width / 2, r.height / 2);
+        if (b.dataset.z === 'out') this.zoomAt(0.8, r.width / 2, r.height / 2);
+        if (b.dataset.z === 'fit') { this.touched = false; this.fit(); }
+        if (b.dataset.z === 'full') this.toggleFull();
+      });
+
+      const body = document.createElement('div');
+      body.className = 'uml-body';
+      this.view = document.createElement('div');
+      this.view.className = 'uml-view';
+      this.view.tabIndex = 0;
+      this.view.setAttribute('aria-label', `${fig.dataset.title || 'Diagram'}: drag to pan, plus and minus keys to zoom`);
+      this.panel = document.createElement('aside');
+      this.panel.className = 'uml-panel';
+      this.panel.hidden = true;
+      body.append(this.view, this.panel);
+      this.legend = document.createElement('div');
+      this.legend.className = 'uml-legend';
+      fig.replaceChildren(cap, body, this.legend, ...fig.querySelectorAll('script'));
+      this.bindView();
+    }
+
+    render() {
+      queue = queue.then(() => this.renderNow()).catch((e) => console.error(`skillsaw: ${this.fig.id} failed to render`, e));
+      return queue;
+    }
+
+    async renderNow() {
+      const src = this.sources.find((s) => s.state === this.state);
+      if (this.stateGroup) this.stateGroup.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.state === this.state)));
+      const { code, used } = withDiffClasses(src.code);
+      this.renderId = `uml-svg-${++renderSeq}`;
+      const first = code.replace(/^\s*---[\s\S]*?\n\s*---\s*\n/, '').split('\n').map((l) => l.trim()).find((l) => l && !l.startsWith('%%')) || '';
+      this.type = (first.match(/^[\w-]+/) || [''])[0];
+      // participant id -> label, so details can be keyed by either
+      this.aliases = new Map([...code.matchAll(/^\s*(?:participant|actor)\s+(\S+)\s+as\s+(.+)$/gm)].map((m) => [m[2].trim(), m[1]]));
+      try {
+        const { svg } = await mermaid.render(this.renderId, code);
+        this.view.innerHTML = svg;
+      } catch (e) {
+        this.view.innerHTML = `<div class="uml-error">This diagram did not render. Mermaid said:\n${esc(e.message || e)}</div>`;
+        this.svg = null;
+        document.querySelectorAll(`#d${this.renderId}, #${this.renderId}`).forEach((n) => n.remove());
+        // The previous render's elements are gone: drop its steps, hits, panel and legend so nothing points at them.
+        this.hits = new Map();
+        this.steps = [];
+        this.stepGroup.hidden = this.stepLabel.hidden = this.panel.hidden = true;
+        this.legend.replaceChildren();
+        return;
+      }
+      this.svg = this.view.querySelector('svg');
+      const vb = this.svg.viewBox.baseVal;
+      this.w = vb && vb.width ? vb.width : this.svg.getBBox().width;
+      this.h = vb && vb.height ? vb.height : this.svg.getBBox().height;
+      this.svg.setAttribute('width', this.w);
+      this.svg.setAttribute('height', this.h);
+      this.svg.style.maxWidth = 'none';
+      this.isSequence = /^\s*sequenceDiagram\b/m.test(code);
+      this.bindNodes();
+      this.setupSteps();
+      this.renderLegend([...new Set([...used, ...this.markDiff()])]);
+      if (!this.touched) this.fit(); else this.apply();
+      // Re-apply the selection only now that steps and layout belong to this render. Steps reset to All.
+      if (this.selected && this.hits.has(this.selected) && !/^\d+$/.test(this.selected)) this.select(this.selected);
+      else this.panel.hidden = true;
+    }
+
+    // Colour ER entities and classes by comparing this figure's current and proposed sources (see diagramDiff).
+    markDiff() {
+      const cur = this.sources.find((s) => s.state === 'current');
+      const prop = this.sources.find((s) => s.state === 'proposed');
+      if (!['erDiagram', 'classDiagram'].includes(this.type) || !cur || !prop) return [];
+      const d = diagramDiff(this.type, cur.code, prop.code);
+      const marks = this.state === 'proposed' ? { added: d.added, changed: d.changed } : { removed: d.removed };
+      return Object.entries(marks).filter(([kind, names]) => {
+        names.forEach((n) => (this.hits.get(n) || []).forEach((el) => el.classList.add(`uml-diff-${kind}`)));
+        return names.some((n) => this.hits.has(n));
+      }).map(([kind]) => kind);
+    }
+
+    renderLegend(used) {
+      const items = used.map((c) => `<span class="${c}">${c[0].toUpperCase() + c.slice(1)}</span>`);
+      if (this.hits.size) items.push('<span class="linked">Click any element for its explanation</span>');
+      const missing = [...this.hits.keys()].filter((k) => !this.details[k]).length;
+      if (missing) items.push(`<span class="missing">${missing} element${missing > 1 ? 's' : ''} without an explanation</span>`);
+      this.legend.innerHTML = `${items.join('')}<em class="uml-hint">Double-click to expand · drag to pan · ⌘/Ctrl + scroll to zoom</em>`;
+    }
+
+    // ----- pan / zoom -----
+    fit() {
+      if (!this.svg) return;
+      const full = this.fig.classList.contains('is-full');
+      const vw = this.view.clientWidth || this.fig.clientWidth;
+      if (full) this.view.style.height = '';
+      // Inline: fit both the width and the screen height (less the toolbar and legend), never upscaling, so the
+      // whole diagram is visible at rest. Fullscreen: fill the screen, up to 3x.
+      const chrome = this.fig.offsetHeight - this.view.offsetHeight - (this.panel.hidden ? 0 : this.panel.offsetHeight);
+      const maxH = full ? this.view.clientHeight : Math.max(200, window.innerHeight - chrome - 32);
+      this.k = full ? Math.min(3, vw / this.w, maxH / this.h) : Math.min(1, vw / this.w, maxH / this.h);
+      this.minK = Math.min(0.2, this.k); // a huge diagram fits below 0.2; zooming out must never enlarge it
+      if (!full) this.view.style.height = `${Math.max(160, this.h * this.k)}px`;
+      const vh = this.view.clientHeight;
+      this.tx = (vw - this.w * this.k) / 2;
+      this.ty = Math.max(0, (vh - this.h * this.k) / 2);
+      this.apply();
+    }
+    apply() {
+      if (this.svg) this.svg.style.transform = `translate(${this.tx}px, ${this.ty}px) scale(${this.k})`;
+    }
+    zoomAt(factor, cx, cy) {
+      const k = clamp(this.k * factor, this.minK ?? 0.2, 6);
+      this.tx = cx - (cx - this.tx) * (k / this.k);
+      this.ty = cy - (cy - this.ty) * (k / this.k);
+      this.k = k;
+      this.touched = true;
+      this.apply();
+    }
+    pan(dx, dy) {
+      this.tx += dx;
+      this.ty += dy;
+      this.touched = true;
+      this.apply();
+    }
+    toggleFull(force) {
+      const on = force ?? !this.fig.classList.contains('is-full');
+      this.fig.classList.toggle('is-full', on);
+      document.body.style.overflow = on ? 'hidden' : '';
+      this.touched = false;
+      requestAnimationFrame(() => this.fit());
+      if (on) {
+        this.returnFocus = document.activeElement;
+        this.view.focus();
+      } else {
+        this.endSteps();
+        this.returnFocus?.focus({ preventScroll: true }); // preventScroll: a requirement link may have just jumped
+        this.returnFocus = null;
+      }
+    }
+
+    // Fullscreen is modal: Tab wraps within the diagram instead of reaching the page hidden underneath.
+    trapFocus(e) {
+      if (e.key !== 'Tab' || !this.fig.classList.contains('is-full')) return;
+      const items = [...this.fig.querySelectorAll('button, a[href], [tabindex]:not([tabindex="-1"])')].filter(
+        (n) => !n.disabled && n.getClientRects().length
+      );
+      const edge = e.shiftKey ? items[0] : items.at(-1);
+      if (items.length && document.activeElement !== edge) return;
+      e.preventDefault();
+      (e.shiftKey ? items.at(-1) : items[0])?.focus();
+    }
+
+    // Leaving a step-through (closing its panel or fullscreen) returns the diagram to All, undimmed.
+    endSteps() {
+      if (this.steps.length < 2 || this.all) return;
+      this.all = true;
+      this.step = this.steps.length;
+      this.showStep();
+    }
+
+    // Light up every piece of one element (a message's arrow and label together), dimmed or not.
+    hover(key, on) {
+      (this.hits.get(key) || []).forEach((n) => n.classList.toggle('uml-hover', on));
+    }
+
+    bindView() {
+      const v = this.view;
+      let start = null;
+      v.addEventListener('pointerdown', (e) => {
+        this.suppressClick = false; // a captured drag's click lands on the view, so a stale flag must not eat this one
+        if (e.button !== 0) return;
+        start = { x: e.clientX, y: e.clientY, tx: this.tx, ty: this.ty, id: e.pointerId, moved: false };
+      });
+      v.addEventListener('pointermove', (e) => {
+        if (!start || e.pointerId !== start.id) return;
+        const dx = e.clientX - start.x;
+        const dy = e.clientY - start.y;
+        if (!start.moved && Math.hypot(dx, dy) < 4) return;
+        if (!start.moved) { start.moved = true; v.setPointerCapture(e.pointerId); v.classList.add('dragging'); }
+        this.tx = start.tx + dx;
+        this.ty = start.ty + dy;
+        this.touched = true;
+        this.apply();
+      });
+      const end = () => {
+        if (start && start.moved) this.suppressClick = true;
+        start = null;
+        v.classList.remove('dragging');
+      };
+      v.addEventListener('pointerup', end);
+      v.addEventListener('dblclick', (e) => {
+        e.preventDefault();
+        this.toggleFull();
+      });
+      v.addEventListener('pointercancel', end);
+      v.addEventListener(
+        'wheel',
+        (e) => {
+          const full = this.fig.classList.contains('is-full');
+          if (!(e.ctrlKey || e.metaKey || full)) return;
+          e.preventDefault();
+          const r = v.getBoundingClientRect();
+          if (e.ctrlKey || e.metaKey) this.zoomAt(Math.exp(-e.deltaY * 0.0025), e.clientX - r.left, e.clientY - r.top);
+          else this.pan(-e.deltaX, -e.deltaY);
+        },
+        { passive: false }
+      );
+      v.addEventListener('keydown', (e) => {
+        const r = v.getBoundingClientRect();
+        const keys = {
+          '+': () => this.zoomAt(1.25, r.width / 2, r.height / 2),
+          '=': () => this.zoomAt(1.25, r.width / 2, r.height / 2),
+          '-': () => this.zoomAt(0.8, r.width / 2, r.height / 2),
+          0: () => { this.touched = false; this.fit(); },
+          ArrowLeft: () => this.pan(40, 0),
+          ArrowRight: () => this.pan(-40, 0),
+          ArrowUp: () => this.pan(0, 40),
+          ArrowDown: () => this.pan(0, -40),
+          Escape: () => this.fig.classList.contains('is-full') && this.toggleFull(false),
+        };
+        if (e.target.closest('.uml-hit') && e.key === 'Enter') return;
+        if (keys[e.key]) { e.preventDefault(); keys[e.key](); }
+      });
+      this.fig.addEventListener('keydown', (e) => this.trapFocus(e));
+      if ('ResizeObserver' in window) new ResizeObserver(() => { if (!this.touched) this.fit(); }).observe(this.view);
+    }
+
+    // ----- explanations on hover / click -----
+    // Every element is clickable. Keys are the Mermaid id (participant label for sequences, "1", "2"... for
+    // messages): the same keys that the check command needs in uml-details.
+    collectElements() {
+      const svg = this.svg;
+      const out = new Map();
+      const add = (key, el) => {
+        if (!key || !el) return;
+        if (!out.has(key)) out.set(key, []);
+        out.get(key).push(el);
+      };
+      const pre = `${this.renderId}-`;
+      const local = (g) => (g.id.startsWith(pre) ? g.id.slice(pre.length) : g.id);
+      const idKey = (g, kind) => (local(g).match(new RegExp(`^${kind}-(.+)-\\d+$`)) || [])[1];
+      const t = this.type;
+      if (t === 'flowchart' || t === 'graph') {
+        svg.querySelectorAll('g.node[id]').forEach((g) => add(idKey(g, 'flowchart'), g));
+        svg.querySelectorAll('g.cluster[id]').forEach((g) => add(local(g), g));
+      } else if (t === 'classDiagram') {
+        svg.querySelectorAll('g.node[id]').forEach((g) => add(idKey(g, 'classId'), g));
+      } else if (t === 'erDiagram') {
+        svg.querySelectorAll('g.node[id]').forEach((g) => add(idKey(g, 'entity'), g));
+      } else if (t.startsWith('stateDiagram')) {
+        const states = [...svg.querySelectorAll('g.node[id], g.statediagram-cluster[id]')].map((g) => [idKey(g, 'state'), g]).filter(([k]) => k);
+        const names = new Set(states.map(([k]) => k));
+        states.forEach(([k, g]) => {
+          const m = k.match(/^(.+)_(start|end)$/);
+          if (!(m && (m[1] === 'root' || names.has(m[1])))) add(k, g); // skip Mermaid's own [*] pseudo-states only
+        });
+      } else if (t === 'gantt') {
+        // Each task's label is <id>-text next to its bar <id>; both open the task, keyed by its name.
+        svg.querySelectorAll('text[id$="-text"]').forEach((tx) => {
+          if (!/taskText/.test(tx.getAttribute('class') || '')) return;
+          const key = tx.textContent.trim();
+          add(key, tx);
+          add(key, svg.querySelector(`#${CSS.escape(tx.id.slice(0, -'-text'.length))}`));
+        });
+        svg.querySelectorAll('text.sectionTitle').forEach((tx) => add(tx.textContent.trim(), tx));
+      } else if (t === 'sequenceDiagram') {
+        svg.querySelectorAll('text.actor').forEach((tx) => {
+          const label = tx.textContent.trim();
+          const g = tx.closest('g');
+          add(this.aliases.get(label) || label, g && g.querySelectorAll('text').length <= 3 ? g : tx);
+        });
+        const lines = [...svg.querySelectorAll('.messageLine0, .messageLine1')];
+        const texts = [...svg.querySelectorAll('text.messageText')];
+        lines.forEach((l, i) => {
+          add(String(i + 1), l);
+          if (texts.length === lines.length) add(String(i + 1), texts[i]);
+        });
+      }
+      Object.keys(this.details).forEach((key) => {
+        if (out.has(key)) return;
+        const id = this.aliases.get(key); // details keyed by a participant's label rather than its id
+        if (id && out.has(id)) {
+          out.set(key, out.get(id));
+          out.delete(id);
+        } else if (!ENFORCED.test(t)) {
+          // Gantt, C4, journey and the rest: only explained elements, found by id or visible label.
+          const found = this.findTargets(key);
+          if (found.length) out.set(key, found);
+        }
+      });
+      return out;
+    }
+
+    findTargets(key) {
+      const svg = this.svg;
+      const re = new RegExp(`(^|[-_])${escRe(key)}([-_]\\d+)*$`);
+      let hits = [...svg.querySelectorAll('g[id]')].filter(
+        (g) => re.test(g.id) && !g.closest('.edgeLabel, .edgeLabels, .edgePaths, .edgePath') && g !== svg.firstElementChild
+      );
+      if (!hits.length) {
+        const labels = [...svg.querySelectorAll('text, foreignObject span, foreignObject p')].filter(
+          (n) => n.textContent.trim() === key && ![...n.children].some((c) => c.textContent.trim() === key && c.matches('span, p'))
+        );
+        hits = labels.map((n) => {
+          const g = n.closest('g');
+          return g && g.querySelectorAll('text, foreignObject').length <= 3 ? g : n;
+        });
+      }
+      return [...new Set(hits)].filter((h) => !hits.some((o) => o !== h && o.contains(h)));
+    }
+
+    // The explanation for a key, or a visible placeholder telling the author what to add.
+    info(key) {
+      if (this.details[key]) return this.details[key];
+      const name = /^\d+$/.test(key) ? `Step ${key}` : key;
+      return { title: name, summary: 'No explanation yet.', body: `Add "${key}" to this figure's uml-details.`, missing: true };
+    }
+
+    bindNodes() {
+      this.hits = this.collectElements();
+      this.hits.forEach((targets, key) => {
+        const d = this.info(key);
+        targets.forEach((t) => {
+          t.classList.add('uml-hit');
+          t.classList.toggle('uml-missing', !!d.missing);
+          t.dataset.umlKey = key;
+          t.setAttribute('tabindex', '0');
+          t.setAttribute('role', 'button');
+          t.setAttribute('aria-label', d.title || key);
+        });
+      });
+      const missing = [...this.hits.keys()].filter((k) => !this.details[k]);
+      if (missing.length) console.warn(`skillsaw: ${this.fig.id} (${this.state}) has no explanation for: ${missing.join(', ')}`);
+      const svg = this.svg;
+      const hitOf = (e) => e.target.closest && e.target.closest('.uml-hit');
+      svg.addEventListener('pointerover', (e) => {
+        const h = hitOf(e);
+        if (!h) return;
+        const d = this.info(h.dataset.umlKey);
+        this.hover(h.dataset.umlKey, true);
+        tip.innerHTML = `<b>${esc(d.title || h.dataset.umlKey)}</b>${d.summary ? esc(d.summary) : ''}`;
+        tip.hidden = false;
+      });
+      svg.addEventListener('pointermove', (e) => {
+        if (tip.hidden) return;
+        tip.style.left = `${Math.min(e.clientX + 14, window.innerWidth - 300)}px`;
+        tip.style.top = `${e.clientY + 14}px`;
+      });
+      svg.addEventListener('pointerout', (e) => {
+        const h = hitOf(e);
+        if (!h || h.contains(e.relatedTarget)) return;
+        tip.hidden = true;
+        this.hover(h.dataset.umlKey, false);
+      });
+      svg.addEventListener('click', (e) => {
+        if (this.suppressClick) { this.suppressClick = false; return; }
+        const h = hitOf(e);
+        if (h) this.select(h.dataset.umlKey);
+      });
+      svg.addEventListener('keydown', (e) => {
+        const h = hitOf(e);
+        if (h && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); this.select(h.dataset.umlKey); }
+      });
+    }
+
+    select(key, fromStep = false) {
+      // Clicking a message moves the step-through to it.
+      if (!fromStep && /^\d+$/.test(key) && this.steps.length > 1) {
+        this.step = +key;
+        this.all = false;
+        this.showStep();
+        return;
+      }
+      this.selected = key;
+      this.svg.querySelectorAll('.uml-sel').forEach((n) => n.classList.remove('uml-sel'));
+      (this.hits.get(key) || []).forEach((n) => n.classList.add('uml-sel'));
+      const d = this.info(key);
+      const paras = String(d.body || '').split(/\n{2,}/).filter(Boolean).map((p) => `<p>${esc(p)}</p>`).join('');
+      const reqs = (d.reqs || []).map((r) => {
+        const el = document.getElementById(r);
+        const name = el ? el.querySelector('h3')?.textContent.replace(r, '').trim() : '';
+        // In an ADR the requirement is in the linked PRD, so the link goes to that page.
+        const prd = el ? '' : document.querySelector('dd[data-meta="prd"] a')?.getAttribute('href') || '';
+        return `<li><a href="${esc(prd)}#${esc(r)}"><code>${esc(r)}</code></a>${name ? ` ${esc(name)}` : ''}</li>`;
+      });
+      const paths = (d.paths || []).map((p) => `<li><code class="path">${esc(p)}</code></li>`);
+      const over = /^\d+$/.test(key) && this.steps.length ? `<div class="overline">Step ${key} of ${this.steps.length}</div>` : '';
+      this.panel.classList.toggle('is-missing', !!d.missing);
+      this.panel.innerHTML =
+        `${over}<h4><span>${esc(d.title || key)}</span><button type="button" aria-label="Close details">Close</button></h4>` +
+        (d.why ? `<div class="overline">Why</div><p class="why">${esc(d.why)}</p>` : '') +
+        `${paras}` +
+        (reqs.length ? `<div class="overline">Requirements</div><ul class="chips">${reqs.join('')}</ul>` : '') +
+        (paths.length ? `<div class="overline">Code</div><ul class="chips">${paths.join('')}</ul>` : '');
+      this.panel.hidden = false;
+      // A requirement link scrolls the page, so leave fullscreen first or the target stays under the overlay.
+      this.panel.querySelectorAll('a[href^="#"]').forEach((link) =>
+        link.addEventListener('click', () => { if (this.fig.classList.contains('is-full')) this.toggleFull(false); })
+      );
+      this.panel.querySelector('button').addEventListener('click', () => {
+        // Hiding the focused Close button would drop focus to the body, where Tab escapes a fullscreen figure.
+        if (this.panel.contains(document.activeElement)) this.view.focus({ preventScroll: true });
+        this.panel.hidden = true;
+        this.selected = null;
+        this.svg.querySelectorAll('.uml-sel').forEach((n) => n.classList.remove('uml-sel'));
+        this.endSteps();
+      });
+    }
+
+    // ----- sequence step-through -----
+    setupSteps() {
+      this.steps = [];
+      if (this.isSequence) {
+        const lines = [...this.svg.querySelectorAll('.messageLine0, .messageLine1')];
+        const texts = [...this.svg.querySelectorAll('text.messageText')];
+        this.steps = lines.map((line, i) => ({ els: texts.length === lines.length ? [line, texts[i]] : [line], label: texts.length === lines.length ? texts[i].textContent.trim() : '' }));
+      }
+      const on = this.steps.length > 1;
+      this.stepGroup.hidden = !on;
+      this.stepLabel.hidden = !on;
+      this.step = this.steps.length;
+      this.all = true;
+      if (on) this.showStep();
+    }
+
+    showStep() {
+      const n = this.steps.length;
+      this.steps.forEach((s, i) =>
+        s.els.forEach((el) => {
+          el.classList.toggle('uml-dim', !this.all && i >= this.step);
+          el.classList.toggle('uml-now', !this.all && i === this.step - 1);
+        })
+      );
+      const cur = this.steps[this.step - 1];
+      this.stepLabel.textContent = !this.all ? `${this.step} / ${n}: ${cur.label}` : `${n} steps`;
+      this.stepLabel.title = this.stepLabel.textContent;
+      this.stepGroup.querySelector('[data-step="all"]').setAttribute('aria-pressed', String(this.all));
+      if (!this.all) {
+        this.reveal(cur.els[0]);
+        this.select(String(this.step), true); // the panel narrates each step
+      }
+    }
+
+    // Keep the current message inside the viewport while stepping.
+    reveal(el) {
+      const v = this.view.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
+      if (r.top >= v.top + 8 && r.bottom <= v.bottom - 8) return;
+      this.ty += v.top + v.height / 2 - (r.top + r.height / 2);
+      this.touched = true;
+      this.apply();
+    }
+  }
+
+  // A space-separated data-* attribute (data-reqs, data-depends) as a list of ids.
+  const words = (el, name) => (el.dataset[name] || '').split(/\s+/).filter(Boolean);
+
+  // ---------- work items ----------
+  // Cards carry their facts as data-* attributes (the check command validates them). Render each card's footer,
+  // and turn the empty figure.work-graph into a normal interactive diagram of the dependencies.
+  function buildWorkItems() {
+    const items = [...document.querySelectorAll('article.work')];
+    if (!items.length) return;
+    const title = (el) => [...el.querySelector('h3')?.childNodes || []].filter((n) => !(n.classList && n.classList.contains('work-id'))).map((n) => n.textContent).join('').trim();
+    const reqName = (r) => document.getElementById(r)?.querySelector('h3')?.textContent.replace(r, '').trim() || '';
+    let points = 0;
+    items.forEach((el) => {
+      points += +el.dataset.estimate || 0;
+      const reqs = words(el, 'reqs').map((r) => `<a href="#${esc(r)}"><code>${esc(r)}</code></a>`).join(' ');
+      const deps = words(el, 'depends').map((d) => `<a href="#${esc(d)}"><code>${esc(d)}</code></a>`).join(' ') || 'None';
+      const issue = el.dataset.issue || '';
+      const link = /^https:\/\//.test(issue)
+        ? `<a href="${esc(issue)}">${esc(issue.split(/[?#]/)[0].split('/').filter(Boolean).pop() || 'Issue')}</a>`
+        : '<span class="work-new">No issue yet</span>';
+      el.insertAdjacentHTML(
+        'beforeend',
+        `<dl class="work-meta"><div><dt>Covers</dt><dd>${reqs}</dd></div><div><dt>Depends on</dt><dd>${deps}</dd></div>` +
+          `<div><dt>Estimate</dt><dd>${esc(el.dataset.estimate || '?')} pts</dd></div><div><dt>Team</dt><dd>${esc(el.dataset.team || '')}</dd></div>` +
+          `<div><dt>Issue</dt><dd>${link}</dd></div></dl>`
+      );
+    });
+    document.querySelectorAll('figure.work-graph').forEach((fig) => {
+      const data = items.map((el) => ({ id: el.id, title: title(el), team: el.dataset.team || 'Unassigned', estimate: +el.dataset.estimate || 0, depends: words(el, 'depends') }));
+      const details = {};
+      const code = workGantt(data);
+      // gantt elements are keyed by their visible task text and section name (see collectElements)
+      code.split('\n').forEach((line) => {
+        const task = line.match(/^\s+(WI-\d+) :/);
+        const section = line.match(/^\s+section (.+)$/);
+        if (section) {
+          const team = section[1];
+          const own = data.filter((d) => d.team.replace(/[:;#]/g, ' -') === team);
+          details[team] = {
+            title: `${team}`,
+            summary: `${own.length} item${own.length === 1 ? '' : 's'} · ${own.reduce((n, d) => n + d.estimate, 0)} pts`,
+            body: own.map((d) => `${d.id} ${d.title}`).join('\n\n'),
+          };
+        }
+        if (!task) return;
+        const el = items.find((i) => i.id === task[1]);
+        const reqs = words(el, 'reqs');
+        const deps = words(el, 'depends');
+        details[task[1]] = {
+          title: `${el.id} · ${title(el)}`,
+          summary: `${el.dataset.estimate || '?'} pts · ${el.dataset.team || ''}${deps.length ? ` · after ${deps.join(', ')}` : ''}`,
+          body: [...el.querySelectorAll(':scope > p')].map((p) => p.textContent.trim()).join('\n\n') +
+            (reqs.length ? `\n\nCovers: ${reqs.map((r) => `${r} ${reqName(r)}`.trim()).join('; ')}` : ''),
+          reqs,
+        };
+      });
+      fig.classList.add('uml');
+      fig.dataset.title = `${fig.dataset.title || 'Work items'} · ${items.length} items · ${points} pts · bar length is points`;
+      const src = document.createElement('script');
+      src.type = 'text/x-mermaid';
+      src.textContent = code;
+      const det = document.createElement('script');
+      det.type = 'application/json';
+      det.className = 'uml-details';
+      det.textContent = JSON.stringify(details);
+      fig.append(src, det);
+    });
+  }
+
+  // ---------- future work and research ----------
+  // Spikes and stretch goals carry their facts as data-* attributes, like work items; show them as a footer.
+  function buildFutureWork() {
+    const links = (ids) => ids.map((r) => `<a href="#${esc(r)}"><code>${esc(r)}</code></a>`).join(' ') || 'None';
+    document.querySelectorAll('article.future').forEach((el) => {
+      const kind = el.dataset.kind === 'spike' ? 'Spike' : 'Stretch goal';
+      el.insertAdjacentHTML(
+        'beforeend',
+        `<dl class="work-meta"><div><dt>Kind</dt><dd>${kind}</dd></div>` +
+          (el.dataset.timebox ? `<div><dt>Time box</dt><dd>${esc(el.dataset.timebox)}</dd></div>` : '') +
+          `<div><dt>Covers</dt><dd>${links(words(el, 'reqs'))}</dd></div><div><dt>After</dt><dd>${links(words(el, 'depends'))}</dd></div></dl>`
+      );
+    });
+  }
+
+  function start() {
+    buildWorkItems();
+    buildFutureWork();
+    const figs = [...document.querySelectorAll('figure.uml')];
+    if (!figs.length) return;
+    document.body.appendChild(tip);
+    if (!window.mermaid) {
+      figs.forEach((f) => f.insertAdjacentHTML('beforeend', '<div class="uml-error">Mermaid is missing. Run the build command of skillsaw on this file.</div>'));
+      return;
+    }
+    mermaid.initialize(mermaidConfig());
+    // A figure with an error (for example no Mermaid source) shows its own error and does not stop the others.
+    const diagrams = figs.flatMap((f) => {
+      try {
+        return [new Diagram(f)];
+      } catch (e) {
+        console.error(`skillsaw: ${f.id} could not be set up`, e);
+        f.insertAdjacentHTML('beforeend', `<div class="uml-error">This diagram could not be set up: ${esc(e.message || e)}. Run the check command of skillsaw on this file.</div>`);
+        return [];
+      }
+    });
+    diagrams.forEach((d) => d.render());
+    window.addEventListener('resize', () => diagrams.forEach((d) => !d.touched && d.fit()));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') diagrams.forEach((d) => d.fig.classList.contains('is-full') && d.toggleFull(false));
+    });
+    // Mermaid gets its colours as values, so a theme change needs a new render.
+    const rerender = () => {
+      mermaid.initialize(mermaidConfig());
+      diagrams.forEach((d) => d.render());
+    };
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rerender);
+    document.addEventListener('skillsaw:theme', rerender);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
+</script><!-- /skillsaw:script -->

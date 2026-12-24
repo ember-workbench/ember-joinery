@@ -2,34 +2,37 @@ import { module, test } from 'qunit'
 import { flexAlignment, setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { ButtonHarness, MessageHarness } from '@ember-joinery/test-support'
+import { ButtonHarness, MessageHarness, the } from '@ember-joinery/test-support'
 import MessageActions from 'docs-app/examples/message-actions'
 
 module('Example | message-actions', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('named icon buttons in the footers: copy and feedback, and a retry for a failed send', async function (assert) {
+  test('named icon buttons in the footers: copy and feedback, and a retry for a failed send', async function () {
     await render(<template><MessageActions /></template>)
     const [reply, mine] = MessageHarness.findAll()
 
     const actions = reply!.findAll(ButtonHarness)
-    assert.deepEqual(
-      actions.map(button => button.label),
-      ['Copy', 'Like', 'Dislike'],
-      'each icon-only button has a name',
-    )
-    assert.true(actions.every(button => button.variant === 'ghost' && button.size === 'icon'))
+    // each icon-only button has a name
+    await the(actions.map(button => button.label)).should.eql(['Copy', 'Like', 'Dislike'])
+    await the(
+      actions.every(button => button.variant === 'ghost' && button.size === 'icon'),
+    ).should.be.true()
     for (const button of actions) {
-      assert.true(reply!.footer.contains(button.element), 'in the footer')
+      // in the footer
+      await the(reply!.footer.contains(button.element)).should.be.true()
     }
 
-    assert.strictEqual(mine!.align, 'end')
+    await mine!.read('align').should.equal('end')
     const retry = mine!.find(ButtonHarness)
-    assert.strictEqual(retry.label, 'Retry')
-    assert.strictEqual(retry.size, 'icon-xs')
-    assert.dom(mine!.footer).includesText('Failed to send')
-    assert.strictEqual(getComputedStyle(mine!.footer).columnGap, '8px', 'gap-2')
-    assert.strictEqual(flexAlignment(getComputedStyle(mine!.footer).justifyContent), 'flex-end')
+    await retry.read('label').should.equal('Retry')
+    await retry.read('size').should.equal('icon-xs')
+    await mine!.textOf('footer').should.include('Failed to send')
+    // gap-2
+    await mine!.styleOf('footer', 'column-gap').should.equal('8px')
+    await the(flexAlignment(await mine!.styleOf('footer', 'justify-content'))).should.equal(
+      'flex-end',
+    )
     await a11yAudit()
   })
 })

@@ -55,49 +55,54 @@ module('Example | drawer-dialog', function (hooks) {
     window.matchMedia = original
   })
 
-  test('on a phone, the profile form is in a drawer', async function (assert) {
+  test('on a phone, the profile form is in a drawer', async function () {
     await render(<template><DrawerDialog /></template>)
     const drawer = new ProfileDrawer()
-    assert.dom(drawer.trigger).hasText('Edit Profile')
+    await drawer.textOf('trigger').should.equal('Edit Profile')
     await drawer.open()
-    assert.strictEqual(drawer.direction, 'bottom')
-    assert.strictEqual(drawer.label, 'Edit profile')
-    assert.strictEqual(
-      drawer.descriptionText,
-      "Make changes to your profile here. Click save when you're done.",
-    )
-    assert.strictEqual(drawer.email.value, 'shadcn@example.com')
-    assert.strictEqual(drawer.email.label, 'Email')
-    assert.strictEqual(drawer.username.value, '@shadcn')
-    assert.strictEqual(drawer.username.label, 'Username')
-    assert.dom(drawer.content).isFocused("focus is on the drawer, so a phone's keyboard stays down")
+    await drawer.read('direction').should.equal('bottom')
+    await drawer.read('label').should.equal('Edit profile')
+    await drawer
+      .read('descriptionText')
+      .should.equal("Make changes to your profile here. Click save when you're done.")
+    await drawer.email.read('value').should.equal('shadcn@example.com')
+    await drawer.email.read('label').should.equal('Email')
+    await drawer.username.read('value').should.equal('@shadcn')
+    await drawer.username.read('label').should.equal('Username')
+    // focus is on the drawer, so a phone's keyboard stays down
+    await drawer.isFocusedAt('content').should.be.true()
     await a11yAudit()
 
     await drawer
       .findAll(ButtonHarness)
       .find(button => button.text === 'Cancel')!
       .click()
-    assert.false(drawer.isOpen, 'Cancel closes it')
+    // Cancel closes it
+    await drawer.read('isOpen').should.be.false()
     await a11yAudit()
   })
 
-  test('on a wider screen, the same form is in a dialog, and it follows the width', async function (assert) {
+  test('on a wider screen, the same form is in a dialog, and it follows the width', async function () {
     media.matches = true
     await render(<template><DrawerDialog /></template>)
     const dialog = new ProfileDialog()
-    assert.false(new DrawerHarness().exists, 'no drawer')
+    // no drawer
+    await new DrawerHarness().read('exists').should.be.false()
     await dialog.open()
-    assert.strictEqual(dialog.label, 'Edit profile')
-    assert.true(dialog.email.isFocused, 'a dialog focuses its first field')
-    assert.strictEqual(dialog.username.value, '@shadcn')
+    await dialog.read('label').should.equal('Edit profile')
+    // a dialog focuses its first field
+    await dialog.email.read('isFocused').should.be.true()
+    await dialog.username.read('value').should.equal('@shadcn')
     await a11yAudit()
     await dialog.close()
-    assert.false(dialog.isOpen)
+    await dialog.read('isOpen').should.be.false()
 
     media.change(false)
     await settled()
-    assert.false(dialog.exists, 'narrowed, the dialog gives way')
-    assert.true(new DrawerHarness().exists, 'to a drawer')
+    // narrowed, the dialog gives way
+    await dialog.read('exists').should.be.false()
+    // to a drawer
+    await new DrawerHarness().read('exists').should.be.true()
     await a11yAudit()
   })
 })

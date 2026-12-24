@@ -1,7 +1,7 @@
 # @ember-joinery/code-block
 
 shadcn/ui's [Code Block](https://ui.shadcn.com/docs/components/radix/code-block) for Ember, an
-opt-in add-on to [Joinery](https://joegaudet.com/ember-joinery/): code, terminal output, logs
+opt-in add-on to [Joinery](https://ember-workbench.dev/joinery/): code, terminal output, logs
 and diffs, with a header, line numbers, highlighted lines, wrapping and a copy button. Syntax
 highlighting is optional: `highlightedCode` runs [Shiki](https://shiki.style) with its
 JavaScript engine (no WASM), and Shiki and each language load the first time they are used.
@@ -33,5 +33,5 @@ Its harness, `CodeBlockHarness`, is in `@ember-joinery/code-block/test-support`,
 `setupClipboard()` for testing the copy button.
 
 Full documentation: the Code Block page of the guide at
-**https://joegaudet.com/ember-joinery/guide/**. Design and API ported from
+**https://ember-workbench.dev/joinery/guide/**. Design and API ported from
 [shadcn/ui](https://ui.shadcn.com/) (MIT).

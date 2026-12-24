@@ -8,21 +8,24 @@ import CommandWithGroups from 'docs-app/examples/command-groups'
 module('Example | command-groups', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('groups, icons and a separator; a search hides the groups it empties', async function (assert) {
+  test('groups, icons and a separator; a search hides the groups it empties', async function () {
     await render(<template><CommandWithGroups /></template>)
     await new ButtonHarness().click()
     const command = new CommandDialogHarness().command
-    assert.deepEqual(command.headings, ['Suggestions', 'Settings'])
-    assert.strictEqual(command.separators.length, 1)
-    assert.deepEqual(command.groupValues('Suggestions'), ['Calendar', 'Search Emoji', 'Calculator'])
+    await command.read('headings').should.eql(['Suggestions', 'Settings'])
+    await command.read('separators').should.have.length(1)
+    await command
+      .read('groupValues', 'Suggestions')
+      .should.eql(['Calendar', 'Search Emoji', 'Calculator'])
     await a11yAudit()
 
     await command.press('ArrowDown', { altKey: true })
-    assert.strictEqual(command.selected, 'Profile ⌘P', 'Alt+↓ jumps to the next group')
+    // Alt+↓ jumps to the next group
+    await command.read('selected').should.equal('Profile ⌘P')
 
     await command.search('bil')
-    assert.deepEqual(command.headings, ['Settings'])
-    assert.deepEqual(command.itemValues, ['Billing ⌘B'])
+    await command.read('headings').should.eql(['Settings'])
+    await command.read('itemValues').should.eql(['Billing ⌘B'])
     await a11yAudit()
   })
 })

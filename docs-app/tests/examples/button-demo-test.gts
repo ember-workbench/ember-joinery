@@ -8,17 +8,20 @@ import ButtonDemo from 'docs-app/examples/button-demo'
 module('Example | button-demo', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('an outline button, and an icon button named for screen readers', async function (assert) {
+  test('an outline button, and an icon button named for screen readers', async function () {
     await render(<template><ButtonDemo /></template>)
     const [text, icon] = ButtonHarness.findAll()
 
-    assert.strictEqual(text!.label, 'Button')
-    assert.strictEqual(text!.variant, 'outline')
+    await text!.read('label').should.equal('Button')
+    await text!.read('variant').should.equal('outline')
 
-    assert.strictEqual(icon!.size, 'icon')
-    assert.strictEqual(icon!.label, 'Submit', 'named by aria-label')
-    assert.strictEqual(icon!.text, '', 'it shows only the icon')
-    assert.true(icon!.find(IconHarness).isDecorative, 'the icon itself is hidden')
+    await icon!.read('size').should.equal('icon')
+    // named by aria-label
+    await icon!.read('label').should.equal('Submit')
+    // it shows only the icon
+    await icon!.read('text').should.equal('')
+    // the icon itself is hidden
+    await icon!.find(IconHarness).read('isDecorative').should.be.true()
     await a11yAudit()
   })
 })

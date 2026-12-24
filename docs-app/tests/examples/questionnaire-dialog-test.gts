@@ -16,7 +16,7 @@ module('Example | questionnaire-dialog', function (hooks) {
   setupRenderingTest(hooks)
   setupToaster(hooks)
 
-  test('a questionnaire in a dialog, named by the question it shows', async function (assert) {
+  test('a questionnaire in a dialog, named by the question it shows', async function () {
     await render(
       <template>
         <QuestionnaireDialog />
@@ -25,25 +25,25 @@ module('Example | questionnaire-dialog', function (hooks) {
     )
     const dialog = new DialogHarness()
     await new ButtonHarness().click()
-    assert.true(dialog.isOpen)
+    await dialog.read('isOpen').should.be.true()
     const q = new QuestionnaireHarness({ within: dialog })
-    assert.strictEqual(dialog.label, 'Which files are in scope?')
-    assert.strictEqual(q.progressText, 'Question 1 of 2')
+    await dialog.read('label').should.equal('Which files are in scope?')
+    await q.read('progressText').should.equal('Question 1 of 2')
     await q.choose('feature')
     await q.next()
-    assert.strictEqual(
-      dialog.label,
-      'How much verification is needed?',
-      'the next question names it',
-    )
-    assert.strictEqual(q.describedBy(), 'Choose the checks the agent should run before handoff.')
+    // the next question names it
+    await dialog.read('label').should.equal('How much verification is needed?')
+    await q
+      .read('describedBy')
+      .should.equal('Choose the checks the agent should run before handoff.')
     await q.choose('package')
     await q.submit()
-    assert.false(dialog.isOpen, 'sending the answer closes it')
-    assert.strictEqual(
-      new ToasterHarness().toast().description,
-      'Scope: feature · Verification: package',
-    )
+    // sending the answer closes it
+    await dialog.read('isOpen').should.be.false()
+    await new ToasterHarness()
+      .toast()
+      .read('description')
+      .should.equal('Scope: feature · Verification: package')
     await a11yAudit()
   })
 })

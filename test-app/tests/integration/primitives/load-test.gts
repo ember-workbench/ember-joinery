@@ -3,8 +3,10 @@ import { setupRenderingTest } from 'test-app/tests/helpers'
 import { getRootElement, render } from '@ember/test-helpers'
 import Component from '@glimmer/component'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
+import { the } from '@ember-joinery/test-support'
 import { load } from '@ember-joinery/primitives/load'
 import { ReadoutHarness } from 'test-app/tests/fixtures/primitives/readout'
+import { RootHarness } from 'test-app/tests/helpers/fixture'
 
 const Hi = <template>hi</template>
 
@@ -37,7 +39,8 @@ module('Integration | primitives | load', function (hooks) {
       </template>,
     )
     assert.verifySteps(['success'])
-    assert.strictEqual(rootHTML(), 'hi', 'no elements of its own')
+    // no elements of its own
+    await the(rootHTML()).should.equal('hi')
     await a11yAudit()
   })
 
@@ -53,7 +56,7 @@ module('Integration | primitives | load', function (hooks) {
       </template>,
     )
     assert.verifySteps(['success'])
-    assert.strictEqual(rootHTML(), 'hi')
+    await the(rootHTML()).should.equal('hi')
     await a11yAudit()
   })
 
@@ -69,11 +72,11 @@ module('Integration | primitives | load', function (hooks) {
       </template>,
     )
     assert.verifySteps(['loading', 'success'])
-    assert.strictEqual(rootHTML(), 'hi')
+    await the(rootHTML()).should.equal('hi')
     await a11yAudit()
   })
 
-  test('an async function', async function (assert) {
+  test('an async function', async function () {
     const Loader = load(async () => {
       await Promise.resolve()
       return Hi
@@ -86,11 +89,11 @@ module('Integration | primitives | load', function (hooks) {
         </Loader>
       </template>,
     )
-    assert.strictEqual(rootHTML(), 'hi')
+    await the(rootHTML()).should.equal('hi')
     await a11yAudit()
   })
 
-  test('an import(): the module stands for its default export', async function (assert) {
+  test('an import(): the module stands for its default export', async function () {
     const Greeting = load<{ Args: { name?: string } }>(
       () => import('test-app/tests/fixtures/primitives/lazy-greeting'),
     )
@@ -102,18 +105,18 @@ module('Integration | primitives | load', function (hooks) {
         </Greeting>
       </template>,
     )
-    assert.strictEqual(new ReadoutHarness('greeting').text, 'Hello, Ada')
+    await new ReadoutHarness('greeting').read('text').should.equal('Hello, Ada')
     await a11yAudit()
   })
 
-  test('without a success block, the loaded component renders on its own', async function (assert) {
+  test('without a success block, the loaded component renders on its own', async function () {
     const Greeting = load(() => import('test-app/tests/fixtures/primitives/lazy-greeting'))
     await render(<template><Greeting /></template>)
-    assert.strictEqual(new ReadoutHarness('greeting').text, 'Hello, stranger')
+    await new ReadoutHarness('greeting').read('text').should.equal('Hello, stranger')
     await a11yAudit()
   })
 
-  test('a class component is the value, not a function to call', async function (assert) {
+  test('a class component is the value, not a function to call', async function () {
     const Loader = load<{ Args: { name: string } }>(Named)
     await render(
       <template>
@@ -123,11 +126,11 @@ module('Integration | primitives | load', function (hooks) {
         </Loader>
       </template>,
     )
-    assert.strictEqual(rootHTML(), 'hello class')
+    await the(rootHTML()).should.equal('hello class')
     await a11yAudit()
   })
 
-  test('a rejected promise yields the error', async function (assert) {
+  test('a rejected promise yields the error', async function () {
     const failure = new Error('the chunk did not load')
     const Loader = load(() => Promise.reject(failure))
     let seen: unknown
@@ -145,13 +148,14 @@ module('Integration | primitives | load', function (hooks) {
       </template>,
     )
     const error = new ReadoutHarness('error')
-    assert.strictEqual(error.text, 'Promise rejected while waiting to resolve')
-    assert.strictEqual(error.element.getAttribute('role'), 'alert')
-    assert.strictEqual(seen, failure, 'with what it rejected with')
+    await error.read('text').should.equal('Promise rejected while waiting to resolve')
+    await error.attributeOf('element', 'role').should.equal('alert')
+    // with what it rejected with
+    await the(seen).should.equal(failure)
     await a11yAudit()
   })
 
-  test('a function that throws yields the error', async function (assert) {
+  test('a function that throws yields the error', async function () {
     const Loader = load(() => {
       throw new Error('broken')
     })
@@ -164,33 +168,37 @@ module('Integration | primitives | load', function (hooks) {
         </Loader>
       </template>,
     )
-    assert.strictEqual(new ReadoutHarness('error').text, 'Passed function threw an exception')
+    await new ReadoutHarness('error')
+      .read('text')
+      .should.equal('Passed function threw an exception')
     await a11yAudit()
   })
 
-  test('the function runs once, on the first render, and the result is kept', async function (assert) {
+  test('the function runs once, on the first render, and the result is kept', async function () {
     let calls = 0
     const Loader = load(() => {
       calls += 1
       return Promise.resolve(Hi)
     })
-    assert.strictEqual(calls, 0, 'nothing loads until it renders')
+    // nothing loads until it renders
+    await the(calls).should.equal(0)
     await render(
       <template>
         <Loader />
         <Loader />
       </template>,
     )
-    assert.strictEqual(calls, 1)
-    assert.dom().hasText('hi hi')
+    await the(calls).should.equal(1)
+    await new RootHarness().textOf().should.equal('hi hi')
 
     await render(
       <template>
         <Loader><:loading>loading</:loading></Loader>
       </template>,
     )
-    assert.strictEqual(rootHTML(), 'hi', 'a later render shows it at once')
-    assert.strictEqual(calls, 1)
+    // a later render shows it at once
+    await the(rootHTML()).should.equal('hi')
+    await the(calls).should.equal(1)
     await a11yAudit()
   })
 })

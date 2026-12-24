@@ -5,7 +5,7 @@ import { inIframe } from '@ember-joinery/primitives/iframe'
   <p data-test-jn="embed-notice">
     {{#if (inIframe)}}
       This page is embedded in another.
-      <a href="https://joegaudet.com/ember-joinery/guide/" target="_top">Open it on its own</a>.
+      <a href="https://ember-workbench.dev/joinery/guide/" target="_top">Open it on its own</a>.
     {{else}}
       This page is open on its own, not in a frame.
     {{/if}}

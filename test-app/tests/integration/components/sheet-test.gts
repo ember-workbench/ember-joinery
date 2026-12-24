@@ -4,7 +4,8 @@ import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
 import { Button, Sheet, type SheetSide } from '@ember-joinery/ember'
-import { ButtonHarness, DialogHarness, SheetHarness, tab } from '@ember-joinery/test-support'
+import { ButtonHarness, DialogHarness, tab, the } from '@ember-joinery/test-support'
+import { SheetHarness } from 'test-app/tests/helpers/harnesses/components/sheet'
 
 const SIDES: SheetSide[] = ['top', 'right', 'bottom', 'left']
 
@@ -35,32 +36,28 @@ module('Integration | components | sheet', function (hooks) {
       </template>,
     )
     const sheet = new SheetHarness('profile')
-    assert.dom(sheet.element).hasAttribute('data-test-jn', 'sheet')
-    assert.dom(sheet.trigger).hasAttribute('data-slot', 'sheet-trigger')
+    await sheet.attributeOf('element', 'data-test-jn').should.equal('sheet')
+    await sheet.attributeOf('trigger', 'data-slot').should.equal('sheet-trigger')
     await sheet.open()
 
-    assert
-      .dom(sheet.content)
-      .hasClass('jn-sheet-content')
-      .hasAttribute('data-slot', 'sheet-content')
-    assert.dom(sheet.content).hasAttribute('data-side', 'right', 'right by default')
-    assert.strictEqual(sheet.side, 'right')
-    assert
-      .dom(sheet.overlay)
-      .hasClass('jn-sheet-overlay')
-      .hasAttribute('data-slot', 'sheet-overlay')
-    assert.dom('[data-slot="sheet-header"]', sheet.content!).hasClass('jn-sheet-header')
-    assert.dom('[data-slot="sheet-footer"]', sheet.content!).hasClass('jn-sheet-footer')
-    assert.dom(sheet.title).hasClass('jn-sheet-title').hasClass('jn-font-heading')
-    assert.dom(sheet.title).hasAttribute('data-slot', 'sheet-title')
-    assert.dom(sheet.description).hasClass('jn-sheet-description')
-    assert
-      .dom(sheet.closeButton)
-      .hasClass('jn-sheet-close')
-      .hasAttribute('data-slot', 'sheet-close')
-    assert.strictEqual(sheet.label, 'Edit profile')
-    assert.true(sheet.isModal)
-    assert.strictEqual(sheet.find(ButtonHarness, 'save').label, 'Save changes')
+    await sheet.classesOf('content').should.include('jn-sheet-content')
+    await sheet.attributeOf('content', 'data-slot').should.equal('sheet-content')
+    // right by default
+    await sheet.attributeOf('content', 'data-side').should.equal('right')
+    await sheet.read('side').should.equal('right')
+    await sheet.classesOf('overlay').should.include('jn-sheet-overlay')
+    await sheet.attributeOf('overlay', 'data-slot').should.equal('sheet-overlay')
+    await sheet.classesOf('header').should.include('jn-sheet-header')
+    await sheet.classesOf('footer').should.include('jn-sheet-footer')
+    await sheet.classesOf('title').should.include('jn-sheet-title')
+    await sheet.classesOf('title').should.include('jn-font-heading')
+    await sheet.attributeOf('title', 'data-slot').should.equal('sheet-title')
+    await sheet.classesOf('description').should.include('jn-sheet-description')
+    await sheet.classesOf('closeButton').should.include('jn-sheet-close')
+    await sheet.attributeOf('closeButton', 'data-slot').should.equal('sheet-close')
+    await sheet.read('label').should.equal('Edit profile')
+    await sheet.read('isModal').should.be.true()
+    await sheet.find(ButtonHarness, 'save').read('label').should.equal('Save changes')
     assert.throws(
       () => new DialogHarness('profile').element,
       /is a "sheet"; this harness drives "dialog"/,
@@ -69,7 +66,7 @@ module('Integration | components | sheet', function (hooks) {
     await a11yAudit()
   })
 
-  test('each side puts it against that edge of the screen', async function (assert) {
+  test('each side puts it against that edge of the screen', async function () {
     await render(
       <template>
         {{#each SIDES as |side|}}
@@ -88,31 +85,33 @@ module('Integration | components | sheet', function (hooks) {
       const sheet = new SheetHarness(side)
       await sheet.open()
       settle(sheet.content)
-      const rect = sheet.content!.getBoundingClientRect()
-      assert.strictEqual(sheet.side, side)
+      const rect = await sheet.boxOf('content')
+      await sheet.read('side').should.equal(side)
       if (side === 'right' || side === 'left') {
-        assert.strictEqual(rect.height, height, `${side}: full height`)
-        assert.strictEqual(rect.width, 384, `${side}: w-3/4, up to sm:max-w-sm`)
-        if (side === 'right') assert.strictEqual(rect.right, width, 'against the right edge')
-        else assert.strictEqual(rect.left, 0, 'against the left edge')
-        const border = getComputedStyle(sheet.content!)
-        assert.strictEqual(
-          side === 'right' ? border.borderLeftWidth : border.borderRightWidth,
-          '1px',
-          `${side}: a border on its inner edge`,
-        )
+        // full height
+        await the(rect.height).should.equal(height)
+        // w-3/4, up to sm:max-w-sm
+        await the(rect.width).should.equal(384)
+        // against the right edge, or the left edge
+        if (side === 'right') await the(rect.right).should.equal(width)
+        else await the(rect.left).should.equal(0)
+        const inner = side === 'right' ? 'border-left-width' : 'border-right-width'
+        // a border on its inner edge
+        await sheet.styleOf('content', inner).should.equal('1px')
       } else {
-        assert.strictEqual(rect.width, width, `${side}: full width`)
-        if (side === 'top') assert.strictEqual(rect.top, 0, 'against the top')
-        else assert.strictEqual(rect.bottom, height, 'against the bottom')
+        // full width
+        await the(rect.width).should.equal(width)
+        // against the top, or the bottom
+        if (side === 'top') await the(rect.top).should.equal(0)
+        else await the(rect.bottom).should.equal(height)
       }
       await sheet.close()
-      assert.false(sheet.isOpen)
+      await sheet.read('isOpen').should.be.false()
     }
     await a11yAudit()
   })
 
-  test('its style sheet lays it out as a column, without Tailwind', async function (assert) {
+  test('its style sheet lays it out as a column, without Tailwind', async function () {
     await render(
       <template>
         <Sheet @defaultOpen={{true}} as |s|>
@@ -128,29 +127,28 @@ module('Integration | components | sheet', function (hooks) {
     )
     const sheet = new SheetHarness()
     settle(sheet.content)
-    const style = getComputedStyle(sheet.content!)
-    assert.strictEqual(style.position, 'fixed')
-    assert.strictEqual(style.display, 'flex')
-    assert.strictEqual(style.flexDirection, 'column')
-    assert.strictEqual(style.gap, '16px', 'gap-4')
-    assert.notStrictEqual(style.boxShadow, 'none', 'shadow-lg')
-    const header = getComputedStyle(sheet.content!.querySelector('[data-slot="sheet-header"]')!)
-    assert.strictEqual(header.paddingTop, '16px', 'p-4')
-    assert.strictEqual(header.display, 'flex')
-    const footer = sheet.content!.querySelector('[data-slot="sheet-footer"]')!
-    assert.strictEqual(
-      Math.round(footer.getBoundingClientRect().bottom),
-      window.innerHeight,
-      'mt-auto: the footer sits at the bottom',
-    )
-    const close = getComputedStyle(sheet.closeButton!)
-    assert.strictEqual(close.top, '12px', 'top-3')
-    assert.strictEqual(close.right, '12px', 'end-3')
-    assert.strictEqual(getComputedStyle(sheet.title!).fontSize, '16px')
+    await sheet.styleOf('content', 'position').should.equal('fixed')
+    await sheet.styleOf('content', 'display').should.equal('flex')
+    await sheet.styleOf('content', 'flex-direction').should.equal('column')
+    // gap-4
+    await sheet.styleOf('content', 'gap').should.equal('16px')
+    // shadow-lg
+    await sheet.styleOf('content', 'box-shadow').should.not.equal('none')
+    // p-4
+    await sheet.styleOf('header', 'padding-top').should.equal('16px')
+    await sheet.styleOf('header', 'display').should.equal('flex')
+    const footer = await sheet.boxOf('footer')
+    // mt-auto: the footer sits at the bottom
+    await the(Math.round(footer.bottom)).should.equal(window.innerHeight)
+    // top-3
+    await sheet.styleOf('closeButton', 'top').should.equal('12px')
+    // end-3
+    await sheet.styleOf('closeButton', 'right').should.equal('12px')
+    await sheet.styleOf('title', 'font-size').should.equal('16px')
     await a11yAudit()
   })
 
-  test('keyboard and focus, and @showCloseButton', async function (assert) {
+  test('keyboard and focus, and @showCloseButton', async function () {
     await render(
       <template>
         <Sheet as |s|>
@@ -170,18 +168,20 @@ module('Integration | components | sheet', function (hooks) {
     )
     const sheet = new SheetHarness()
     await sheet.open()
-    assert.strictEqual(sheet.closeButton, null)
-    assert.true(sheet.find(ButtonHarness, 'first').isFocused)
+    await sheet.read('closeButton').should.be.null()
+    await sheet.find(ButtonHarness, 'first').read('isFocused').should.be.true()
     await tab()
     await tab()
-    assert.true(sheet.find(ButtonHarness, 'first').isFocused, 'Tab goes round inside')
+    // Tab goes round inside
+    await sheet.find(ButtonHarness, 'first').read('isFocused').should.be.true()
     await sheet.pressOutside()
-    assert.false(sheet.isOpen, 'a press outside closes it')
-    assert.dom(sheet.trigger).isFocused()
+    // a press outside closes it
+    await sheet.read('isOpen').should.be.false()
+    await sheet.isFocusedAt('trigger').should.be.true()
     await a11yAudit()
   })
 
-  test('RTL: a left sheet stays on the left, its close button at its start', async function (assert) {
+  test('RTL: a left sheet stays on the left, its close button at its start', async function () {
     await render(
       <template>
         <DirectionProvider @dir="rtl">
@@ -195,13 +195,12 @@ module('Integration | components | sheet', function (hooks) {
     )
     const sheet = new SheetHarness()
     settle(sheet.content)
-    assert.strictEqual(sheet.content!.getBoundingClientRect().left, 0, 'the side is physical')
-    assert.strictEqual(getComputedStyle(sheet.closeButton!).left, '12px', 'end-3, on the left')
-    assert.strictEqual(
-      getComputedStyle(sheet.content!).borderLeftWidth,
-      '1px',
-      "border-e: its inline end, as upstream's right-to-left build has it",
-    )
+    // the side is physical
+    await the((await sheet.boxOf('content')).left).should.equal(0)
+    // end-3, on the left
+    await sheet.styleOf('closeButton', 'left').should.equal('12px')
+    // border-e: its inline end, as upstream's right-to-left build has it
+    await sheet.styleOf('content', 'border-left-width').should.equal('1px')
     await a11yAudit()
   })
 })

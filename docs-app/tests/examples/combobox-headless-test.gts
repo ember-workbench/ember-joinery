@@ -8,18 +8,18 @@ import ComboboxHeadless from 'docs-app/examples/combobox-headless'
 module('Example | combobox-headless', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('the headless combobox filters the fruits as you type', async function (assert) {
+  test('the headless combobox filters the fruits as you type', async function () {
     await render(<template><ComboboxHeadless /></template>)
     const combobox = new ComboboxHarness()
-    assert.strictEqual(combobox.label, 'Fruit')
+    await combobox.read('label').should.equal('Fruit')
     await combobox.type('b')
-    assert.deepEqual(combobox.items, ['Banana', 'Blueberry'])
-    assert.strictEqual(combobox.highlighted, 'Banana')
+    await combobox.read('items').should.eql(['Banana', 'Blueberry'])
+    await combobox.read('highlighted').should.equal('Banana')
     await combobox.pressKey('ArrowDown')
     await combobox.pressKey('Enter')
-    assert.strictEqual(combobox.inputValue, 'Blueberry')
+    await combobox.read('inputValue').should.equal('Blueberry')
     await combobox.type('x')
-    assert.strictEqual(combobox.emptyText, 'No fruit matches.')
+    await combobox.read('emptyText').should.equal('No fruit matches.')
     await a11yAudit()
   })
 })

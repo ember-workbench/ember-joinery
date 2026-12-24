@@ -4,22 +4,22 @@ A sidebar in a dialog: settings, a section at a time.
 
 <Example @name="sidebar-13" @title="sidebar-13" @block={{true}} @blockHeight={{930}} />
 
-The dialog opens as the page does, as upstream's (`useState(true)`); close it and its button
-opens it again. From the `md` breakpoint up, a [Sidebar](/components/sidebar.md) that doesn't
-collapse lists the sections, beside a [Breadcrumb](/components/breadcrumb.md) and the section's
-panel. Pick 375 to see it without the sidebar.
+The dialog opens when the page opens, as upstream's does (`useState(true)`). If you close it, its
+button opens it again. From the `md` breakpoint up, a [Sidebar](/components/sidebar.md) that does
+not collapse lists the sections. A [Breadcrumb](/components/breadcrumb.md) and the section's
+panel are next to it. Pick 375 to see the dialog without the sidebar.
 
 ## Installation
 
-Blocks aren't exported from a package: copy the block's files into your app (its Template
-tab shows every one, and Copy takes them all). It uses
+Blocks are not in a package. Copy the block's files into your app. Its Template tab shows every
+file, and Copy takes them all. The block uses
 `@ember-joinery/ember` and lucide's icons:
 
 ```bash
 pnpm add @ember-joinery/ember lucide
 ```
 
-and Tailwind's utilities for its layout, as upstream's does: see
+It also uses Tailwind's utilities for its layout, as upstream's does. See
 [Installation](/getting-started/installation.md) for a Tailwind app.
 
 ## Files
@@ -30,17 +30,17 @@ and Tailwind's utilities for its layout, as upstream's does: see
 | `sidebar-13/settings-dialog.gts` | `SettingsDialog`: a [Dialog](/components/dialog.md) around a `SidebarProvider` |
 
 The panel holds upstream's placeholders, ten muted boxes, for your settings. The
-[live demo](https://joegaudet.com/ember-joinery/demo/#/settings) opens the same dialog from the
-dashboard's Settings link, with each section a link of its own.
+[live demo](https://ember-workbench.dev/joinery/demo/#/settings) opens the same dialog from the
+dashboard's Settings link. There, each section is a link of its own.
 
 ## Accessibility
 
-- The dialog is named "Settings" and described by its title and description, which are visually
-  hidden (`sr-only`), as upstream's.
-- The panel scrolls, so it can take focus (`tabindex="0"`) for the keyboard to scroll it;
-  upstream's can't, which fails WCAG 2.2's Keyboard criterion. The dialog focuses the first
-  thing in it that takes focus but for a link, as Radix's does, so it opens with focus on the
-  panel, where upstream's opens with focus on its close button.
+- The dialog's title names it "Settings", and its description describes it. Both are visually
+  hidden (`sr-only`), as upstream's are.
+- The panel scrolls, so it can take focus (`tabindex="0"`), and the keyboard can scroll it.
+  Upstream's panel cannot take focus, which fails WCAG 2.2's Keyboard criterion. The dialog
+  focuses the first element in it that takes focus, except a link, as Radix's does. Thus, it
+  opens with focus on the panel. Upstream's dialog opens with focus on its close button.
 
 ## Testing
 

@@ -8,17 +8,14 @@ import InputGroupKbd from 'docs-app/examples/input-group-kbd'
 module('Example | input-group-kbd', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a search field with its shortcut at the end', async function (assert) {
+  test('a search field with its shortcut at the end', async function () {
     await render(<template><InputGroupKbd /></template>)
     const search = new InputGroupHarness()
     const shortcut = search.find(KbdHarness)
-    assert.strictEqual(shortcut.label, '⌘K')
-    assert.strictEqual(search.addon('inline-end'), shortcut.element.parentElement)
-    assert.strictEqual(
-      getComputedStyle(search.addon('inline-end')).marginRight,
-      '-2.4px',
-      'has-[>kbd]:me-[-0.15rem]: the key sits closer to the edge',
-    )
+    await shortcut.read('label').should.equal('⌘K')
+    await search.read('addon', 'inline-end').should.equal(shortcut.element.parentElement!)
+    // has-[>kbd]:me-[-0.15rem]: the key sits closer to the edge
+    await search.styleOf(search.addon('inline-end'), 'margin-right').should.equal('-2.4px')
     await a11yAudit()
   })
 })

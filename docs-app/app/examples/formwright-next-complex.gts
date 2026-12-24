@@ -51,7 +51,7 @@ const formSchema = z.object({
 
 class Subscription {
   @tracked plan = 'basic'
-  @tracked billingPeriod = 'monthly'
+  @tracked billingPeriod: string | null = 'monthly'
   @tracked addons: string[] = []
   @tracked emailNotifications = false
 }
@@ -102,12 +102,14 @@ export default class FormwrightNextComplex extends Component {
               @label="Subscription Plan"
               @hint="Choose your subscription plan."
               @options={{plans}}
-              @optionLabel="title"
               @storeKey={{true}}
               @disabled={{f.state.isSubmitting}}
               as |field|
             >
-              <field.Control @variant="card" />
+              <field.Control @variant="card" as |option plan|>
+                <option.Title>{{plan.title}}</option.Title>
+                <option.Description>{{plan.description}}</option.Description>
+              </field.Control>
             </f.Field>
             <FieldSeparator />
             <f.Field
@@ -127,10 +129,15 @@ export default class FormwrightNextComplex extends Component {
               @label="Add-ons"
               @hint="Select additional features you'd like to include."
               @options={{addons}}
-              @optionLabel="title"
               @storeKey={{true}}
               @disabled={{f.state.isSubmitting}}
-            />
+              as |field|
+            >
+              <field.Control as |option addon|>
+                <option.Title>{{addon.title}}</option.Title>
+                <option.Description>{{addon.description}}</option.Description>
+              </field.Control>
+            </f.Field>
             <FieldSeparator />
             <f.Field
               @for="emailNotifications"

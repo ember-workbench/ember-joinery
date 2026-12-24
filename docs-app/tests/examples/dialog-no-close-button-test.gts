@@ -8,22 +8,23 @@ import DialogNoCloseButton from 'docs-app/examples/dialog-no-close-button'
 module('Example | dialog-no-close-button', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('no close button: Escape or a press outside closes it', async function (assert) {
+  test('no close button: Escape or a press outside closes it', async function () {
     await render(<template><DialogNoCloseButton /></template>)
     const dialog = new DialogHarness()
     await dialog.open()
-    assert.strictEqual(dialog.closeButton, null)
-    assert.strictEqual(dialog.label, 'No Close Button')
-    assert.true(dialog.hasFocus, 'focus is inside, on the dialog itself')
+    await dialog.read('closeButton').should.be.null()
+    await dialog.read('label').should.equal('No Close Button')
+    // focus is inside, on the dialog itself
+    await dialog.read('hasFocus').should.be.true()
     await a11yAudit()
 
     await dialog.pressEscape()
-    assert.false(dialog.isOpen)
-    assert.dom(dialog.trigger).isFocused()
+    await dialog.read('isOpen').should.be.false()
+    await dialog.isFocusedAt('trigger').should.be.true()
 
     await dialog.open()
     await dialog.pressOutside()
-    assert.false(dialog.isOpen)
+    await dialog.read('isOpen').should.be.false()
     await a11yAudit()
   })
 })

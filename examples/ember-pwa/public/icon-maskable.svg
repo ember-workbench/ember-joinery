@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- A maskable icon fills the square. Its mark stays in the safe zone, the middle 80%. -->
+  <rect width="512" height="512" fill="#171717" />
+  <path fill="#fafafa" d="M160 168h80v56h32v-56h80v176h-80v-56h-32v56h-80z" />
+</svg>

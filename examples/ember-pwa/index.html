@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en" data-jn-material="glass">
+  <head>
+    <meta charset="utf-8" />
+    <title>Joinery PWA</title>
+    <meta name="description" content="Joinery's phone shell as an installable PWA" />
+    <!-- viewport-fit=cover lets the page draw below the notch and the home indicator. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Joinery" />
+
+    {{content-for "head"}}
+
+    <link integrity="" rel="stylesheet" href="/@embroider/virtual/vendor.css" />
+    <link integrity="" rel="stylesheet" href="/@embroider/virtual/app.css" />
+
+    {{content-for "head-footer"}}
+  </head>
+  <body>
+    {{content-for "body"}}
+
+    <script src="/@embroider/virtual/vendor.js"></script>
+    <script type="module">
+      import Application from './app/app'
+      import environment from './app/config/environment'
+
+      Application.create(environment.APP)
+    </script>
+
+    {{content-for "body-footer"}}
+  </body>
+</html>

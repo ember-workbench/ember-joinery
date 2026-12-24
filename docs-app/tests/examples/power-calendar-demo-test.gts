@@ -9,21 +9,22 @@ import PowerCalendarDemo from 'docs-app/examples/power-calendar-demo'
 module('Example | power-calendar-demo', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it opens on today, chosen, and a press chooses another day', async function (assert) {
+  test('it opens on today, chosen, and a press chooses another day', async function () {
     await render(<template><PowerCalendarDemo /></template>)
     const calendar = new PowerCalendarHarness('demo')
     const today = toIsoDate(new Date())
 
-    assert.strictEqual(calendar.today, today)
-    assert.deepEqual(calendar.selected, [today])
-    assert.strictEqual(calendar.tabStop, today, 'Tab lands on the chosen day')
+    await calendar.read('today').should.equal(today)
+    await calendar.read('selected').should.eql([today])
+    // Tab lands on the chosen day
+    await calendar.read('tabStop').should.equal(today)
 
     const other = calendar.days.find(day => day !== today)!
     await calendar.select(other)
-    assert.deepEqual(calendar.selected, [other])
+    await calendar.read('selected').should.eql([other])
 
     await calendar.nextMonth()
-    assert.notEqual(calendar.shownMonth, today.slice(0, 7))
+    await calendar.read('shownMonth').should.not.equal(today.slice(0, 7))
     await a11yAudit()
   })
 })

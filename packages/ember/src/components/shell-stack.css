@@ -1,0 +1,335 @@
+/*
+ * Joinery's own: the drill-down stack of the app shell. A stack fills the content of the shell,
+ * and each of its pages fills the stack and scrolls in its own box. Only `transform` and
+ * `visibility` change while a page moves, so no layout runs.
+ */
+
+/*
+ * The content of the shell does not scroll: the pages do. The stacks of the sections are in one
+ * cell, on top of each other. What the content has more (a bar of a desktop) is in the row
+ * before them.
+ */
+:where([data-jn-app-shell-main]:has(> [data-jn-shell-stack])) {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+}
+
+:where([data-jn-shell-stack]) {
+  position: relative;
+  grid-area: 2 / 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Where the document scrolls, the stack has no height from the shell: it is one screen tall. */
+:where([data-jn-app-shell]:not([data-fullscreen]) [data-jn-shell-stack]) {
+  height: calc(100vh - var(--jn-app-shell-top) - var(--jn-app-shell-bottom));
+  height: calc(100dvh - var(--jn-app-shell-top) - var(--jn-app-shell-bottom));
+}
+
+/* The stack of a section that does not show stays rendered: its pages keep their scroll. */
+:where([data-jn-shell-stack]:not([data-active])) {
+  visibility: hidden;
+}
+
+:where([data-jn-shell-page]) {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  outline: none;
+  background-color: var(--background);
+}
+
+/*
+ * With the scroll fade, a page keeps the height of the fade free at its top and its bottom. Its
+ * heading is then under the fade only when it scrolls away, and has full contrast before.
+ */
+:where([data-jn-app-shell][data-scroll-fade] [data-jn-shell-page]) {
+  padding-block: var(--jn-shell-scroll-fade);
+}
+
+/* The page is what scrolls, so it is in the tab order, and it shows where focus is. */
+:where([data-jn-shell-page]:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+/*
+ * A page that another page covers does not show, so it is not painted and has no place in the
+ * tab order. It keeps its box, and so its scroll position. It goes only when the page over it
+ * is in its place, and shows at once when that page starts to go.
+ */
+:where([data-jn-shell-page]:has(~ [data-jn-shell-page]:not([data-state='closed']))) {
+  visibility: hidden;
+  transition: visibility 0s 0.38s;
+}
+
+/* A push: from the right, over the page before, on the spring with no bounce. */
+:where([data-jn-shell-page][data-motion='push']) {
+  animation: jn-shell-page-in 0.38s var(--jn-spring-full) backwards;
+}
+
+/* A pop: out to the right, on the calm curve. */
+:where([data-jn-shell-page][data-state='closed']) {
+  pointer-events: none;
+  animation: jn-shell-page-out 0.3s var(--jn-spring-calm) both;
+}
+
+/* Right to left, a page comes from the left and goes to the left. */
+:where([data-jn-shell-page]:dir(rtl)) {
+  --jn-shell-page-from: -100%;
+}
+
+:where([data-jn-shell-page-header]) {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.125rem;
+  margin-block-end: 0.75rem;
+}
+
+:where([data-jn-shell-page-title]) {
+  margin: 0;
+  outline: none;
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+/* The title of the page before, over the title: a Back control. */
+:where([data-jn-shell-page-back]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+  min-height: 1.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--primary);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+:where([data-jn-shell-page-back]:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+:where([data-jn-shell-page-back] svg) {
+  width: 1rem;
+  height: 1rem;
+}
+
+/* The chevron of the Back control of the rail points the other way, right to left. */
+:where([data-jn-shell-back] svg:dir(rtl)) {
+  transform: scaleX(-1);
+}
+
+/*
+ * A list in groups (`ShellList`). Its one column is as wide as the page and no more: with no
+ * `minmax(0, 1fr)`, a long name makes each group as wide as that name.
+ */
+:where([data-jn-shell-list]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.1rem;
+}
+
+:where([data-jn-shell-list-group]) {
+  min-width: 0;
+}
+
+/*
+ * The header of a group stays at the top of the box that scrolls: the page, or a side of a
+ * split. It is over the scroll fade (1) and under the floating controls (9).
+ */
+:where([data-jn-shell-list-header]) {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.6rem 1rem;
+  background-color: color-mix(in srgb, var(--background) 88%, transparent);
+  color: var(--muted-foreground);
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+
+/*
+ * With floating controls the header is under the island and the menu button when it sticks: its
+ * top room has the safe area, and its title starts after the button. Open in landscape the
+ * menu button floats on the page too.
+ */
+:where([data-jn-app-shell][data-chrome='floating'] [data-jn-shell-list-header]) {
+  padding-block-start: calc(0.6rem + var(--jn-safe-top, 0px));
+}
+
+:where(
+  [data-jn-app-shell][data-chrome='floating'] [data-jn-shell-list-header],
+  [data-jn-app-shell][data-chrome='rail'][data-posture='openLandscape'] [data-jn-shell-list-header]
+) {
+  padding-inline-start: calc(var(--jn-shell-edge) + var(--jn-rail-button-size) + 0.9rem);
+}
+
+/* The side of the detail is not under the menu button. */
+:where([data-split] > [data-jn-shell-split-pane='detail'] [data-jn-shell-list-header]) {
+  padding-inline-start: 1rem;
+}
+
+:where([data-jn-shell-list-count]) {
+  flex: none;
+  font-weight: 600;
+}
+
+:where([data-jn-shell-list-rows]) {
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+  background-color: var(--card);
+  list-style: none;
+}
+
+:where([data-jn-shell-list-row] + [data-jn-shell-list-row]) {
+  border-block-start: 1px solid var(--border);
+}
+
+/* The link or the button of a row fills the row. */
+:where([data-jn-shell-list-row] > :is(a, button)) {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 3.25rem;
+  padding: 0 1rem;
+  border: 0;
+  background: none;
+  color: var(--foreground);
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+:where([data-jn-shell-list-row] > :is(a, button):focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+:where([data-jn-shell-list-row] > :is([aria-current='true'], [aria-current='page'])) {
+  background-color: color-mix(in srgb, var(--primary) 16%, transparent);
+}
+
+/* One line: text that is too long is cut, and does not push the row. */
+:where([data-jn-shell-list-text]) {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/*
+ * A split (`ShellSplit`): a list and a detail side by side, each in its own scroll box. While
+ * it is not split, it and its sides are no boxes: the page lays out as with no split.
+ */
+:where([data-jn-shell-split], [data-jn-shell-split-pane]) {
+  display: contents;
+}
+
+:where([data-jn-shell-split][data-split]) {
+  display: grid;
+  grid-template-columns: minmax(18rem, 21.25rem) minmax(0, 1fr);
+  block-size: 100%;
+  min-block-size: 0;
+}
+
+:where([data-split] > [data-jn-shell-split-pane]) {
+  position: relative;
+  display: block;
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  outline: none;
+}
+
+:where([data-split] > [data-jn-shell-split-pane='list']) {
+  border-inline-end: 1px solid var(--border);
+}
+
+:where([data-split] > [data-jn-shell-split-pane]:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+/* The content of the shell does not scroll while it holds a split: the sides do. */
+:where([data-jn-app-shell-main]:has(> [data-jn-shell-split][data-split])) {
+  overflow: hidden;
+}
+
+/* A stack in a side has the height of the side. */
+:where([data-split] > [data-jn-shell-split-pane] > [data-jn-shell-stack]) {
+  block-size: 100%;
+}
+
+/*
+ * A page in a side does not move in or out: the list stays in view. A page that went is gone
+ * at once. The rail has no Back control: the list is there.
+ */
+[data-jn-shell-split][data-split] [data-jn-shell-page][data-jn-shell-page][data-jn-shell-page] {
+  animation: none;
+}
+
+[data-jn-shell-split][data-split] [data-jn-shell-page][data-state='closed'] {
+  display: none;
+}
+
+[data-jn-app-shell]:has([data-jn-shell-split][data-split])
+  > [data-jn-shell-toolbar]
+  [data-jn-shell-back] {
+  display: none;
+}
+
+/* Reduced motion: a page does not slide. It fades. */
+[data-jn-app-shell]:is([data-motion='reduced'], [data-motion='none'])
+  [data-jn-shell-page][data-motion='push'] {
+  animation: jn-shell-fade-in 0.15s linear backwards;
+}
+
+[data-jn-app-shell]:is([data-motion='reduced'], [data-motion='none'])
+  [data-jn-shell-page][data-state='closed'] {
+  animation: jn-shell-fade-out 0.15s linear both;
+}
+
+@keyframes jn-shell-page-in {
+  from {
+    transform: translateX(var(--jn-shell-page-from, 100%));
+  }
+}
+
+@keyframes jn-shell-page-out {
+  to {
+    transform: translateX(var(--jn-shell-page-from, 100%));
+  }
+}

@@ -8,17 +8,20 @@ import SeparatorHeadless from 'docs-app/examples/separator-headless'
 module('Example | separator-headless', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('decorative slashes in a breadcrumb, and a semantic <hr>', async function (assert) {
+  test('decorative slashes in a breadcrumb, and a semantic <hr>', async function () {
     await render(<template><SeparatorHeadless /></template>)
     const [first, second, rule] = SeparatorHarness.findAll()
     for (const slash of [first!, second!]) {
-      assert.dom(slash.element).hasTagName('li').hasText('/')
-      assert.true(slash.isDecorative, 'skipped by assistive technology')
+      await slash.tagNameOf().should.equal('li')
+      await slash.textOf().should.equal('/')
+      // skipped by assistive technology
+      await slash.read('isDecorative').should.be.true()
     }
-    assert.dom(rule!.element).hasTagName('hr')
-    assert.false(rule!.isDecorative)
-    assert.strictEqual(rule!.role, 'separator', "an <hr>'s own role")
-    assert.strictEqual(rule!.orientation, 'horizontal')
+    await rule!.tagNameOf().should.equal('hr')
+    await rule!.read('isDecorative').should.be.false()
+    // an <hr>'s own role
+    await rule!.read('role').should.equal('separator')
+    await rule!.read('orientation').should.equal('horizontal')
     await a11yAudit()
   })
 })

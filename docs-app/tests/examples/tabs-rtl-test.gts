@@ -3,13 +3,23 @@ import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import { CardHarness, TabsHarness } from '@ember-joinery/test-support'
+import { CardHarness, TabsHarness, the } from '@ember-joinery/test-support'
 import TabsRtl from 'docs-app/examples/tabs-rtl'
+
+/** The card in a tab's panel, with the box of its title's words. */
+class PanelCard extends CardHarness {
+  /** Where the words of the title are, not the box of the title's element. */
+  get titleTextBox(): DOMRect {
+    const words = document.createRange()
+    words.selectNodeContents(this.part('title'))
+    return words.getBoundingClientRect()
+  }
+}
 
 module('Example | tabs-rtl', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('in Arabic, the tabs run from the right, and the left arrow moves forward', async function (assert) {
+  test('in Arabic, the tabs run from the right, and the left arrow moves forward', async function () {
     // The guide shows it with dir="rtl" on the preview; a provider does the same here.
     await render(
       <template>
@@ -17,30 +27,33 @@ module('Example | tabs-rtl', function (hooks) {
       </template>,
     )
     const tabs = new TabsHarness()
-    assert.deepEqual(
-      tabs.tabValues.map(value => tabs.label(value)),
-      ['نظرة عامة', 'التحليلات', 'التقارير', 'الإعدادات'],
-    )
-    assert.strictEqual(tabs.selected, 'overview')
-    const card = new CardHarness({ within: tabs.panel! })
-    assert.strictEqual(card.title, 'نظرة عامة')
-    assert.strictEqual(card.content.textContent!.trim(), 'لديك ١٢ مشروعًا نشطًا و٣ مهام معلقة.')
+    await the(tabs.tabValues.map(value => tabs.label(value))).should.eql([
+      'نظرة عامة',
+      'التحليلات',
+      'التقارير',
+      'الإعدادات',
+    ])
+    await tabs.read('selected').should.equal('overview')
+    const card = new PanelCard({ within: tabs.panel! })
+    await card.read('title').should.equal('نظرة عامة')
+    await card.textOf('content').should.equal('لديك ١٢ مشروعًا نشطًا و٣ مهام معلقة.')
 
-    const first = tabs.trigger('overview').getBoundingClientRect()
-    const second = tabs.trigger('analytics').getBoundingClientRect()
-    assert.true(first.left > second.left, 'the first tab is on the right')
-    const words = document.createRange()
-    words.selectNodeContents(card.part('title'))
-    const title = words.getBoundingClientRect()
-    const box = card.element.getBoundingClientRect()
-    assert.true(box.right - title.right < title.left - box.left, 'its title starts at the right')
+    const first = await tabs.boxOf(tabs.trigger('overview'))
+    const second = await tabs.boxOf(tabs.trigger('analytics'))
+    // the first tab is on the right
+    await the(first.left > second.left).should.be.true()
+    const title = await card.read('titleTextBox')
+    const box = await card.boxOf()
+    // its title starts at the right
+    await the(box.right - title.right < title.left - box.left).should.be.true()
 
     await tabs.focus('overview')
     await tabs.press('ArrowLeft')
-    assert.strictEqual(tabs.selected, 'analytics', 'left is forward, right to left')
-    assert.strictEqual(new CardHarness({ within: tabs.panel! }).title, 'التحليلات')
+    // left is forward, right to left
+    await tabs.read('selected').should.equal('analytics')
+    await new CardHarness({ within: tabs.panel! }).read('title').should.equal('التحليلات')
     await tabs.press('ArrowRight')
-    assert.strictEqual(tabs.selected, 'overview')
+    await tabs.read('selected').should.equal('overview')
     await a11yAudit()
   })
 })

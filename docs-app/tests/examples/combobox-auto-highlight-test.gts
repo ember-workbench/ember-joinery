@@ -8,17 +8,17 @@ import ComboboxAutoHighlight from 'docs-app/examples/combobox-auto-highlight'
 module('Example | combobox-auto-highlight', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('the first match is highlighted as you type, so Enter chooses it', async function (assert) {
+  test('the first match is highlighted as you type, so Enter chooses it', async function () {
     await render(<template><ComboboxAutoHighlight /></template>)
     const combobox = new ComboboxHarness()
     await combobox.type('r')
-    assert.deepEqual(combobox.items, ['Remix', 'Astro'])
-    assert.strictEqual(combobox.highlighted, 'Remix')
+    await combobox.read('items').should.eql(['Remix', 'Astro'])
+    await combobox.read('highlighted').should.equal('Remix')
     await combobox.type('o')
-    assert.strictEqual(combobox.highlighted, 'Astro')
+    await combobox.read('highlighted').should.equal('Astro')
     await a11yAudit()
     await combobox.pressKey('Enter')
-    assert.strictEqual(combobox.inputValue, 'Astro')
+    await combobox.read('inputValue').should.equal('Astro')
     await a11yAudit()
   })
 })

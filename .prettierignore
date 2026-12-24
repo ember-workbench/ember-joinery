@@ -4,8 +4,17 @@ pnpm-lock.yaml
 .changeset/*.md
 coverage/
 .claude/
-# The plan's Glimmer snippet is laid out by hand.
-JOINERY_PLAN.md
+# The skillsaw pages (the plans) and the files that the skillsaw CLI writes. The CLI checks the
+# bytes. docs/site/docs/ is the copy that pages.yml makes for the site.
+docs/prd/
+docs/adr/
+docs/one-pagers/
+docs/design/
+docs/index.html
+docs/tree.json
+docs/links.json
+docs/site/docs/
+.skillsaw/
 docs/site/demo/
 docs/site/guide/
 docs/site/404.html
@@ -27,3 +36,13 @@ packages/ember/src/components/sonner.css
 # Copied from vaul (see its header).
 packages/ember/src/components/vaul.css
 test-app/dist-jig/
+# The shared Ember Workbench footer: the kit and its copies, written by
+# scripts/workbench-footer/footer.mjs (a reformat makes its check fail).
+scripts/workbench-footer/
+docs/site/workbench-footer.css
+docs-app/app/styles/workbench-footer.css
+docs-app/app/components/workbench-footer.gts
+# The Workbench release kit: a copy, locked by scripts/release-kit/lock.json, and the
+# workflow that it writes from release-kit.json (node scripts/release-kit/release-kit.mjs).
+scripts/release-kit/
+.github/workflows/release.yml

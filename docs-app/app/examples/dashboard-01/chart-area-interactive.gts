@@ -2,7 +2,7 @@ import Component from '@glimmer/component'
 import { tracked } from '@glimmer/tracking'
 import { modifier } from 'ember-modifier'
 import { Card, Select, ToggleGroup, UseSidebar } from '@ember-joinery/ember'
-import { ChartContainer, ChartTooltipContent, type ChartConfig } from '@ember-joinery/chart'
+import { ChartContainer, ChartTooltipContent } from '@ember-joinery/chart'
 
 export const description = 'An interactive area chart'
 
@@ -100,20 +100,6 @@ const chartData = [
   { date: '2024-06-30', desktop: 446, mobile: 400 },
 ]
 
-const chartConfig = {
-  visitors: {
-    label: 'Visitors',
-  },
-  desktop: {
-    label: 'Desktop',
-    color: 'var(--primary)',
-  },
-  mobile: {
-    label: 'Mobile',
-    color: 'var(--primary)',
-  },
-} satisfies ChartConfig
-
 const shortDate = (value: unknown) => {
   const date = new Date(String(value))
   return date.toLocaleDateString('en-US', {
@@ -208,7 +194,10 @@ export default class ChartAreaInteractive extends Component {
             </c.Action>
           </c.Header>
           <c.Content class="px-2 pt-4 sm:px-6 sm:pt-6">
-            <ChartContainer @config={{chartConfig}} class="aspect-auto h-[250px] w-full" as |chart|>
+            <ChartContainer class="aspect-auto h-[250px] w-full" as |chart|>
+              <chart.Series @key="visitors" @label="Visitors" />
+              <chart.Series @key="desktop" @label="Desktop" @color="var(--primary)" />
+              <chart.Series @key="mobile" @label="Mobile" @color="var(--primary)" />
               <chart.AreaChart @data={{this.filteredData timeRange}} as |a|>
                 <defs>
                   <linearGradient id="fillDesktop" x1="0" y1="0" x2="0" y2="1">

@@ -3,14 +3,14 @@ import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import { ButtonHarness } from '@ember-joinery/test-support'
+import { ButtonHarness, the } from '@ember-joinery/test-support'
 import { CarouselHarness } from '@ember-joinery/carousel/test-support'
 import CarouselRtl from 'docs-app/examples/carousel-rtl'
 
 module('Example | carousel-rtl', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('right to left: Arabic numerals, the slides run from the right', async function (assert) {
+  test('right to left: Arabic numerals, the slides run from the right', async function () {
     // The guide shows it with dir="rtl" on the preview; a provider does the same here.
     await render(
       <template>
@@ -19,32 +19,34 @@ module('Example | carousel-rtl', function (hooks) {
     )
     const carousel = new CarouselHarness()
 
-    assert.strictEqual(carousel.direction, 'rtl')
-    assert.strictEqual(carousel.label, 'أرقام')
-    assert.deepEqual(carousel.slideTexts, ['١', '٢', '٣', '٤', '٥'])
-    assert.strictEqual(carousel.slideLabels[1], '٢ من ٥', 'named in Arabic')
+    await carousel.read('direction').should.equal('rtl')
+    await carousel.read('label').should.equal('أرقام')
+    await carousel.read('slideTexts').should.eql(['١', '٢', '٣', '٤', '٥'])
+    // named in Arabic
+    await the(carousel.slideLabels[1]).should.equal('٢ من ٥')
     const [first, second] = carousel.slides
-    assert.ok(
-      second!.getBoundingClientRect().left < first!.getBoundingClientRect().left,
-      'the second card waits on the left',
-    )
+    // the second card waits on the left
+    const secondBox = await carousel.boxOf(second!)
+    const firstBox = await carousel.boxOf(first!)
+    await the(secondBox.left < firstBox.left).should.be.true()
 
     const [previous, next] = carousel.findAll(ButtonHarness)
-    assert.strictEqual(previous!.label, 'الشريحة السابقة')
-    assert.strictEqual(next!.label, 'الشريحة التالية')
-    const content = carousel.content.getBoundingClientRect()
-    assert.ok(
-      previous!.element.getBoundingClientRect().left >= content.right,
-      'previous on the right',
-    )
-    assert.ok(next!.element.getBoundingClientRect().right <= content.left, 'next on the left')
+    await previous!.read('label').should.equal('الشريحة السابقة')
+    await next!.read('label').should.equal('الشريحة التالية')
+    const content = await carousel.boxOf('content')
+    // previous on the right
+    await the((await previous!.boxOf()).left >= content.right).should.be.true()
+    // next on the left
+    await the((await next!.boxOf()).right <= content.left).should.be.true()
 
     await carousel.scrollNext()
-    assert.deepEqual(carousel.slidesInView, [1])
+    await carousel.read('slidesInView').should.eql([1])
     await carousel.press('ArrowLeft')
-    assert.deepEqual(carousel.slidesInView, [2], 'the left arrow goes on')
+    // the left arrow goes on
+    await carousel.read('slidesInView').should.eql([2])
     await carousel.swipe('previous')
-    assert.deepEqual(carousel.slidesInView, [1], 'a swipe to the left goes back')
+    // a swipe to the left goes back
+    await carousel.read('slidesInView').should.eql([1])
     await a11yAudit()
   })
 })

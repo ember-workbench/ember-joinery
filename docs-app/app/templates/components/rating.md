@@ -1,10 +1,10 @@
 # Rating
 
-Shows a score out of a number of stars, and lets the user pick one, by halves if you like.
+Shows a score out of a number of stars. The user can pick a score. Half stars are an option.
 
-shadcn/ui has no Rating: this is ember-primitives' Rating, drawn in shadcn's terms. Its stars
-are lucide's `Star`, outlined in `--muted-foreground` and filled with `--primary` up to the
-rating.
+shadcn/ui has no Rating. Joinery's Rating is ember-primitives' Rating, drawn in shadcn's terms.
+Its stars are lucide's `Star`, outlined in `--muted-foreground` and filled with `--primary` up to
+the rating.
 
 <Example @name="rating-demo" @title="Rating" />
 
@@ -14,17 +14,17 @@ rating.
 pnpm add @ember-joinery/ember lucide
 ```
 
-Or copy the source into your app, to change it as your own
+Or copy the source into your app, so that you can change it
 ([Copy components](/getting-started/copy.md)):
 
 ```bash
 npx ember-joinery add rating
 ```
 
-It copies the components it uses too: Icon.
+It also copies the components that it uses: Icon.
 
-Import Joinery's CSS once (see [Installation](/getting-started/installation.md)), then the
-component where you use it:
+Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). Then import
+the component where you use it:
 
 ```gts
 import { Rating } from '@ember-joinery/ember'
@@ -38,9 +38,9 @@ import { Rating } from '@ember-joinery/ember'
 </Rating>
 ```
 
-Each star is a native radio, so the keyboard works as in any radio group, and a form submits
-the rating under `@formName`. Picking the rating it already has clears it. Name it with the
-`<:label>` block, which renders a `<legend>`, or with `aria-label`.
+Each star is a native radio, so the keyboard works as in any radio group. A form submits the
+rating under `@formName`. If the user picks the current rating again, the rating clears. Name it
+with the `<:label>` block, which renders a `<legend>`, or with `aria-label`.
 
 ## Half ratings
 
@@ -50,7 +50,7 @@ first example above is one.
 ## Display only
 
 `@interactive={{false}}` only shows `@value`, and says it for assistive technology ("Rated 4
-out of 5"); with a `<:label>` block it shows that instead. `@readonly={{true}}` keeps a rating
+out of 5"). With a `<:label>` block, it shows the block instead. `@readonly={{true}}` keeps a rating
 the user can see and reach but not change.
 
 <Example @name="rating-display" @title="Display only" />
@@ -63,9 +63,9 @@ the user can see and reach but not change.
 
 ## RTL
 
-It lays itself out right to left inside any element with `dir="rtl"` (see
-[Direction](/primitives/direction.md)): the first star is on the right, and each half star
-shows its own side.
+Inside an element with `dir="rtl"`, the rating lays out from right to left (see
+[Direction](/primitives/direction.md)). The first star is on the right. Each half star shows
+its own side.
 
 ## API Reference
 
@@ -76,7 +76,7 @@ shows its own side.
 | `@onValueChange` | `(value: number) => void`      |                     | Called with each rating picked, `0` when one is cleared |
 | `@max`           | `number`                       | `5`                 | The highest rating                                      |
 | `@step`          | `number`                       | `1`                 | What each item adds; `0.5` for half ratings             |
-| `@readonly`      | `boolean`                      | `false`             | Whether it can't be changed                             |
+| `@readonly`      | `boolean`                      | `false`             | Whether it cannot be changed                            |
 | `@interactive`   | `boolean`                      | `true`              | Whether it is a control at all                          |
 | `@disabled`      | `boolean`                      | `false`             | Whether it is disabled                                  |
 | `@size`          | `"sm" \| "default" \| "lg"`    | `default`           | 16, 20 or 24px stars                                    |
@@ -99,7 +99,7 @@ Its `<:label>` block gets `{ value, total }`. It takes attributes on its
 | root  | `data-size`             | its `@size`                            |
 | root  | `data-value`            | the rating                             |
 | root  | `data-total`            | how many items it has                  |
-| root  | `data-readonly`         | present while it can't be changed      |
+| root  | `data-readonly`         | present while it cannot be changed     |
 | root  | `data-disabled`         | present while `@disabled`              |
 | root  | `data-test-jn`          | `rating`                               |
 | label | `class`                 | `jn-rating-label`                      |
@@ -128,11 +128,11 @@ right arrows swap. A readonly rating keeps its value.
 
 ## Accessibility
 
-- It is a `<fieldset role="radiogroup">` of native radios, each named by its value (`3 stars`);
-  name the group with the `<:label>` block or `aria-label`.
-- The stars are drawn inside each radio's label and hidden from assistive technology.
-- A readonly rating has `aria-readonly="true"`, and a display-only one says its rating ("Rated
-  4 out of 5"), as `@summary` words it.
+- It is a `<fieldset role="radiogroup">` of native radios, each named by its value (`3 stars`).
+  Name the group with the `<:label>` block or `aria-label`.
+- The stars are inside each radio's label. Assistive technology skips them.
+- A readonly rating has `aria-readonly="true"`. A display-only rating says its rating ("Rated 4
+  out of 5"), in the words of `@summary`.
 - While a radio has focus, the stars show Nova's focus ring.
 
 ## Testing
@@ -144,8 +144,8 @@ import { RatingHarness } from '@ember-joinery/test-support'
 
 const recipe = new RatingHarness('recipe') // <Rating @name="recipe">
 await recipe.select(4)
-assert.strictEqual(recipe.value, 4)
-assert.strictEqual(recipe.stars, '★ ★ ★ ★ ☆')
+await recipe.read('value').should.equal(4)
+await recipe.read('stars').should.equal('★ ★ ★ ★ ☆')
 ```
 
 | Member             | What it is                                                             |

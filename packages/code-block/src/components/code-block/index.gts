@@ -10,6 +10,8 @@ import {
 import CodeBlockContent from './content.gts'
 import CodeBlockCopyButton from './copy-button.gts'
 import CodeBlockLine from './line.gts'
+import CodeBlockVariants from './variants.gts'
+import type { CodeVariant } from '../../code-variant.ts'
 
 export type { CodeBlockContentSignature } from './content.gts'
 export type { CodeBlockCopyButtonSignature } from './copy-button.gts'
@@ -84,6 +86,15 @@ export interface CodeBlockSignature {
     as?: TagName
     /** The block's name, for its harness (`data-test-jn-name`). */
     name?: string
+    /**
+     * Named variants of one example, such as stock Ember and Veneer. The block shows a toggle,
+     * the chosen variant's note and code, and a copy button, and it yields nothing. The choice
+     * is in `localStorage` (`CODE_VARIANT_KEY`), so every block on the page switches together.
+     * Without a saved choice, the block shows the first variant.
+     */
+    variants?: CodeVariant[]
+    /** The toggle's accessible name, with `@variants`. Default `Code variant`. */
+    variantsLabel?: string
   }
   Blocks: {
     /** The block's parts: a header, floating actions, the content, a footer. */
@@ -109,6 +120,13 @@ export interface CodeBlockSignature {
  *   <b.Content @lineNumbers={{true}}>
  *     {{#each (highlightedCode this.code "ts") as |line|}}<b.Line @code={{line}} />{{/each}}
  *   </b.Content>
+ *
+ * For one example in named variants, with a toggle between them:
+ *
+ *   <CodeBlock @variants={{array
+ *     (hash name="veneer" label="Veneer" code=this.veneer lang="gts" note="No change on Veneer.")
+ *     (hash name="stock" label="Stock Ember" code=this.stock lang="gts")
+ *   }} />
  */
 const CodeBlock: TOC<CodeBlockSignature> = <template>
   <As
@@ -120,7 +138,10 @@ const CodeBlock: TOC<CodeBlockSignature> = <template>
     data-test-jn="code-block"
     data-test-jn-name={{@name}}
     ...attributes
-  >{{yield PARTS}}</As>
+  >{{#if @variants}}<CodeBlockVariants
+        @variants={{@variants}}
+        @label={{@variantsLabel}}
+      />{{else}}{{yield PARTS}}{{/if}}</As>
 </template>
 
 export default CodeBlock

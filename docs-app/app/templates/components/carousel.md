@@ -1,14 +1,14 @@
 # Carousel
 
-A carousel with motion and swipe built using Embla.
+A carousel with motion and swipe built with Embla.
 
 <Example @name="carousel-demo" @title="Carousel" />
 
 ## About
 
-The carousel component is built using the [Embla Carousel](https://www.embla-carousel.com/)
-library: its framework-agnostic core, `embla-carousel`, which upstream reaches through
-`embla-carousel-react`.
+The carousel component uses the [Embla Carousel](https://www.embla-carousel.com/) library.
+Joinery uses the library's framework-agnostic core, `embla-carousel`. Upstream reaches the core
+through `embla-carousel-react`.
 
 ## Installation
 
@@ -18,12 +18,12 @@ Carousel is an add-on, so it comes in its own package, with Embla as a dependenc
 pnpm add @ember-joinery/carousel @ember-joinery/ember
 ```
 
-Copying the source in with `npx ember-joinery add` isn't available for add-on packages
-yet ([Copy components](/getting-started/copy.md)): install the package.
+`npx ember-joinery add` cannot copy the source of an add-on package yet
+([Copy components](/getting-started/copy.md)). Install the package.
 
-It ships no CSS of its own: Joinery's `joinery.css` (or any of its styles) styles its parts, as
-it does every component. Import that once (see
-[Installation](/getting-started/installation.md)), then the component where you use it:
+It has no CSS of its own. Joinery's `joinery.css` (or any of its styles) styles its parts, as it
+does every component. Import that CSS once (see [Installation](/getting-started/installation.md)).
+Then import the component where you use it:
 
 ```gts
 import { Carousel } from '@ember-joinery/carousel'
@@ -45,8 +45,8 @@ import { Carousel } from '@ember-joinery/carousel'
 
 ## Composition
 
-Use the following composition to build a `Carousel`. Its parts are yielded (`c.Content`), so
-they need no import of their own:
+Use the following composition to build a `Carousel`. The carousel yields its parts
+(`c.Content`), so they need no import of their own:
 
 ```text
 Carousel
@@ -85,15 +85,15 @@ To set the size of the items, you can use the `basis` utility class on the `c.It
 </Carousel>
 ```
 
-Those are Tailwind's classes, as upstream's are; without Tailwind, set `flex-basis` on the
+Those are Tailwind's classes, as upstream's are. Without Tailwind, set `flex-basis` on the
 items in your own CSS.
 
 ## Spacing
 
-To set the spacing between the items, we use a `pl-[VALUE]` utility on the `c.Item` and a
-negative `-ml-[VALUE]` on the `c.Content`. The class on `c.Content` goes on the row of slides
-inside it, as upstream's `className` does. Joinery's own spacing is logical (`-ms-4` and `ps-4`),
-so it flips right to left; use `-ms-` and `ps-` for yours to do the same.
+To set the spacing between the items, use a `pl-[VALUE]` utility on the `c.Item`. Use a negative
+`-ml-[VALUE]` on the `c.Content`. The class on `c.Content` goes on the row of slides inside it,
+as upstream's `className` does. Joinery's own spacing is logical (`-ms-4` and `ps-4`), so it
+flips right to left. Use `-ms-` and `ps-` for your spacing to do the same.
 
 <Example @name="carousel-spacing" @title="Spacing" />
 
@@ -120,7 +120,7 @@ so it flips right to left; use `-ms-` and `ps-` for yours to do the same.
 ## Orientation
 
 Use the `@orientation` argument to set the orientation of the carousel. A vertical carousel
-needs a height: put it on `c.Content`.
+needs a height. Put it on `c.Content`.
 
 <Example @name="carousel-orientation" @title="Orientation" />
 
@@ -137,7 +137,7 @@ needs a height: put it on `c.Content`.
 
 ## Options
 
-You can pass options to the carousel using the `@opts` argument. See the
+You can pass options to the carousel with the `@opts` argument. See the
 [Embla Carousel docs](https://www.embla-carousel.com/api/options/) for more information.
 
 ```gts
@@ -158,8 +158,8 @@ When the options change, the carousel reinitializes and keeps its place, as upst
 
 ## API
 
-Use the `@setApi` argument to get an instance of the carousel API. It is called once, with
-Embla's API, after the carousel renders, so it can set tracked state.
+Use the `@setApi` argument to get an instance of the carousel API. The carousel calls it once,
+with Embla's API, after it renders. Thus the function can set tracked state.
 
 <Example @name="carousel-api" @title="API" />
 
@@ -193,25 +193,26 @@ export default class Example extends Component {
 }
 ```
 
-`Carousel` also yields what upstream's `useCarousel()` returns, for parts of your own:
-`c.api`, `c.canScrollPrev`, `c.canScrollNext`, `c.scrollPrev`, `c.scrollNext`, `c.scrollTo`
-and `c.orientation`.
+`Carousel` also yields what upstream's `useCarousel()` returns, for parts of your own. These are
+`c.api`, `c.canScrollPrev`, `c.canScrollNext`, `c.scrollPrev`, `c.scrollNext`, `c.scrollTo` and
+`c.orientation`.
 
 ```gts
 import { fn } from '@ember/helper'
 import { on } from '@ember/modifier'
+import { Button } from '@ember-joinery/ember'
 
 <template>
   <Carousel as |c|>
     <c.Content>…</c.Content>
-    <button type="button" {{on "click" (fn c.scrollTo 0)}}>Back to the start</button>
+    <Button @variant="outline" {{on "click" (fn c.scrollTo 0)}}>Back to the start</Button>
   </Carousel>
 </template>
 ```
 
 ## Events
 
-You can listen to events using the API instance from `@setApi`.
+You can listen to events with the API instance from `@setApi`.
 
 ```gts
 import Component from '@glimmer/component'
@@ -236,8 +237,8 @@ export default class Example extends Component {
 }
 ```
 
-See the [Embla Carousel docs](https://www.embla-carousel.com/api/events/) for more information on
-using events.
+See the [Embla Carousel docs](https://www.embla-carousel.com/api/events/) for more information
+about events.
 
 ## Plugins
 
@@ -258,22 +259,23 @@ export default class Example extends Component {
 }
 ```
 
-A plugin belongs to one carousel, so make it per component, as upstream's `useRef` does, not
-once for the module. Embla's plugins are framework-agnostic: `pnpm add embla-carousel-autoplay`.
+A plugin belongs to one carousel. Thus make it once for each component, as upstream's `useRef`
+does, not once for the module. Embla's plugins are framework-agnostic:
+`pnpm add embla-carousel-autoplay`.
 
 <Example @name="carousel-plugin" @title="Plugins" />
 
 ## RTL
 
-Joinery's styles use logical properties, so a carousel lays itself out right to left inside any
-element with `dir="rtl"` (see [Direction](/primitives/direction.md)): the previous button moves
-to the right, the next to the left, and their arrows turn round.
+Joinery's styles use logical properties. Inside an element with `dir="rtl"`, the carousel lays
+out from right to left (see [Direction](/primitives/direction.md)). The previous button moves to
+the right, and the next button moves to the left. Their arrows turn round.
 
 <Example @name="carousel-rtl" @title="RTL" @dir="rtl" />
 
 Upstream asks you to set Embla's `direction` option to match the text direction. Joinery's
-carousel takes it from the nearest `dir`, and follows it when it changes, so there is nothing to
-set. To force one, pass it in `@opts`:
+carousel gets it from the nearest `dir`, and follows it when it changes. Thus you do not have to
+set it. To force one, pass it in `@opts`:
 
 ```gts
 <Carousel @opts={{hash direction="rtl"}} dir="rtl" as |c|>
@@ -287,7 +289,7 @@ set. To force one, pass it in `@opts`:
 </Carousel>
 ```
 
-The arrow keys follow the direction too: right to left, the left arrow goes to the next slide.
+The arrow keys also follow the direction. Right to left, the left arrow goes to the next slide.
 
 ## API Reference
 
@@ -320,8 +322,8 @@ It takes attributes on its element, `class` and `aria-label` included. `Carousel
 | `c.Previous` | `@variant`, `@size`, `@icon`, `@label`, `@name` | An outline icon Button before the slides, disabled at the first             |
 | `c.Next`     | `@variant`, `@size`, `@icon`, `@label`, `@name` | An outline icon Button after the slides, disabled at the last               |
 
-`c.Previous` and `c.Next` default to `@variant="outline"` and `@size="icon-sm"`, as upstream's;
-`@icon` replaces the chevron (any `lucide` icon), and `@label` their hidden names, `Previous
+`c.Previous` and `c.Next` default to `@variant="outline"` and `@size="icon-sm"`, as upstream's
+do. `@icon` replaces the chevron (any `lucide` icon). `@label` sets their hidden names, `Previous
 slide` and `Next slide`. A slide's `@as` must be a tag that can be a group (`section`, `div`),
 so not `li`.
 
@@ -336,9 +338,9 @@ so not `li`.
 ### The part modifiers
 
 `{{c.item}}`, `{{c.previous}}` and `{{c.next}}` make an element or component of your own a
-slide or a button, with the same classes and attributes as the parts (the buttons take
-`variant`, `size` and `name`), and the buttons a click that steps. `c.Content` is two elements,
-so it has no modifier; for markup of your own throughout, use `{{embla}}`.
+slide or a button. It gets the same classes and attributes as the parts. The button modifiers
+take `variant`, `size` and `name`. They also add a click that steps the carousel. `c.Content` is
+two elements, so it has no modifier. For markup of your own throughout, use `{{embla}}`.
 
 ```gts
 <Carousel as |c|>
@@ -353,10 +355,11 @@ so it has no modifier; for markup of your own throughout, use `{{embla}}`.
 
 ### The `embla` modifier
 
-The headless part of `Carousel`: it makes an element an Embla viewport, as
-`embla-carousel-react`'s `useEmblaCarousel` does (its first child is the track, and that child's
-children the slides), and takes `options`, `plugins` and `onInit`. It reinitializes when they
-change, takes the direction from the nearest `dir`, and goes with its element.
+The headless part of `Carousel`. It makes an element an Embla viewport, as
+`embla-carousel-react`'s `useEmblaCarousel` does. The element's first child is the track, and the
+track's children are the slides. It takes `options`, `plugins` and `onInit`. It reinitializes
+when they change. It gets the direction from the nearest `dir`. It ends when its element leaves
+the page.
 
 ```gts
 import { embla } from '@ember-joinery/carousel'
@@ -406,42 +409,44 @@ import { embla } from '@ember-joinery/carousel'
 | `ArrowLeft`, `ArrowRight` | Anywhere inside the carousel: the previous and the next slide; flipped right to left |
 | `ArrowUp`, `ArrowDown`    | In a vertical carousel: the previous and the next slide                              |
 
-The arrow keys work from anything focused inside the carousel, as upstream's do, except in a
-text field, which keeps them to move its caret. Upstream's take only the left and right arrows,
-the same way in both directions; Joinery flips them right to left, and a vertical carousel takes
-the up and down arrows too. Focus that tabs into a slide out of view brings that slide into view
-(Embla's `watchFocus`).
+The arrow keys work from anything focused inside the carousel, as upstream's do. A text field is
+the exception: it keeps them to move its caret. Upstream's carousel takes only the left and right
+arrows, the same way in both directions. Joinery flips them right to left. A vertical carousel
+also takes the up and down arrows. Focus that tabs into a slide out of view brings that slide
+into view (Embla's `watchFocus`).
 
 ## Accessibility
 
 It follows the [APG carousel pattern](https://www.w3.org/WAI/ARIA/apg/patterns/carousel/):
 
 - The carousel is a `region` described as a `carousel`. Name it with `aria-label` (or
-  `aria-labelledby`): a page with more than one needs each named, and the guide's examples are.
-- Each slide is a `group` described as a `slide`, and named by its place (`2 of 5`), which
-  upstream's aren't. Give `@slideLabel` for another language, or a slide its own `aria-label`.
-- The previous and next buttons are named (visually hidden `Previous slide`, `Next slide`),
-  control the content (`aria-controls`), and are disabled at either end. They are
-  `type="button"`, so in a form they don't submit, which upstream's would.
+  `aria-labelledby`). A page with more than one carousel needs a name for each, and the guide's
+  examples have names.
+- Each slide is a `group` described as a `slide`. Its name is its place (`2 of 5`). Upstream's
+  slides do not have this name. Give `@slideLabel` for another language, or a slide its own
+  `aria-label`.
+- The previous and next buttons have names (visually hidden `Previous slide`, `Next slide`).
+  They control the content (`aria-controls`), and are disabled at either end. They are
+  `type="button"`, so in a form they do not submit. Upstream's buttons would submit.
 - An autoplaying carousel (the Plugins example) must stop when the pointer is over it or focus
-  is inside it, as Autoplay's `stopOnInteraction` and `stopOnFocusIn` and the example's
-  `mouseenter` do.
+  is inside it. Autoplay's `stopOnInteraction` and `stopOnFocusIn` and the example's
+  `mouseenter` do this.
 
 ## Testing
 
 `CarouselHarness` from `@ember-joinery/carousel/test-support` drives a `Carousel`. It reads
-which slides are in view from where they are drawn, as a user sees them, and moves the carousel
-the ways a user does. Every action waits for the carousel to come to rest:
+which slides are in view from where the browser draws them, as a user sees them. It moves the
+carousel the ways a user does. Every action waits for the carousel to stop:
 
 ```ts
 import { CarouselHarness } from '@ember-joinery/carousel/test-support'
 
 const carousel = new CarouselHarness('gallery') // <Carousel @name="gallery">
-assert.deepEqual(carousel.slidesInView, [0])
+await carousel.read('slidesInView').should.eql([0])
 await carousel.scrollNext()
 await carousel.press('ArrowRight')
 await carousel.swipe('previous')
-assert.deepEqual(carousel.slidesInView, [1])
+await carousel.read('slidesInView').should.eql([1])
 ```
 
 | Member                           | What it is                                                           |
@@ -459,7 +464,7 @@ assert.deepEqual(carousel.slidesInView, [1])
 | `swipe(to)`, `drag(distance)`    | Swipe to the `next` or `previous` slide; or drag by so many pixels   |
 | `waitForSlide(index)`            | Waits for a slide to come into view, as when autoplay moves it       |
 
-`settled()`, and so every `@ember/test-helpers` action, waits while a carousel is moving, so
+`settled()`, and so every `@ember/test-helpers` action, waits while a carousel is moving. Thus
 any test sees its slides where they stop. Each example's Test tab has a whole test.
 
 ## Upstream

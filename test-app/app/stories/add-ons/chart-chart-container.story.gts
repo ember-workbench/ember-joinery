@@ -1,5 +1,5 @@
 import { htmlSafe } from '@ember/template'
-import { ChartContainer, ChartLegendContent, type ChartConfig } from '@ember-joinery/chart'
+import { ChartContainer, ChartLegendContent } from '@ember-joinery/chart'
 import { createStoryProps } from '@jig-ts/ember'
 import { monthAbbr, monthly } from './chart-data.ts'
 
@@ -11,10 +11,6 @@ const colors = [
   'var(--chart-5)',
 ]
 
-const configFor = (desktop: string, mobile: string): ChartConfig => ({
-  desktop: { label: 'Desktop', color: desktop },
-  mobile: { label: 'Mobile', color: mobile },
-})
 const sized = (height: number) => htmlSafe(`height: ${height}px; max-width: 40rem;`)
 
 export const story = {
@@ -37,12 +33,9 @@ export const story = {
 }
 
 export const template = <template>
-  <ChartContainer
-    @name="visitors"
-    @config={{configFor story.props.desktopColor story.props.mobileColor}}
-    style={{sized story.props.height}}
-    as |chart|
-  >
+  <ChartContainer @name="visitors" style={{sized story.props.height}} as |chart|>
+    <chart.Series @key="desktop" @label="Desktop" @color={{story.props.desktopColor}} />
+    <chart.Series @key="mobile" @label="Mobile" @color={{story.props.mobileColor}} />
     <chart.BarChart
       @accessibilityLayer={{true}}
       @title="Visitors by month"

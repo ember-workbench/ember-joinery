@@ -18,7 +18,7 @@ test('the file Kolay writes for a package is the one the plugin refines', () => 
   assert.equal(apiDocsFile('@ember-joinery/ember'), 'docs/@ember-joinery__ember.json')
   const packages = ['@ember-joinery/ember']
   assert.ok(isApiDocsPath('docs/@ember-joinery__ember.json', packages))
-  assert.ok(isApiDocsPath('/ember-joinery/guide/docs/@ember-joinery__ember.json', packages))
+  assert.ok(isApiDocsPath('/joinery/guide/docs/@ember-joinery__ember.json', packages))
   assert.ok(!isApiDocsPath('docs/@ember-joinery__chart.json', packages))
   assert.ok(!isApiDocsPath('getting-started/introduction.md', packages))
 })
@@ -207,11 +207,19 @@ test('every published add-on has a Reference page, and the guide documents it', 
 })
 
 test('every published CLI is documented in the guide, by its command', () => {
-  const clis = publishedPackages.filter(pkg => !pkg['ember-addon'])
+  // The skills installer is not part of the guide: its README documents its one command.
+  const skills = publishedPackages.find(pkg => pkg.name === '@ember-joinery/skills')
+  assert.ok(skills?.bin?.['joinery-skills'], '@ember-joinery/skills has the joinery-skills bin')
+  assert.match(
+    readFileSync(join(root, 'packages/skills/README.md'), 'utf8'),
+    /npx joinery-skills/,
+    'the README of @ember-joinery/skills documents its command',
+  )
+  const clis = publishedPackages.filter(pkg => !pkg['ember-addon'] && pkg !== skills)
   assert.deepEqual(
     clis.map(pkg => pkg.name),
     ['ember-joinery'],
-    'a published package is an Ember add-on or the CLI',
+    'a published package is an Ember add-on, the CLI or the skills installer',
   )
   for (const pkg of clis) {
     assert.ok(pkg.bin?.[pkg.name], `${pkg.name} has a bin of its name`)

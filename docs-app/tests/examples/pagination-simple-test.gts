@@ -8,16 +8,18 @@ import PaginationSimple from 'docs-app/examples/pagination-simple'
 module('Example | pagination-simple', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('five page links and nothing else', async function (assert) {
+  test('five page links and nothing else', async function () {
     await render(<template><PaginationSimple /></template>)
     const pagination = new PaginationHarness()
 
-    assert.deepEqual(pagination.pages, ['1', '2', '3', '4', '5'])
-    assert.true(pagination.isCurrent('2'))
-    assert.false(pagination.isCurrent('5'))
-    assert.false(pagination.hasEllipsis)
-    assert.strictEqual(pagination.queryPart('previous'), null, 'no previous link')
-    assert.strictEqual(pagination.queryPart('next'), null, 'no next link')
+    await pagination.read('pages').should.eql(['1', '2', '3', '4', '5'])
+    await pagination.read('isCurrent', '2').should.be.true()
+    await pagination.read('isCurrent', '5').should.be.false()
+    await pagination.read('hasEllipsis').should.be.false()
+    // no previous link
+    await pagination.read('queryPart', 'previous').should.be.null()
+    // no next link
+    await pagination.read('queryPart', 'next').should.be.null()
     await a11yAudit()
   })
 })

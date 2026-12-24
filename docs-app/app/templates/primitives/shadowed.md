@@ -1,9 +1,8 @@
 # Shadowed
 
 Render content in a shadow DOM, attached to a div. It uses the [shadow
-DOM](https://developer.mozilla.org/en-US/docs/Web/API/Web_components/Using_shadow_DOM) API, and
-is useful when you want to render content that escapes your app's styles. It is
-ember-primitives' `Shadowed`.
+DOM](https://developer.mozilla.org/en-US/docs/Web/API/Web_components/Using_shadow_DOM) API. Use
+it to render content that escapes your app's styles. It is ember-primitives' `Shadowed`.
 
 ## Example
 
@@ -22,11 +21,11 @@ import { Shadowed } from '@ember-joinery/primitives/shadowed'
 ```
 
 The content is still the component's: its state, its actions and its destruction. Only the
-styles stop at the shadow boundary. The attributes go on the outer `<div>`; the shadow root's
-host is a `<div>` inside it, and the content renders in a `<div>` inside the shadow root, as in
-ember-primitives (Ember can't render straight into a shadow root on every version Joinery
-supports). Joinery's layout primitives inside one (a Zoetrope, a StickyFooter) bring their
-rules into it.
+styles stop at the shadow boundary. The attributes go on the outer `<div>`, and the shadow
+root's host is a `<div>` inside it. As in ember-primitives, the content renders in a `<div>`
+inside the shadow root. Ember cannot render straight into a shadow root on every version that
+Joinery supports. Joinery's layout primitives inside one (a Zoetrope, a StickyFooter) bring
+their rules into it.
 
 ## API
 
@@ -37,15 +36,15 @@ rules into it.
 
 ### From ember-primitives
 
-The same component. With `@includeStyles`, ember-primitives `@import`s the `href` of each
-`<link>` on the page; Joinery copies each `<style>` and `<link rel="stylesheet">` in `<head>`,
-so the styles a dev server injects come too, and adopts the page's constructed style sheets.
-The copies render at the start of the content's `<div>`. When `@includeStyles` turns off, both
-go again.
+It is the same component. With `@includeStyles`, ember-primitives `@import`s the `href` of each
+`<link>` on the page. Joinery copies each `<style>` and `<link rel="stylesheet">` in `<head>`,
+so the styles that a dev server injects also come. It also adopts the page's constructed style
+sheets. The copies render at the start of the content's `<div>`. When `@includeStyles` turns
+off, both go again.
 
 ## Testing
 
-Harnesses don't look into shadow roots, so `ShadowedHarness` finds what is rendered there.
+Harnesses do not look into shadow roots, so `ShadowedHarness` finds what renders there.
 `@ember-joinery/test-support` also has ember-primitives' shadow DOM helpers.
 
 ```ts

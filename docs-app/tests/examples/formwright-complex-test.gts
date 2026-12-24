@@ -4,7 +4,7 @@ import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { FormHarness, field } from '@ember-formwright/test-support'
 import { Toaster } from '@ember-joinery/ember'
-import { ToasterHarness, setupToaster } from '@ember-joinery/test-support'
+import { ToasterHarness, setupToaster, the } from '@ember-joinery/test-support'
 import {
   CheckboxGroupFieldHarness,
   RadioGroupFieldHarness,
@@ -41,7 +41,7 @@ module('Example | formwright-complex', function (hooks) {
   setupRenderingTest(hooks)
   setupToaster(hooks)
 
-  test('a plan, a billing period and an add-on make a subscription', async function (assert) {
+  test('a plan, a billing period and an add-on make a subscription', async function () {
     await render(
       <template>
         <FormwrightComplex />
@@ -49,23 +49,25 @@ module('Example | formwright-complex', function (hooks) {
       </template>,
     )
     const subscription = new SubscriptionForm()
-    assert.strictEqual(subscription.plan.value, 'basic', 'Basic to start with')
+    // Basic to start with
+    await the(subscription.plan.value).should.equal('basic')
     await subscription.submit()
-    assert.deepEqual(subscription.billingPeriod.errors, ['Please select a billing period'])
-    assert.deepEqual(subscription.addons.errors, ['Please select at least one add-on'])
+    await the(subscription.billingPeriod.errors).should.eql(['Please select a billing period'])
+    await the(subscription.addons.errors).should.eql(['Please select at least one add-on'])
     await a11yAudit(ALL_BUT_CONTRAST)
     await a11yAudit(BUT_THE_CHOSEN_CARD, { runOnly: ['color-contrast'] })
 
     await subscription.plan.select('pro')
     await subscription.reset()
-    assert.strictEqual(subscription.plan.value, 'basic', 'Reset puts every field back')
+    // Reset puts every field back
+    await the(subscription.plan.value).should.equal('basic')
 
     await subscription.plan.select('pro')
     await subscription.billingPeriod.select('yearly')
     await subscription.addons.select(['analytics', 'support'])
     await subscription.emailNotifications.check()
     await subscription.submit()
-    assert.deepEqual(JSON.parse(new ToasterHarness().toast().description!), {
+    await the(JSON.parse(new ToasterHarness().toast().description!)).should.eql({
       plan: 'pro',
       billingPeriod: 'yearly',
       addons: ['analytics', 'support'],

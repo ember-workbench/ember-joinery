@@ -1,10 +1,10 @@
 # File Drop
 
-A zone to drop files on, or to click to pick them, and a way to take files dropped anywhere on
-the page.
+A zone where you drop files, or click to pick them. A second component takes files that you drop
+anywhere on the page.
 
-shadcn/ui has no drop zone: these are ember-primitives' FileDrop and DocumentFileDrop, drawn in
-shadcn's terms.
+shadcn/ui has no drop zone. These are ember-primitives' FileDrop and DocumentFileDrop, with styles
+that follow shadcn's design.
 
 <Example @name="file-drop-demo" @title="File Drop" />
 
@@ -14,15 +14,15 @@ shadcn's terms.
 pnpm add @ember-joinery/ember lucide
 ```
 
-Or copy the source into your app, to change it as your own
+Or copy the source into your app, so that you can change it
 ([Copy components](/getting-started/copy.md)):
 
 ```bash
 npx ember-joinery add file-drop
 ```
 
-Import Joinery's CSS once (see [Installation](/getting-started/installation.md)), then the
-components where you use them:
+Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). Then import
+the components where you use them:
 
 ```gts
 import { DocumentFileDrop, FileDrop } from '@ember-joinery/ember'
@@ -36,17 +36,16 @@ import { DocumentFileDrop, FileDrop } from '@ember-joinery/ember'
 </FileDrop>
 ```
 
-A `FileDrop` is a `<label>` for a visually hidden `<input type="file">`: a press on the zone,
-or Enter or Space on its input, opens the file picker, and its text names the input. `@accept`
-filters drops as the file picker does (`.mkv`, `video/*`, `video/webm`), and without
-`@multiple` it takes only the first file that matches. The same file can be picked twice in a
-row.
+A `FileDrop` is a `<label>` for a visually hidden `<input type="file">`. A press on the zone, or
+Enter or Space on its input, opens the file picker. The zone's text names the input. `@accept`
+filters drops as the file picker does (`.mkv`, `video/*`, `video/webm`). Without `@multiple`, it
+takes only the first file that matches. The user can pick the same file two times in a row.
 
 ## Drop anywhere on the page
 
-`DocumentFileDrop` takes files dropped anywhere on the page, and covers the page with an
-overlay while they are dragged over it. A drop on a `FileDrop` goes only to that `FileDrop`,
-and a drop elsewhere doesn't open the file in the browser tab. Drag a file over this page to
+`DocumentFileDrop` takes files that the user drops anywhere on the page. It covers the page with an
+overlay while the user drags files over it. A drop on a `FileDrop` goes only to that `FileDrop`. A
+drop in a different place does not open the file in the browser tab. Drag a file over this page to
 see it.
 
 <Example @name="file-drop-document" @title="Drop anywhere on the page" />
@@ -101,20 +100,20 @@ The overlay's box is a `jn-document-file-drop-content`.
 | `Tab`            | Moves focus to the zone's file input |
 | `Enter`, `Space` | Opens the file picker                |
 
-Drag and drop has no keyboard equivalent, so the file picker is always there as the way to
-pick files.
+Drag and drop has no keyboard equivalent. So the file picker is always available as the way to pick
+files.
 
 ## Accessibility
 
 - The zone's text is the accessible name of its file input, which stays in the tab order.
 - The zone shows Nova's focus ring while its input has focus.
-- The page overlay lets the pointer through and says only what the drop will do; it isn't
-  announced, as a drag is a pointer gesture.
+- The page overlay lets the pointer through, and it says only what the drop will do. A screen reader
+  does not announce it, because a drag is a pointer gesture.
 
 ## Testing
 
 `FileDropHarness` from `@ember-joinery/test-support` picks and drops files on a zone, styled or
-headless; `DocumentFileDropHarness` drags them over the page:
+headless. `DocumentFileDropHarness` drags files over the page:
 
 ```ts
 import { DocumentFileDropHarness, FileDropHarness } from '@ember-joinery/test-support'
@@ -124,7 +123,7 @@ await new FileDropHarness().drop([photo])
 
 const page = new DocumentFileDropHarness()
 await page.drag([photo])
-assert.true(page.isShown)
+await page.read('isShown').should.be.true()
 ```
 
 | Member        | What it is                                            |

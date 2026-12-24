@@ -1,5 +1,5 @@
 import { Card } from '@ember-joinery/ember'
-import { ChartContainer, ChartTooltipContent, type ChartConfig } from '@ember-joinery/chart'
+import { ChartContainer, ChartTooltipContent } from '@ember-joinery/chart'
 import { Footprints, Waves } from 'lucide'
 
 const chartData = [
@@ -10,19 +10,6 @@ const chartData = [
   { date: '2024-07-19', running: 600, swimming: 350 },
   { date: '2024-07-20', running: 480, swimming: 400 },
 ]
-
-const chartConfig = {
-  running: {
-    label: 'Running',
-    color: 'var(--chart-1)',
-    icon: Footprints,
-  },
-  swimming: {
-    label: 'Swimming',
-    color: 'var(--chart-2)',
-    icon: Waves,
-  },
-} satisfies ChartConfig
 
 const weekday = (value: string) =>
   new Date(value).toLocaleDateString('en-US', {
@@ -38,7 +25,14 @@ const top = [4, 4, 0, 0]
       <card.Description>Tooltip with icons.</card.Description>
     </card.Header>
     <card.Content>
-      <ChartContainer @config={{chartConfig}} as |chart|>
+      <ChartContainer as |chart|>
+        <chart.Series
+          @key="running"
+          @label="Running"
+          @color="var(--chart-1)"
+          @icon={{Footprints}}
+        />
+        <chart.Series @key="swimming" @label="Swimming" @color="var(--chart-2)" @icon={{Waves}} />
         <chart.BarChart @accessibilityLayer={{true}} @data={{chartData}} as |c|>
           <c.XAxis
             @dataKey="date"

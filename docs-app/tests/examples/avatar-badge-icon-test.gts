@@ -20,15 +20,16 @@ const BUT_THE_INITIALS = {
 module('Example | avatar-badge-icon', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a badge with a plus in it', async function (assert) {
+  test('a badge with a plus in it', async function () {
     await render(<template><AvatarBadgeIcon /></template>)
     const avatar = new AvatarHarness()
-    assert.dom(avatar.element).hasClass('grayscale')
-    assert.strictEqual(avatar.label, avatar.isLoaded ? '@pranathip' : 'PP')
-    assert.true(avatar.hasBadge)
+    await avatar.classesOf().should.include('grayscale')
+    await avatar.read('label').should.equal(avatar.isLoaded ? '@pranathip' : 'PP')
+    await avatar.read('hasBadge').should.be.true()
     const icon = avatar.find(IconHarness)
-    assert.true(icon.isDecorative)
-    assert.strictEqual(getComputedStyle(icon.element).width, '8px', 'size-2 in a badge')
+    await icon.read('isDecorative').should.be.true()
+    // size-2 in a badge
+    await icon.styleOf('element', 'width').should.equal('8px')
     await a11yAudit(ALL_BUT_CONTRAST)
     await a11yAudit(BUT_THE_INITIALS, { runOnly: ['color-contrast'] })
   })

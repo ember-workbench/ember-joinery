@@ -2,27 +2,32 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { CardHarness } from '@ember-joinery/test-support'
+import { CardHarness, the } from '@ember-joinery/test-support'
 import { ChartHarness } from '@ember-joinery/chart/test-support'
 import ChartBarHorizontal from 'docs-app/examples/chart-bar-horizontal'
 
 module('Example | chart-bar-horizontal', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('the months down the y-axis, each bar running right', async function (assert) {
+  test('the months down the y-axis, each bar running right', async function () {
     await render(<template><ChartBarHorizontal /></template>)
     const card = new CardHarness()
-    assert.strictEqual(card.title, 'Bar Chart - Horizontal')
-    assert.strictEqual(card.description, 'January - June 2024')
+    await card.read('title').should.equal('Bar Chart - Horizontal')
+    await card.read('description').should.equal('January - June 2024')
     const chart = card.find(ChartHarness)
-    assert.deepEqual(chart.yTicks, ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'])
-    assert.deepEqual(chart.xTicks, [], 'the x-axis is hidden')
-    const [january, february] = chart.bars('desktop').map(bar => bar.getBoundingClientRect())
-    assert.true(january!.top < february!.top, 'January above February')
-    assert.true(february!.width > january!.width, 'February (305) longer than January (186)')
+    await chart.read('yTicks').should.eql(['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'])
+    // the x-axis is hidden
+    await chart.read('xTicks').should.eql([])
+    const [januaryBar, februaryBar] = chart.bars('desktop')
+    const january = await chart.boxOf(januaryBar!)
+    const february = await chart.boxOf(februaryBar!)
+    // January above February
+    await the(january.top < february.top).should.be.true()
+    // February (305) longer than January (186)
+    await the(february.width > january.width).should.be.true()
 
     await chart.hover(1)
-    assert.deepEqual(chart.tooltip!.entryValues, ['305'])
+    await chart.tooltip!.read('entryValues').should.eql(['305'])
     await a11yAudit()
   })
 })

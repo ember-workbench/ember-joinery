@@ -2,8 +2,8 @@
 
 The line charts of shadcn's [charts gallery](https://ui.shadcn.com/charts/line), from
 `apps/v4/registry/new-york-v4/charts` at shadcn-ui/ui@8ab2771. Each is a `LineChart` from
-`@ember-joinery/chart` in a [Card](/components/card.md); see [Chart](/components/chart.md) for
-the parts they use.
+`@ember-joinery/chart` in a [Card](/components/card.md). See [Chart](/components/chart.md) for
+the parts that they use.
 
 ## Line Chart - Interactive
 
@@ -31,8 +31,8 @@ the parts they use.
 
 ## Line Chart - Custom Dots
 
-A line's `@dot` takes a component: here each point is lucide's `GitCommitVertical`, drawn by
-`<Icon>`.
+A line's `@dot` takes a component. Here, each point is lucide's `GitCommitVertical`, which
+`<Icon>` draws.
 
 <Example @name="chart-line-dots-custom" @title="Line Chart - Custom Dots" />
 

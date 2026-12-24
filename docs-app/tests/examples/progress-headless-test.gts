@@ -8,15 +8,15 @@ import ProgressHeadless from 'docs-app/examples/progress-headless'
 module('Example | progress-headless', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('seven of twelve files, as its value label says', async function (assert) {
+  test('seven of twelve files, as its value label says', async function () {
     await render(<template><ProgressHeadless /></template>)
     const upload = new ProgressHarness()
 
-    assert.strictEqual(upload.value, 7)
-    assert.strictEqual(upload.max, 12)
-    assert.strictEqual(upload.valueText, '7 of 12 files')
-    assert.strictEqual(upload.percent, 58.33)
-    assert.dom(upload.indicator).hasAttribute('style', 'width: 58.33%')
+    await upload.read('value').should.equal(7)
+    await upload.read('max').should.equal(12)
+    await upload.read('valueText').should.equal('7 of 12 files')
+    await upload.read('percent').should.equal(58.33)
+    await upload.attributeOf('indicator', 'style').should.equal('width: 58.33%')
     await a11yAudit()
   })
 })

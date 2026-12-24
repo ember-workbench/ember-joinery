@@ -1,0 +1,53 @@
+{
+  "title": "Joinery knowledge base",
+  "owner": "Joe Gaudet",
+  "groups": [
+    {
+      "id": "plan",
+      "title": "Plans",
+      "summary": "The plan of Joinery, and the plan of the copy CLI (npx ember-joinery add)."
+    }
+  ],
+  "place": {
+    "prd/2026-11-11-joinery-plan": {
+      "group": "plan",
+      "order": 1
+    },
+    "prd/2026-11-20-copy-components-cli": {
+      "group": "plan",
+      "order": 2
+    },
+    "prd/2026-12-04-template-configuration": {
+      "parent": "prd/2026-11-11-joinery-plan",
+      "order": 3
+    }
+  },
+  "published": {
+    "tree": {
+      "url": "https://claude.ai/artifact/SiLbSr9aCZ3hNxT7wdhuY4",
+      "hash": "c67d966c518ab29e36736056658db1eb231ac866eaee4f3d3ee6e089cffab1d6",
+      "pages": {
+        "prd/2026-11-11-joinery-plan": "57f0fbfc6aedbbe19dd417c2fd857c3ca2f9e767ef0b5fab0c0f370e85fe1059",
+        "prd/2026-11-20-copy-components-cli": "47952fdcfe0b3011b7631e34a6315719ce86b01bdee5215987d5cdb90c00edab",
+        "prd/index": "e056c7e4141c61d14bdd81e3e0c7802c4a68e17f79a2eaeec24cd9ed089837b7",
+        "tree": "cf69ddaf5205f7e6b7a683538b346f4729213596b3f5c0d6f6b0c80173c6c3ab"
+      },
+      "assets": [
+        "a472f20037c8.css",
+        "c283cf60b06a-mermaid.LICENSE.txt",
+        "c5701e486f74.js"
+      ],
+      "root": "5d62db0638d1c151fa32c85029f088632e1b13a814418f4fc1db7e0c32206ae0",
+      "cli": "0.5.0",
+      "mode": "cdn"
+    },
+    "prd/2026-12-08-auth": {
+      "url": "https://claude.ai/artifact/WsajvrE864KZwhdDFjZe91",
+      "hash": "6eae3a6e28f6b4fb9c85b99b3b3d2aaca1550d23b4451c58cff7dbffe9486c09"
+    }
+  },
+  "up": {
+    "title": "Ember Workbench",
+    "url": "https://ember-workbench.dev/knowledge-base/"
+  }
+}

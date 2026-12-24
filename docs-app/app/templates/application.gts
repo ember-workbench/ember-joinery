@@ -7,9 +7,11 @@ import { PageNav } from 'kolay/components'
 import type RouterService from '@ember/routing/router-service'
 import { Toaster } from '@ember-joinery/ember'
 import { title } from '../titles.ts'
+import WorkbenchFooter from '../components/workbench-footer.gts'
+import GuidePalette from '../guide-palette.gts'
 
 const LOGO = `${import.meta.env.BASE_URL}logo.svg`
-const SITE = 'https://joegaudet.com/ember-joinery/'
+const SITE = 'https://ember-workbench.dev/joinery/'
 
 /** On phones the contents start collapsed, so the page isn't pushed below the fold. */
 const WIDE = typeof matchMedia === 'function' && matchMedia('(min-width: 861px)').matches
@@ -96,9 +98,11 @@ export default class ApplicationTemplate extends Component {
           <span class="guide-tag">Guide</span>
         </a>
         <nav aria-label="Site">
+          {{! The guide scopes Joinery's styles to a `data-style` element (joinery-css.mjs). }}
+          <span class="guide-search-scope" data-style="nova"><GuidePalette /></span>
           <a href={{SITE}}>Home</a>
           <a href="{{SITE}}demo/">Demo</a>
-          <a href="https://github.com/joegaudet/ember-joinery">GitHub</a>
+          <a href="https://github.com/ember-workbench/ember-joinery">GitHub</a>
         </nav>
       </header>
 
@@ -129,32 +133,7 @@ export default class ApplicationTemplate extends Component {
         </main>
       </div>
 
-      <footer class="guide-footer">
-        <p>
-          Design, component APIs and examples ported from
-          <a href="https://ui.shadcn.com/">shadcn/ui</a>
-          (MIT). The headless layer covers
-          <a href="https://github.com/universal-ember/ember-primitives">ember-primitives</a>
-          (MIT). The toasts port
-          <a href="https://github.com/emilkowalski/sonner">sonner</a>
-          (MIT).
-        </p>
-        <p>
-          More open source from
-          <a href="https://joegaudet.com/">Joe Gaudet</a>:
-          <a href="https://joegaudet.com/harnessed/">harnessed</a>
-          ·
-          <a href="https://joegaudet.com/ember-formwright/">Formwright</a>
-          ·
-          <a href="https://joegaudet.com/real-enums/">real-enums</a>
-          ·
-          <a href={{SITE}} aria-current="page">Joinery</a>
-          ·
-          <a href="https://joegaudet.com/switchyard/">switchyard</a>
-          ·
-          <a href="https://joegaudet.com/jig/">Jig</a>
-        </p>
-      </footer>
+      <WorkbenchFooter />
     {{/if}}
 
     {{!

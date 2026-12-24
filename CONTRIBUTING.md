@@ -1,6 +1,6 @@
 # Contributing
 
-> **1.0.0, in review.** Everything in [JOINERY_PLAN.md](JOINERY_PLAN.md) is built, and nothing is
+> **1.0.0, in review.** Everything in [docs/prd/2026-11-11-joinery-plan/index.html](https://ember-workbench.dev/joinery/docs/prd/2026-11-11-joinery-plan/index.html) is built, and nothing is
 > published yet; the plan's "Next steps" say what is left.
 
 ## Setup
@@ -395,7 +395,10 @@ needs it, and a file in `docs-app/tests/acceptance/upstream-contrast/` for the g
 test), so everything around them is still checked. Better still, leave them out of the
 colour-contrast rule alone, as Avatar's tests and the pages test do: one audit with
 `color-contrast` turned off, then one that runs only it (`runOnly: ['color-contrast']`) with
-those elements excluded, so every other rule still runs on them.
+those elements excluded, so every other rule still runs on them. There is one exception: a
+destructive Alert's description. Upstream gives it 90% of `--destructive` (4.49:1). A rule by
+hand at the end of `alert.css` gives it the full colour. The plan's Summary records this
+deviation from upstream.
 
 **The guide page** follows its ui.shadcn.com page: the title and description, the first example,
 Installation, Usage, then each of upstream's sections in upstream's order, with its `<Example>`
@@ -506,8 +509,8 @@ together.
 ## Releasing
 
 A release is cut by pushing a tag. Nothing publishes on a push or a merge: `release.yml`
-publishes only from a pushed `v*` tag, and `bootstrap-publish.yml` only when someone dispatches
-it by hand. `scripts/release-workflows.test.mjs`, in the gate, checks both.
+publishes only from a pushed `v*` tag. `scripts/release-kit.test.mjs`, in the gate, checks that
+no other workflow publishes.
 
 1. PRs that change a published package carry a changeset (`pnpm changeset`). While any are
    pending on `main`, CI keeps a "chore: version packages" PR open, on the branch
@@ -522,35 +525,31 @@ it by hand. `scripts/release-workflows.test.mjs`, in the gate, checks both.
    ```
 
 `release.yml` checks that the tag is on `main` and matches every public package's version. Then
-`pnpm release` builds the packages and publishes whatever isn't already on npm through
-`scripts/publish.mjs` (OIDC trusted publishing with provenance; there is no `NPM_TOKEN`), and the
-job creates the GitHub release. If a run fails, re-run it: it skips what is already published.
-The script replaces `changeset publish`, which hands the publish to pnpm, and pnpm supports
-neither OIDC nor provenance; its header explains. `node scripts/publish.mjs --dry-run` packs and
-checks every package without publishing anything (it asks the registry what is already there, so
-it needs the network).
+it builds the packages and publishes whatever is not already on npm through
+`scripts/release-kit/publish.mjs` (OIDC trusted publishing with provenance; an optional `NPM_TOKEN` secret publishes a package that has no trust setting yet), and the job creates the GitHub release. If a run fails, re-run it: it skips what is
+already published. The script replaces `changeset publish`, which hands the publish to pnpm, and
+pnpm supports neither OIDC nor provenance; its header explains.
+`node scripts/release-kit/publish.mjs --dry-run` packs and checks every package without
+publishing anything (it asks the registry what is already there, so it needs the network).
+
+`release.yml` and `scripts/release-kit/` come from the Ember Workbench release kit. Do not edit
+them. Change `release-kit.json`, then run `node scripts/release-kit/release-kit.mjs`. The test
+`scripts/release-kit.test.mjs` fails when they are not current. `scripts/release-kit/README.md`
+has the details.
 
 Every tarball carries the root's `LICENSE.md` and `NOTICE` (the notices of shadcn/ui,
 ember-primitives, sonner, recharts and the rest of what Joinery ports): each package lists both in
 its `files`, and its `prepack` copies them in from the root (`scripts/legal-files.mjs`), so the
-root files are the only ones to edit and the copies are gitignored. `publish.mjs` refuses a
-tarball without them, and `scripts/legal-files.test.mjs` fails for a package that doesn't list
-and copy both, so give a new package the same `files` and `prepack`.
+root files are the only ones to edit and the copies are gitignored. `release-kit.json` names both
+files in `npm.legalFiles`, so the publish script refuses a tarball without them.
+`scripts/legal-files.test.mjs` fails for a package that does not list and copy both, so give a new
+package the same `files` and `prepack`.
 
-**A brand-new package** can't publish through OIDC, because npm only configures a trusted
-publisher for a name that already exists. Its first release goes out once through
-`bootstrap-publish.yml`, behind the `npm-bootstrap` environment, using a short-lived `NPM_TOKEN`
-environment secret (the file's header has the steps). Dispatch it on `changeset-release/main`
-while the version PR is open, so each new name's first version is the release itself. After
-that, set `joegaudet/ember-joinery` / `release.yml` as the package's trusted publisher on
-npmjs.com; the tag push then finds nothing left to publish and only creates the GitHub release.
-Once every package has been published, delete the workflow and the environment, and restore the
-file from git history when a new package needs its first publish.
-
-**1.0.0** is that case for every package. The changesets that build up before the first release
-(`.changeset/core-packages.md` is a major bump from 0.0.0) become 1.0.0, and all of it goes out
-through `bootstrap-publish.yml`. The npm org `@ember-joinery` has to exist first; only the npm
-website can create one.
+**A new package** cannot publish through OIDC until its name is on npm: npm sets a trusted
+publisher only for a name that exists. Before the version PR that adds the package merges, claim
+the name from your laptop with `node scripts/release-kit/claim.mjs <name> --yes`. It publishes a
+deprecated 0.0.0 stub with 2FA, and sets `ember-workbench/ember-joinery` / `release.yml` as the trusted
+publisher. The tag release then publishes the first real version through OIDC.
 
 The version PR is opened by a GitHub App, not `GITHUB_TOKEN`: GitHub runs no workflows for
 pushes made with `GITHUB_TOKEN`, so the PR would never get its required checks. One App can serve
@@ -565,7 +564,7 @@ every repository that uses this workflow, Formwright's included. To set it up:
    `RELEASE_APP_PRIVATE_KEY` (the whole `.pem` file).
 
 Until both are set, the version job is skipped instead of failing, and you open the version PR
-yourself, on the same branch so `bootstrap-publish.yml` can run there:
+yourself, on the branch that the version job uses:
 
 ```bash
 git switch -c changeset-release/main origin/main
@@ -577,7 +576,7 @@ gh pr create --base main --title 'chore: version packages' --body 'Versions and 
 
 ## The guide
 
-`docs-app/` is the guide at `/ember-joinery/guide/`, built with
+`docs-app/` is the guide at `/joinery/guide/`, built with
 [Kolay](https://github.com/universal-ember/kolay). `pnpm guide:start` serves it locally, and
 `pnpm guide:build` builds it into `docs/site/guide/` (with `docs/site/404.html`, so deep links
 load on GitHub Pages). Its tests run in the same Chrome as the test app's.
@@ -624,7 +623,7 @@ load on GitHub Pages). Its tests run in the same Chrome as the test app's.
   top layer, as a navigation menu's viewport does. `docs-app/tests/unit/preview-classes-test.ts`
   checks both against the inventory; the parity stages leave them out. The frame has Preview, Template
   and Test tabs and a copy button. Above the preview, switchers show it in any of the eight
-  styles, base colours and radii, light or dark, right to left, and in a 375, 768 or 1440px
+  styles, base colours and radii, light or dark, right to left, as glass (`data-jn-material="glass"` on the preview, for the materials), and in a 375, 768 or 1440px
   viewport (an `<iframe>` that wide, so the breakpoints respond). The guide loads every style,
   each scoped to the previews that pick it (`docs-app/joinery-css.mjs` builds that from the
   package's `dist/`, and what an app's sheet sets on `:root`, the radius scale, it sets on the
@@ -715,6 +714,19 @@ Components section links every component page and shows every shot the script ta
 Install section names every published package. So a new component page or package fails it until
 the site lists it.
 
+The Shells section (`#shells`) frames one of the guide's shells live, and `docs/site/shells.html`,
+the gallery, frames each one. A frame is the built guide's parity route with `?block=true`, which
+gives the shell the whole page (`&material=glass` and `&theme=dark` as the page's controls ask;
+`site.js` writes the address). `scripts/site.test.mjs` holds both to the guide: the section and
+the gallery link and frame every page of the guide's Shells section that is a shell, and say how
+many there are. So a new shell fails it until both list it.
+
+The plans are skillsaw pages in `docs/prd/`, with the knowledge base `docs/index.html` (see
+"Plans and decisions" in AGENTS.md). `pages.yml` writes them as one bundle into `docs/site/docs/`
+(gitignored), with `skillsaw publish tree`. The knowledge base is at
+https://ember-workbench.dev/joinery/docs/index.html, and an old page address opens the page in its
+viewer. To see the bundle on your computer, run `npx @skillsaw/cli@0.6 publish tree --assets files --out docs/site/docs`.
+
 The live demo is `test-app/app`, built into `docs/site/demo/` by `pnpm demo:build`, and
 `pages.yml` copies Joinery's CSS in and builds the demo and the guide into `docs/site/`, then
 deploys it from `main` (CI's `site` job runs the same builds on every PR, so a break shows before
@@ -722,6 +734,11 @@ the merge). The deploy needs the repository's Pages source set to "GitHub Action
 Pages), a repository setting only the maintainer can change. When a change touches anything the
 site shows (packages, components, arguments, an API used in a snippet), update `docs/site/` in
 the same PR.
+
+The demo also shows each of the guide's shells, at `/shells/<name>`, in place of the dashboard:
+the copies `scripts/copy-shells.mjs` writes (see "Stories"), so a new shell shows there with
+nothing to list. A button in the corner of every screen, the demo's `ShellSwitcher`, lists them
+by family and turns glass on for the demo's root.
 
 The demo is the guide's dashboard block (`docs-app/app/examples/dashboard-01`), with its
 settings block (`sidebar-13`) over it at `/settings`, copied into `test-app/app/components/demo`
@@ -741,12 +758,18 @@ harnesses.
 ## Stories
 
 Each component has a story in `test-app/app/stories/`, shown with
-[Jig](https://joegaudet.com/jig/). `pnpm start` serves them at http://localhost:4200/jig/, and
+[Jig](https://ember-workbench.dev/jig/). `pnpm start` serves them at http://localhost:4200/jig/, and
 `pnpm stories:build` builds them into `docs/site/stories/`, which Pages publishes. Each story is
 also a test in `pnpm test` (`test-app/tests/stories-test.ts`): it must render with no error.
 
 - A new component gets a story: `name: 'Joinery/<Name>'`, controls for its arguments, actions for
   its callbacks. Use inline styles, not Tailwind utilities: the stories page does not compile them.
+- Each of the guide's shells has a story too, under `Shells/<family>`. Do not write one:
+  `scripts/copy-shells.mjs` copies every shell from `docs-app/app/examples` into
+  `test-app/app/shells` and writes its story into `test-app/app/stories/shells` (both
+  gitignored) each time the test app builds, typechecks or tests. A shell lays itself out with
+  Tailwind's utilities, so its story renders it in the demo's root (`[data-jn-demo]`), where
+  `test-app/app/styles/demo.css` compiles them.
 - Where a component keeps upstream's colours below AA (see `upstream-contrast/`), its story lists
   the same elements in `parameters.a11y.known`, with the reason.
 
@@ -754,10 +777,11 @@ also a test in `pnpm test` (`test-app/tests/stories-test.ts`): it must render wi
 
 `examples/` holds an app for each way Joinery is consumed: `ember-vite-basic` (Vite and
 Embroider), `ember-classic` (classic ember-cli with ember-auto-import 2), `ember-tailwind`
-(Vite with Tailwind CSS v4) and `ember-formwright` (Vite, with Joinery's inputs as Formwright
-controls). Each asks for the published version ranges, which the workspace
-overrides with the local packages, and each has a smoke test that `pnpm test:examples` and CI
-run.
+(Vite with Tailwind CSS v4), `ember-formwright` (Vite, with Joinery's inputs as Formwright
+controls), `ember-pwa` (an installable PWA with the phone shell) and `ember-electron` (the
+desktop shell in an Electron window). Each asks for the published version ranges, which the
+workspace overrides with the local packages, and each has a smoke test that
+`pnpm test:examples` and CI run.
 
 The Tailwind app declares `@layer theme, base, joinery, components, utilities;` before
 importing Tailwind: Joinery's layer above `base`, so preflight's resets don't undo its rules,
@@ -784,3 +808,17 @@ of Joinery's Input, Select, Switch and Checkbox in a Card. Its smoke test descri
 with Formwright's `FormHarness` and Joinery's field harnesses, declares it in a `CardHarness`
 with `@form`, and submits it: so Formwright's registry, Joinery's controls and both packages'
 harnesses build and work together in an app.
+
+`ember-pwa` is the phone shell as an installable PWA: a manifest, a small service worker with
+no library, and a fullscreen App Shell with a Tab Bar, a Navigation Stack on nested routes, a
+Pull To Refresh and a "Reduce transparency" setting. Its smoke test drives the shell with the
+harnesses, and it reads the built `index.html`, the manifest and the service worker. The app
+registers the service worker in a production build only, so no test runs with one.
+
+`ember-electron` is the desktop shell: a Window Frame with a Title Bar, a Split View, an
+Inspector and a Status Bar. `app/platform.js` chooses CSS glass in a browser and native
+vibrancy in Electron, and the smoke test runs the two branches in Chrome. `electron` is not a
+dependency, because each install would download its binary: the `electron` scripts get a
+pinned version with `pnpm dlx`. Its `test` script first runs `node --test` on
+`electron/main.cjs` with a stub in place of Electron, which holds the window's security
+options. No test starts Electron.

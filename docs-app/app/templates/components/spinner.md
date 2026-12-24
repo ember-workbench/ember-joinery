@@ -1,6 +1,6 @@
 # Spinner
 
-An indicator that can be used to show a loading state.
+An indicator that shows a loading state.
 
 <Example @name="spinner-demo" @title="Spinner" />
 
@@ -10,17 +10,17 @@ An indicator that can be used to show a loading state.
 pnpm add @ember-joinery/ember lucide
 ```
 
-Or copy the source into your app, to change it as your own
+Or copy the source into your app, so that you can change it
 ([Copy components](/getting-started/copy.md)):
 
 ```bash
 npx ember-joinery add spinner
 ```
 
-It copies the components it uses too: Icon.
+It also copies the components that it uses: Icon.
 
-Import Joinery's CSS once (see [Installation](/getting-started/installation.md)), then the
-component where you use it:
+Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). Then import
+the component where you use it:
 
 ```gts
 import { Spinner } from '@ember-joinery/ember'
@@ -34,9 +34,9 @@ import { Spinner } from '@ember-joinery/ember'
 
 ## Customization
 
-Upstream's Spinner is copied into your app, so you replace its icon by editing it. Joinery's
-comes from the package, so give it the icon to turn instead, with `@icon`: any `lucide` icon,
-imported one at a time.
+You copy upstream's Spinner into your app, so you edit it to replace its icon. Joinery's Spinner
+comes from the package. So instead, give it the icon to turn with `@icon`. The icon can be any
+`lucide` icon, which you import one at a time.
 
 <Example @name="spinner-custom" @title="Customization" />
 
@@ -49,25 +49,24 @@ import { Spinner } from '@ember-joinery/ember'
 
 ## Size
 
-Use the `size-*` utility class to change the size of the spinner. Without Tailwind, set its
-`width` and `height` in your own CSS, which wins over Joinery's (its rules are in the `joinery`
-layer).
+Use the `size-*` utility class to change the size of the spinner. Without Tailwind, set its `width`
+and `height` in your own CSS. Your CSS wins over Joinery's (its rules are in the `joinery` layer).
 
 <Example @name="spinner-size" @title="Size" />
 
 ## Button
 
-Add a spinner to a button to indicate a loading state. Place the `<Spinner />` before the label
-with `data-icon="inline-start"` for a start position, or after the label with
-`data-icon="inline-end"` for an end position.
+Add a spinner to a button to show a loading state. For a start position, put the `<Spinner />`
+before the label with `data-icon="inline-start"`. For an end position, put it after the label with
+`data-icon="inline-end"`.
 
 <Example @name="spinner-button" @title="Button" />
 
 ## Badge
 
-Add a spinner to a [badge](/components/badge.md) to indicate a loading state, with
-`data-icon="inline-start"` or `data-icon="inline-end"` as in a button. In a badge it is drawn at
-the badge's icon size (`size-3`), as upstream's.
+Add a spinner to a [badge](/components/badge.md) to show a loading state. Use
+`data-icon="inline-start"` or `data-icon="inline-end"`, as in a button. In a badge, the spinner has
+the badge's icon size (`size-3`), as upstream's does.
 
 <Example @name="spinner-badge" @title="Badge" />
 
@@ -85,9 +84,9 @@ A spinner as an [empty state](/components/empty.md)'s media, on its icon tile.
 
 ## RTL
 
-A spinner turns the same way in both directions, and in a Button its `data-icon` side follows
-the text (see [Direction](/primitives/direction.md)). In an [Item](/components/item.md), it
-sits on the right, as the item's media.
+A spinner turns the same way in both directions. In a Button, its `data-icon` side follows the text
+(see [Direction](/primitives/direction.md)). In an [Item](/components/item.md), it is on the right,
+as the item's media.
 
 <Example @name="spinner-rtl" @title="RTL" @dir="rtl" />
 
@@ -115,16 +114,16 @@ It renders an `<svg>` (an [Icon](/components/icon.md)) and takes attributes on i
 | `data-test-jn`      | `spinner`                     |
 | `data-test-jn-name` | its `@name`                   |
 
-`jn-size-4` styles nothing: it stands for upstream's `size-4` class, which the style sheets'
-rules for icons look for (`svg:not([class*='size-'])`), so a small button's icon size leaves the
-spinner at its own, as upstream's.
+`jn-size-4` styles nothing. It stands for upstream's `size-4` class, which the style sheets' rules
+for icons look for (`svg:not([class*='size-'])`). So in a small button, the spinner keeps its own
+size, as upstream's does.
 
 ## Accessibility
 
-- It has the `status` role and an `aria-label`, `Loading` unless you give `@label`, so a screen
-  reader announces it. Give the label in your page's language.
+- It has the `status` role and an `aria-label`, so a screen reader announces it. The label is
+  `Loading`, unless you give `@label`. Give the label in your page's language.
 - In a button, disable the button while it loads (`disabled`), as the examples do.
-- The animation is CSS (`animate-spin`); add your own `prefers-reduced-motion` rule to stop it.
+- The animation is CSS (`animate-spin`). To stop it, add your own `prefers-reduced-motion` rule.
 
 ## Testing
 
@@ -134,7 +133,7 @@ spinner at its own, as upstream's.
 import { ButtonHarness, SpinnerHarness } from '@ember-joinery/test-support'
 
 const save = new ButtonHarness('save')
-assert.strictEqual(save.find(SpinnerHarness).label, 'Loading')
+await save.find(SpinnerHarness).read('label').should.equal('Loading')
 ```
 
 | Member  | What it is                                    |

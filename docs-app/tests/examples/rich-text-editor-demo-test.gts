@@ -9,29 +9,29 @@ import RichTextEditorDemo from 'docs-app/examples/rich-text-editor-demo'
 module('Example | rich-text-editor-demo', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('formats with the toolbar and stores HTML', async function (assert) {
+  test('formats with the toolbar and stores HTML', async function () {
     await render(<template><RichTextEditorDemo /></template>)
     const title = new InputHarness()
     const body = new RichTextEditorHarness('body')
 
-    assert.strictEqual(title.value, 'Release notes')
-    assert.strictEqual(body.label, 'Body', 'its FieldLabel names it')
-    assert.strictEqual(
-      body.description,
-      'Markdown shortcuts work too: ## for a heading, - for a list',
-    )
-    assert.strictEqual(new FieldHarness({ index: 1 }).label, 'Body')
+    await title.read('value').should.equal('Release notes')
+    // its FieldLabel names it
+    await body.read('label').should.equal('Body')
+    await body
+      .read('description')
+      .should.equal('Markdown shortcuts work too: ## for a heading, - for a list')
+    await new FieldHarness({ index: 1 }).read('label').should.equal('Body')
     await body.moveCursor('start')
-    assert.strictEqual(body.blockType, 'Heading 2')
+    await body.read('blockType').should.equal('Heading 2')
 
     await body.setContent('<p>Shipping today</p>')
     await body.selectAll()
     await body.press('bold')
-    assert.true(body.isActive('bold'))
-    assert.strictEqual(body.html, '<p><strong>Shipping today</strong></p>')
+    await body.read('isActive', 'bold').should.be.true()
+    await body.read('html').should.equal('<p><strong>Shipping today</strong></p>')
 
     await body.press('undo')
-    assert.strictEqual(body.html, '<p>Shipping today</p>')
+    await body.read('html').should.equal('<p>Shipping today</p>')
     await a11yAudit()
   })
 })

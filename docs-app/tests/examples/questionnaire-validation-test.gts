@@ -15,7 +15,7 @@ module('Example | questionnaire-validation', function (hooks) {
   setupRenderingTest(hooks)
   setupToaster(hooks)
 
-  test('your own validation sends the questionnaire back to the invalid item', async function (assert) {
+  test('your own validation sends the questionnaire back to the invalid item', async function () {
     await render(
       <template>
         <QuestionnaireValidation />
@@ -23,24 +23,30 @@ module('Example | questionnaire-validation', function (hooks) {
       </template>,
     )
     const q = new QuestionnaireHarness()
-    assert.true(new CardHarness().exists, 'in a card')
-    assert.dom(q.progress).hasText('1 / 2', 'a progress of its own')
+    // in a card
+    await new CardHarness().read('exists').should.be.true()
+    // a progress of its own
+    await q.textOf('progress').should.equal('1 / 2')
     await q.choose('summary')
     await q.next()
     await q.choose('public')
     await q.submit()
-    assert.strictEqual(q.activeItem, 'detail', 'back to the item the schema rejected')
-    assert.true(q.isInvalid())
-    assert.strictEqual(q.error(), 'Public answers need enough context. Choose a complete answer.')
-    assert.true(q.isItemFocused())
+    // back to the item the schema rejected
+    await q.read('activeItem').should.equal('detail')
+    await q.read('isInvalid').should.be.true()
+    await q
+      .read('error')
+      .should.equal('Public answers need enough context. Choose a complete answer.')
+    await q.read('isItemFocused').should.be.true()
     await q.choose('complete')
-    assert.false(q.isInvalid(), 'choosing again clears the error')
+    // choosing again clears the error
+    await q.read('isInvalid').should.be.false()
     await q.next()
     await q.submit()
-    assert.strictEqual(
-      new ToasterHarness().toast().description,
-      'Detail: complete · Audience: public',
-    )
+    await new ToasterHarness()
+      .toast()
+      .read('description')
+      .should.equal('Detail: complete · Audience: public')
     await a11yAudit()
   })
 })

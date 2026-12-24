@@ -1,6 +1,6 @@
 # Checkbox
 
-A control that allows the user to toggle between checked and not checked.
+A control that the user can toggle between checked and not checked.
 
 <Example @name="checkbox-demo" @title="Checkbox" />
 
@@ -10,17 +10,17 @@ A control that allows the user to toggle between checked and not checked.
 pnpm add @ember-joinery/ember lucide
 ```
 
-Or copy the source into your app, to change it as your own
+Or copy the source into your app, so that you can change it
 ([Copy components](/getting-started/copy.md)):
 
 ```bash
 npx ember-joinery add checkbox
 ```
 
-It copies the components it uses too: Icon.
+It also copies the components that it uses: Icon.
 
-Import Joinery's CSS once (see [Installation](/getting-started/installation.md)), then the
-component where you use it:
+Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). Then import
+the component where you use it:
 
 ```gts
 import { Checkbox } from '@ember-joinery/ember'
@@ -32,8 +32,8 @@ import { Checkbox } from '@ember-joinery/ember'
 <Checkbox />
 ```
 
-It renders a `<button role="checkbox">`, as Radix's does, so name it with a label: tie one to
-it with `id` and `for`, or put it inside one. [Label](/components/label.md) is Joinery's.
+It renders a `<button role="checkbox">`, as Radix's does. Thus name it with a label. Tie a label
+to it with `id` and `for`, or put it inside a label. [Label](/components/label.md) is Joinery's.
 
 ```gts
 <Checkbox id="terms" />
@@ -61,11 +61,12 @@ export default class Example extends Component {
 
 ## Indeterminate
 
-Upstream's Radix Checkbox has a third state, `'indeterminate'`, for a checkbox that stands for
-a group of which only some are checked. Pass it as `@checked` (or `@defaultChecked`): the
-checkbox reads as `aria-checked="mixed"`, and a click checks it. Upstream's shows its check
-mark then too; give `@indeterminateIcon` to show another, such as lucide's `Minus`. This
-example is Joinery's own:
+Upstream's Radix Checkbox has a third state, `'indeterminate'`. It is for a checkbox that stands
+for a group in which only some boxes are checked. Pass it as `@checked` (or `@defaultChecked`).
+The checkbox then reads as `aria-checked="mixed"`, and a click checks it.
+
+Upstream's checkbox also shows its check mark then. Give `@indeterminateIcon` to show another
+mark, such as lucide's `Minus`. This example is Joinery's own:
 
 <Example @name="checkbox-indeterminate" @title="Indeterminate" />
 
@@ -102,7 +103,7 @@ Use `FieldContent` and `FieldDescription` for helper text.
 
 ## Disabled
 
-Use `@disabled` to prevent interaction and give the `<Field>` `@disabled={{true}}` (upstream's
+Use `@disabled` to prevent interaction. Give the `<Field>` `@disabled={{true}}` (upstream's
 `data-disabled`) for disabled styles.
 
 <Example @name="checkbox-disabled" @title="Disabled" />
@@ -119,7 +120,7 @@ Use multiple fields to create a checkbox list.
 
 ## RTL
 
-The checkbox lays itself out right to left inside any element with `dir="rtl"` (see
+Inside an element with `dir="rtl"`, the checkbox lays out from right to left (see
 [Direction](/primitives/direction.md)).
 
 <Example @name="checkbox-rtl" @title="RTL" @dir="rtl" />
@@ -133,7 +134,7 @@ The checkbox lays itself out right to left inside any element with `dir="rtl"` (
 | `@checked`           | `boolean \| "indeterminate"` |                  | The state, controlled                                 |
 | `@defaultChecked`    | `boolean \| "indeterminate"` | `false`          | The first state, uncontrolled                         |
 | `@onCheckedChange`   | `(checked) => void`          |                  | Called with each state the user asks for              |
-| `@disabled`          | `boolean`                    | `false`          | Whether it can't be changed                           |
+| `@disabled`          | `boolean`                    | `false`          | Whether the user cannot change it                     |
 | `@required`          | `boolean`                    | `false`          | Whether a form needs it checked                       |
 | `@icon`              | a `lucide` icon              | lucide's `Check` | The mark while checked (upstream's `CheckIcon`)       |
 | `@indeterminateIcon` | a `lucide` icon              | `@icon`          | The mark while indeterminate                          |
@@ -141,13 +142,13 @@ The checkbox lays itself out right to left inside any element with `dir="rtl"` (
 | `@name`              | `string`                     |                  | Its name, for `CheckboxHarness` (`data-test-jn-name`) |
 
 It takes attributes on its `<button>`: `id`, `aria-invalid`, `aria-label`, and, in a form,
-`name`, `value` (default `on`) and `form`. There, a hidden native checkbox beside it repeats
-them, as Radix's does, so the form submits it, checks `@required`, hears its `change`, and a
-reset puts it back to its first state. It is the primitives'
-[Checkbox](/primitives/checkbox.md) with Joinery's styles.
+`name`, `value` (default `on`) and `form`. In a form, a hidden native checkbox beside it repeats
+them, as Radix's does. Thus the form submits it, checks `@required` and gets its `change`. A form
+reset puts it back to its first state. It is the primitives' [Checkbox](/primitives/checkbox.md)
+with Joinery's styles.
 
-There is no `asCheckbox` modifier: a checkbox's behaviour lives on its own element, so give
-`@as` a tag instead.
+There is no `asCheckbox` modifier. A checkbox's behaviour is on its own element, so give `@as` a
+tag instead.
 
 ### Data attributes
 
@@ -161,7 +162,7 @@ There is no `asCheckbox` modifier: a checkbox's behaviour lives on its own eleme
 | `data-test-jn-name` | its `@name`                               |
 
 Its mark is a `<span class="jn-checkbox-indicator" data-slot="checkbox-indicator">` with the
-same `data-state`, rendered while it is checked or indeterminate
+same `data-state`. The mark renders while the checkbox is checked or indeterminate
 (`data-test-jn-part="indicator"`).
 
 ## Keyboard interactions
@@ -180,7 +181,7 @@ disabled checkbox leaves the tab order.
 - It has the `checkbox` role and `aria-checked`, `mixed` while indeterminate.
 - Name it with a label (`for`, or around it), `aria-label` or `aria-labelledby`. Its check mark
   is hidden from assistive technology.
-- `aria-invalid="true"` marks an error; `@required` sets `aria-required`.
+- `aria-invalid="true"` marks an error. `@required` sets `aria-required`.
 
 ## Testing
 
@@ -192,17 +193,17 @@ import { CheckboxHarness } from '@ember-joinery/test-support'
 
 const terms = new CheckboxHarness('terms') // <Checkbox @name="terms">
 await terms.check()
-assert.true(terms.isChecked)
-assert.strictEqual(terms.label, 'Accept terms and conditions')
+await terms.read('isChecked').should.be.true()
+await terms.read('label').should.equal('Accept terms and conditions')
 ```
 
 | Member            | What it is                                                         |
 | ----------------- | ------------------------------------------------------------------ |
 | `state`           | `checked`, `unchecked` or `indeterminate`, from `aria-checked`     |
-| `isChecked`       | Whether it is checked (an indeterminate one isn't)                 |
+| `isChecked`       | Whether it is checked (an indeterminate one is not)                |
 | `isIndeterminate` | Whether it is indeterminate                                        |
 | `label`           | Its accessible name: `aria-label`, `aria-labelledby` or its label  |
-| `isDisabled`      | Whether it can't be changed                                        |
+| `isDisabled`      | Whether the user cannot change it                                  |
 | `isRequired`      | `aria-required`                                                    |
 | `isInvalid`       | `aria-invalid`                                                     |
 | `isFocused`       | Whether it has focus                                               |

@@ -11,7 +11,9 @@ import {
   dragFilesOver,
   dropFiles,
   tab,
+  the,
 } from '@ember-joinery/test-support'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
 
 const video = new File(['video'], 'clip.webm', { type: 'video/webm' })
 const movie = new File(['movie'], 'movie.MKV', { type: '' })
@@ -31,7 +33,7 @@ function dragText(target: Element, type: string): DragEvent {
 module('Integration | primitives | file-drop', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a label for a visually hidden file input, which keeps its tab stop and its name', async function (assert) {
+  test('a label for a visually hidden file input, which keeps its tab stop and its name', async function () {
     const noop = () => {}
     await render(
       <template>
@@ -41,20 +43,24 @@ module('Integration | primitives | file-drop', function (hooks) {
       </template>,
     )
     const zone = new FileDropHarness('videos')
-    assert.dom(zone.element).hasTagName('label').hasAttribute('for', zone.input.id)
-    assert.strictEqual(zone.input.type, 'file')
-    assert.strictEqual(zone.accept, 'video/*')
-    assert.true(zone.isMultiple)
-    assert.strictEqual(getComputedStyle(zone.input).position, 'absolute', 'visually hidden')
-    assert.strictEqual(zone.input.offsetWidth, 1)
-    assert.strictEqual(zone.text, 'Drop a video here')
-    assert.strictEqual(zone.input.labels![0], zone.element, 'its text names the input')
+    await zone.tagNameOf().should.equal('label')
+    await zone.attributeOf('element', 'for').should.equal(zone.input.id)
+    await the(zone.input.type).should.equal('file')
+    await zone.read('accept').should.equal('video/*')
+    await zone.read('isMultiple').should.be.true()
+    // visually hidden
+    await zone.styleOf('input', 'position').should.equal('absolute')
+    await the(zone.input.offsetWidth).should.equal(1)
+    await zone.read('text').should.equal('Drop a video here')
+    // its text names the input
+    await the<Element | undefined>(zone.input.labels![0]).should.equal(zone.element)
     await tab()
-    assert.true(zone.isFocused, 'Tab reaches its input')
+    // Tab reaches its input
+    await zone.read('isFocused').should.be.true()
     await a11yAudit()
   })
 
-  test('isDragging stays on while the pointer crosses children', async function (assert) {
+  test('isDragging stays on while the pointer crosses children', async function () {
     const noop = () => {}
     await render(
       <template>
@@ -64,15 +70,17 @@ module('Integration | primitives | file-drop', function (hooks) {
       </template>,
     )
     const zone = new FileDropHarness()
-    const child = zone.element.querySelector('[data-test-child]')!
-    assert.true(await zone.drag([video]), 'it allows the drop')
-    await dragFilesOver(child, [video])
+    const child = new FixtureHarness('child')
+    // it allows the drop
+    await the(await zone.drag([video])).should.be.true()
+    await dragFilesOver(child.element, [video])
     await zone.leave()
-    assert.true(zone.isDragging, 'still over the child')
-    assert.dom(child).hasText('dragging')
-    await dragFilesAway(child)
-    assert.false(zone.isDragging)
-    assert.dom(child).hasText('idle')
+    // still over the child
+    await zone.read('isDragging').should.be.true()
+    await child.textOf().should.equal('dragging')
+    await dragFilesAway(child.element)
+    await zone.read('isDragging').should.be.false()
+    await child.textOf().should.equal('idle')
     await a11yAudit()
   })
 
@@ -86,11 +94,12 @@ module('Integration | primitives | file-drop', function (hooks) {
         <FileDrop @name="one" @onFiles={{take}}>One</FileDrop>
       </template>,
     )
-    assert.true(await new FileDropHarness('many').drop([video, notes, movie]))
+    await the(await new FileDropHarness('many').drop([video, notes, movie])).should.be.true()
     await new FileDropHarness('many').drop([notes])
     await new FileDropHarness('one').drop([video, movie])
     assert.verifySteps(['clip.webm, movie.MKV', 'clip.webm'], 'nothing for no match')
-    assert.false(new FileDropHarness('many').isDragging, 'a drop ends the drag')
+    // a drop ends the drag
+    await the(new FileDropHarness('many').isDragging).should.be.false()
     await a11yAudit()
   })
 
@@ -105,8 +114,9 @@ module('Integration | primitives | file-drop', function (hooks) {
     dragText(zone.element, 'dragenter')
     const over = dragText(zone.element, 'dragover')
     await settled()
-    assert.false(zone.isDragging)
-    assert.false(over.defaultPrevented, 'no drop of text')
+    await zone.read('isDragging').should.be.false()
+    // no drop of text
+    await the(over.defaultPrevented).should.be.false()
     assert.verifySteps([])
     await a11yAudit()
   })
@@ -120,7 +130,8 @@ module('Integration | primitives | file-drop', function (hooks) {
     )
     const zone = new FileDropHarness()
     await zone.pick([movie])
-    assert.strictEqual(zone.input.value, '', 'the input is cleared')
+    // the input is cleared
+    await the(zone.input.value).should.equal('')
     await zone.pick([movie])
     assert.verifySteps(['movie.MKV', 'movie.MKV'])
     await a11yAudit()
@@ -138,11 +149,13 @@ module('Integration | primitives | file-drop', function (hooks) {
       </template>,
     )
     const zone = new FileDropHarness()
-    assert.true(zone.isDisabled)
-    assert.dom(zone.element).hasAttribute('data-disabled')
-    assert.false(await zone.drag([video]), 'it allows no drop')
-    assert.false(zone.isDragging)
-    assert.true(await zone.drop([video]), 'a drop is still kept from the tab')
+    await zone.read('isDisabled').should.be.true()
+    await zone.attributeOf('element', 'data-disabled').should.not.be.null()
+    // it allows no drop
+    await the(await zone.drag([video])).should.be.false()
+    await zone.read('isDragging').should.be.false()
+    // a drop is still kept from the tab
+    await the(await zone.drop([video])).should.be.true()
     assert.verifySteps([])
     state.disabled = false
     await rerender()
@@ -163,29 +176,29 @@ module('Integration | primitives | file-drop', function (hooks) {
       </template>,
     )
     const zone = new FileDropHarness()
-    assert.strictEqual(getComputedStyle(zone.element).direction, 'rtl')
+    await zone.styleOf('element', 'direction').should.equal('rtl')
     const outer = zone.element.getBoundingClientRect()
     const input = zone.input.getBoundingClientRect()
-    assert.true(
-      input.left >= outer.left - 1 && input.right <= outer.right + 1,
-      'the visually hidden input sits inside the zone, not off its left',
-    )
-    assert.strictEqual(zone.text, 'أفلت مقطع فيديو هنا', 'its text still names the input')
+    // the visually hidden input sits inside the zone, not off its left
+    await the(input.left >= outer.left - 1 && input.right <= outer.right + 1).should.be.true()
+    // its text still names the input
+    await zone.read('text').should.equal('أفلت مقطع فيديو هنا')
     await tab()
-    assert.true(zone.isFocused)
+    await zone.read('isFocused').should.be.true()
     await zone.drop([video, notes])
     await zone.pick([video])
     assert.verifySteps(['clip.webm', 'clip.webm'])
     await a11yAudit()
   })
 
-  test('accepts() and filesFrom() read an accept list as the file input does', function (assert) {
-    assert.true(accepts(video, undefined))
-    assert.true(accepts(video, 'video/*'))
-    assert.true(accepts(movie, ' .mkv , image/png'), 'extensions match in any case')
-    assert.false(accepts(notes, 'video/webm,.mkv'))
-    assert.true(accepts(notes, 'text/plain'))
-    assert.deepEqual(filesFrom(null, undefined, true), [])
+  test('accepts() and filesFrom() read an accept list as the file input does', async function () {
+    await the(accepts(video, undefined)).should.be.true()
+    await the(accepts(video, 'video/*')).should.be.true()
+    // extensions match in any case
+    await the(accepts(movie, ' .mkv , image/png')).should.be.true()
+    await the(accepts(notes, 'video/webm,.mkv')).should.be.false()
+    await the(accepts(notes, 'text/plain')).should.be.true()
+    await the(filesFrom(null, undefined, true)).should.eql([])
   })
 
   module('DocumentFileDrop', function () {
@@ -198,12 +211,14 @@ module('Integration | primitives | file-drop', function (hooks) {
           </DocumentFileDrop>
         </template>,
       )
-      assert.true(await dragFilesOver(document.body, [video]))
-      assert.dom('[data-test-state]').hasText('dragging')
+      await the(await dragFilesOver(document.body, [video])).should.be.true()
+      await new FixtureHarness('state').textOf().should.equal('dragging')
       await dragFilesAway(document.body)
-      assert.dom('[data-test-state]').hasText('idle')
-      assert.true(await dropFiles(document.body, [notes, video]), 'kept from the tab')
-      assert.true(await dropFiles(document.body, [notes]), 'a drop that matches nothing too')
+      await new FixtureHarness('state').textOf().should.equal('idle')
+      // kept from the tab
+      await the(await dropFiles(document.body, [notes, video])).should.be.true()
+      // a drop that matches nothing too
+      await the(await dropFiles(document.body, [notes])).should.be.true()
       assert.verifySteps(['clip.webm'])
       await a11yAudit()
     })
@@ -238,7 +253,7 @@ module('Integration | primitives | file-drop', function (hooks) {
       )
       state.shown = false
       await rerender()
-      assert.false(await dropFiles(document.body, [video]))
+      await the(await dropFiles(document.body, [video])).should.be.false()
       assert.verifySteps([])
       await a11yAudit()
     })

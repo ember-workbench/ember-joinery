@@ -8,6 +8,7 @@ import {
   InputGroupHarness,
   MessageHarness,
   MessageScrollerHarness,
+  the,
 } from '@ember-joinery/test-support'
 import { chatTiming } from 'docs-app/examples/chat/scripted-chat'
 import MessageScrollerStreaming from 'docs-app/examples/message-scroller-streaming'
@@ -15,17 +16,19 @@ import MessageScrollerStreaming from 'docs-app/examples/message-scroller-streami
 /** The button with this accessible name. */
 const button = (label: string) => ButtonHarness.findAll().find(button => button.label === label)!
 
-/**
- * Whether the composer stacks its block-end addon below its 56px text (a column, as upstream's
- * does), rather than squeezing both into one row.
- */
-function composerStacks(): boolean {
-  const composer = new InputGroupHarness()
-  const addon = composer.addon('block-end')
-  return (
-    getComputedStyle(composer.element).flexDirection === 'column' &&
-    composer.element.offsetHeight >= 56 + addon.offsetHeight
-  )
+/** The composer, with a check on how it lays out its addon. */
+class Composer extends InputGroupHarness {
+  /**
+   * Whether the composer stacks its block-end addon below its 56px text (a column, as upstream's
+   * does), rather than squeezing both into one row.
+   */
+  get stacks(): boolean {
+    const addon = this.addon('block-end')
+    return (
+      getComputedStyle(this.element).flexDirection === 'column' &&
+      this.element.offsetHeight >= 56 + addon.offsetHeight
+    )
+  }
 }
 
 module('Example | message-scroller-streaming', function (hooks) {
@@ -34,34 +37,41 @@ module('Example | message-scroller-streaming', function (hooks) {
   hooks.beforeEach(() => void (chatTiming.scale = 0))
   hooks.afterEach(() => void (chatTiming.scale = 1))
 
-  test('autoScroll follows the reply at the live edge, and leaves a reader who scrolled up alone', async function (assert) {
+  test('autoScroll follows the reply at the live edge, and leaves a reader who scrolled up alone', async function () {
     await render(<template><MessageScrollerStreaming /></template>)
-    assert.true(composerStacks(), 'the composer lays its buttons out below its text')
-    assert.true(new EmptyHarness().exists)
-    assert.true(button('Reset stream').isDisabled, 'nothing to reset yet')
+    // the composer lays its buttons out below its text
+    await new Composer().read('stacks').should.be.true()
+    await new EmptyHarness().read('exists').should.be.true()
+    // nothing to reset yet
+    await button('Reset stream').read('isDisabled').should.be.true()
 
     await button('Send').click()
     const chat = new MessageScrollerHarness()
     await chat.settle()
-    assert.strictEqual(MessageHarness.findAll().length, 2)
+    await the(MessageHarness.findAll()).should.have.length(2)
     await button('Send').click()
     await chat.settle()
     await button('Send').click()
     await chat.settle()
-    assert.true(chat.isAtEnd, 'it followed the streamed replies')
-    assert.false(chat.isButtonActive(), 'no "jump to latest" while it follows')
+    // it followed the streamed replies
+    await chat.read('isAtEnd').should.be.true()
+    // no "jump to latest" while it follows
+    await chat.read('isButtonActive').should.be.false()
 
     await chat.scrollBy(-300)
-    assert.true(chat.isButtonActive(), 'scrolled up: the button appears')
-    assert.true(chat.canScrollToEnd)
+    // scrolled up: the button appears
+    await chat.read('isButtonActive').should.be.true()
+    await chat.read('canScrollToEnd').should.be.true()
     await chat.clickButton()
-    assert.true(chat.isAtEnd, 'the button brings them back')
+    // the button brings them back
+    await chat.read('isAtEnd').should.be.true()
     await button('Send').click()
     await chat.settle()
-    assert.strictEqual(MessageHarness.findAll().length, 8)
-    assert.true(button('Send').isDisabled, 'the script has run out')
+    await the(MessageHarness.findAll()).should.have.length(8)
+    // the script has run out
+    await button('Send').read('isDisabled').should.be.true()
     await button('Reset stream').click()
-    assert.true(new EmptyHarness().exists)
+    await new EmptyHarness().read('exists').should.be.true()
     await a11yAudit()
   })
 })

@@ -1,5 +1,5 @@
 import { Card, Icon } from '@ember-joinery/ember'
-import { ChartContainer, ChartTooltipContent, type ChartConfig } from '@ember-joinery/chart'
+import { ChartContainer, ChartTooltipContent } from '@ember-joinery/chart'
 import { TrendingUp } from 'lucide'
 
 const chartData = [
@@ -10,13 +10,6 @@ const chartData = [
   { month: 'May', desktop: 209 },
   { month: 'June', desktop: 214 },
 ]
-
-const chartConfig = {
-  desktop: {
-    label: 'Desktop',
-    color: 'var(--chart-1)',
-  },
-} satisfies ChartConfig
 
 const dot = { r: 4, fillOpacity: 1 }
 
@@ -29,11 +22,8 @@ const dot = { r: 4, fillOpacity: 1 }
       </card.Description>
     </card.Header>
     <card.Content class="pb-0">
-      <ChartContainer
-        @config={{chartConfig}}
-        class="mx-auto aspect-square max-h-[250px]"
-        as |chart|
-      >
+      <ChartContainer class="mx-auto aspect-square max-h-[250px]" as |chart|>
+        <chart.Series @key="desktop" @label="Desktop" @color="var(--chart-1)" />
         <chart.RadarChart @data={{chartData}} as |c|>
           <c.ChartTooltip
             @cursor={{false}}

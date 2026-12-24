@@ -1,6 +1,6 @@
 # Sheet
 
-Extends the Dialog component to display content that complements the main content of the
+Extends the Dialog component to show content that complements the main content of the
 screen.
 
 <Example @name="sheet-demo" @title="Sheet" />
@@ -11,17 +11,17 @@ screen.
 pnpm add @ember-joinery/ember lucide
 ```
 
-Or copy the source into your app, to change it as your own
+Or copy the source into your app, so that you can change it
 ([Copy components](/getting-started/copy.md)):
 
 ```bash
 npx ember-joinery add sheet
 ```
 
-It copies the components it uses too: Button and Icon.
+It also copies the components that it uses: Button and Icon.
 
-Import Joinery's CSS once (see [Installation](/getting-started/installation.md)), then the
-component where you use it:
+Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). Then import
+the component where you use it:
 
 ```gts
 import { Sheet } from '@ember-joinery/ember'
@@ -41,10 +41,10 @@ import { Sheet } from '@ember-joinery/ember'
 </Sheet>
 ```
 
-A Sheet is a [Dialog](/components/dialog.md) that comes in from an edge of the screen, and
-everything a Dialog does, a Sheet does: its parts, the `trigger` and `close` modifiers for your
-own elements (`<Button {{s.trigger}}>`), and its state, its own or yours with `@open` and
-`@onOpenChange`.
+A Sheet is a [Dialog](/components/dialog.md) that comes in from an edge of the screen. A Sheet
+does everything that a Dialog does. It has the same parts, and the `trigger` and `close`
+modifiers for your own elements (`<Button {{s.trigger}}>`). Its state is its own, or yours with
+`@open` and `@onOpenChange`.
 
 ## Composition
 
@@ -67,8 +67,8 @@ Use `@side` on the Content to set the edge of the screen where the sheet appears
 
 <Example @name="sheet-side" @title="Side" />
 
-The scrolling region takes focus (`tabindex="0"`), so a keyboard can scroll it; upstream's
-doesn't, and the accessibility audit every example runs asks for it.
+The scrolling region takes focus (`tabindex="0"`), so a keyboard can scroll it. Upstream's
+region does not. The accessibility audit that every example runs asks for it.
 
 ## No Close Button
 
@@ -78,10 +78,10 @@ Use `@showCloseButton={{false}}` on the Content to hide the close button.
 
 ## RTL
 
-Joinery's styles use logical properties, so a sheet lays itself out right to left inside any
-element with `dir="rtl"` (see [Direction](/primitives/direction.md)): its text starts on the
-right, and its close button sits in the top left. `@side` stays physical, as upstream's does,
-so a right-to-left page opens its sheet from the left with `@side="left"`.
+Joinery's styles use logical properties. Inside an element with `dir="rtl"`, the sheet lays out
+from right to left (see [Direction](/primitives/direction.md)). Its text starts on the right. Its
+close button is in the top left. `@side` stays physical, as upstream's does. So a right-to-left
+page opens its sheet from the left with `@side="left"`.
 
 <Example @name="sheet-rtl" @title="RTL" @dir="rtl" />
 
@@ -90,7 +90,7 @@ so a right-to-left page opens its sheet from the left with `@side="left"`.
 ### Sheet
 
 It takes a [Dialog](/components/dialog.md)'s arguments (`@open`, `@defaultOpen`,
-`@onOpenChange`, `@modal`, `@onClose` and `@name`, for `SheetHarness`) and yields the same
+`@onOpenChange`, `@modal`, `@onClose` and `@name`, for `SheetHarness`). It yields the same
 parts and state.
 
 ### Content
@@ -123,14 +123,14 @@ The content slides in from its side on `data-state="open"`, and out on `closed`.
 
 ## Keyboard interactions
 
-A Sheet's keys are a [Dialog](/components/dialog.md)'s: `Space` or `Enter` on the trigger
-opens it, `Tab` and `Shift` + `Tab` go round inside it, and `Esc` closes it, with focus back on
+A Sheet's keys are a [Dialog](/components/dialog.md)'s. `Space` or `Enter` on the trigger
+opens it. `Tab` and `Shift` + `Tab` go round inside it. `Esc` closes it, and focus goes back to
 the trigger.
 
 ## Accessibility
 
-As a [Dialog](/components/dialog.md)'s: the content has the `dialog` role and is named by its
-Title, focus moves in and back, and the page behind is inert and doesn't scroll.
+As a [Dialog](/components/dialog.md)'s: the content has the `dialog` role, and its Title names
+it. Focus moves in and back. The page behind is inert and does not scroll.
 
 ## Testing
 
@@ -142,9 +142,9 @@ import { SheetHarness } from '@ember-joinery/test-support'
 
 const sheet = new SheetHarness('filters')
 await sheet.open()
-assert.strictEqual(sheet.side, 'right')
+await sheet.read('side').should.equal('right')
 await sheet.pressOutside()
-assert.false(sheet.isOpen)
+await sheet.read('isOpen').should.be.false()
 ```
 
 ## Upstream

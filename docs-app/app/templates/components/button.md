@@ -1,6 +1,6 @@
 # Button
 
-Displays a button or a component that looks like a button.
+Shows a button or a component that looks like a button.
 
 <Example @name="button-demo" @title="Button" />
 
@@ -10,15 +10,15 @@ Displays a button or a component that looks like a button.
 pnpm add @ember-joinery/ember
 ```
 
-Or copy the source into your app, to change it as your own
+Or copy the source into your app, so that you can change it
 ([Copy components](/getting-started/copy.md)):
 
 ```bash
 npx ember-joinery add button
 ```
 
-Import Joinery's CSS once (see [Installation](/getting-started/installation.md)), then the
-component where you use it:
+Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). Then import
+the component where you use it:
 
 ```gts
 import { Button } from '@ember-joinery/ember'
@@ -41,7 +41,7 @@ import { on } from '@ember/modifier'
 </template>
 ```
 
-Like upstream's and the native element, it doesn't set `type`: in a form, it submits.
+Like upstream's and the native element, it does not set `type`. In a form, it submits.
 
 ## Cursor
 
@@ -90,29 +90,28 @@ Use `@size` to change the size of the button.
 
 <Example @name="button-icon" @title="Icon" />
 
-An icon-only button needs a name: give it `aria-label`. Upstream's example has none; Joinery's
-adds one, so it passes the accessibility audit every example runs.
+An icon-only button needs a name. Give it `aria-label`. Upstream's example has none. Joinery's
+example adds one, so it passes the accessibility audit that every example runs.
 
 ## With Icon
 
-Remember to add `data-icon="inline-start"` or `data-icon="inline-end"` to the icon for the
-correct spacing.
+Add `data-icon="inline-start"` or `data-icon="inline-end"` to the icon for the correct
+spacing.
 
 <Example @name="button-with-icon" @title="With Icon" />
 
 ## Rounded
 
 Use the `rounded-full` class to make the button rounded. In a Tailwind app, a utility class on
-the button wins over its style, as here; without Tailwind, set `border-radius` in your own CSS,
-which wins too (Joinery's rules are in the `joinery` layer, below your own).
+the button wins over its style, as here. Without Tailwind, set `border-radius` in your own CSS,
+which also wins. Joinery's rules are in the `joinery` layer, below your own.
 
 <Example @name="button-rounded" @title="Rounded" />
 
 ## Spinner
 
-Render a [`<Spinner />`](/components/spinner.md) inside the button to show a loading state.
-Remember to add `data-icon="inline-start"` or `data-icon="inline-end"` to the spinner for the
-correct spacing.
+Render a [`<Spinner />`](/components/spinner.md) inside the button to show a loading state. Add
+`data-icon="inline-start"` or `data-icon="inline-end"` to the spinner for the correct spacing.
 
 <Example @name="button-spinner" @title="Spinner" />
 
@@ -125,8 +124,8 @@ To create a button group, use the `ButtonGroup` component. See the
 
 ## As Child
 
-Upstream's `asChild` makes another component look like a button. In Joinery, give `@as` a tag,
-or put the `asButton` modifier on your own element or component, such as `LinkTo`:
+Upstream's `asChild` makes another component look like a button. In Joinery, give `@as` a tag.
+Or put the `asButton` modifier on your own element or component, such as `LinkTo`:
 
 ```gts
 import { Button, asButton } from '@ember-joinery/ember'
@@ -138,15 +137,15 @@ import { Button, asButton } from '@ember-joinery/ember'
 </template>
 ```
 
-The modifier takes the same `variant`, `size` and `name` as the component, and keeps the
-element's own classes and attributes. Here's a link that looks like a button:
+The modifier takes the same `variant`, `size` and `name` as the component. It keeps the element's
+own classes and attributes. Here is a link that looks like a button:
 
 <Example @name="button-aschild" @title="As Child" />
 
 ## RTL
 
-Joinery's styles use logical properties, so a button lays itself out right to left inside any
-element with `dir="rtl"` (see [Direction](/primitives/direction.md)). An icon marked
+Joinery's styles use logical properties. Inside an element with `dir="rtl"`, the button lays out
+from right to left (see [Direction](/primitives/direction.md)). An icon marked
 `data-icon="inline-end"` moves to the left, and the narrower padding moves with it. Mirror an
 arrow with `rtl:rotate-180` in a Tailwind app, or your own `[dir="rtl"]` rule.
 
@@ -167,7 +166,7 @@ It yields nothing but its block, and takes attributes on its element.
 
 ### The `asButton` modifier
 
-`{{asButton variant=… size=… name=…}}` makes any element or component a button: it adds the
+`{{asButton variant=… size=… name=…}}` makes any element or component a button. It adds the
 classes and attributes below, and keeps them current as its arguments change.
 `buttonClasses(options)` and `buttonAttributes(options)` return the same, for code of your own.
 
@@ -193,15 +192,15 @@ An icon inside takes `data-icon="inline-start"` or `"inline-end"` for its spacin
 
 That is the [APG button pattern](https://www.w3.org/WAI/ARIA/apg/patterns/button/), which a
 native `<button>` has built in. With `@as` or the modifier on another element, choose one that
-keeps it: a link (`<a href>`) activates on `Enter`, as links do. A disabled `<button>` leaves
-the tab order.
+keeps this pattern. A link (`<a href>`) activates on `Enter`, as links do. A disabled `<button>`
+leaves the tab order.
 
 ## Accessibility
 
 - An icon-only button needs `aria-label` (or `aria-labelledby`). Its `<Icon>` is hidden from
   assistive technology.
-- `disabled` on a `<button>` disables it. On a link, use `aria-disabled="true"` and stop the
-  navigation yourself; `ButtonHarness#isDisabled` reads either.
+- `disabled` on a `<button>` disables it. On a link, use `aria-disabled="true"`. Then stop the
+  navigation yourself. `ButtonHarness#isDisabled` reads either.
 - A toggle button takes `aria-pressed`, which the harness reads as `isPressed`.
 
 ## Testing
@@ -214,7 +213,7 @@ import { ButtonHarness } from '@ember-joinery/test-support'
 
 const save = new ButtonHarness('save') // <Button @name="save">
 await save.click()
-assert.strictEqual(save.label, 'Save')
+await save.read('label').should.equal('Save')
 ```
 
 | Member       | What it is                                                                      |
@@ -224,7 +223,7 @@ assert.strictEqual(save.label, 'Save')
 | `variant`    | Its `@variant`                                                                  |
 | `size`       | Its `@size`                                                                     |
 | `isDisabled` | `disabled`, or `aria-disabled="true"`                                           |
-| `isPressed`  | `aria-pressed`, or `undefined` for a button that isn't a toggle                 |
+| `isPressed`  | `aria-pressed`, or `undefined` for a button that is not a toggle                |
 | `isFocused`  | Whether it has focus                                                            |
 | `click()`    | Clicks it                                                                       |
 | `focus()`    | Focuses it, as tabbing to it would                                              |

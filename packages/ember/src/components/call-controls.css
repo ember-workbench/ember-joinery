@@ -1,0 +1,12 @@
+/*
+ * Joinery's own: shadcn/ui has no call controls, so nothing here is ported from upstream's
+ * style sheets. The toolbar of buttons, then the device menus. Logical properties only, so it
+ * reads the same right to left.
+ */
+:where(.jn-call-controls) {
+  @apply flex flex-wrap items-center gap-3;
+}
+
+:where(.jn-call-controls-devices) {
+  @apply flex flex-wrap items-center gap-2;
+}

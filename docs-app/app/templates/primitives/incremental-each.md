@@ -1,23 +1,23 @@
 # IncrementalEach
 
-A drop-in replacement for `{{#each}}` that renders a collection a batch at a time during the
-browser's idle periods. It is ember-primitives' `IncrementalEach`.
+A replacement for `{{#each}}` that needs no code change. It renders a collection one batch at a
+time, in the browser's idle periods. It is ember-primitives' `IncrementalEach`.
 
-Every item ends up in the DOM, so browser find (Ctrl+F / Cmd+F), anchor links, screen readers,
-print, and SEO all work against the full list. Yielding the main thread between batches keeps
-the page responsive (clicks, scrolling, hover effects keep working) while the rest of the list
-is filling in.
+Every item ends up in the DOM. Thus browser find (Ctrl+F / Cmd+F), anchor links, screen readers,
+print and SEO all work on the full list. Between batches, it yields the main thread. Thus the
+page stays responsive while the rest of the list fills in. Clicks, scrolling and hover effects
+keep working.
 
-Use this for non-scrollable containers, or anywhere a virtual/windowed list does not apply
-(variable item heights, lists that grow the page, surfaces that need every row indexable). For
-a fixed-size scrollable viewport with a known item size, a virtual list will use less memory and
-produce less DOM.
+Use it for containers that do not scroll, or wherever a virtual (windowed) list does not apply.
+Examples are items of different heights, lists that grow the page, and surfaces that need every
+row indexable. For a fixed-size scrollable viewport with a known item size, a virtual list uses
+less memory and DOM.
 
 ## Usage
 
-The demo renders 20,000 rows in batches of 400. Use Ctrl+F / Cmd+F to search for any row number
-to confirm every row is real DOM. Toggle the button to unmount and re-mount the list: each
-"Show" brings back the first batch in the same paint (in `sync` mode), then the rest streams in.
+The demo renders 20,000 rows in batches of 400. To see that every row is real DOM, use Ctrl+F /
+Cmd+F to search for any row number. Toggle the button to unmount and re-mount the list. Each
+"Show" brings back the first batch in the same paint (in `sync` mode). Then the rest streams in.
 
 <Example @name="incremental-each-demo" @title="20,000 rows" />
 
@@ -33,9 +33,9 @@ import { IncrementalEach } from '@ember-joinery/primitives/incremental-each'
 </template>
 ```
 
-It renders no element of its own. Don't nest one inside another: each level waits for its own
-batches, so inner rows appear to flicker in with missing content. If you have nested loops,
-make only the outermost one an `<IncrementalEach>`, and leave the deeper ones as `{{#each}}`.
+It renders no element of its own. Do not nest one inside another. Each level waits for its own
+batches, so inner rows seem to flicker in with missing content. If you have nested loops, make
+only the outermost one an `<IncrementalEach>`. Leave the deeper ones as `{{#each}}`.
 
 ## API
 
@@ -51,13 +51,13 @@ tracked property on it) re-renders that item only.
 
 ### From ember-primitives
 
-The same component. It needs no `ember-resources`, and `@onDone` is called again when `@items`
-goes back to an array it showed before.
+It is the same component. It needs no `ember-resources`. When `@items` goes back to an array
+that it showed before, it calls `@onDone` again.
 
 ## Testing
 
-`IncrementalEach` holds a test waiter while batches are pending, so `await render(...)` and
-`await settled()` both wait for every batch, and tests can check the whole list as with
-`{{#each}}`. It has no harness of its own, on purpose: it renders no element to find, so its
-rows are the parts of the component around it, read through that component's harness (or a
-small `Harness` subclass for a list of your own, as the example's test does).
+`IncrementalEach` holds a test waiter while batches are pending. Thus `await render(...)` and
+`await settled()` both wait for every batch. Tests can then check the whole list, as with
+`{{#each}}`. It has no harness of its own, on purpose, because it renders no element to find.
+Its rows are the parts of the component around it. Read them through that component's harness.
+For a list of your own, use a small `Harness` subclass, as the example's test does.

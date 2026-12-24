@@ -2,32 +2,33 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { LabelHarness, RadioGroupHarness, tab } from '@ember-joinery/test-support'
+import { LabelHarness, RadioGroupHarness, tab, the } from '@ember-joinery/test-support'
 import RadioGroupDemo from 'docs-app/examples/radio-group-demo'
 
 module('Example | radio-group-demo', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('three spacings, comfortable chosen; labels and arrow keys choose', async function (assert) {
+  test('three spacings, comfortable chosen; labels and arrow keys choose', async function () {
     await render(<template><RadioGroupDemo /></template>)
     const spacing = new RadioGroupHarness()
     const labels = LabelHarness.findAll()
 
-    assert.deepEqual(spacing.options, ['default', 'comfortable', 'compact'])
-    assert.strictEqual(spacing.value, 'comfortable')
-    assert.deepEqual(
-      labels.map(label => label.text),
-      ['Default', 'Comfortable', 'Compact'],
-    )
-    assert.strictEqual(spacing.labelOf('compact'), 'Compact', 'each Label names its item')
+    await spacing.read('options').should.eql(['default', 'comfortable', 'compact'])
+    await spacing.read('value').should.equal('comfortable')
+    await the(labels.map(label => label.text)).should.eql(['Default', 'Comfortable', 'Compact'])
+    // each Label names its item
+    await spacing.read('labelOf', 'compact').should.equal('Compact')
 
     await tab()
-    assert.strictEqual(spacing.focused, 'comfortable', 'Tab lands on the choice')
+    // Tab lands on the choice
+    await spacing.read('focused').should.equal('comfortable')
     await spacing.press('ArrowDown')
-    assert.strictEqual(spacing.value, 'compact', 'and the arrows move it')
+    // and the arrows move it
+    await spacing.read('value').should.equal('compact')
 
     await labels[0]!.click()
-    assert.strictEqual(spacing.value, 'default', 'a click on a label chooses its item')
+    // a click on a label chooses its item
+    await spacing.read('value').should.equal('default')
     await a11yAudit()
   })
 })

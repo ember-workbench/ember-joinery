@@ -8,21 +8,22 @@ import RatingDisplay from 'docs-app/examples/rating-display'
 module('Example | rating-display', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('ratings to show, which say what they are and keep their value', async function (assert) {
+  test('ratings to show, which say what they are and keep their value', async function () {
     await render(<template><RatingDisplay /></template>)
     const [summarised, labelled, readonly] = RatingHarness.findAll()
 
-    assert.strictEqual(summarised!.summary, 'Rated 4 out of 5')
-    assert.strictEqual(summarised!.stars, '★ ★ ★ ★ ☆')
-    assert.true(summarised!.isReadonly)
-    assert.dom(summarised!.element).hasAttribute('data-size', 'sm')
+    await summarised!.read('summary').should.equal('Rated 4 out of 5')
+    await summarised!.read('stars').should.equal('★ ★ ★ ★ ☆')
+    await summarised!.read('isReadonly').should.be.true()
+    await summarised!.attributeOf('element', 'data-size').should.equal('sm')
 
-    assert.dom(labelled!.part('label')).hasText('3 of 5')
-    assert.strictEqual(labelled!.summary, '')
+    await labelled!.textOf(labelled!.part('label')).should.equal('3 of 5')
+    await labelled!.read('summary').should.equal('')
 
-    assert.strictEqual(readonly!.label, 'Your rating')
+    await readonly!.read('label').should.equal('Your rating')
     await readonly!.select(5)
-    assert.strictEqual(readonly!.value, 2, 'a readonly rating keeps its value')
+    // a readonly rating keeps its value
+    await readonly!.read('value').should.equal(2)
     await a11yAudit()
   })
 })

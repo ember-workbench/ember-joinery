@@ -2,7 +2,11 @@
   "examples": {
     "alert-demo": "alert-demo",
     "alert-basic": "alert-basic",
-    "alert-destructive": "alert-destructive",
+    "alert-destructive": {
+      "example": "alert-destructive",
+      "threshold": 0.03,
+      "reason": "Joinery gives the description the full --destructive, for WCAG AA: upstream's 90% is 4.49:1 on --card in light. The plan's Summary records this deviation. Only the description's text differs (2.6% in light, 2.4% in dark); the title, the icon, the border and the layout match."
+    },
     "alert-action": "alert-action",
     "alert-colors": "alert-colors",
     "alert-rtl": "alert-rtl"

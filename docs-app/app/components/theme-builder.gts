@@ -80,7 +80,9 @@ class DemoCard extends Component<DemoCardSignature> {
 
   <template>
     <section class="tb-demo" data-test-theme-demo={{@demo.example}}>
-      <h3 class="tb-demo-title"><a href={{this.href}}>{{@demo.title}}</a></h3>
+      {{! An h2, not an h3: a demo can start with a heading of its own, as high as an h1 (the
+          Navigation Stack's bar title), and the next card's title must not skip a level. }}
+      <h2 class="tb-demo-title"><a href={{this.href}}>{{@demo.title}}</a></h2>
       {{#each this.themeKey key="@identity"}}
         <div
           class="example-preview guide-stage tb-demo-stage {{if @dark 'dark'}}"

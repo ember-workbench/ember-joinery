@@ -9,16 +9,20 @@ import ChartLineLabelCustom from 'docs-app/examples/chart-line-label-custom'
 module('Example | chart-line-label-custom', function (hooks) {
   setupRenderingTest(hooks)
 
-  test("each point labelled with its browser's config label", async function (assert) {
+  test("each point labelled with its browser's config label", async function () {
     await render(<template><ChartLineLabelCustom /></template>)
     const card = new CardHarness()
-    assert.strictEqual(card.title, 'Line Chart - Custom Label')
-    assert.strictEqual(card.description, 'January - June 2024')
+    await card.read('title').should.equal('Line Chart - Custom Label')
+    await card.read('description').should.equal('January - June 2024')
     const chart = card.find(ChartHarness)
-    assert.deepEqual(chart.labels('visitors'), ['Chrome', 'Safari', 'Firefox', 'Edge', 'Other'])
-    assert.deepEqual(chart.xTicks, [], 'no x-axis')
+    await chart
+      .read('labels', 'visitors')
+      .should.eql(['Chrome', 'Safari', 'Firefox', 'Edge', 'Other'])
+    // no x-axis
+    await chart.read('xTicks').should.eql([])
     await chart.hover(0)
-    assert.deepEqual(chart.tooltip!.names, ['Visitors'], 'nameKey="visitors"')
+    // nameKey="visitors"
+    await chart.tooltip!.read('names').should.eql(['Visitors'])
     await a11yAudit()
   })
 })

@@ -9,13 +9,13 @@ import KeysShortcuts from 'docs-app/examples/keys-shortcuts'
 module('Example | keys-shortcuts', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('keys and shortcuts render as <kbd>, with the Mac’s keys on a Mac', async function (assert) {
+  test('keys and shortcuts render as <kbd>, with the Mac’s keys on a Mac', async function () {
     await render(<template><KeysShortcuts /></template>)
-    assert.strictEqual(new KeyHarness('escape').label, 'Esc')
+    await new KeyHarness('escape').read('label').should.equal('Esc')
 
     const search = new KeyComboHarness('search')
-    assert.deepEqual(search.keys, isMac() ? ['⌘', 'K'] : ['Ctrl', 'K'])
-    assert.deepEqual(search.separators, ['+'])
+    await search.read('keys').should.eql(isMac() ? ['⌘', 'K'] : ['Ctrl', 'K'])
+    await search.read('separators').should.eql(['+'])
     await a11yAudit()
   })
 })

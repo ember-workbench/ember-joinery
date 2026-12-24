@@ -1,0 +1,33 @@
+/*
+ * The parts of @ember-joinery/data-table that it renders itself, in the template form
+ * (`<DataTable @data>`): an opt-in add-on that nothing in @ember-joinery/ember imports. Its rules
+ * live here, as every add-on's do, so joinery.css styles it with nothing more to import.
+ *
+ * The table is Joinery's Table. These rules are the inline utilities of upstream's data table
+ * example that the table now renders for the app: the empty row's cell (`h-24 text-center`),
+ * and the alignment of a column (`@align`), which upstream writes as `text-right` on a `div`
+ * in the header and in each cell.
+ */
+
+/* The cell of the body's row while no row matches: `No results.`, or the `<:empty>` block. */
+:where(.jn-data-table-empty) {
+  @apply h-24 text-center;
+}
+
+/* A column's `@align`, on its header cell and on each of its cells. */
+:where(.jn-table-head, .jn-table-cell)[data-align='start'] {
+  @apply text-start;
+}
+
+:where(.jn-table-head, .jn-table-cell)[data-align='center'] {
+  @apply text-center;
+}
+
+:where(.jn-table-head, .jn-table-cell)[data-align='end'] {
+  @apply text-end;
+}
+
+/* The row of the `<:bodyEnd>` block: no border or padding of its own, so a sentinel adds no line. */
+:where(.jn-data-table-body-end > td) {
+  @apply p-0;
+}

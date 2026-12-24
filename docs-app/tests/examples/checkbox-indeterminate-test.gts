@@ -2,38 +2,43 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { CheckboxHarness } from '@ember-joinery/test-support'
+import { CheckboxHarness, the } from '@ember-joinery/test-support'
 import CheckboxIndeterminate from 'docs-app/examples/checkbox-indeterminate'
+import { SelectAll } from 'docs-app/tests/helpers/harnesses/examples/checkbox-indeterminate'
 
 const ITEMS = ['hard-disks', 'external-disks', 'cds-dvds', 'connected-servers']
 
 module('Example | checkbox-indeterminate', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('"select all" is indeterminate while only some items are checked', async function (assert) {
+  test('"select all" is indeterminate while only some items are checked', async function () {
     await render(<template><CheckboxIndeterminate /></template>)
-    const all = new CheckboxHarness('all')
+    const all = new SelectAll('all')
     const items = ITEMS.map(id => new CheckboxHarness(id))
     const checked = () => items.map(item => item.isChecked)
 
-    assert.strictEqual(all.label, 'Show these items on the desktop')
-    assert.true(all.isIndeterminate)
-    assert.deepEqual(checked(), [true, true, false, false])
-    assert.dom(all.indicator!.querySelector('path')).hasAttribute('d', 'M5 12h14', 'a minus')
+    await all.read('label').should.equal('Show these items on the desktop')
+    await all.read('isIndeterminate').should.be.true()
+    await the(checked()).should.eql([true, true, false, false])
+    // a minus
+    await all.attributeOf('indicatorPath', 'd').should.equal('M5 12h14')
 
     await all.click()
-    assert.true(all.isChecked, 'a click on it checks everything')
-    assert.deepEqual(checked(), [true, true, true, true])
+    // a click on it checks everything
+    await all.read('isChecked').should.be.true()
+    await the(checked()).should.eql([true, true, true, true])
 
     await all.click()
-    assert.strictEqual(all.state, 'unchecked')
-    assert.deepEqual(checked(), [false, false, false, false])
+    await all.read('state').should.equal('unchecked')
+    await the(checked()).should.eql([false, false, false, false])
 
     await items[2]!.check()
-    assert.true(all.isIndeterminate, 'one checked item makes it indeterminate again')
-    assert.strictEqual(items[2]!.label, 'CDs, DVDs, and iPods')
+    // one checked item makes it indeterminate again
+    await all.read('isIndeterminate').should.be.true()
+    await items[2]!.read('label').should.equal('CDs, DVDs, and iPods')
     for (const item of [items[0]!, items[1]!, items[3]!]) await item.check()
-    assert.true(all.isChecked, 'and every item checks it')
+    // and every item checks it
+    await all.read('isChecked').should.be.true()
     await a11yAudit()
   })
 })

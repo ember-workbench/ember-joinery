@@ -7,7 +7,6 @@ import { RichTextEditor, toPlainText, type RichTextValue } from '@ember-joinery/
 
 // Formwright's controls-rich-text-json, ported: a comment box with three buttons, stored as
 // Tiptap's JSON, that needs some text before it posts.
-const TOOLS = ['bold', 'italic', 'bullet-list'] as const
 
 export default class RichTextEditorJson extends Component {
   /** Tiptap's JSON document, or null when empty. */
@@ -39,14 +38,25 @@ export default class RichTextEditorJson extends Component {
           @name="comment"
           @id="comment"
           @output="json"
-          @toolbar={{TOOLS}}
           @placeholder="Leave a comment"
           @required={{true}}
           @invalid={{if this.error true false}}
           @describedBy={{if this.error "comment-error"}}
           @value={{this.body}}
           @onValueChange={{this.setBody}}
-        />
+          as |e|
+        >
+          <e.Toolbar as |tb|>
+            <tb.Group>
+              <tb.Bold />
+              <tb.Italic />
+            </tb.Group>
+            <tb.Separator />
+            <tb.Group>
+              <tb.BulletList />
+            </tb.Group>
+          </e.Toolbar>
+        </RichTextEditor>
         {{#if this.error}}
           <FieldError id="comment-error">{{this.error}}</FieldError>
         {{/if}}

@@ -1,6 +1,6 @@
 # Native Select
 
-A styled native HTML select element with consistent design system integration.
+A styled native HTML select element that matches the design system.
 
 For a styled select component, see the Select component, which comes with the menus.
 
@@ -12,17 +12,17 @@ For a styled select component, see the Select component, which comes with the me
 pnpm add @ember-joinery/ember lucide
 ```
 
-Or copy the source into your app, to change it as your own
+Or copy the source into your app, so that you can change it
 ([Copy components](/getting-started/copy.md)):
 
 ```bash
 npx ember-joinery add native-select
 ```
 
-It copies the components it uses too: Icon.
+It also copies the components that it uses: Icon.
 
-Import Joinery's CSS once (see [Installation](/getting-started/installation.md)), then the
-component where you use it:
+Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). Then import
+the component where you use it:
 
 ```gts
 import { NativeSelect } from '@ember-joinery/ember'
@@ -43,7 +43,7 @@ import { NativeSelect } from '@ember-joinery/ember'
 </NativeSelect>
 ```
 
-Its value is yours to control, or its own:
+You can control its value, or let it keep its own:
 
 ```gts
 <NativeSelect @value={{this.fruit}} @onValueChange={{this.setFruit}} as |s|>…</NativeSelect>
@@ -92,9 +92,9 @@ Add the `disabled` attribute to the `NativeSelect` component to disable the sele
 
 ## Invalid
 
-Use `aria-invalid="true"` to show validation errors, and `@invalid={{true}}` on the
-[Field](/components/field.md) component (upstream's `data-invalid`) for styling. In a template a bare
-`aria-invalid` is empty, which ARIA reads as false, so give it the value.
+Use `aria-invalid="true"` to show validation errors. For styling, use `@invalid={{true}}` on the
+[Field](/components/field.md) component (upstream's `data-invalid`). In a template, a bare
+`aria-invalid` is empty, which ARIA reads as false. So give it the value.
 
 <Example @name="native-select-invalid" @title="Invalid" />
 
@@ -106,36 +106,36 @@ Use `aria-invalid="true"` to show validation errors, and `@invalid={{true}}` on 
 
 ## RTL
 
-Joinery's styles use logical properties, so a native select lays itself out right to left
-inside any element with `dir="rtl"` (see [Direction](/primitives/direction.md)): the chevron,
-and the room for it, move to the left.
+Joinery's styles use logical properties. Inside an element with `dir="rtl"`, the native select lays
+out from right to left (see [Direction](/primitives/direction.md)). The chevron, and the room for
+it, move to the left.
 
 <Example @name="native-select-rtl" @title="RTL" @dir="rtl" />
 
 ## Controlled
 
-Joinery's own section. Pass `@value` and `@onValueChange` to own the value: the select shows
-`@value`, tells you each choice, and shows whatever you pass back. Here a button sets it too:
+Joinery's own section. To control the value, pass `@value` and `@onValueChange`. The select shows
+`@value`, tells you each choice, and shows the value that you pass back. Here a button sets it too:
 
 <Example @name="native-select-controlled" @title="Controlled" />
 
-Leave `@value` out and the select keeps its own value, starting from `@defaultValue` (or, with
-neither, its first option, or the one you mark `selected`); `@onValueChange` still hears each
-choice. A form reset puts back the value it started with, and tells `@onValueChange`. When its
-options change (an `{{#each}}`, data that loads later), it shows its value again. The behaviour
-is the [Native Value](/primitives/native-value.md) primitive.
+Without `@value`, the select keeps its own value. It starts from `@defaultValue` or, with neither,
+from its first option or the one that you mark `selected`. `@onValueChange` still gets each choice.
+A form reset puts back the value it started with, and tells `@onValueChange`. When its options
+change (an `{{#each}}`, data that loads later), it shows its value again. The behaviour is the
+[Native Value](/primitives/native-value.md) primitive.
 
 ## Size
 
-Joinery's own example: upstream's `size="sm"` is `@size="sm"`, rendered as `data-size`.
+Joinery's own example: upstream's `size="sm"` is `@size="sm"`, which renders as `data-size`.
 
 <Example @name="native-select-size" @title="Size" />
 
 ## Icon
 
-Joinery's own example. Upstream's Native Select is copied into your app, so you change its
-chevron by editing it. Joinery's comes from the package, so give it the icon with `@icon`: any
-`lucide` icon, imported one at a time.
+Joinery's own example. You copy upstream's Native Select into your app, so you change its chevron in
+its source. Joinery's comes from the package, so give it the icon with `@icon`. It takes any
+`lucide` icon, which you import one at a time.
 
 <Example @name="native-select-icon" @title="Icon" />
 
@@ -149,16 +149,16 @@ The main select component that wraps the native HTML select element.
 | ---------------- | ------------------------- | ------------- | ------------------------------------------------------------------------------------- |
 | `@value`         | `string`                  |               | The value, when you control it: it shows it, and a choice goes to `@onValueChange`    |
 | `@onValueChange` | `(value: string) => void` |               | Called with each new value (on `input`), controlled or not                            |
-| `@defaultValue`  | `string`                  |               | The value it starts with when you don't control it                                    |
+| `@defaultValue`  | `string`                  |               | The value it starts with when you do not control it                                   |
 | `@size`          | `"default" \| "sm"`       | `"default"`   | How tall it is                                                                        |
 | `@icon`          | a `lucide` icon           | `ChevronDown` | The icon at its end                                                                   |
 | `@name`          | `string`                  |               | Its name, for `NativeSelectHarness` (`data-test-jn-name`); the form field's is `name` |
 
 Attributes go on the `<select>`: `id`, `name`, `disabled`, `required`, `aria-invalid`,
 listeners, and `class` too. Upstream puts its `className` on the wrapper instead, but an Ember
-component has one `...attributes`. A fixed width on the select (`class="w-[140px]"`) sizes the
-wrapper too, which fits it; a percentage (`w-full`) doesn't, so for a select as wide as its
-container, give the wrapper the width in your own CSS
+component has one `...attributes`. A fixed width on the select (`class="w-[140px]"`) also sizes the
+wrapper, so the wrapper fits the select. A percentage (`w-full`) does not. For a select as wide as
+its container, give the wrapper the width in your own CSS
 (`[data-slot="native-select-wrapper"] { width: 100%; }`).
 
 It yields its parts, each as a component and as a modifier for an element of your own:
@@ -191,13 +191,13 @@ It yields its parts, each as a component and as a modifier for an element of you
 | optgroup | `class`, `data-slot`                      | `jn-native-select-optgroup`, `native-select-optgroup` |
 | optgroup | `data-test-jn-part`                       | `group`                                               |
 
-`jn-size-own` styles nothing. Upstream's icon carries its style rule's `size-4` after the
-registry build, which the style sheets' `svg:not([class*='size-'])` rules look for, so an icon
-size a container sets leaves the chevron at its own; the marker does the same.
+`jn-size-own` styles nothing. After the registry build, upstream's icon carries its style rule's
+`size-4`. The style sheets' `svg:not([class*='size-'])` rules look for that class. So when a
+container sets an icon size, the chevron keeps its own. The marker does the same.
 
 ## Keyboard interactions
 
-It's the browser's own `<select>`, so the browser's keys work, as its menu does:
+It is the browser's own `<select>`, so the browser's keys work, as its menu does:
 
 | Key                       | What it does                                       |
 | ------------------------- | -------------------------------------------------- |
@@ -208,9 +208,9 @@ It's the browser's own `<select>`, so the browser's keys work, as its menu does:
 
 ## Accessibility
 
-- Name it with a `<label for>` (or a [Field](/components/field.md)'s `FieldLabel`), `aria-label` or `aria-labelledby`.
-  Upstream's examples leave theirs unnamed; Joinery's give each an `aria-label`, so the audit
-  every example runs passes.
+- Name it with a `<label for>` (or a [Field](/components/field.md)'s `FieldLabel`), `aria-label` or
+  `aria-labelledby`. Upstream's examples leave their selects unnamed. Joinery's examples give each
+  one an `aria-label`, so each example passes its audit.
 - The chevron is hidden from assistive technology, and a click on it reaches the select.
 - Mark an error with `aria-invalid="true"`, and point `aria-describedby` at the message.
 
@@ -224,8 +224,8 @@ import { NativeSelectHarness } from '@ember-joinery/test-support'
 
 const status = new NativeSelectHarness('status') // <NativeSelect @name="status">
 await status.select('done')
-assert.strictEqual(status.value, 'done')
-assert.strictEqual(status.selectedText, 'Done')
+await status.read('value').should.equal('done')
+await status.read('selectedText').should.equal('Done')
 ```
 
 | Member                    | What it is                                                                      |

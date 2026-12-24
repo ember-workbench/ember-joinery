@@ -1,28 +1,33 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
-import { render } from '@ember/test-helpers'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
+import { getRootElement, render } from '@ember/test-helpers'
 import { on } from '@ember/modifier'
 import { LinkTo } from '@ember/routing'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { Dot, Slash } from 'lucide'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
 import { Breadcrumb, Icon } from '@ember-joinery/ember'
-import { BreadcrumbHarness, IconHarness, tab } from '@ember-joinery/test-support'
+import { BreadcrumbHarness, IconHarness, tab, the } from '@ember-joinery/test-support'
+import { Breadcrumbs } from 'test-app/tests/helpers/harnesses/components/breadcrumb'
 
 /** The colour a token resolves to here, as the browser computes it. */
 function token(name: string): string {
   const probe = document.createElement('span')
   probe.style.color = `var(${name})`
-  document.querySelector('#ember-testing')!.append(probe)
+  getRootElement().append(probe)
   const value = getComputedStyle(probe).color
   probe.remove()
   return value
 }
 
+/** The test's own element with `data-test-<id>`. */
+const fixture = (id: string) => new FixtureHarness(id)
+
 module('Integration | components | breadcrumb', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it renders upstream anatomy: a named nav, a list of crumbs, and their parts', async function (assert) {
+  test('it renders upstream anatomy: a named nav, a list of crumbs, and their parts', async function () {
     await render(
       <template>
         <Breadcrumb class="mine" as |b|>
@@ -36,71 +41,67 @@ module('Integration | components | breadcrumb', function (hooks) {
         </Breadcrumb>
       </template>,
     )
-    const breadcrumb = new BreadcrumbHarness()
-    assert
-      .dom(breadcrumb.element)
-      .hasTagName('nav')
-      .hasClass('jn-breadcrumb')
-      .hasClass('mine')
-      .hasAttribute('data-slot', 'breadcrumb')
-      .hasAttribute('aria-label', 'breadcrumb', "upstream's default")
-    assert
-      .dom(breadcrumb.part('list'))
-      .hasTagName('ol')
-      .hasClass('jn-breadcrumb-list')
-      .hasAttribute('data-slot', 'breadcrumb-list')
-    assert
-      .dom(breadcrumb.part('item'))
-      .hasTagName('li')
-      .hasClass('jn-breadcrumb-item')
-      .hasAttribute('data-slot', 'breadcrumb-item')
-    assert
-      .dom(breadcrumb.part('link'))
-      .hasTagName('a')
-      .hasClass('jn-breadcrumb-link')
-      .hasAttribute('data-slot', 'breadcrumb-link')
-      .hasAttribute('href', '#home')
-    assert
-      .dom(breadcrumb.part('page'))
-      .hasTagName('span')
-      .hasClass('jn-breadcrumb-page')
-      .hasAttribute('data-slot', 'breadcrumb-page')
-      .hasAttribute('role', 'link')
-      .hasAttribute('aria-disabled', 'true')
-      .hasAttribute('aria-current', 'page')
+    const breadcrumb = new Breadcrumbs()
+    await breadcrumb.tagNameOf('element').should.equal('nav')
+    await breadcrumb.classesOf('element').should.include('jn-breadcrumb')
+    await breadcrumb.classesOf('element').should.include('mine')
+    await breadcrumb.attributeOf('element', 'data-slot').should.equal('breadcrumb')
+    // upstream's default
+    await breadcrumb.attributeOf('element', 'aria-label').should.equal('breadcrumb')
+
+    const list = breadcrumb.part('list')
+    await breadcrumb.tagNameOf(list).should.equal('ol')
+    await breadcrumb.classesOf(list).should.include('jn-breadcrumb-list')
+    await breadcrumb.attributeOf(list, 'data-slot').should.equal('breadcrumb-list')
+
+    const item = breadcrumb.part('item')
+    await breadcrumb.tagNameOf(item).should.equal('li')
+    await breadcrumb.classesOf(item).should.include('jn-breadcrumb-item')
+    await breadcrumb.attributeOf(item, 'data-slot').should.equal('breadcrumb-item')
+
+    const link = breadcrumb.part('link')
+    await breadcrumb.tagNameOf(link).should.equal('a')
+    await breadcrumb.classesOf(link).should.include('jn-breadcrumb-link')
+    await breadcrumb.attributeOf(link, 'data-slot').should.equal('breadcrumb-link')
+    await breadcrumb.attributeOf(link, 'href').should.equal('#home')
+
+    const page = breadcrumb.part('page')
+    await breadcrumb.tagNameOf(page).should.equal('span')
+    await breadcrumb.classesOf(page).should.include('jn-breadcrumb-page')
+    await breadcrumb.attributeOf(page, 'data-slot').should.equal('breadcrumb-page')
+    await breadcrumb.attributeOf(page, 'role').should.equal('link')
+    await breadcrumb.attributeOf(page, 'aria-disabled').should.equal('true')
+    await breadcrumb.attributeOf(page, 'aria-current').should.equal('page')
 
     const [separator] = breadcrumb.separators
-    assert
-      .dom(separator)
-      .hasTagName('li')
-      .hasClass('jn-breadcrumb-separator')
-      .hasAttribute('data-slot', 'breadcrumb-separator')
-      .hasAttribute('role', 'presentation')
-      .hasAttribute('aria-hidden', 'true')
-    const chevron = separator!.querySelector('svg')!
-    assert.dom(chevron).hasClass('lucide').hasClass('jn-rtl-flip')
-    assert
-      .dom(chevron.querySelector('path'))
-      .hasAttribute('d', 'm9 18 6-6-6-6', "lucide's chevron-right")
+    await breadcrumb.tagNameOf(separator!).should.equal('li')
+    await breadcrumb.classesOf(separator!).should.include('jn-breadcrumb-separator')
+    await breadcrumb.attributeOf(separator!, 'data-slot').should.equal('breadcrumb-separator')
+    await breadcrumb.attributeOf(separator!, 'role').should.equal('presentation')
+    await breadcrumb.attributeOf(separator!, 'aria-hidden').should.equal('true')
+    const chevron = breadcrumb.iconIn(separator!)!
+    await breadcrumb.classesOf(chevron).should.include('lucide')
+    await breadcrumb.classesOf(chevron).should.include('jn-rtl-flip')
+    // lucide's chevron-right
+    await breadcrumb.attributeOf(breadcrumb.pathIn(chevron), 'd').should.equal('m9 18 6-6-6-6')
 
     const ellipsis = breadcrumb.part('ellipsis')
-    assert
-      .dom(ellipsis)
-      .hasTagName('span')
-      .hasClass('jn-breadcrumb-ellipsis')
-      .hasAttribute('data-slot', 'breadcrumb-ellipsis')
-      .hasAttribute('role', 'presentation')
-      .hasAttribute('aria-hidden', 'true')
-    assert.dom(ellipsis.querySelector('svg')).exists("lucide's ellipsis")
-    assert.dom(ellipsis.querySelector('[data-slot="visually-hidden"]')).hasText('More')
+    await breadcrumb.tagNameOf(ellipsis).should.equal('span')
+    await breadcrumb.classesOf(ellipsis).should.include('jn-breadcrumb-ellipsis')
+    await breadcrumb.attributeOf(ellipsis, 'data-slot').should.equal('breadcrumb-ellipsis')
+    await breadcrumb.attributeOf(ellipsis, 'role').should.equal('presentation')
+    await breadcrumb.attributeOf(ellipsis, 'aria-hidden').should.equal('true')
+    // lucide's ellipsis
+    await breadcrumb.locate(breadcrumb.iconIn(ellipsis)).should.not.be.absent()
+    await breadcrumb.textOf('ellipsisLabel').should.equal('More')
 
-    assert.deepEqual(breadcrumb.items, ['Home', '', 'Breadcrumb'])
-    assert.strictEqual(breadcrumb.current, 'Breadcrumb')
-    assert.true(breadcrumb.isCollapsed)
+    await breadcrumb.read('items').should.eql(['Home', '', 'Breadcrumb'])
+    await breadcrumb.read('current').should.equal('Breadcrumb')
+    await breadcrumb.read('isCollapsed').should.be.true()
     await a11yAudit()
   })
 
-  test('its style sheet lays it out, without Tailwind', async function (assert) {
+  test('its style sheet lays it out, without Tailwind', async function () {
     await render(
       <template>
         <Breadcrumb as |b|>
@@ -114,44 +115,56 @@ module('Integration | components | breadcrumb', function (hooks) {
         </Breadcrumb>
       </template>,
     )
-    const breadcrumb = new BreadcrumbHarness()
-    const style = (element: Element) => getComputedStyle(element)
-    const list = style(breadcrumb.part('list'))
-    assert.strictEqual(list.display, 'flex')
-    assert.strictEqual(list.flexWrap, 'wrap')
-    assert.strictEqual(list.alignItems, 'center')
-    assert.strictEqual(list.columnGap, '6px', 'gap-1.5')
-    assert.strictEqual(list.fontSize, '14px', 'text-sm')
-    assert.strictEqual(list.color, token('--muted-foreground'), 'text-muted-foreground')
-    assert.strictEqual(list.listStyleType, 'none', 'no markers, as preflight gives upstream')
-    assert.strictEqual(list.paddingLeft, '0px')
+    const breadcrumb = new Breadcrumbs()
+    const list = breadcrumb.part('list')
+    await breadcrumb.styleOf(list, 'display').should.equal('flex')
+    await breadcrumb.styleOf(list, 'flex-wrap').should.equal('wrap')
+    await breadcrumb.styleOf(list, 'align-items').should.equal('center')
+    // gap-1.5
+    await breadcrumb.styleOf(list, 'column-gap').should.equal('6px')
+    // text-sm
+    await breadcrumb.styleOf(list, 'font-size').should.equal('14px')
+    // text-muted-foreground
+    await breadcrumb.styleOf(list, 'color').should.equal(token('--muted-foreground'))
+    // no markers, as preflight gives upstream
+    await breadcrumb.styleOf(list, 'list-style-type').should.equal('none')
+    await breadcrumb.styleOf(list, 'padding-left').should.equal('0px')
 
-    const item = style(breadcrumb.part('item'))
-    assert.strictEqual(item.display, 'flex', 'inline-flex, which a flex row makes flex')
-    assert.strictEqual(item.alignItems, 'center')
-    assert.strictEqual(item.columnGap, '4px', 'gap-1')
+    const item = breadcrumb.part('item')
+    // inline-flex, which a flex row makes flex
+    await breadcrumb.styleOf(item, 'display').should.equal('flex')
+    await breadcrumb.styleOf(item, 'align-items').should.equal('center')
+    // gap-1
+    await breadcrumb.styleOf(item, 'column-gap').should.equal('4px')
 
-    const link = style(breadcrumb.part('link'))
-    assert.ok(link.transitionProperty.includes('color'), 'transition-colors')
-    assert.strictEqual(link.textDecorationLine, 'none', "a link takes no underline, as preflight's")
+    const link = breadcrumb.part('link')
+    // transition-colors
+    await breadcrumb.styleOf(link, 'transition-property').should.include('color')
+    // a link takes no underline, as preflight's
+    await breadcrumb.styleOf(link, 'text-decoration-line').should.equal('none')
 
-    const page = style(breadcrumb.part('page'))
-    assert.strictEqual(page.color, token('--foreground'), 'text-foreground')
-    assert.strictEqual(page.fontWeight, '400', 'font-normal')
+    const page = breadcrumb.part('page')
+    // text-foreground
+    await breadcrumb.styleOf(page, 'color').should.equal(token('--foreground'))
+    // font-normal
+    await breadcrumb.styleOf(page, 'font-weight').should.equal('400')
 
-    const chevron = breadcrumb.separators[0]!.querySelector('svg')!
-    assert.strictEqual(style(chevron).width, '14px', '[&>svg]:size-3.5')
-    assert.strictEqual(style(chevron).height, '14px')
+    const chevron = breadcrumb.iconIn(breadcrumb.separators[0]!)
+    // [&>svg]:size-3.5
+    await breadcrumb.styleOf(chevron, 'width').should.equal('14px')
+    await breadcrumb.styleOf(chevron, 'height').should.equal('14px')
 
     const ellipsis = breadcrumb.part('ellipsis')
-    assert.strictEqual(style(ellipsis).width, '20px', 'size-5')
-    assert.strictEqual(style(ellipsis).height, '20px')
-    assert.strictEqual(style(ellipsis).display, 'flex')
-    assert.strictEqual(style(ellipsis.querySelector('svg')!).width, '16px', '[&>svg]:size-4')
+    // size-5
+    await breadcrumb.styleOf(ellipsis, 'width').should.equal('20px')
+    await breadcrumb.styleOf(ellipsis, 'height').should.equal('20px')
+    await breadcrumb.styleOf(ellipsis, 'display').should.equal('flex')
+    // [&>svg]:size-4
+    await breadcrumb.styleOf(breadcrumb.iconIn(ellipsis), 'width').should.equal('16px')
     await a11yAudit()
   })
 
-  test('a separator shows its block or @icon, and the strings are arguments', async function (assert) {
+  test('a separator shows its block or @icon, and the strings are arguments', async function () {
     await render(
       <template>
         <Breadcrumb @label="You are here" as |b|>
@@ -167,33 +180,28 @@ module('Integration | components | breadcrumb', function (hooks) {
         </Breadcrumb>
       </template>,
     )
-    const breadcrumb = new BreadcrumbHarness()
-    assert.strictEqual(breadcrumb.label, 'You are here')
+    const breadcrumb = new Breadcrumbs()
+    await breadcrumb.read('label').should.equal('You are here')
     const [block, icon, text] = breadcrumb.separators
-    assert.true(
-      breadcrumb.find(IconHarness, 'dot').isDecorative,
-      'its own icon, in place of the chevron',
-    )
-    assert.strictEqual(block!.querySelectorAll('svg').length, 1, 'only its own icon')
-    assert.dom(icon!.querySelector('svg')).hasClass('jn-rtl-flip')
-    assert.dom(icon!.querySelector('path')).hasAttribute('d', 'M22 2 2 22', "lucide's slash")
-    assert.dom(text).hasText('/')
-    assert.dom(text!.querySelector('svg')).doesNotExist()
-    assert.strictEqual(
-      getComputedStyle(block!.querySelector('svg')!).width,
-      '14px',
-      'sized as the chevron',
-    )
-    assert
-      .dom(breadcrumb.part('ellipsis').querySelector('[data-slot="visually-hidden"]'))
-      .hasText('Hidden crumbs')
+    // its own icon, in place of the chevron
+    await breadcrumb.find(IconHarness, 'dot').read('isDecorative').should.be.true()
+    // only its own icon
+    await breadcrumb.read('iconCountIn', block!).should.equal(1)
+    await breadcrumb.classesOf(breadcrumb.iconIn(icon!)).should.include('jn-rtl-flip')
+    // lucide's slash
+    await breadcrumb.attributeOf(breadcrumb.pathIn(icon!), 'd').should.equal('M22 2 2 22')
+    await breadcrumb.textOf(text!).should.equal('/')
+    await breadcrumb.locate(breadcrumb.iconIn(text!)).should.be.absent()
+    // sized as the chevron
+    await breadcrumb.styleOf(breadcrumb.iconIn(block!), 'width').should.equal('14px')
+    await breadcrumb.textOf('ellipsisLabel').should.equal('Hidden crumbs')
     await a11yAudit()
   })
 
-  test('keyboard: the links are in the tab order; the current page and separators are not', async function (assert) {
+  test('keyboard: the links are in the tab order; the current page and separators are not', async function () {
     await render(
       <template>
-        <button type="button" id="before">Before</button>
+        <button type="button" data-test-before>Before</button>
         <Breadcrumb as |b|>
           <b.List>
             <b.Item><b.Link href="#home">Home</b.Link></b.Item>
@@ -203,23 +211,24 @@ module('Integration | components | breadcrumb', function (hooks) {
             <b.Item><b.Page>Breadcrumb</b.Page></b.Item>
           </b.List>
         </Breadcrumb>
-        <button type="button" id="after">After</button>
+        <button type="button" data-test-after>After</button>
       </template>,
     )
     const breadcrumb = new BreadcrumbHarness()
-    document.querySelector<HTMLElement>('#before')!.focus()
+    await fixture('before').locate().focus()
     await tab()
-    assert.strictEqual(document.activeElement, breadcrumb.link('Home'))
+    await breadcrumb.isFocusedAt(breadcrumb.link('Home')).should.be.true()
     await tab()
-    assert.strictEqual(document.activeElement, breadcrumb.link('Components'))
+    await breadcrumb.isFocusedAt(breadcrumb.link('Components')).should.be.true()
     await tab()
-    assert.strictEqual(document.activeElement!.id, 'after', 'past the page, which goes nowhere')
+    // past the page, which goes nowhere
+    await fixture('after').isFocusedAt().should.be.true()
     await tab({ shift: true })
-    assert.strictEqual(document.activeElement, breadcrumb.link('Components'))
+    await breadcrumb.isFocusedAt(breadcrumb.link('Components')).should.be.true()
     await a11yAudit()
   })
 
-  test('a link takes @as, and the link modifier makes a router link a crumb', async function (assert) {
+  test('a link takes @as, and the link modifier makes a router link a crumb', async function () {
     ;(this.owner as unknown as { setupRouter(): void }).setupRouter()
     await render(
       <template>
@@ -238,21 +247,23 @@ module('Integration | components | breadcrumb', function (hooks) {
     )
     const breadcrumb = new BreadcrumbHarness()
     const home = breadcrumb.link('Home')
-    assert
-      .dom(home)
-      .hasAttribute('href', '/')
-      .hasClass('mine')
-      .hasClass('jn-breadcrumb-link')
-      .hasAttribute('data-slot', 'breadcrumb-link')
-    assert.dom(breadcrumb.parts('link')[1]).hasTagName('button').hasClass('jn-breadcrumb-link')
+    await breadcrumb.attributeOf(home, 'href').should.equal('/')
+    await breadcrumb.classesOf(home).should.include('mine')
+    await breadcrumb.classesOf(home).should.include('jn-breadcrumb-link')
+    await breadcrumb.attributeOf(home, 'data-slot').should.equal('breadcrumb-link')
+    const button = breadcrumb.parts('link')[1]!
+    await breadcrumb.tagNameOf(button).should.equal('button')
+    await breadcrumb.classesOf(button).should.include('jn-breadcrumb-link')
     const page = breadcrumb.part('page')
-    assert.dom(page).hasAttribute('aria-current', 'page').hasAttribute('role', 'link')
-    assert.strictEqual(breadcrumb.current, 'Breadcrumb')
-    assert.strictEqual(getComputedStyle(page).color, token('--foreground'), 'styled as the page')
+    await breadcrumb.attributeOf(page, 'aria-current').should.equal('page')
+    await breadcrumb.attributeOf(page, 'role').should.equal('link')
+    await breadcrumb.read('current').should.equal('Breadcrumb')
+    // styled as the page
+    await breadcrumb.styleOf(page, 'color').should.equal(token('--foreground'))
     await a11yAudit()
   })
 
-  test('RTL: the crumbs run right to left, and the chevron points left', async function (assert) {
+  test('RTL: the crumbs run right to left, and the chevron points left', async function () {
     await render(
       <template>
         <Breadcrumb @name="ltr" @label="Path" as |b|>
@@ -273,17 +284,20 @@ module('Integration | components | breadcrumb', function (hooks) {
         </DirectionProvider>
       </template>,
     )
-    const ltr = new BreadcrumbHarness('ltr')
-    const rtl = new BreadcrumbHarness('rtl')
-    const [ltrFirst, ltrLast] = ltr.itemElements.map(item => item.getBoundingClientRect())
-    const [rtlFirst, rtlLast] = rtl.itemElements.map(item => item.getBoundingClientRect())
-    assert.ok(ltrFirst!.left < ltrLast!.left, 'left to right, the first crumb is on the left')
-    assert.ok(rtlFirst!.left > rtlLast!.left, 'right to left, it is on the right')
+    const ltr = new Breadcrumbs('ltr')
+    const rtl = new Breadcrumbs('rtl')
+    const [ltrFirst, ltrLast] = await Promise.all(ltr.itemElements.map(item => ltr.boxOf(item)))
+    const [rtlFirst, rtlLast] = await Promise.all(rtl.itemElements.map(item => rtl.boxOf(item)))
+    // left to right, the first crumb is on the left
+    await the(ltrFirst!.left).should.be.below(ltrLast!.left)
+    // right to left, it is on the right
+    await the(rtlFirst!.left).should.be.above(rtlLast!.left)
 
-    const rotation = (harness: BreadcrumbHarness) =>
-      getComputedStyle(harness.separators[0]!.querySelector('svg')!).rotate
-    assert.strictEqual(rotation(ltr), 'none')
-    assert.strictEqual(rotation(rtl), '180deg', 'jn-rtl-flip: rtl:rotate-180')
+    const rotation = (harness: Breadcrumbs) =>
+      harness.styleOf(harness.iconIn(harness.separators[0]!), 'rotate')
+    await rotation(ltr).should.equal('none')
+    // jn-rtl-flip: rtl:rotate-180
+    await rotation(rtl).should.equal('180deg')
     await a11yAudit()
   })
 
@@ -307,12 +321,12 @@ module('Integration | components | breadcrumb', function (hooks) {
       </template>,
     )
     const breadcrumb = new BreadcrumbHarness('path')
-    assert.deepEqual(breadcrumb.items, ['Home', 'Components', 'Breadcrumb'])
-    assert.deepEqual(breadcrumb.links, ['Home', 'Components'])
-    assert.strictEqual(breadcrumb.separators.length, 2)
-    assert.false(breadcrumb.isCollapsed)
+    await breadcrumb.read('items').should.eql(['Home', 'Components', 'Breadcrumb'])
+    await breadcrumb.read('links').should.eql(['Home', 'Components'])
+    await breadcrumb.read('separators').should.have.length(2)
+    await breadcrumb.read('isCollapsed').should.be.false()
     await breadcrumb.clickLink('Components')
-    assert.strictEqual(followed, 'Components')
+    await the(followed).should.equal('Components')
     assert.throws(() => breadcrumb.link('Docs'), /no link "Docs" in breadcrumb "path"/)
     await a11yAudit()
   })

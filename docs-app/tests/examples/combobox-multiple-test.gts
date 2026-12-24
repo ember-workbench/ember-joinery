@@ -8,30 +8,33 @@ import ComboboxMultiple from 'docs-app/examples/combobox-multiple'
 module('Example | combobox-multiple', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('frameworks pile up as chips, and come off with their buttons or Backspace', async function (assert) {
+  test('frameworks pile up as chips, and come off with their buttons or Backspace', async function () {
     await render(<template><ComboboxMultiple /></template>)
     const combobox = new ComboboxHarness()
-    assert.deepEqual(combobox.chips, ['Next.js'], 'it starts with the first')
+    // it starts with the first
+    await combobox.read('chips').should.eql(['Next.js'])
 
     await combobox.type('sv')
-    assert.deepEqual(combobox.items, ['SvelteKit'])
-    assert.strictEqual(combobox.highlighted, 'SvelteKit', 'autoHighlight')
+    await combobox.read('items').should.eql(['SvelteKit'])
+    // autoHighlight
+    await combobox.read('highlighted').should.equal('SvelteKit')
     await combobox.pressKey('Enter')
-    assert.deepEqual(combobox.chips, ['Next.js', 'SvelteKit'])
-    assert.strictEqual(combobox.inputValue, '', 'the query clears')
+    await combobox.read('chips').should.eql(['Next.js', 'SvelteKit'])
+    // the query clears
+    await combobox.read('inputValue').should.equal('')
 
     await combobox.open()
-    assert.dom(combobox.content).hasAttribute('data-chips', 'true')
-    assert.true(combobox.isItemSelected('Next.js'))
+    await combobox.attributeOf('content', 'data-chips').should.equal('true')
+    await combobox.read('isItemSelected', 'Next.js').should.be.true()
     await combobox.pressItem('Astro')
-    assert.deepEqual(combobox.chips, ['Next.js', 'SvelteKit', 'Astro'])
+    await combobox.read('chips').should.eql(['Next.js', 'SvelteKit', 'Astro'])
     await a11yAudit()
 
     await combobox.removeChip('SvelteKit')
-    assert.deepEqual(combobox.chips, ['Next.js', 'Astro'])
+    await combobox.read('chips').should.eql(['Next.js', 'Astro'])
     await combobox.focus()
     await combobox.pressKey('Backspace')
-    assert.deepEqual(combobox.chips, ['Next.js'])
+    await combobox.read('chips').should.eql(['Next.js'])
     await a11yAudit()
   })
 })

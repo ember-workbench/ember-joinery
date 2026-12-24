@@ -1,7 +1,7 @@
 # Zoetrope
 
-A slider style element built using browser native scrolling to create netflix style carousels.
-It is ember-primitives' `Zoetrope`.
+A slider style element that uses browser native scrolling to make netflix style carousels. It is
+ember-primitives' `Zoetrope`.
 
 <Example @name="zoetrope-demo" @title="Sixty cards" />
 
@@ -34,18 +34,18 @@ import { Zoetrope } from '@ember-joinery/primitives/zoetrope'
 
 A button scrolls by as many items as fit. The buttons show only when the items overflow, and
 each is disabled at its end. The track snaps to each item's start and hides its scrollbar. Its
-layout rules are in `@layer joinery` at no specificity, so your CSS wins (in CSS layers of your
-own, once `joinery` comes before them: see
-[layout rules](/primitives/index.md#layout-rules-and-your-css-layers)); select its parts by
-their attributes: `data-jn-zoetrope`, `data-jn-zoetrope-header`,
-`data-jn-zoetrope-controls` and `data-jn-zoetrope-scroller`.
+layout rules are in `@layer joinery` at no specificity, so your CSS wins. In CSS layers of your
+own, your CSS wins once `joinery` comes before them (see [layout
+rules](/primitives/index.md#layout-rules-and-your-css-layers)). Select its parts by their
+attributes: `data-jn-zoetrope`, `data-jn-zoetrope-header`, `data-jn-zoetrope-controls` and
+`data-jn-zoetrope-scroller`.
 
 ## Custom Controls
 
 You can pass your own control buttons to the zoetrope component. Give an element
-`data-jn-zoetrope-controls` to place them in the default position, or style them as you
-wish. The `<:controls>` block is given `scrollLeft`, `scrollRight`, `canScroll`,
-`cannotScrollLeft` and `cannotScrollRight`.
+`data-jn-zoetrope-controls` to place them in the default position, or style them as you want.
+The `<:controls>` block gets `scrollLeft`, `scrollRight`, `canScroll`, `cannotScrollLeft` and
+`cannotScrollRight`.
 
 <Example @name="zoetrope-custom-controls" @title="Default placement" />
 
@@ -53,9 +53,8 @@ wish. The `<:controls>` block is given `scrollLeft`, `scrollRight`, `canScroll`,
 
 ## Scroll Behavior
 
-The component takes a `@scrollBehavior` argument that can be used to control the scroll
-behavior. The default value is `smooth`. When the system asks for reduced motion, the scroll is
-always `instant`.
+The component takes a `@scrollBehavior` argument to control the scroll behavior. The default
+value is `smooth`. When the system asks for reduced motion, the scroll is always `instant`.
 
 <Example @name="zoetrope-instant-scroll" @title="Instant scroll" />
 
@@ -80,13 +79,13 @@ Attributes go on the `<section>`.
 
 ### From ember-primitives
 
-The same component. In right-to-left text the track starts on the right, and the buttons
-still scroll the way they name (ember-primitives' measure from the left only). The default
-buttons' text is an argument. Tab from an item to the next brings it to the start, as in
-ember-primitives, and only from an item itself: from a button inside an item, Tab goes to the
-next button as usual. And it scrolls smoothly in tests too, where ember-primitives scrolls
-instantly: it holds a test waiter until each scroll ends, so tests see where it stopped either
-way.
+It is the same component. In right-to-left text the track starts on the right, but the buttons
+still scroll the way they name. ember-primitives' buttons measure from the left only. The
+default buttons' text is an argument. As in ember-primitives, Tab from an item brings the next
+item to the start. From a button inside an item, Tab goes to the next button as usual.
+
+It also scrolls smoothly in tests, where ember-primitives scrolls instantly. It holds a test
+waiter until each scroll ends, so tests see where it stopped in both cases.
 
 ## Keyboard interactions
 
@@ -95,7 +94,7 @@ way.
 | `Tab`       | From an item, moves to the next one and scrolls it to the start   |
 | `Shift+Tab` | From an item, moves to the one before and scrolls it to the start |
 
-When the next item can't take focus, the key is left to the browser, so the Zoetrope never
+When the next item cannot take focus, the Zoetrope leaves the key to the browser. Thus it never
 traps the keyboard.
 
 ## Accessibility
@@ -107,9 +106,9 @@ or use the `<:controls>` block, to give them names that say what they scroll.
 
 ## Testing
 
-`ZoetropeHarness` is ember-primitives' `ZoetropeHelper` as a harness: the items, which are in
-view, and the buttons. `scrollLeft()` and `scrollRight()` click the `scroll-left` and
-`scroll-right` parts: the default buttons, or yours when they carry
+`ZoetropeHarness` is ember-primitives' `ZoetropeHelper` as a harness. It reads the items, which
+items are in view, and the buttons. `scrollLeft()` and `scrollRight()` click the `scroll-left`
+and `scroll-right` parts. These are the default buttons, or yours when they carry
 `data-test-jn-part="scroll-left"` and `"scroll-right"`, as the custom controls above do.
 
 ```ts

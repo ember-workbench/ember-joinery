@@ -22,18 +22,18 @@ const spanish: Translator = {
 module('Example | i18n-translator', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('without a translator, the built-in strings are English', async function (assert) {
+  test('without a translator, the built-in strings are English', async function () {
     await render(<template><I18nTranslator /></template>)
-    assert.deepEqual(new SliderHarness().labels, ['Minimum', 'Maximum'])
+    await new SliderHarness().read('labels').should.eql(['Minimum', 'Maximum'])
     await a11yAudit()
   })
 
   module('with a translator', function (hooks) {
     setupTranslator(hooks, spanish)
 
-    test("they are the translator's", async function (assert) {
+    test("they are the translator's", async function () {
       await render(<template><I18nTranslator /></template>)
-      assert.deepEqual(new SliderHarness().labels, ['Mínimo', 'Máximo'])
+      await new SliderHarness().read('labels').should.eql(['Mínimo', 'Máximo'])
       await a11yAudit()
     })
   })
@@ -41,12 +41,13 @@ module('Example | i18n-translator', function (hooks) {
   module('with the pseudo-locale', function (hooks) {
     setupTranslator(hooks, pseudoTranslator)
 
-    test('every one is wrapped, so a missed string shows', async function (assert) {
+    test('every one is wrapped, so a missed string shows', async function () {
       await render(<template><I18nTranslator /></template>)
-      assert.deepEqual(
-        new SliderHarness().labels,
-        [messages.sliderMinimum, messages.sliderMaximum].map(m => pseudoTranslator.t(m)),
-      )
+      await new SliderHarness()
+        .read('labels')
+        .should.eql(
+          [messages.sliderMinimum, messages.sliderMaximum].map(m => pseudoTranslator.t(m)),
+        )
       await a11yAudit()
     })
   })

@@ -8,12 +8,12 @@ import ToggleGroupDisabled from 'docs-app/examples/toggle-group-disabled'
 module('Example | toggle-group-disabled', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('every item disabled', async function (assert) {
+  test('every item disabled', async function () {
     await render(<template><ToggleGroupDisabled /></template>)
     const group = new ToggleGroupHarness()
-    assert.true(group.isDisabled())
+    await group.read('isDisabled').should.be.true()
     await group.toggle('bold').catch(() => undefined)
-    assert.deepEqual(group.value, [])
+    await group.read('value').should.eql([])
     await a11yAudit()
   })
 })

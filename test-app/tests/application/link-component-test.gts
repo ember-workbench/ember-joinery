@@ -4,7 +4,7 @@ import { currentURL, visit } from '@ember/test-helpers'
 import { array } from '@ember/helper'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { Link } from '@ember-joinery/primitives/link'
-import { LinkHarness, setupRouting } from '@ember-joinery/test-support'
+import { LinkHarness, setupRouting, the } from '@ember-joinery/test-support'
 
 /** The names of the links that are current now (`aria-current`), in document order. */
 function current(): string[] {
@@ -16,7 +16,7 @@ function current(): string[] {
 module('Application | primitives | Link', function (hooks) {
   setupApplicationTest(hooks)
 
-  test('the link to the current route is active, and a click is a transition', async function (assert) {
+  test('the link to the current route is active, and a click is a transition', async function () {
     setupRouting(this.owner, function () {
       this.route('foo')
       this.route('bar')
@@ -33,22 +33,23 @@ module('Application | primitives | Link', function (hooks) {
     )
     await visit('/')
     const home = new LinkHarness('home')
-    assert.deepEqual(current(), ['home'])
-    assert.strictEqual(home.current, 'page')
-    assert.dom(home.element).hasAttribute('data-active', 'true')
-    assert.dom(new LinkHarness('foo').element).doesNotHaveAttribute('data-active')
+    await the(current()).should.eql(['home'])
+    await home.read('current').should.equal('page')
+    await home.attributeOf('element', 'data-active').should.equal('true')
+    await new LinkHarness('foo').attributeOf('element', 'data-active').should.be.null()
 
     await new LinkHarness('foo').follow()
-    assert.strictEqual(currentURL(), '/foo', 'routed, without properLinks')
-    assert.deepEqual(current(), ['foo'])
+    // routed, without properLinks
+    await the(currentURL()).should.equal('/foo')
+    await the(current()).should.eql(['foo'])
     await new LinkHarness('bar').follow()
-    assert.deepEqual(current(), ['bar'])
+    await the(current()).should.eql(['bar'])
     await home.follow()
-    assert.deepEqual(current(), ['home'])
+    await the(current()).should.eql(['home'])
     await a11yAudit()
   })
 
-  test('@activeOnSubPaths: active below its route too, with aria-current="true"', async function (assert) {
+  test('@activeOnSubPaths: active below its route too, with aria-current="true"', async function () {
     setupRouting(this.owner, function () {
       this.route('foo', function () {
         this.route('a')
@@ -67,20 +68,22 @@ module('Application | primitives | Link', function (hooks) {
       </template>,
     )
     await visit('/')
-    assert.deepEqual(current(), [])
+    await the(current()).should.eql([])
 
     await visit('/foo')
-    assert.deepEqual(current(), ['foo', 'section'])
+    await the(current()).should.eql(['foo', 'section'])
     await new LinkHarness('a').follow()
-    assert.deepEqual(current(), ['a', 'section'])
-    assert.strictEqual(new LinkHarness('a').current, 'page', 'the page itself')
-    assert.strictEqual(new LinkHarness('section').current, 'true', 'the section it is in')
+    await the(current()).should.eql(['a', 'section'])
+    // the page itself
+    await new LinkHarness('a').read('current').should.equal('page')
+    // the section it is in
+    await new LinkHarness('section').read('current').should.equal('true')
     await new LinkHarness('b').follow()
-    assert.deepEqual(current(), ['b', 'section'])
+    await the(current()).should.eql(['b', 'section'])
     await a11yAudit()
   })
 
-  test('with a rootURL', async function (assert) {
+  test('with a rootURL', async function () {
     setupRouting(
       this.owner,
       function () {
@@ -98,13 +101,13 @@ module('Application | primitives | Link', function (hooks) {
       </template>,
     )
     await visit('/')
-    assert.deepEqual(current(), ['home'])
+    await the(current()).should.eql(['home'])
     await new LinkHarness('foo').follow()
-    assert.deepEqual(current(), ['foo'])
+    await the(current()).should.eql(['foo'])
     await a11yAudit()
   })
 
-  test('@includeActiveQueryParams: all of them, or the ones named', async function (assert) {
+  test('@includeActiveQueryParams: all of them, or the ones named', async function () {
     setupRouting(this.owner, function () {
       this.route('foo')
     })
@@ -132,16 +135,17 @@ module('Application | primitives | Link', function (hooks) {
       </template>,
     )
     await visit('/')
-    assert.deepEqual(current(), [])
+    await the(current()).should.eql([])
 
     await new LinkHarness('one').follow()
-    assert.deepEqual(current(), ['one', 'hello-2', 'plain'], 'the path alone, for plain')
+    // the path alone, for plain
+    await the(current()).should.eql(['one', 'hello-2', 'plain'])
     await new LinkHarness('two').follow()
-    assert.deepEqual(current(), ['two', 'plain'])
+    await the(current()).should.eql(['two', 'plain'])
     await a11yAudit()
   })
 
-  test('dynamic segments', async function (assert) {
+  test('dynamic segments', async function () {
     setupRouting(this.owner, function () {
       this.route('post', { path: '/posts/:id' })
     })
@@ -155,13 +159,13 @@ module('Application | primitives | Link', function (hooks) {
       </template>,
     )
     await visit('/posts/1')
-    assert.deepEqual(current(), ['one'])
+    await the(current()).should.eql(['one'])
     await new LinkHarness('two').follow()
-    assert.deepEqual(current(), ['two'])
+    await the(current()).should.eql(['two'])
     await a11yAudit()
   })
 
-  test('an @href on another origin is an ExternalLink, never active', async function (assert) {
+  test('an @href on another origin is an ExternalLink, never active', async function () {
     setupRouting(this.owner, function () {})
     this.owner.register(
       'template:application',
@@ -182,15 +186,19 @@ module('Application | primitives | Link', function (hooks) {
     )
     await visit('/')
     const mdn = new LinkHarness('mdn')
-    assert.dom(mdn.element).hasAttribute('data-test-jn', 'link').hasClass('ref')
-    assert.true(mdn.opensInNewTab && mdn.isIsolated, 'opens a new tab, isolated')
-    assert.strictEqual(mdn.text, 'MDN ↗', 'yields isExternal, and never isActive')
-    assert.false(mdn.isCurrent)
+    await mdn.attributeOf('element', 'data-test-jn').should.equal('link')
+    await mdn.classesOf('element').should.include('ref')
+    // opens a new tab, isolated
+    await the(mdn.opensInNewTab && mdn.isIsolated).should.be.true()
+    // yields isExternal, and never isActive
+    await mdn.read('text').should.equal('MDN ↗')
+    await mdn.read('isCurrent').should.be.false()
 
     const home = new LinkHarness('home')
-    assert.false(home.opensInNewTab)
-    assert.strictEqual(home.text, 'Home (here)', 'yields isActive')
-    assert.strictEqual(home.href, '/')
+    await home.read('opensInNewTab').should.be.false()
+    // yields isActive
+    await home.read('text').should.equal('Home (here)')
+    await home.read('href').should.equal('/')
     await a11yAudit()
   })
 })

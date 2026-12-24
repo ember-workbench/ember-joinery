@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Joinery's view of upstream: shadcn-ui/ui and ember-primitives at the commits pinned in
-// upstream.json (see "Parity and upstream watch" in JOINERY_PLAN.md).
+// upstream.json (see "Parity and upstream watch" in docs/prd/2026-11-11-joinery-plan/index.html).
 //
 //   node scripts/upstream.mjs fetch              sparse, shallow clones of the pins into .upstream/
 //   node scripts/upstream.mjs inventory          writes upstream/inventory.json from .upstream/
@@ -551,7 +551,7 @@ function componentForExample(name, inventory) {
 
 /**
  * ember-primitives' modules (a file under `src/` by its name, or a folder) and the Joinery
- * components that cover them, from "ember-primitives parity" in JOINERY_PLAN.md: shadcn's page
+ * components that cover them, from "ember-primitives parity" in docs/prd/2026-11-11-joinery-plan/index.html: shadcn's page
  * name where Joinery's component has one, and otherwise the `@ember-joinery/primitives` subpath.
  * A module that isn't listed is reported as new.
  */

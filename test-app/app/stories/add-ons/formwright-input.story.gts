@@ -6,7 +6,8 @@ import { createStoryActions, createStoryProps } from '@jig-ts/ember'
 // Registers Joinery's controls and layouts with Formwright, as an app does once at boot.
 setupJoineryForms()
 
-const model = { value: 'ada_lovelace' as string | number | null }
+// A loose model: the story picks the control at runtime, so no one control's value types the path.
+const model: Record<string, unknown> = { value: 'ada_lovelace' }
 
 export const story = {
   name: 'Joinery Add-ons/Formwright/Input',

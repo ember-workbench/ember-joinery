@@ -5,37 +5,48 @@ import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { RatingHarness, tab } from '@ember-joinery/test-support'
 import RatingDemo from 'docs-app/examples/rating-demo'
 
+/** The rating, with the caption around it that says the value. */
+class RecipeRating extends RatingHarness {
+  get caption(): HTMLElement {
+    return this.element.parentElement!
+  }
+}
+
 module('Example | rating-demo', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a half rating, three and a half stars to start; a click or the arrows rate', async function (assert) {
+  test('a half rating, three and a half stars to start; a click or the arrows rate', async function () {
     await render(<template><RatingDemo /></template>)
-    const recipe = new RatingHarness()
+    const recipe = new RecipeRating()
 
-    assert.strictEqual(recipe.label, 'Rate this recipe')
-    assert.strictEqual(recipe.total, 10, 'an item for each half star')
-    assert.strictEqual(recipe.value, 3.5)
-    assert.strictEqual(recipe.labelOf(4.5), '4.5 stars')
-    assert.dom(recipe.element.parentElement!).containsText('3.5 out of 5')
+    await recipe.read('label').should.equal('Rate this recipe')
+    // an item for each half star
+    await recipe.read('total').should.equal(10)
+    await recipe.read('value').should.equal(3.5)
+    await recipe.read('labelOf', 4.5).should.equal('4.5 stars')
+    await recipe.textOf('caption').should.include('3.5 out of 5')
 
     await recipe.select(2)
-    assert.strictEqual(recipe.value, 2)
-    assert.dom(recipe.element.parentElement!).containsText('2 out of 5')
+    await recipe.read('value').should.equal(2)
+    await recipe.textOf('caption').should.include('2 out of 5')
 
     await recipe.focus()
-    assert.strictEqual(recipe.focused, 2, 'focus on the picked half star')
+    // focus on the picked half star
+    await recipe.read('focused').should.equal(2)
     await recipe.press('ArrowRight')
-    assert.strictEqual(recipe.value, 2.5, 'by half a star')
+    // by half a star
+    await recipe.read('value').should.equal(2.5)
     await recipe.select(2.5)
-    assert.strictEqual(recipe.value, 0, 'picking it again clears it')
+    // picking it again clears it
+    await recipe.read('value').should.equal(0)
     await a11yAudit()
   })
 
-  test('Tab reaches the picked half star', async function (assert) {
+  test('Tab reaches the picked half star', async function () {
     await render(<template><RatingDemo /></template>)
     const recipe = new RatingHarness()
     await tab()
-    assert.strictEqual(recipe.focused, 3.5)
+    await recipe.read('focused').should.equal(3.5)
     await a11yAudit()
   })
 })

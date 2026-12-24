@@ -1,10 +1,11 @@
 import { module, test } from 'qunit'
-import { find, findAll, render, visit } from '@ember/test-helpers'
+import { render, visit } from '@ember/test-helpers'
 import { setupApplicationTest, setupRenderingTest } from 'ember-qunit'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import * as ember from '@ember-joinery/ember'
 import * as testSupport from '@ember-joinery/test-support'
-import { ButtonHarness } from '@ember-joinery/test-support'
+import { ButtonHarness, the } from '@ember-joinery/test-support'
+import { PageHarness } from '../helpers/harnesses'
 
 /** Every cascade layer the page's style sheets declare, in order. */
 function declaredLayers() {
@@ -34,51 +35,53 @@ function declaredLayers() {
 module('Acceptance | smoke', function (hooks) {
   setupApplicationTest(hooks)
 
-  test('Joinery loads next to Tailwind, between its base and its utilities', async function (assert) {
+  test('Joinery loads next to Tailwind, between its base and its utilities', async function () {
     await visit('/')
+    const page = new PageHarness()
 
-    assert.dom('h1').hasText('Joinery in a Tailwind app')
-    assert.strictEqual(typeof ember, 'object', '@ember-joinery/ember imports')
-    assert.strictEqual(typeof testSupport, 'object', '@ember-joinery/test-support imports')
+    await page.textOf('heading').should.equal('Joinery in a Tailwind app')
+    // @ember-joinery/ember imports
+    await the(typeof ember).should.equal('object')
+    // @ember-joinery/test-support imports
+    await the(typeof testSupport).should.equal('object')
 
     // Tailwind compiled the classes the templates use.
-    assert.strictEqual(getComputedStyle(find('h1')).fontWeight, '700', 'font-bold applies')
+    // font-bold applies
+    await page.styleOf('heading', 'font-weight').should.equal('700')
 
     // The first declaration of a layer fixes its place. Joinery's comes after `base`, so
     // preflight's resets don't undo its rules, and before `utilities`, so a utility class on a
     // component overrides them.
     const layers = declaredLayers()
     const at = name => layers.indexOf(name)
-    assert.true(layers.includes('joinery'), 'joinery.css is loaded')
-    assert.true(
-      at('base') !== -1 && at('base') < at('joinery'),
-      `joinery is declared after base: ${layers.join(', ')}`,
-    )
-    assert.true(
-      at('joinery') < at('utilities'),
-      `joinery is declared before utilities: ${layers.join(', ')}`,
-    )
+    // joinery.css is loaded
+    await the(layers).should.include('joinery')
+    // joinery is declared after base
+    await the(at('base') !== -1 && at('base') < at('joinery')).should.be.true()
+    // joinery is declared before utilities
+    await the(at('joinery') < at('utilities')).should.be.true()
 
     await a11yAudit()
   })
 
-  test("tailwind.css maps the tokens, and a utility class overrides a component's style", async function (assert) {
+  test("tailwind.css maps the tokens, and a utility class overrides a component's style", async function () {
     await visit('/')
+    const page = new PageHarness()
     const save = new ButtonHarness('save')
-    assert.strictEqual(getComputedStyle(save.element).height, '32px', 'joinery.css styles it')
+    // joinery.css styles it
+    await save.styleOf('element', 'height').should.equal('32px')
 
     // text-muted-foreground is shadcn's token, through tailwind.css's @theme inline.
-    const muted = getComputedStyle(document.documentElement).getPropertyValue('--muted-foreground')
-    assert.ok(muted.trim().startsWith('oklch'), 'tokens.css is loaded')
-    assert.notStrictEqual(
-      getComputedStyle(find('main > p')).color,
-      'rgb(0, 0, 0)',
-      'text-muted-foreground',
-    )
+    const muted = await page.styleOf(document.documentElement, '--muted-foreground')
+    // tokens.css is loaded
+    await the(muted.trim().startsWith('oklch')).should.be.true()
+    // text-muted-foreground
+    await page.styleOf('intro', 'color').should.not.equal('rgb(0, 0, 0)')
 
     const up = new ButtonHarness('up')
-    const radius = Number.parseFloat(getComputedStyle(up.element).borderTopLeftRadius)
-    assert.ok(radius > 1000, `rounded-full beats the style's radius (${radius}px)`)
+    const radius = Number.parseFloat(await up.styleOf('element', 'border-top-left-radius'))
+    // rounded-full beats the style's radius
+    await the(radius).should.be.above(1000)
     await a11yAudit()
   })
 })
@@ -86,7 +89,7 @@ module('Acceptance | smoke', function (hooks) {
 module('Rendering | the cascade', function (hooks) {
   setupRenderingTest(hooks)
 
-  test("preflight doesn't undo Joinery's rules, and utilities override them", async function (assert) {
+  test("preflight doesn't undo Joinery's rules, and utilities override them", async function () {
     // A rule as joinery.css writes them: zero specificity, in Joinery's layer. Preflight sets
     // padding 0, radius 0 and a transparent background on every button, in `base`.
     const style = document.createElement('style')
@@ -101,14 +104,20 @@ module('Rendering | the cascade', function (hooks) {
           <button type="button" class="probe rounded-none p-1">Overridden</button>
         </template>,
       )
-      const [plain, overridden] = findAll('button').map(button => getComputedStyle(button))
+      const page = new PageHarness()
+      const [plain, overridden] = page.buttons
 
-      assert.strictEqual(plain.paddingTop, '16px', 'padding survives preflight')
-      assert.strictEqual(plain.borderTopLeftRadius, '6px', 'radius survives preflight')
-      assert.strictEqual(plain.backgroundColor, 'rgb(10, 20, 30)', 'background survives preflight')
+      // padding survives preflight
+      await page.styleOf(plain, 'padding-top').should.equal('16px')
+      // radius survives preflight
+      await page.styleOf(plain, 'border-top-left-radius').should.equal('6px')
+      // background survives preflight
+      await page.styleOf(plain, 'background-color').should.equal('rgb(10, 20, 30)')
 
-      assert.strictEqual(overridden.paddingTop, '4px', 'p-1 overrides the padding')
-      assert.strictEqual(overridden.borderTopLeftRadius, '0px', 'rounded-none overrides the radius')
+      // p-1 overrides the padding
+      await page.styleOf(overridden, 'padding-top').should.equal('4px')
+      // rounded-none overrides the radius
+      await page.styleOf(overridden, 'border-top-left-radius').should.equal('0px')
     } finally {
       style.remove()
     }

@@ -1,15 +1,15 @@
 # Ids
 
-ARIA ties elements together by `id`: a label to its input, a trigger to the content it
+ARIA ties elements together by `id`. It ties a label to its input, a trigger to the content it
 controls, a dialog to its title. `idFor` gives each of a component's parts an id of its own.
 
 <Example @name="id-label" @title="A label and a hint" />
 
 ## Usage
 
-`idFor(object, part?)` gives an object an id for its whole life, made the first time it is
-asked for, and derives its parts' ids from it. A component names every part this way, and
-lets your `@id` win:
+`idFor(object, part?)` gives an object an id for its whole life. It makes the id the first time
+that you ask for it. It derives the ids of the object's parts from that id. A component names
+every part this way, and your `@id` wins:
 
 ```gts
 import Component from '@glimmer/component'
@@ -32,7 +32,7 @@ class Dialog extends Component {
 It works in a template too, as a helper: `id={{idFor this "title"}}`.
 
 For a one-off id with no object to keep it, use Ember's built-in `uniqueId`, from
-`@ember/helper`; Joinery doesn't add its own:
+`@ember/helper`. Joinery does not add its own:
 
 ```gts
 import { uniqueId } from '@ember/helper'
@@ -51,5 +51,6 @@ import { uniqueId } from '@ember/helper'
 | ---------------------- | ------------------------------------------------------------- |
 | `idFor(object, part?)` | The object's own id, or `<its id>-<part>`; the same each call |
 
-Ids are `jn-1`, `jn-2`… and unique on the page. Don't depend on their numbers: they follow the
-order things render. Tests find parts by their `data-test-jn-part`, never by id.
+Ids are `jn-1`, `jn-2`… and are unique on the page. Do not depend on their numbers, because they
+follow the order in which things render. Tests find parts by their `data-test-jn-part`, never by
+id.

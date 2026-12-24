@@ -1,9 +1,9 @@
 # Store
 
-One instance of a class per context: per component, per route, or per any other object. Repeat
-calls return the same instance, and it is destroyed with its context. Ask with
-the owner itself and the whole app shares one, which is what [`service`](/primitives/service.md)
-does.
+One instance of a class for each context: for each component, each route, or any other object.
+Repeat calls return the same instance. Ember destroys the instance with its context. If you ask
+with the owner itself, the whole app shares one instance. [`service`](/primitives/service.md)
+does that.
 
 <Example @name="store-drafts" @title="A draft per reply box" />
 
@@ -26,11 +26,11 @@ class Reply extends Component {
 }
 ```
 
-The class is constructed with the context's owner, and the instance gets that owner, so
-`@service` injections work in it (after its constructor). A context with no owner (a plain
-class of your own) gets an instance all the same, constructed with nothing. For cleanup, call
+Joinery constructs the class with the context's owner, and sets that owner on the instance. Thus
+`@service` injections work in it (after its constructor). A context with no owner (a plain class
+of your own) also gets an instance, constructed with nothing. For cleanup, call
 `registerDestructor(this, …)` in the constructor: it runs when the context is destroyed. A
-function in place of the class makes the instance itself, once per context:
+function in place of the class makes the instance itself, once for each context:
 `createStore(this, () => new Draft('Untitled'))`. The class (or function) is the key, so two
 arrow functions that do the same thing make two instances.
 

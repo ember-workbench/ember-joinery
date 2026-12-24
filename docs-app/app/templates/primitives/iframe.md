@@ -1,8 +1,8 @@
 # Iframe
 
-`inIframe()` says whether the page is running inside a frame (an `<iframe>`, or an embed on
-another site), and `notInIframe()` the opposite. Both work in JavaScript and in templates. They
-are ember-primitives' `inIframe` and `notInIframe`.
+`inIframe()` tells if the page runs inside a frame (an `<iframe>`, or an embed on another site).
+`notInIframe()` tells the opposite. Both work in JavaScript and in templates. They are
+ember-primitives' `inIframe` and `notInIframe`.
 
 <Example @name="iframe-embedded" @title="A notice for embedded pages" />
 

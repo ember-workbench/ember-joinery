@@ -1,13 +1,5 @@
 import { Questionnaire, toast } from '@ember-joinery/ember'
 
-const items = [
-  {
-    choices: [{ value: 'incremental' }, { value: 'module' }, { value: 'rewrite' }],
-    name: 'approach',
-    required: true,
-  },
-]
-
 function handleSubmit(event: SubmitEvent) {
   event.preventDefault()
 
@@ -19,13 +11,7 @@ function handleSubmit(event: SubmitEvent) {
 }
 
 <template>
-  <Questionnaire
-    class="mx-auto max-w-md"
-    @items={{items}}
-    @shortcuts="letters"
-    @onSubmit={{handleSubmit}}
-    as |q|
-  >
+  <Questionnaire class="mx-auto max-w-md" @shortcuts="letters" @onSubmit={{handleSubmit}} as |q|>
     <q.Item @name="approach" @required={{true}} as |i|>
       <i.Title>
         How should the agent approach this refactor?

@@ -1,6 +1,6 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
-import { find, render, settled } from '@ember/test-helpers'
+import { render, settled } from '@ember/test-helpers'
 import { tracked } from '@glimmer/tracking'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import {
@@ -10,6 +10,12 @@ import {
   lockScroll,
   scrollLock,
 } from '@ember-joinery/primitives/scroll-lock'
+import { the } from '@ember-joinery/test-support'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
+import { BodyHarness } from 'test-app/tests/helpers/harnesses/primitives/scroll-lock'
+
+/** The test's own element with `data-test-<id>`. */
+const element = (id: string) => new FixtureHarness(id).element
 
 /** A wheel turned over an element; returns whether the page cancelled it. */
 function wheel(element: Element, deltaY: number, init: { ctrlKey?: boolean } = {}): boolean {
@@ -48,7 +54,7 @@ module('Integration | primitives | scroll-lock', function (hooks) {
   // A text selection someone left would count as a drag that selects, not a scroll.
   hooks.beforeEach(() => document.getSelection()?.removeAllRanges())
 
-  test('lockScroll takes the scrollbar away and puts everything back', async function (assert) {
+  test('lockScroll takes the scrollbar away and puts everything back', async function () {
     await render(
       <template>
         <p data-test-page>Page</p>
@@ -59,30 +65,29 @@ module('Integration | primitives | scroll-lock', function (hooks) {
     const gap = Math.max(0, window.innerWidth - document.documentElement.clientWidth)
 
     const lock = lockScroll(document)
-    assert.true(isScrollLocked())
-    assert.dom(body).hasAttribute(SCROLL_LOCKED, '1')
-    assert.strictEqual(body.style.getPropertyValue('overflow'), 'hidden')
-    assert.strictEqual(body.style.getPropertyPriority('overflow'), 'important')
-    assert.strictEqual(
-      body.style.getPropertyValue('margin-right'),
-      `${3 + gap}px`,
-      'the margin makes up for the scrollbar',
-    )
-    assert.strictEqual(body.style.getPropertyValue(REMOVED_SCROLLBAR_SIZE), `${gap}px`)
+    await the(isScrollLocked()).should.be.true()
+    await new BodyHarness().attributeOf('element', SCROLL_LOCKED).should.equal('1')
+    await the(body.style.getPropertyValue('overflow')).should.equal('hidden')
+    await the(body.style.getPropertyPriority('overflow')).should.equal('important')
+    // the margin makes up for the scrollbar
+    await the(body.style.getPropertyValue('margin-right')).should.equal(`${3 + gap}px`)
+    await the(body.style.getPropertyValue(REMOVED_SCROLLBAR_SIZE)).should.equal(`${gap}px`)
 
     lock.release()
-    assert.false(isScrollLocked())
-    assert.dom(body).doesNotHaveAttribute(SCROLL_LOCKED)
-    assert.strictEqual(body.style.getPropertyValue('overflow'), '')
-    assert.strictEqual(body.style.getPropertyValue('margin-right'), '3px', 'its own came back')
-    assert.strictEqual(body.style.getPropertyValue(REMOVED_SCROLLBAR_SIZE), '')
+    await the(isScrollLocked()).should.be.false()
+    await new BodyHarness().attributeOf('element', SCROLL_LOCKED).should.be.null()
+    await the(body.style.getPropertyValue('overflow')).should.equal('')
+    // its own came back
+    await the(body.style.getPropertyValue('margin-right')).should.equal('3px')
+    await the(body.style.getPropertyValue(REMOVED_SCROLLBAR_SIZE)).should.equal('')
     lock.release()
-    assert.false(isScrollLocked(), 'releasing twice does nothing')
+    // releasing twice does nothing
+    await the(isScrollLocked()).should.be.false()
     body.style.removeProperty('margin-right')
     await a11yAudit()
   })
 
-  test('locks stack, and the page scrolls again when the last ends', async function (assert) {
+  test('locks stack, and the page scrolls again when the last ends', async function () {
     await render(
       <template>
         <p>Page</p>
@@ -90,16 +95,17 @@ module('Integration | primitives | scroll-lock', function (hooks) {
     )
     const first = lockScroll(document)
     const second = lockScroll(document)
-    assert.dom(document.body).hasAttribute(SCROLL_LOCKED, '2')
+    const body = new BodyHarness()
+    await body.attributeOf('element', SCROLL_LOCKED).should.equal('2')
     first.release()
-    assert.dom(document.body).hasAttribute(SCROLL_LOCKED, '1')
-    assert.strictEqual(document.body.style.getPropertyValue('overflow'), 'hidden')
+    await body.attributeOf('element', SCROLL_LOCKED).should.equal('1')
+    await the(document.body.style.getPropertyValue('overflow')).should.equal('hidden')
     second.release()
-    assert.dom(document.body).doesNotHaveAttribute(SCROLL_LOCKED)
+    await body.attributeOf('element', SCROLL_LOCKED).should.be.null()
     await a11yAudit()
   })
 
-  test('a wheel does nothing outside its shards, and scrolls inside them to their ends', async function (assert) {
+  test('a wheel does nothing outside its shards, and scrolls inside them to their ends', async function () {
     await render(
       <template>
         <p data-test-page>Page</p>
@@ -109,27 +115,36 @@ module('Integration | primitives | scroll-lock', function (hooks) {
         <div data-test-short style="height: 50px; overflow-y: auto" tabindex="0">Short</div>
       </template>,
     )
-    const panel = find('[data-test-panel]')!
-    const lock = lockScroll(document, { inside: [panel, find('[data-test-short]')] })
+    const panel = element('panel')
+    const lock = lockScroll(document, { inside: [panel, element('short')] })
 
-    assert.true(wheel(find('[data-test-page]')!, 100), 'outside: cancelled')
-    assert.false(wheel(find('[data-test-long]')!, 100), 'inside, with room below: it scrolls')
-    assert.true(wheel(panel, -100), 'at the top, scrolling up: cancelled, so the page stays')
+    // outside: cancelled
+    await the(wheel(element('page'), 100)).should.be.true()
+    // inside, with room below: it scrolls
+    await the(wheel(element('long'), 100)).should.be.false()
+    // at the top, scrolling up: cancelled, so the page stays
+    await the(wheel(panel, -100)).should.be.true()
     panel.scrollTop = panel.scrollHeight
-    assert.false(wheel(panel, -100), 'with room above: it scrolls')
-    assert.true(wheel(panel, 100), 'at the bottom, scrolling down: cancelled')
-    assert.true(wheel(find('[data-test-short]')!, 100), 'a shard with nothing to scroll: cancelled')
-    assert.false(wheel(find('[data-test-page]')!, 100, { ctrlKey: true }), 'a pinch still zooms')
+    // with room above: it scrolls
+    await the(wheel(panel, -100)).should.be.false()
+    // at the bottom, scrolling down: cancelled
+    await the(wheel(panel, 100)).should.be.true()
+    // a shard with nothing to scroll: cancelled
+    await the(wheel(element('short'), 100)).should.be.true()
+    // a pinch still zooms
+    await the(wheel(element('page'), 100, { ctrlKey: true })).should.be.false()
 
     lock.update({ inside: [panel], allowPinchZoom: false })
-    assert.true(wheel(find('[data-test-page]')!, 100, { ctrlKey: true }), 'unless it may not')
+    // unless it may not
+    await the(wheel(element('page'), 100, { ctrlKey: true })).should.be.true()
 
     lock.release()
-    assert.false(wheel(find('[data-test-page]')!, 100), 'released: nothing is cancelled')
+    // released: nothing is cancelled
+    await the(wheel(element('page'), 100)).should.be.false()
     await a11yAudit()
   })
 
-  test('a finger does the same', async function (assert) {
+  test('a finger does the same', async function () {
     await render(
       <template>
         <p data-test-page>Page</p>
@@ -138,19 +153,23 @@ module('Integration | primitives | scroll-lock', function (hooks) {
         </div>
       </template>,
     )
-    const panel = find('[data-test-panel]')!
+    const panel = element('panel')
     const lock = lockScroll(document, { inside: () => [panel] })
-    assert.true(drag(find('[data-test-page]')!, 100, 50), 'outside: cancelled')
-    assert.false(drag(panel, 100, 50), 'a drag up scrolls the panel down')
-    assert.true(drag(panel, 50, 100), 'at the top, a drag down is cancelled')
+    // outside: cancelled
+    await the(drag(element('page'), 100, 50)).should.be.true()
+    // a drag up scrolls the panel down
+    await the(drag(panel, 100, 50)).should.be.false()
+    // at the top, a drag down is cancelled
+    await the(drag(panel, 50, 100)).should.be.true()
     document.getSelection()!.selectAllChildren(panel)
-    assert.false(drag(panel, 50, 100), 'but a drag that selects text in it is left alone')
+    // but a drag that selects text in it is left alone
+    await the(drag(panel, 50, 100)).should.be.false()
     document.getSelection()!.removeAllRanges()
     lock.release()
     await a11yAudit()
   })
 
-  test('the newest lock decides what scrolls', async function (assert) {
+  test('the newest lock decides what scrolls', async function () {
     await render(
       <template>
         <div data-test-a style="height: 50px; overflow-y: auto" tabindex="0"><div
@@ -161,26 +180,29 @@ module('Integration | primitives | scroll-lock', function (hooks) {
           ></div></div>
       </template>,
     )
-    const a = find('[data-test-a]')!
-    const b = find('[data-test-b]')!
+    const a = element('a')
+    const b = element('b')
     const under = lockScroll(document, { inside: [a] })
     const over = lockScroll(document, { inside: [b] })
-    assert.true(wheel(a, 100), "the lock underneath's shard doesn't scroll")
-    assert.false(wheel(b, 100), "the newest lock's does")
+    // the lock underneath's shard doesn't scroll
+    await the(wheel(a, 100)).should.be.true()
+    // the newest lock's does
+    await the(wheel(b, 100)).should.be.false()
     over.release()
-    assert.false(wheel(a, 100), 'once it ends, the one underneath decides again')
+    // once it ends, the one underneath decides again
+    await the(wheel(a, 100)).should.be.false()
     under.release()
     await a11yAudit()
   })
 
-  test('{{scrollLock}} locks while its element is rendered; the element and its shards scroll', async function (assert) {
+  test('{{scrollLock}} locks while its element is rendered; the element and its shards scroll', async function () {
     class State {
       @tracked shown = true
       @tracked enabled = true
     }
     const state = new State()
     // Read when a wheel turns, so the panel can render after the lock starts.
-    const shards = () => [find('[data-test-panel]')]
+    const shards = () => [element('panel')]
     await render(
       <template>
         <div data-test-panel style="height: 50px; overflow-y: auto" tabindex="0">
@@ -196,21 +218,25 @@ module('Integration | primitives | scroll-lock', function (hooks) {
         {{/if}}
       </template>,
     )
-    assert.true(isScrollLocked())
-    assert.false(wheel(find('[data-test-overlay]')!, 100), 'its own element scrolls')
-    assert.false(wheel(find('[data-test-panel]')!, 100), 'and so do its shards')
-    assert.true(wheel(document.body, 100))
+    await the(isScrollLocked()).should.be.true()
+    // its own element scrolls
+    await the(wheel(element('overlay'), 100)).should.be.false()
+    // and so do its shards
+    await the(wheel(element('panel'), 100)).should.be.false()
+    await the(wheel(document.body, 100)).should.be.true()
 
     state.enabled = false
     await settled()
-    assert.false(isScrollLocked(), 'enabled=false lifts it')
+    // enabled=false lifts it
+    await the(isScrollLocked()).should.be.false()
     state.enabled = true
     await settled()
-    assert.true(isScrollLocked())
+    await the(isScrollLocked()).should.be.true()
 
     state.shown = false
     await settled()
-    assert.false(isScrollLocked(), 'gone with its element')
+    // gone with its element
+    await the(isScrollLocked()).should.be.false()
     await a11yAudit()
   })
 })

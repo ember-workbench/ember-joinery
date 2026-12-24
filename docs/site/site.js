@@ -167,3 +167,53 @@ if (profile) {
     }
   })
 }
+
+// ---- the shells ----------------------------------------------------------------------------
+
+const shellFrames = [...document.querySelectorAll('[data-site-shell-frame]')]
+const shellGlass = document.querySelector('[data-site-shell-glass]')
+const shellPhone = document.querySelector('[data-site-shell-phone]')
+const shellName = document.querySelector('[data-site-shell-name]')
+const isPressed = button => button?.getAttribute('aria-pressed') === 'true'
+
+/** A shell's address on the guide's parity route: the whole page, as glass and dark or not. */
+function shellAddress(name) {
+  const query = new URLSearchParams({ block: 'true' })
+  if (isPressed(shellGlass)) query.set('material', 'glass')
+  if (root.classList.contains('dark')) query.set('theme', 'dark')
+  return `guide/parity/${name}?${query}`
+}
+
+/** The shell a frame shows: the name in its address. */
+const shellOf = frame => /parity\/([a-z0-9-]+)/.exec(frame.getAttribute('src'))?.[1]
+
+/** Shows every frame's shell again, as the controls now ask. A frame not yet loaded stays lazy. */
+function showShells() {
+  for (const frame of shellFrames) {
+    const address = shellAddress(shellOf(frame))
+    if (frame.getAttribute('src') !== address) frame.setAttribute('src', address)
+    frame.toggleAttribute('data-phone', isPressed(shellPhone))
+  }
+}
+
+for (const toggle of [shellGlass, shellPhone]) {
+  toggle?.addEventListener('click', () => {
+    toggle.setAttribute('aria-pressed', String(!isPressed(toggle)))
+    showShells()
+  })
+}
+
+// The preview on the home page: a button for each family shows one of its shells.
+const shellPicks = [...document.querySelectorAll('[data-site-shell]')]
+for (const pick of shellPicks) {
+  pick.addEventListener('click', () => {
+    for (const other of shellPicks) other.setAttribute('aria-pressed', String(other === pick))
+    const [frame] = shellFrames
+    frame.setAttribute('src', shellAddress(pick.dataset.siteShell))
+    if (shellName) shellName.textContent = pick.dataset.siteShell
+  })
+}
+
+// The frames follow the page's light or dark scheme.
+new MutationObserver(showShells).observe(root, { attributes: true, attributeFilter: ['class'] })
+if (shellFrames.length > 0) showShells()

@@ -8,14 +8,15 @@ import TraceStatic from 'docs-app/examples/trace-static'
 module('Example | trace-static', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('one line on its own, read as text', async function (assert) {
+  test('one line on its own, read as text', async function () {
     await render(<template><TraceStatic /></template>)
     const trace = new TraceHarness()
-    assert.deepEqual(trace.titles, ['Created branch fix/frozen-lockfile'])
+    await trace.read('titles').should.eql(['Created branch fix/frozen-lockfile'])
     const line = new TraceLineHarness()
-    assert.strictEqual(line.control, null, 'nothing wraps it, so it is not a tab stop')
-    assert.strictEqual(line.icons.length, 1)
-    assert.strictEqual(line.status, null)
+    // nothing wraps it, so it is not a tab stop
+    await line.read('control').should.be.null()
+    await line.read('icons').should.have.length(1)
+    await line.read('status').should.be.null()
     await a11yAudit()
   })
 })

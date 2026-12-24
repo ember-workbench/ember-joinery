@@ -1,10 +1,10 @@
 import Component from '@glimmer/component'
 import { on } from '@ember/modifier'
-import type { ControlSignature } from '@ember-formwright/ember'
+import type { ControlSignature, LengthArgs } from '@ember-formwright/ember'
 import { InputGroup, textareaClasses, type InputGroupParts } from '@ember-joinery/ember'
 
 export interface TextareaControlSignature {
-  Args: ControlSignature<string>['Args'] & {
+  Args: ControlSignature<string, LengthArgs>['Args'] & {
     /**
      * The parts an `<InputGroup>` yields, to render as the group's textarea (`g.Textarea`)
      * inside it, with a count or buttons in an addon beside it.

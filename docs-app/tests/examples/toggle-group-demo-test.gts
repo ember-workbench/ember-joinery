@@ -8,20 +8,22 @@ import ToggleGroupDemo from 'docs-app/examples/toggle-group-demo'
 module('Example | toggle-group-demo', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('three outline toggles, any of them on', async function (assert) {
+  test('three outline toggles, any of them on', async function () {
     await render(<template><ToggleGroupDemo /></template>)
     const group = new ToggleGroupHarness()
-    assert.strictEqual(group.type, 'multiple')
-    assert.strictEqual(group.variant, 'outline')
-    assert.deepEqual(group.itemValues, ['bold', 'italic', 'strikethrough'])
-    assert.strictEqual(group.label('strikethrough'), 'Toggle strikethrough')
+    await group.read('type').should.equal('multiple')
+    await group.read('variant').should.equal('outline')
+    await group.read('itemValues').should.eql(['bold', 'italic', 'strikethrough'])
+    await group.read('label', 'strikethrough').should.equal('Toggle strikethrough')
     await tab()
-    assert.strictEqual(group.focused, 'bold', 'Tab enters on the first item')
+    // Tab enters on the first item
+    await group.read('focused').should.equal('bold')
     await group.press('ArrowRight')
-    assert.strictEqual(group.focused, 'italic', 'the arrows move between them')
+    // the arrows move between them
+    await group.read('focused').should.equal('italic')
     await group.toggle('bold')
     await group.toggle('italic')
-    assert.deepEqual(group.value, ['bold', 'italic'])
+    await group.read('value').should.eql(['bold', 'italic'])
     await a11yAudit()
   })
 })

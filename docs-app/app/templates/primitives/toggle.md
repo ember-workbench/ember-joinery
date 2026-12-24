@@ -1,8 +1,7 @@
 # Toggle
 
-A two-state button that can be either on or off. It is Radix's `Toggle`, and covers
-ember-primitives' too. It has no styles; the styled [Toggle](/components/toggle.md) is built on
-it.
+A two-state button that can be either on or off. It is Radix's `Toggle`, and also covers
+ember-primitives'. It has no styles. The styled [Toggle](/components/toggle.md) uses it.
 
 <Example @name="toggle-headless" @title="A toggle of your own" />
 
@@ -18,14 +17,14 @@ import { Toggle } from '@ember-joinery/primitives/toggle'
 </template>
 ```
 
-It renders a `<button type="button">` with `aria-pressed` and `data-state` (`on` or `off`),
-which a click, `Enter` or `Space` flips. The state is controlled (`@pressed`,
-`@onPressedChange`) or not (`@defaultPressed`), and the block is given it. ember-primitives'
-`@onChange(value, pressed)` is `@onPressedChange(pressed)` here; for a set of toggles sharing a
-value, use [Toggle Group](/primitives/toggle-group.md).
+It renders a `<button type="button">` with `aria-pressed` and `data-state` (`on` or `off`). A
+click, `Enter` or `Space` flips it. The state is controlled (`@pressed`, `@onPressedChange`) or
+not (`@defaultPressed`), and the block gets it. ember-primitives' `@onChange(value, pressed)` is
+`@onPressedChange(pressed)` here. For a set of toggles that share a value, use [Toggle
+Group](/primitives/toggle-group.md).
 
 For an element of your own, `toggleSpec({ pressed, disabled, onPressedChange })` is what a
-toggle puts on its element, for a `part()` modifier, and `toggleStateAttributes()` its ARIA
+toggle puts on its element, for a `part()` modifier. `toggleStateAttributes()` gives its ARIA
 and data attributes:
 
 ```ts
@@ -44,7 +43,7 @@ The styled package exports that modifier, with the styles, as `asToggle`.
 | `@defaultPressed`  | `boolean`                    | `false`  | Whether it starts pressed, uncontrolled             |
 | `@pressed`         | `boolean`                    |          | Whether it is pressed, controlled                   |
 | `@onPressedChange` | `(pressed: boolean) => void` |          | Called with each new state a press asks for         |
-| `@disabled`        | `boolean`                    | `false`  | Whether it can't be pressed (`data-disabled` too)   |
+| `@disabled`        | `boolean`                    | `false`  | Whether it cannot be pressed (`data-disabled` too)  |
 | `@as`              | tag name                     | `button` | The tag to render                                   |
 | `@name`            | `string`                     |          | Its name, for `ToggleHarness` (`data-test-jn-name`) |
 
@@ -58,7 +57,7 @@ import { ToggleHarness } from '@ember-joinery/test-support'
 
 const toggle = new ToggleHarness()
 await toggle.toggle()
-assert.strictEqual(toggle.state, 'on')
+await toggle.read('state').should.equal('on')
 ```
 
 See the styled [Toggle](/components/toggle.md#testing) for every member.

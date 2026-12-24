@@ -1,6 +1,6 @@
 # Breadcrumb
 
-Displays the path to the current resource using a hierarchy of links.
+Shows the path to the current resource with a hierarchy of links.
 
 <Example @name="breadcrumb-demo" @title="Breadcrumb" />
 
@@ -10,17 +10,17 @@ Displays the path to the current resource using a hierarchy of links.
 pnpm add @ember-joinery/ember lucide
 ```
 
-Or copy the source into your app, to change it as your own
+Or copy the source into your app, so that you can change it
 ([Copy components](/getting-started/copy.md)):
 
 ```bash
 npx ember-joinery add breadcrumb
 ```
 
-It copies the components it uses too: Icon.
+It also copies the components that it uses: Icon.
 
-Import Joinery's CSS once (see [Installation](/getting-started/installation.md)), then the
-component where you use it:
+Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). Then import
+the component where you use it:
 
 ```gts
 import { Breadcrumb } from '@ember-joinery/ember'
@@ -92,7 +92,7 @@ We provide `<b.Ellipsis>` to show a collapsed state when the breadcrumb is too l
 ## Link component
 
 Upstream's `asChild` makes a routing library's link a crumb's link. In Joinery, put the
-`b.link` modifier on your own link, or on `LinkTo`; `<b.Link @as="…">` renders another tag.
+`b.link` modifier on your own link, or on `LinkTo`. `<b.Link @as="…">` renders another tag.
 
 ```gts
 <b.Item>
@@ -104,9 +104,8 @@ Upstream's `asChild` makes a routing library's link a crumb's link. In Joinery, 
 
 ## RTL
 
-Joinery's styles use logical properties, so a breadcrumb lays itself out right to left inside
-any element with `dir="rtl"` (see [Direction](/primitives/direction.md)), and its chevrons
-point left.
+Joinery's styles use logical properties. Inside an element with `dir="rtl"`, the breadcrumb lays
+out from right to left (see [Direction](/primitives/direction.md)). Its chevrons point left.
 
 <Example @name="breadcrumb-rtl" @title="RTL" @dir="rtl" />
 
@@ -121,9 +120,9 @@ The root navigation element that wraps all breadcrumb parts.
 | `@label` | `string` | `"breadcrumb"` | What the navigation is called (`aria-label`)            |
 | `@name`  | `string` |                | Its name, for `BreadcrumbHarness` (`data-test-jn-name`) |
 
-It renders a `<nav>` and takes attributes on it. It yields its parts, each a component and a
-modifier for an element of your own (`<LinkTo {{b.link}}>`), and each part takes `@as`, a tag
-to render instead:
+It renders a `<nav>` and takes attributes on it. It yields its parts. Each part is a component
+and also a modifier for an element of your own (`<LinkTo {{b.link}}>`). Each part takes `@as`, a
+tag to render instead:
 
 | Part          | Modifier      | Element | What it is                                                    |
 | ------------- | ------------- | ------- | ------------------------------------------------------------- |
@@ -134,8 +133,8 @@ to render instead:
 | `b.Separator` | `b.separator` | `li`    | A separator between two crumbs, which assistive tech skips    |
 | `b.Ellipsis`  | `b.ellipsis`  | `span`  | Crumbs collapsed into an ellipsis, which assistive tech skips |
 
-The modifiers on `Separator` and `Ellipsis` add their classes and ARIA; what they show is
-yours.
+The modifiers on `Separator` and `Ellipsis` add their classes and ARIA. You supply what they
+show.
 
 ### b.Separator
 
@@ -171,14 +170,14 @@ A block replaces the icon (upstream's `children`).
 | ----- | ----------------------------------------------------------------------- |
 | `Tab` | Moves focus to each link in turn; the page and the separators take none |
 
-That is the [APG breadcrumb pattern](https://www.w3.org/WAI/ARIA/apg/patterns/breadcrumb/): its
+That is the [APG breadcrumb pattern](https://www.w3.org/WAI/ARIA/apg/patterns/breadcrumb/). Its
 links are native links, which activate on `Enter`.
 
 ## Accessibility
 
-- The `nav` is a landmark named `breadcrumb` (give `@label` in your page's language), so a
-  screen reader user can jump to it. A page with two breadcrumbs names each differently.
-- The current page is marked `aria-current="page"`, as the APG pattern asks.
+- The `nav` is a landmark named `breadcrumb`, so a screen reader user can jump to it. Set
+  `@label` in the language of your page. A page with two breadcrumbs names each differently.
+- The current page has `aria-current="page"`, as the APG pattern asks.
 - The separators and the ellipsis are hidden from assistive technology, so a screen reader reads
   only the crumbs.
 
@@ -191,8 +190,8 @@ does, through its list's items and `aria-current`:
 import { BreadcrumbHarness } from '@ember-joinery/test-support'
 
 const path = new BreadcrumbHarness()
-assert.deepEqual(path.items, ['Home', 'Components', 'Breadcrumb'])
-assert.strictEqual(path.current, 'Breadcrumb')
+await path.read('items').should.eql(['Home', 'Components', 'Breadcrumb'])
+await path.read('current').should.equal('Breadcrumb')
 await path.clickLink('Components')
 ```
 

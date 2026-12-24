@@ -1,52 +1,35 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
-import { click, render } from '@ember/test-helpers'
+import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { Harness } from '@ember-joinery/test-support'
 import AsPart from 'docs-app/examples/as-part'
-
-/** The example's collapsible. Both elements are its `trigger` part, so it finds both. */
-class CollapsibleHarness extends Harness {
-  static component = 'collapsible'
-
-  /** Every element that is the trigger: the part's own button, then the link. */
-  get triggers() {
-    return this.parts('trigger')
-  }
-
-  get content() {
-    return this.part('content')
-  }
-
-  get isOpen() {
-    return this.triggers[0]!.getAttribute('aria-expanded') === 'true'
-  }
-
-  async toggle(trigger: HTMLElement) {
-    await click(trigger)
-  }
-}
+import { AsPartCollapsible } from 'docs-app/tests/helpers/harnesses/examples/as-part'
 
 module('Example | as-part', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('the part component and the part modifier are both the trigger', async function (assert) {
+  test('the part component and the part modifier are both the trigger', async function () {
     await render(<template><AsPart /></template>)
-    const collapsible = new CollapsibleHarness()
-    const [button, link] = collapsible.triggers
+    const collapsible = new AsPartCollapsible()
 
-    assert.dom(button).hasTagName('button').hasAria('expanded', 'false')
-    assert.dom(link).hasTagName('a').hasAria('expanded', 'false', 'the link is the same part')
-    assert.dom(collapsible.content).isNotVisible()
+    await collapsible.tagNameOf('button').should.equal('button')
+    await collapsible.attributeOf('button', 'aria-expanded').should.equal('false')
+    await collapsible.tagNameOf('link').should.equal('a')
+    // the link is the same part
+    await collapsible.attributeOf('link', 'aria-expanded').should.equal('false')
+    await collapsible.read('isShown').should.be.false()
 
-    await collapsible.toggle(link!)
-    assert.true(collapsible.isOpen, 'the link opened it')
-    assert.dom(collapsible.content).isVisible()
-    assert.dom(link).hasAria('expanded', 'true').hasAttribute('data-state', 'open')
+    await collapsible.pressLink()
+    // the link opened it
+    await collapsible.read('isOpen').should.be.true()
+    await collapsible.read('isShown').should.be.true()
+    await collapsible.attributeOf('link', 'aria-expanded').should.equal('true')
+    await collapsible.attributeOf('link', 'data-state').should.equal('open')
 
-    await collapsible.toggle(button!)
-    assert.false(collapsible.isOpen, 'and the button closed it')
-    assert.dom(collapsible.content).isNotVisible()
+    await collapsible.pressButton()
+    // and the button closed it
+    await collapsible.read('isOpen').should.be.false()
+    await collapsible.read('isShown').should.be.false()
     await a11yAudit()
   })
 })

@@ -8,18 +8,18 @@ import ButtonSpinner from 'docs-app/examples/button-spinner'
 module('Example | button-spinner', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('disabled buttons that show they are busy', async function (assert) {
+  test('disabled buttons that show they are busy', async function () {
     await render(<template><ButtonSpinner /></template>)
     const [generating, downloading] = ButtonHarness.findAll()
 
-    assert.strictEqual(generating!.label, 'Generating')
-    assert.true(generating!.isDisabled)
-    assert.strictEqual(generating!.find(SpinnerHarness).label, 'Loading')
+    await generating!.read('label').should.equal('Generating')
+    await generating!.read('isDisabled').should.be.true()
+    await generating!.find(SpinnerHarness).read('label').should.equal('Loading')
 
-    assert.strictEqual(downloading!.label, 'Downloading')
-    assert.strictEqual(downloading!.variant, 'secondary')
-    assert.true(downloading!.isDisabled)
-    assert.strictEqual(downloading!.find(SpinnerHarness).role, 'status')
+    await downloading!.read('label').should.equal('Downloading')
+    await downloading!.read('variant').should.equal('secondary')
+    await downloading!.read('isDisabled').should.be.true()
+    await downloading!.find(SpinnerHarness).read('role').should.equal('status')
     await a11yAudit()
   })
 })

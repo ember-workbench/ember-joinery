@@ -8,15 +8,15 @@ import ProgressDemo from 'docs-app/examples/progress-demo'
 module('Example | progress-demo', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it starts at 13%, and moves to 66% half a second later', async function (assert) {
+  test('it starts at 13%, and moves to 66% half a second later', async function () {
     await render(<template><ProgressDemo /></template>)
     const progress = new ProgressHarness()
 
-    assert.strictEqual(progress.value, 13)
-    assert.strictEqual(progress.label, 'Progress')
+    await progress.read('value').should.equal(13)
+    await progress.read('label').should.equal('Progress')
     await waitUntil(() => progress.value === 66, { timeout: 2000 })
-    assert.strictEqual(progress.valueText, '66%')
-    assert.dom(progress.indicator).hasAttribute('style', 'transform: translateX(-34%)')
+    await progress.read('valueText').should.equal('66%')
+    await progress.attributeOf('indicator', 'style').should.equal('transform: translateX(-34%)')
     await a11yAudit()
   })
 })

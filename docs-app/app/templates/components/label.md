@@ -1,6 +1,6 @@
 # Label
 
-Renders an accessible label associated with controls.
+Renders an accessible label for controls.
 
 <Example @name="label-demo" @title="Label" />
 
@@ -13,15 +13,15 @@ label, description and error handling.
 pnpm add @ember-joinery/ember
 ```
 
-Or copy the source into your app, to change it as your own
+Or copy the source into your app, so that you can change it
 ([Copy components](/getting-started/copy.md)):
 
 ```bash
 npx ember-joinery add label
 ```
 
-Import Joinery's CSS once (see [Installation](/getting-started/installation.md)), then the
-component where you use it:
+Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). Then import
+the component where you use it:
 
 ```gts
 import { Label } from '@ember-joinery/ember'
@@ -33,8 +33,8 @@ import { Label } from '@ember-joinery/ember'
 <Label for="email">Your email address</Label>
 ```
 
-It renders a native `<label>`, so tie it to its control with `for` (React's `htmlFor`), or put
-the control inside it. A click on the label then focuses or toggles the control.
+It renders a native `<label>`. Tie it to its control with `for` (React's `htmlFor`), or put the
+control inside it. A click on the label then focuses or toggles the control.
 
 ## Label in Field
 
@@ -45,17 +45,17 @@ For form fields, use the [Field](/components/field.md) component, which includes
 
 ## Disabled
 
-The label dims when its control is disabled: mark the control with the `peer` class and put it
-just before the label (`peer-disabled:opacity-50`), or give an ancestor marked `group` the
-attribute `data-disabled="true"` (`group-data-[disabled=true]:opacity-50`). This example is
-Joinery's own: its second label does the first, beside a native checkbox.
+The label dims when its control is disabled. To get this, mark the control with the `peer` class,
+and put it immediately before the label (`peer-disabled:opacity-50`). Or give an ancestor with the
+`group` class the attribute `data-disabled="true"` (`group-data-[disabled=true]:opacity-50`). This
+example is Joinery's own. Its second label does the same as the first, beside a native checkbox.
 
 <Example @name="label-native" @title="Disabled" />
 
 ## RTL
 
-The label and its control lay themselves out right to left inside any element with `dir="rtl"`
-(see [Direction](/primitives/direction.md)).
+Inside an element with `dir="rtl"`, the label and its control lay out from right to left (see
+[Direction](/primitives/direction.md)).
 
 <Example @name="label-rtl" @title="RTL" @dir="rtl" />
 
@@ -69,15 +69,15 @@ The label and its control lay themselves out right to left inside any element wi
 | `@name`  | `string` |         | Its name, for `LabelHarness` (`data-test-jn-name`) |
 
 It yields its block and takes attributes, `for` among them. It is the primitives'
-[`Label`](/primitives/label.md) with Joinery's styles: a double click on its text doesn't select
+[`Label`](/primitives/label.md) with Joinery's styles. A double click on its text does not select
 the text.
 
 ### The `asLabel` modifier
 
-`{{asLabel name=…}}` makes any element or component a label, as upstream's `asChild` does: the
-class, the attributes below and the double-click behaviour. On anything but a `<label>`, name
-the control with `aria-labelledby` instead of `for`. `labelClasses()` and
-`labelAttributes(options)` return the class and attributes, for code of your own.
+`{{asLabel name=…}}` makes any element or component a label, as upstream's `asChild` does. It adds
+the class, the attributes below and the double-click behaviour. On anything but a `<label>`, name
+the control with `aria-labelledby` instead of `for`. `labelClasses()` and `labelAttributes(options)`
+return the class and attributes, for code of your own.
 
 ### Data attributes
 
@@ -90,17 +90,16 @@ the control with `aria-labelledby` instead of `for`. `labelClasses()` and
 
 ## Keyboard interactions
 
-A label takes no focus. Its control does, and the browser moves focus to the control when the
-label is clicked.
+A label takes no focus. Its control does, and the browser moves focus to the control when the user
+clicks the label.
 
 ## Accessibility
 
-- A `<label>` tied to its control by `for` (or wrapping it) names the control, and makes the
-  label a larger target for the pointer.
+- When `for` ties a `<label>` to its control (or the label wraps it), the label names the control.
+  The label is then also a larger target for the pointer.
 - One label names one control. For a group of controls, use a `<fieldset>` and `<legend>`, or
   [Field](/components/field.md)'s `FieldSet`.
-- The label dims with a disabled control; the control's own `disabled` is what assistive
-  technology reads.
+- The label dims with a disabled control. Assistive technology reads the control's own `disabled`.
 
 ## Testing
 
@@ -110,7 +109,7 @@ label is clicked.
 import { LabelHarness } from '@ember-joinery/test-support'
 
 const email = new LabelHarness('email') // <Label @name="email">
-assert.strictEqual(email.text, 'Your email address')
+await email.read('text').should.equal('Your email address')
 await email.click() // focuses the input it names
 ```
 

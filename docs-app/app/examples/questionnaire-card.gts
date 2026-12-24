@@ -1,19 +1,6 @@
 import { uniqueId } from '@ember/helper'
 import { Card, Questionnaire, toast } from '@ember-joinery/ember'
 
-const items = [
-  {
-    choices: [{ value: 'fix' }, { value: 'refactor' }, { value: 'docs' }],
-    name: 'task',
-    required: true,
-  },
-  {
-    choices: [{ value: 'summary' }, { value: 'files' }, { value: 'review' }],
-    name: 'output',
-    required: true,
-  },
-]
-
 function handleSubmit(event: SubmitEvent) {
   event.preventDefault()
 
@@ -32,7 +19,6 @@ function handleSubmit(event: SubmitEvent) {
   <Questionnaire
     class="mx-auto max-w-md"
     @defaultItem="task"
-    @items={{items}}
     @shortcuts="numbers"
     @onSubmit={{handleSubmit}}
     as |q|

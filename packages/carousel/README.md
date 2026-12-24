@@ -1,7 +1,7 @@
 # @ember-joinery/carousel
 
 shadcn/ui's [Carousel](https://ui.shadcn.com/docs/components/radix/carousel) for Ember, an
-opt-in add-on to [Joinery](https://joegaudet.com/ember-joinery/): slides with motion, swipe and
+opt-in add-on to [Joinery](https://ember-workbench.dev/joinery/): slides with motion, swipe and
 keyboard control, on [Embla Carousel](https://www.embla-carousel.com/)'s framework-agnostic
 core.
 
@@ -38,5 +38,5 @@ Its harness, `CarouselHarness`, is in `@ember-joinery/carousel/test-support`, an
 waits for a carousel to come to rest, so tests read the slides where they stop.
 
 Full documentation: the Carousel page of the guide at
-**https://joegaudet.com/ember-joinery/guide/**. Design and API ported from
+**https://ember-workbench.dev/joinery/guide/**. Design and API ported from
 [shadcn/ui](https://ui.shadcn.com/) (MIT).

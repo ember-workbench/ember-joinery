@@ -1,6 +1,6 @@
 # Toggle
 
-A two-state button that can be either on or off.
+A two-state button that is either on or off.
 
 <Example @name="toggle-demo" @title="Toggle" />
 
@@ -10,15 +10,15 @@ A two-state button that can be either on or off.
 pnpm add @ember-joinery/ember
 ```
 
-Or copy the source into your app, to change it as your own
+Or copy the source into your app, so that you can change it
 ([Copy components](/getting-started/copy.md)):
 
 ```bash
 npx ember-joinery add toggle
 ```
 
-Import Joinery's CSS once (see [Installation](/getting-started/installation.md)), then the
-component where you use it:
+Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). Then import
+the component where you use it:
 
 ```gts
 import { Toggle } from '@ember-joinery/ember'
@@ -31,8 +31,8 @@ import { Toggle } from '@ember-joinery/ember'
 ```
 
 It renders a `<button type="button">` with `aria-pressed` and `data-state` (`on` or `off`).
-Leave its state to it, starting from `@defaultPressed`, or own it with `@pressed` and
-`@onPressedChange`:
+Let it keep its own state, which starts from `@defaultPressed`. Or own the state with `@pressed`
+and `@onPressedChange`:
 
 ```gts
 <Toggle @pressed={{this.bold}} @onPressedChange={{this.setBold}} aria-label="Toggle bold">
@@ -40,8 +40,8 @@ Leave its state to it, starting from `@defaultPressed`, or own it with `@pressed
 </Toggle>
 ```
 
-It yields whether it is pressed, and an icon inside can style itself by it with the
-`group/toggle` marker (`group-data-[state=on]/toggle:fill-foreground`), as in the first example.
+It yields whether it is pressed. An icon inside can use the `group/toggle` marker to style itself by
+that state (`group-data-[state=on]/toggle:fill-foreground`). The first example does this.
 
 ## Outline
 
@@ -65,16 +65,16 @@ Use `@size` to change the size of the toggle.
 
 ## RTL
 
-Joinery's styles use logical properties, so a toggle lays itself out right to left inside any
-element with `dir="rtl"` (see [Direction](/primitives/direction.md)): an icon marked
-`data-icon="inline-start"` moves to the right, and the narrower padding with it.
+Joinery's styles use logical properties. Inside an element with `dir="rtl"`, the toggle lays out
+from right to left (see [Direction](/primitives/direction.md)). An icon marked
+`data-icon="inline-start"` moves to the right. The narrower padding moves with it.
 
 <Example @name="toggle-rtl" @title="RTL" @dir="rtl" />
 
 ## As Child
 
 Upstream's `asChild` makes another component a toggle. In Joinery, give `@as` a tag, or put the
-`asToggle` modifier on your own element or component. The modifier's state is yours: pass it
+`asToggle` modifier on your own element or component. The modifier's state is yours. Pass it
 back as `pressed`.
 
 ```gts
@@ -99,7 +99,7 @@ import { asToggle } from '@ember-joinery/ember'
 | `@defaultPressed`  | `boolean`                    | `false`     | Whether it starts pressed, uncontrolled             |
 | `@pressed`         | `boolean`                    |             | Whether it is pressed, controlled                   |
 | `@onPressedChange` | `(pressed: boolean) => void` |             | Called with each new state a press asks for         |
-| `@disabled`        | `boolean`                    | `false`     | Whether it can't be pressed                         |
+| `@disabled`        | `boolean`                    | `false`     | Whether it cannot be pressed                        |
 | `@as`              | tag name                     | `button`    | The tag to render                                   |
 | `@name`            | `string`                     |             | Its name, for `ToggleHarness` (`data-test-jn-name`) |
 
@@ -137,21 +137,21 @@ toggle button, which a native `<button>` has built in.
 ## Accessibility
 
 - It is a toggle button: `aria-pressed` says whether it is on.
-- An icon-only toggle needs `aria-label`. Keep the label the same when it is pressed: the state
-  is `aria-pressed`'s to say.
+- An icon-only toggle needs `aria-label`. Keep the label the same when the toggle is pressed.
+  `aria-pressed` gives the state.
 
 ## Testing
 
 `ToggleHarness` from `@ember-joinery/test-support` drives a `<Toggle>`, or an element with
 `asToggle`. It is a [`ButtonHarness`](/components/button.md#testing), so every member of that
-works too.
+harness works too.
 
 ```ts
 import { ToggleHarness } from '@ember-joinery/test-support'
 
 const bold = new ToggleHarness('bold') // <Toggle @name="bold">
 await bold.toggle()
-assert.true(bold.isPressed)
+await bold.read('isPressed').should.be.true()
 ```
 
 | Member       | What it is                                    |
@@ -161,7 +161,7 @@ assert.true(bold.isPressed)
 | `variant`    | Its `@variant`                                |
 | `size`       | Its `@size`                                   |
 | `label`      | Its accessible name                           |
-| `isDisabled` | Whether it can't be pressed                   |
+| `isDisabled` | Whether it cannot be pressed                  |
 | `toggle()`   | Presses it, as a click does                   |
 
 ## Upstream

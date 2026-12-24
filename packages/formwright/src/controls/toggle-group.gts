@@ -1,5 +1,5 @@
 import Component from '@glimmer/component'
-import type { ControlSignature } from '@ember-formwright/ember'
+import type { ControlSignature, OptionArgs } from '@ember-formwright/ember'
 import { ToggleGroup, type ToggleSize, type ToggleVariant } from '@ember-joinery/ember'
 import {
   isEmpty,
@@ -11,7 +11,7 @@ import {
 } from '../-private/options.ts'
 
 export interface ToggleGroupControlSignature {
-  Args: ControlSignature['Args'] & {
+  Args: ControlSignature<unknown, OptionArgs>['Args'] & {
     /**
      * Whether several options can be pressed at once. Default: whether the field's value is a
      * list. A single toggle group stores the option pressed, or `null`; a multiple one, a list.

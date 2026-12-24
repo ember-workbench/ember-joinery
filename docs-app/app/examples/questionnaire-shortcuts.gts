@@ -7,14 +7,6 @@ import {
   type QuestionnaireShortcutMode,
 } from '@ember-joinery/ember'
 
-const items = [
-  {
-    choices: [{ value: 'inspect' }, { value: 'tests' }, { value: 'patch' }],
-    name: 'action',
-    required: true,
-  },
-]
-
 export default class QuestionnaireShortcuts extends Component {
   @tracked shortcuts: QuestionnaireShortcutMode | undefined = 'letters'
 
@@ -51,7 +43,6 @@ export default class QuestionnaireShortcuts extends Component {
 
       <Questionnaire
         class="mt-auto"
-        @items={{items}}
         @shortcuts={{this.shortcuts}}
         @onSubmit={{this.handleSubmit}}
         as |q|

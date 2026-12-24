@@ -1,5 +1,5 @@
 import { Card, Icon } from '@ember-joinery/ember'
-import { ChartContainer, ChartTooltipContent, type ChartConfig } from '@ember-joinery/chart'
+import { ChartContainer, ChartTooltipContent } from '@ember-joinery/chart'
 import { TrendingUp } from 'lucide'
 
 const chartData = [
@@ -10,32 +10,6 @@ const chartData = [
   { browser: 'other', visitors: 90, fill: 'var(--color-other)' },
 ]
 
-const chartConfig = {
-  visitors: {
-    label: 'Visitors',
-  },
-  chrome: {
-    label: 'Chrome',
-    color: 'var(--chart-1)',
-  },
-  safari: {
-    label: 'Safari',
-    color: 'var(--chart-2)',
-  },
-  firefox: {
-    label: 'Firefox',
-    color: 'var(--chart-3)',
-  },
-  edge: {
-    label: 'Edge',
-    color: 'var(--chart-4)',
-  },
-  other: {
-    label: 'Other',
-    color: 'var(--chart-5)',
-  },
-} satisfies ChartConfig
-
 <template>
   <Card class="flex flex-col" as |card|>
     <card.Header class="items-center pb-0">
@@ -43,11 +17,13 @@ const chartConfig = {
       <card.Description>January - June 2024</card.Description>
     </card.Header>
     <card.Content class="flex-1 pb-0">
-      <ChartContainer
-        @config={{chartConfig}}
-        class="mx-auto aspect-square max-h-[250px]"
-        as |chart|
-      >
+      <ChartContainer class="mx-auto aspect-square max-h-[250px]" as |chart|>
+        <chart.Series @key="visitors" @label="Visitors" />
+        <chart.Series @key="chrome" @label="Chrome" @color="var(--chart-1)" />
+        <chart.Series @key="safari" @label="Safari" @color="var(--chart-2)" />
+        <chart.Series @key="firefox" @label="Firefox" @color="var(--chart-3)" />
+        <chart.Series @key="edge" @label="Edge" @color="var(--chart-4)" />
+        <chart.Series @key="other" @label="Other" @color="var(--chart-5)" />
         <chart.RadialBarChart @data={{chartData}} @innerRadius={{30}} @outerRadius={{110}} as |c|>
           <c.ChartTooltip
             @cursor={{false}}

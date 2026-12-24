@@ -1,9 +1,9 @@
 # Radio Group
 
-A set of choices of which one, at most, is chosen, as Radix's `RadioGroup`: a
-`role="radiogroup"` whose items are `<button role="radio">`s sharing one tab stop through
-[Roving Focus](/primitives/roving-focus.md). It has no styles; the styled
-[Radio Group](/components/radio-group.md) is built on it.
+A set of choices, of which the user chooses one at most, as Radix's `RadioGroup`. It is a
+`role="radiogroup"` whose items are `<button role="radio">`s. The items share one tab stop
+through [Roving Focus](/primitives/roving-focus.md). It has no styles. The styled [Radio
+Group](/components/radio-group.md) uses it.
 
 <Example @name="radio-group-headless" @title="A radio group of your own" />
 
@@ -27,18 +27,18 @@ import { RadioGroup } from '@ember-joinery/primitives/radio-group'
 ```
 
 - **Value.** `@value` is the chosen item's `@value`, or `null` for none. Pass it with
-  `@onValueChange` to control it, or start it with `@defaultValue`. A click on an item, or
-  Space while it has focus, chooses it; a chosen item stays chosen.
+  `@onValueChange` to control it, or start it with `@defaultValue`. A click on an item, or Space
+  while it has focus, chooses it. A chosen item stays chosen.
 - **Keys.** Tab enters the group on the chosen item (or the item focused last, or the first).
-  The arrow keys move focus to the previous or next item and choose it, going round at the
-  ends unless `@loop={{false}}`; `@orientation` narrows them to left and right or up and down,
-  and right to left (from the document, or `@dir`) left and right swap. Home and End move
-  focus without choosing, and Enter does nothing, as in Radix. Disabled items are passed over.
-- **The mark.** `item.Indicator` renders a `<span>` while its item is chosen, and stays
-  through an exit animation keyed on its `data-state`.
-- **Forms.** In a form, each item renders a hidden native radio beside it, as Radix's does,
-  named by the group's `@formName`, so the form submits the choice, checks `@required`, and
-  hears `input` and `change` from the radio chosen.
+  The arrow keys move focus to the previous or next item and choose it. They go round at the
+  ends unless `@loop={{false}}`. `@orientation` narrows them to left and right or up and down.
+  Right to left (from the document, or `@dir`), left and right swap. Home and End move focus
+  without choosing, and Enter does nothing, as in Radix. Focus passes over disabled items.
+- **The mark.** `item.Indicator` renders a `<span>` while its item is chosen. It stays through
+  an exit animation keyed on its `data-state`.
+- **Forms.** In a form, each item renders a hidden native radio beside it, as Radix's does. The
+  radios have the group's `@formName` as their name. Thus the form submits the choice, checks
+  `@required`, and gets `input` and `change` from the chosen radio.
 
 ## API
 
@@ -67,7 +67,7 @@ It yields `{ Item, value }`, and renders `role="radiogroup"`, `aria-required`,
 | Argument    | Type      | Default  | What it does                               |
 | ----------- | --------- | -------- | ------------------------------------------ |
 | `@value`    | `string`  |          | What choosing it sets the group's value to |
-| `@disabled` | `boolean` | `false`  | Whether it can't be chosen                 |
+| `@disabled` | `boolean` | `false`  | Whether it cannot be chosen                |
 | `@as`       | tag name  | `button` | The tag to render                          |
 
 It yields `{ Indicator, isChecked }`, and renders `role="radio"`, `aria-checked`,
@@ -76,9 +76,9 @@ It yields `{ Indicator, isChecked }`, and renders `role="radio"`, `aria-checked`
 ## Accessibility
 
 Name the group with `aria-label` or `aria-labelledby`, and each item with a label. The arrow
-keys follow the [APG radio group pattern](https://www.w3.org/WAI/ARIA/apg/patterns/radio/).
-Keep the items `<button>`s, which turn Space into a click; an item `@as` another tag needs its
-own key handling.
+keys follow the [APG radio group pattern](https://www.w3.org/WAI/ARIA/apg/patterns/radio/). Keep
+the items `<button>`s, because a button turns Space into a click. An item that uses `@as` for
+another tag needs its own key handling.
 
 ## Testing
 
@@ -88,7 +88,7 @@ import { RadioGroupHarness } from '@ember-joinery/test-support'
 const drink = new RadioGroupHarness()
 await drink.focus('tea')
 await drink.press('ArrowDown')
-assert.strictEqual(drink.value, 'water')
+await drink.read('value').should.equal('water')
 ```
 
 The [Radio Group](/components/radio-group.md#testing) page lists its members.

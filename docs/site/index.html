@@ -1,14 +1,23 @@
 <!doctype html>
 <html lang="en">
   <head>
+    <script>
+      if (location.hostname === 'joegaudet.com')
+        location.replace(
+          'https://ember-workbench.dev/joinery' +
+            location.pathname.slice(14) +
+            location.search +
+            location.hash,
+        )
+    </script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Joinery: shadcn/ui for Ember</title>
     <meta
       name="description"
-      content="Every shadcn/ui component and example for Ember: modern .gts components on a headless primitives layer, shadcn's own styles and theme tokens with Tailwind optional, and a test harness and an axe audit for every one, to WCAG 2.2 AA."
+      content="Every shadcn/ui component and example for Ember, as .gts components on a headless primitives layer. shadcn's own styles and theme tokens, with Tailwind optional. A test harness and an axe audit for each component, to WCAG 2.2 AA."
     />
-    <link rel="canonical" href="https://joegaudet.com/ember-joinery/" />
+    <link rel="canonical" href="https://ember-workbench.dev/joinery/" />
     <!-- Link previews (Slack, X, LinkedIn, iMessage). The card's source is docs/social-card.html. -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Joinery" />
@@ -17,8 +26,8 @@
       property="og:description"
       content="Every shadcn/ui component for Ember, accessible to WCAG 2.2 AA, each with a test harness."
     />
-    <meta property="og:url" content="https://joegaudet.com/ember-joinery/" />
-    <meta property="og:image" content="https://joegaudet.com/ember-joinery/social-card.png" />
+    <meta property="og:url" content="https://ember-workbench.dev/joinery/" />
+    <meta property="og:image" content="https://ember-workbench.dev/joinery/social-card.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta
@@ -60,6 +69,7 @@
     <link id="jn-tokens" rel="stylesheet" href="joinery/tokens.css" />
     <link id="jn-style" rel="stylesheet" href="joinery/joinery.css" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="workbench-footer.css" />
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -78,8 +88,9 @@
           <li class="wide-only roomy-only"><a href="#testing">Testing</a></li>
           <li class="wide-only roomy-only"><a href="#formwright">Forms</a></li>
           <li><a href="#demo">Demo</a></li>
+          <li class="wide-only"><a href="#shells">Shells</a></li>
           <li><a href="guide/">Guide</a></li>
-          <li><a href="https://github.com/joegaudet/ember-joinery">GitHub</a></li>
+          <li><a href="https://github.com/ember-workbench/ember-joinery">GitHub</a></li>
           <li>
             <button
               type="button"
@@ -136,18 +147,27 @@
     </nav>
 
     <header class="hero-band">
+      <div class="wood" aria-hidden="true"></div>
+      <script>
+        // A new wood grain on each load: a random seed and grain size.
+        ;(() => {
+          const wood = document.currentScript.previousElementSibling
+          const s = Math.floor(Math.random() * 10000)
+          const f = `${(0.0004 + Math.random() * 0.0004).toFixed(5)} ${(0.007 + Math.random() * 0.005).toFixed(4)}`
+          const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='900' viewBox='0 0 1600 900' preserveAspectRatio='none'><filter id='g' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='${f}' numOctaves='2' seed='${s}'/><feColorMatrix type='matrix' values='0 0 0 0 1  0 0 0 0 0.83  0 0 0 0 0.64  1 0 0 0 0'/><feComponentTransfer><feFuncA type='table' tableValues='0 0.35 1 0.35 0 0 0 0.35 1 0.35 0 0 0 0.35 1 0.35 0 0 0 0.35 1 0.35 0 0 0 0.35 1 0.35 0 0 0 0.35 1 0.35 0 0 0 0.35 1 0.35 0 0 0 0.35 1 0.35 0 0 0 0.35 1 0.35 0 0 0 0.35 1 0.35 0 0 0 0.35 1 0.35 0 0 0 0.35 1 0.35 0 0'/></feComponentTransfer></filter><rect width='1600' height='900' filter='url(#g)'/></svg>`
+          wood.style.backgroundImage = `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}")`
+        })()
+      </script>
       <div class="container hero">
         <div class="hero-copy dark">
           <p class="eyebrow">shadcn/ui for Ember 6.12 LTS and 7</p>
           <h1>
-            Every shadcn/ui component.
-            <span class="accent-text">Joined to Ember.</span>
+            Each shadcn/ui component and example, <span class="accent-text">ported to Ember.</span>
           </h1>
           <p class="hero-sub">
-            Every component and example on ui.shadcn.com, written as modern <code>.gts</code>
-            components with yielded parts and Glint types, on a headless primitives layer. shadcn's
-            own styles and theme tokens, compiled so Tailwind is optional. Accessible to WCAG 2.2
-            AA, with a test harness and an axe audit for every one.
+            Each component and example on ui.shadcn.com, as <code>.gts</code> components with
+            yielded parts and Glint types. shadcn's own styles and theme tokens, with Tailwind
+            optional. Each component meets WCAG 2.2 AA and has a test harness and an axe audit.
           </p>
           <div class="hero-actions">
             <a
@@ -167,7 +187,7 @@
               >Try the demo</a
             >
             <a
-              href="https://github.com/joegaudet/ember-joinery"
+              href="https://github.com/ember-workbench/ember-joinery"
               class="jn-button group/button jn-button-variant-ghost jn-button-size-lg"
               data-slot="button"
               data-variant="ghost"
@@ -199,7 +219,7 @@
           <p class="install-note">
             Install the package, or copy a component's source in and own it. Add
             <code>@ember-joinery/test-support</code> for the harnesses. Joinery publishes to npm
-            with 1.0; until then, the <a href="guide/getting-started/installation.md">guide</a> has
+            with 1.0. Until then, the <a href="guide/getting-started/installation.md">guide</a> has
             the steps.
           </p>
         </div>
@@ -318,18 +338,18 @@
       <section id="why">
         <p class="eyebrow">Why</p>
         <h2>
-          shadcn's design, the Ember way<a
+          Ported from shadcn's source, example by example<a
             class="section-link"
             href="#why"
-            aria-label="Link to “shadcn's design, the Ember way”"
+            aria-label="Link to “Ported from shadcn's source, example by example”"
             >#</a
           >
         </h2>
         <p>
-          Joinery ports shadcn/ui from its source, component by component and example by example,
-          and compares every example's screenshots with shadcn's own, light and dark. What changes
-          is the framework: React's props and <code>asChild</code> become Glimmer's named arguments,
-          yielded parts and modifiers.
+          Joinery ports shadcn/ui from its source, component by component and example by example. It
+          compares the screenshots of each example with shadcn's own, in light and dark. Only the
+          framework changes: React's props and <code>asChild</code> become Glimmer's named
+          arguments, yielded parts and modifiers.
         </p>
         <div class="pair">
           <div>
@@ -371,9 +391,10 @@
         </div>
 
         <p>
-          And as with shadcn, you can own the code. <code>npx ember-joinery add dialog</code> copies
-          the Dialog's source into your app, with the Button and Icon it uses, for you to change.
-          The copy still wears Joinery's CSS, and <code>DialogHarness</code> still tests it.
+          As with shadcn, you can own the code. <code>npx ember-joinery add dialog</code> copies the
+          Dialog's source into your app, so that you can change it. It also copies the Button and
+          Icon that the Dialog uses. The copy still uses Joinery's CSS, and
+          <code>DialogHarness</code> still tests it.
         </p>
         <div class="pair">
           <div>
@@ -391,7 +412,7 @@ import { DialogHarness } from '@ember-joinery/test-support'
 
 const dialog = new DialogHarness('edit-profile')
 await dialog.open()
-assert.true(dialog.isOpen)</code></pre>
+await dialog.read('isOpen').should.be.true()</code></pre>
           </div>
         </div>
 
@@ -418,8 +439,9 @@ assert.true(dialog.isOpen)</code></pre>
                 Accessible
               </h3>
               <p class="jn-card-description" data-slot="card-description">
-                WCAG 2.2 AA and the WAI-ARIA keyboard patterns, and every test ends in an axe audit.
-                Where shadcn's markup falls short, Joinery's is fixed and the pixels stay shadcn's.
+                WCAG 2.2 AA and the WAI-ARIA keyboard patterns. Every test ends in an axe audit.
+                Where shadcn's markup falls short, Joinery fixes its markup and keeps shadcn's
+                pixels.
               </p>
             </div>
           </article>
@@ -477,8 +499,8 @@ assert.true(dialog.isOpen)</code></pre>
                 Controlled or not
               </h3>
               <p class="jn-card-description" data-slot="card-description">
-                Leave state to the component, or own it, as in Radix: <code>@open</code> and
-                <code>@onOpenChange</code>, <code>@value</code> and <code>@onValueChange</code>,
+                Leave state to the component, or own it, as in Radix. Use <code>@open</code> and
+                <code>@onOpenChange</code>, or <code>@value</code> and <code>@onValueChange</code>,
                 with a <code>@default…</code> for each.
               </p>
             </div>
@@ -509,9 +531,9 @@ assert.true(dialog.isOpen)</code></pre>
                 Headless primitives
               </h3>
               <p class="jn-card-description" data-slot="card-description">
-                <code>@ember-joinery/primitives</code> is the behaviour underneath, unstyled: focus,
-                keyboard, layering with the Popover API, anchoring and ARIA, and everything
-                ember-primitives offers.
+                <code>@ember-joinery/primitives</code> is the unstyled behaviour underneath. It has
+                focus, keyboard, layering with the Popover API, anchoring and ARIA, and all of
+                ember-primitives.
               </p>
             </div>
           </article>
@@ -538,8 +560,8 @@ assert.true(dialog.isOpen)</code></pre>
                 Right to left
               </h3>
               <p class="jn-card-description" data-slot="card-description">
-                Logical properties, a direction from the nearest <code>dir</code>, arrow keys that
-                flip, and every built-in string an argument with an English default.
+                Logical properties, a direction from the nearest <code>dir</code>, and arrow keys
+                that flip. Each built-in string is an argument with an English default.
               </p>
             </div>
           </article>
@@ -568,7 +590,7 @@ assert.true(dialog.isOpen)</code></pre>
               </h3>
               <p class="jn-card-description" data-slot="card-description">
                 shadcn's style sheets, compiled to plain CSS in a cascade layer of their own. Apps
-                without Tailwind import two files; Tailwind apps can override any part with a class.
+                without Tailwind import two files. Tailwind apps can override any part with a class.
               </p>
             </div>
           </article>
@@ -578,18 +600,18 @@ assert.true(dialog.isOpen)</code></pre>
       <section id="accessibility">
         <p class="eyebrow">Accessibility</p>
         <h2>
-          Accessible, and tested to prove it<a
+          WCAG 2.2 AA, with an axe audit in each test<a
             class="section-link"
             href="#accessibility"
-            aria-label="Link to “Accessible, and tested to prove it”"
+            aria-label="Link to “WCAG 2.2 AA, with an axe audit in each test”"
             >#</a
           >
         </h2>
         <p>
           Joinery targets WCAG 2.2 AA. Every component has the roles, states, keyboard and focus
-          management of its WAI-ARIA pattern, and every test ends in an axe audit. The harnesses
-          read state through ARIA, as a screen reader does, so your own tests check the ARIA
-          contract too.
+          management of its WAI-ARIA pattern. Every test ends in an axe audit. The harnesses read
+          state through ARIA, as a screen reader does. Thus, your own tests also check the ARIA
+          contract.
         </p>
         <div class="features two-up">
           <article class="jn-card group/card" data-slot="card" data-size="default">
@@ -597,7 +619,8 @@ assert.true(dialog.isOpen)</code></pre>
               <h3 class="jn-card-title jn-font-heading" data-slot="card-title">Keyboard first</h3>
               <p class="jn-card-description" data-slot="card-description">
                 Each component follows its WAI-ARIA Authoring Practices pattern: arrows, Home and
-                End, typeahead and Escape, each listed on its guide page and covered by its tests.
+                End, typeahead and Escape. Its guide page lists each key, and its tests cover each
+                key.
               </p>
             </div>
           </article>
@@ -607,8 +630,8 @@ assert.true(dialog.isOpen)</code></pre>
                 Focus that goes where it should
               </h3>
               <p class="jn-card-description" data-slot="card-description">
-                Dialogs, sheets, drawers and popovers move focus in, keep it there while modal, and
-                give it back to their trigger. A modal makes the rest of the page
+                Dialogs, sheets, drawers and popovers move focus in and keep it there while modal.
+                Then they give it back to their trigger. A modal makes the rest of the page
                 <code>inert</code>.
               </p>
             </div>
@@ -619,8 +642,8 @@ assert.true(dialog.isOpen)</code></pre>
                 An axe audit in every test
               </h3>
               <p class="jn-card-description" data-slot="card-description">
-                More than 1,600 axe audits run on every pull request: each component's tests, each
-                example in the guide, and the guide's own pages.
+                More than 1,600 axe audits run on every pull request. They cover each component's
+                tests, each example in the guide, and the guide's own pages.
               </p>
             </div>
           </article>
@@ -630,9 +653,10 @@ assert.true(dialog.isOpen)</code></pre>
                 Fixed where upstream falls short
               </h3>
               <p class="jn-card-description" data-slot="card-description">
-                Progress announces its value, a wide Table scrolls from the keyboard, the menus make
-                the page inert rather than <code>aria-hidden</code>, and Data Table sorts with
-                <code>aria-sort</code>. The pixels stay shadcn's.
+                Progress announces its value, and a wide Table scrolls from the keyboard. The menus
+                make the page inert, not <code>aria-hidden</code>. Data Table sorts with
+                <code>aria-sort</code>. A destructive Alert's description has the full red, so it
+                meets 4.5:1 contrast. The other pixels stay shadcn's.
               </p>
             </div>
           </article>
@@ -654,8 +678,8 @@ assert.true(dialog.isOpen)</code></pre>
         </h2>
         <p>
           Joinery's packages are v2 addons for Ember 6.12 LTS and 7. Vite (Embroider) apps import
-          them directly, and classic ember-cli apps through ember-auto-import 2. Add the components
-          and the harnesses, then import the theme's tokens and the components' CSS once.
+          them directly. Classic ember-cli apps import them through ember-auto-import 2. Add the
+          components and the harnesses. Then import the theme's tokens and the components' CSS once.
         </p>
         <div class="pair">
           <pre><code class="language-bash">pnpm add @ember-joinery/ember
@@ -667,10 +691,11 @@ import '@ember-joinery/ember/joinery.css'</code></pre>
         <h3>Or copy the source in</h3>
         <p>
           To change a component's markup or behaviour, copy it into your app with the
-          <code>ember-joinery</code> CLI, shadcn's <code>add</code> for Ember, with its options. A
-          copy keeps Joinery's CSS and its harness, and depends on the primitives and lucide, which
-          the CLI installs. Update one by running <code>add</code> again: it shows what changed,
-          updates the copies you haven't touched, and never overwrites your edits without asking.
+          <code>ember-joinery</code> CLI. The CLI is shadcn's <code>add</code> for Ember, with its
+          options. A copy keeps Joinery's CSS and its harness, and depends on the primitives and
+          lucide, which the CLI installs. To update a copy, run <code>add</code> again. It shows
+          what changed, and updates the copies that you did not change. It never overwrites your
+          edits without asking.
         </p>
         <div class="pair">
           <pre><code class="language-bash">npx ember-joinery add dialog              # copy it in
@@ -688,7 +713,7 @@ npx ember-joinery add dialog --overwrite  # take the new version</code></pre>
         </p>
         <p>
           In a Tailwind app, put Joinery's layer between Tailwind's <code>base</code> and
-          <code>components</code>, and add <code>tailwind.css</code>, which maps the tokens to
+          <code>components</code>. Then add <code>tailwind.css</code>. It maps the tokens to
           Tailwind's theme (<code>bg-primary</code>, <code>rounded-lg</code>) and adds the
           <code>dark:</code> variant:
         </p>
@@ -696,8 +721,8 @@ npx ember-joinery add dialog --overwrite  # take the new version</code></pre>
 @import 'tailwindcss';
 @import '@ember-joinery/ember/tailwind.css';</code></pre>
         <p>
-          The heavier components come in packages of their own, each around the one library it
-          needs, so an app installs only what it uses:
+          The heavier components come in packages of their own. Each package wraps the one library
+          that it needs. Thus, an app installs only what it uses:
         </p>
         <div class="jn-table-container site-table" data-slot="table-container">
           <table class="jn-table" data-slot="table">
@@ -713,9 +738,9 @@ npx ember-joinery add dialog --overwrite  # take the new version</code></pre>
                   <code>@ember-joinery/ember</code>
                 </th>
                 <td class="jn-table-cell" data-slot="table-cell">
-                  The components, styled: <code>joinery.css</code> (the Nova style) and shadcn's
-                  seven other styles, <code>tokens.css</code> and the base colours,
-                  <code>tailwind.css</code>, and <code>&lt;Icon&gt;</code> for lucide's icons.
+                  The styled components, and <code>&lt;Icon&gt;</code> for lucide's icons. It has
+                  <code>joinery.css</code> (the Nova style), shadcn's seven other styles,
+                  <code>tokens.css</code>, the base colours and <code>tailwind.css</code>.
                 </td>
               </tr>
               <tr class="jn-table-row" data-slot="table-row">
@@ -752,7 +777,8 @@ npx ember-joinery add dialog --overwrite  # take the new version</code></pre>
                 </th>
                 <td class="jn-table-cell" data-slot="table-cell">
                   Charts (area, bar, line, pie, radar and radial) as Glimmer SVG on d3-scale and
-                  d3-shape, with an API shaped like recharts.
+                  d3-shape. Its API follows recharts. Declare each series in the template with
+                  <code>chart.Series</code>.
                 </td>
               </tr>
               <tr class="jn-table-row" data-slot="table-row">
@@ -769,8 +795,8 @@ npx ember-joinery add dialog --overwrite  # take the new version</code></pre>
                 </th>
                 <td class="jn-table-cell" data-slot="table-cell">
                   Data Table: sorting, filtering, pagination, row selection and column visibility,
-                  on the Lattice engine, a port of TanStack Table's core. With no block, it renders
-                  in Lattice's virtual grid.
+                  on the Lattice engine, a port of TanStack Table's core. Declare the columns in the
+                  template. With no block, it renders in Lattice's virtual grid.
                 </td>
               </tr>
               <tr class="jn-table-row" data-slot="table-row">
@@ -802,11 +828,20 @@ npx ember-joinery add dialog --overwrite  # take the new version</code></pre>
               </tr>
               <tr class="jn-table-row" data-slot="table-row">
                 <th class="jn-table-cell" data-slot="table-cell" scope="row">
+                  <code>@ember-joinery/scene</code>
+                </th>
+                <td class="jn-table-cell" data-slot="table-cell">
+                  A 3D viewer, on Three.js: its camera follows Joinery's Camera Controls. It shows a
+                  fallback when WebGL is not available.
+                </td>
+              </tr>
+              <tr class="jn-table-row" data-slot="table-row">
+                <th class="jn-table-cell" data-slot="table-cell" scope="row">
                   <code>@ember-joinery/tiptap</code>
                 </th>
                 <td class="jn-table-cell" data-slot="table-cell">
                   A rich-text editor, on Tiptap: a toolbar of toggles, a heading menu and tooltips,
-                  stored as HTML or JSON.
+                  stored as HTML or JSON. Declare the tools of the toolbar in the template.
                 </td>
               </tr>
               <tr class="jn-table-row" data-slot="table-row">
@@ -823,8 +858,26 @@ npx ember-joinery add dialog --overwrite  # take the new version</code></pre>
                   <code>@ember-joinery/maskito</code>
                 </th>
                 <td class="jn-table-cell" data-slot="table-cell">
-                  Masked inputs, on Maskito, with number, date and time presets, and a phone input
+                  Masked inputs, on Maskito, with number, date and time presets. Also a phone input
                   with a country picker that stores E.164.
+                </td>
+              </tr>
+              <tr class="jn-table-row" data-slot="table-row">
+                <th class="jn-table-cell" data-slot="table-cell" scope="row">
+                  <code>@ember-joinery/auth</code>
+                </th>
+                <td class="jn-table-cell" data-slot="table-cell">
+                  Sign-in with Auth0, Clerk, Supabase, Firebase, WorkOS, OIDC or a cookie session,
+                  with passkeys. One session, a route guard and the sign-in screens.
+                </td>
+              </tr>
+              <tr class="jn-table-row" data-slot="table-row">
+                <th class="jn-table-cell" data-slot="table-cell" scope="row">
+                  <code>@ember-joinery/skills</code>
+                </th>
+                <td class="jn-table-cell" data-slot="table-cell">
+                  The Joinery skill for AI agents. Run <code>npx @ember-joinery/skills</code> to
+                  install it in the <code>.claude/</code> folder of your repo.
                 </td>
               </tr>
             </tbody>
@@ -832,25 +885,26 @@ npx ember-joinery add dialog --overwrite  # take the new version</code></pre>
         </div>
         <p>
           The <a href="guide/getting-started/installation.md">installation guide</a> has the steps
-          for each kind of app, and the repository's
-          <a href="https://github.com/joegaudet/ember-joinery/tree/main/examples">examples</a> are
-          one of each, built and tested in CI.
+          for each kind of app. The repository's
+          <a href="https://github.com/ember-workbench/ember-joinery/tree/main/examples">examples</a>
+          have one app of each kind, and CI builds and tests them.
         </p>
       </section>
 
       <section id="usage">
         <p class="eyebrow">Usage</p>
         <h2>
-          Strict mode, named args, typed parts<a
+          Typed parts in strict-mode .gts files<a
             class="section-link"
             href="#usage"
-            aria-label="Link to “Strict mode, named args, typed parts”"
+            aria-label="Link to “Typed parts in strict-mode .gts files”"
             >#</a
           >
         </h2>
         <p>
           Import what you use into a <code>.gts</code> file. A compound component yields its parts,
-          each as a component and as a modifier, already wired to it: ids, ARIA, focus and state.
+          each as a component and as a modifier. Each part is already wired to the component: ids,
+          ARIA, focus and state.
         </p>
         <pre><code class="language-typescript">import { on } from '@ember/modifier'
 import { Button, Dialog, Field, FieldGroup, Input, Label } from '@ember-joinery/ember'
@@ -875,6 +929,27 @@ import { Button, Dialog, Field, FieldGroup, Input, Label } from '@ember-joinery/
       &lt;/d.Footer&gt;
     &lt;/d.Content&gt;
   &lt;/Dialog&gt;
+&lt;/template&gt;</code></pre>
+        <p>
+          The template is the configuration. A data table takes its rows, and you declare its
+          columns in the template. A chart declares its series, and a rich-text editor declares its
+          tools, in the same way.
+        </p>
+        <pre><code class="language-typescript">import { Badge } from '@ember-joinery/ember'
+import { DataTable } from '@ember-joinery/data-table'
+
+const usd = (amount: number) =&gt;
+  amount.toLocaleString('en-US', { style: 'currency', currency: 'USD' })
+
+&lt;template&gt;
+  &lt;DataTable @data={{@payments}} @name="payments" as |t|&gt;
+    &lt;t.SelectionColumn /&gt;
+    &lt;t.Column @id="customer" @field="customer.name" @label="Customer" @sortable={{true}} /&gt;
+    &lt;t.Column @id="status" @label="Status"&gt;
+      &lt;:cell as |c|&gt;&lt;Badge @variant="outline"&gt;{{c.value}}&lt;/Badge&gt;&lt;/:cell&gt;
+    &lt;/t.Column&gt;
+    &lt;t.Column @id="amount" @label="Amount" @format={{usd}} @align="end" /&gt;
+  &lt;/DataTable&gt;
 &lt;/template&gt;</code></pre>
         <div class="pair">
           <div>
@@ -907,9 +982,9 @@ import { Button, Dialog, Field, FieldGroup, Input, Label } from '@ember-joinery/
         <p>
           The tokens are shadcn's, in OKLCH (<code>--background</code>, <code>--primary</code>,
           <code>--ring</code>, <code>--radius</code>, <code>--chart-1</code> to
-          <code>--chart-5</code>…), and dark mode is a <code>.dark</code> class. All eight of
-          shadcn's styles ship, Nova by default, and all seven base colours. This page is styled
-          with them: pick a style and a base colour, and the whole page changes.
+          <code>--chart-5</code>…). Dark mode is a <code>.dark</code> class. All eight of shadcn's
+          styles ship, with Nova as the default, and all seven base colours. This page uses them.
+          Pick a style and a base colour, and the whole page changes.
         </p>
         <div class="theming">
           <div class="jn-card group/card" data-slot="card" data-size="default">
@@ -1352,13 +1427,14 @@ import '@ember-joinery/ember/joinery.css'</code></pre>
           </div>
         </div>
         <p>
-          A theme from <a href="https://ui.shadcn.com/create">ui.shadcn.com</a> pastes in unchanged:
-          its <code>:root</code> and <code>.dark</code> blocks go in your own CSS, after
-          <code>tokens.css</code>, and win, because Joinery's rules sit in the
+          A theme from <a href="https://ui.shadcn.com/create">ui.shadcn.com</a> pastes in unchanged.
+          Put its <code>:root</code> and <code>.dark</code> blocks in your own CSS, after
+          <code>tokens.css</code>. They win, because Joinery's rules are in the
           <code>joinery</code> cascade layer. See
-          <a href="guide/getting-started/theming.md">Theming</a>, or make one in the guide's
-          <a href="guide/getting-started/theme-builder.md">Theme Builder</a>: pick a style and a
-          base colour, edit any token, see every component follow, and copy the CSS.
+          <a href="guide/getting-started/theming.md">Theming</a>, or make a theme in the guide's
+          <a href="guide/getting-started/theme-builder.md">Theme Builder</a>. There, you pick a
+          style and a base colour, and edit any token. You see each component change, and then you
+          copy the CSS.
         </p>
       </section>
 
@@ -1639,6 +1715,140 @@ import '@ember-joinery/ember/joinery.css'</code></pre>
               >
             </a>
           </li>
+          <li>
+            <a href="guide/components/toolbar.md">
+              <img
+                class="shot-light"
+                src="img/components/toolbar-light.png"
+                alt="A toolbar with undo and redo, three text style buttons and a Share button."
+                width="640"
+                height="480"
+                loading="lazy"
+              />
+              <img
+                class="shot-dark"
+                src="img/components/toolbar-dark.png"
+                alt="A toolbar with undo and redo, three text style buttons and a Share button."
+                width="640"
+                height="480"
+                loading="lazy"
+              />
+              <span class="caption"><strong>Toolbar</strong><span>@ember-joinery/ember</span></span>
+            </a>
+          </li>
+          <li>
+            <a href="guide/components/window-frame.md">
+              <img
+                class="shot-light"
+                src="img/components/window-frame-light.png"
+                alt="A desktop window with a title bar, a sidebar, a body and a status bar."
+                width="640"
+                height="480"
+                loading="lazy"
+              />
+              <img
+                class="shot-dark"
+                src="img/components/window-frame-dark.png"
+                alt="A desktop window with a title bar, a sidebar, a body and a status bar."
+                width="640"
+                height="480"
+                loading="lazy"
+              />
+              <span class="caption"
+                ><strong>Window Frame</strong><span>@ember-joinery/ember</span></span
+              >
+            </a>
+          </li>
+          <li>
+            <a href="guide/components/split-view.md">
+              <img
+                class="shot-light"
+                src="img/components/split-view-light.png"
+                alt="Two columns with a divider: a sidebar and a detail."
+                width="640"
+                height="480"
+                loading="lazy"
+              />
+              <img
+                class="shot-dark"
+                src="img/components/split-view-dark.png"
+                alt="Two columns with a divider: a sidebar and a detail."
+                width="640"
+                height="480"
+                loading="lazy"
+              />
+              <span class="caption"
+                ><strong>Split View</strong><span>@ember-joinery/ember</span></span
+              >
+            </a>
+          </li>
+          <li>
+            <a href="guide/components/navigation-bar.md">
+              <img
+                class="shot-light"
+                src="img/components/navigation-bar-light.png"
+                alt="A navigation bar with a back button, a title in the centre and an action."
+                width="640"
+                height="480"
+                loading="lazy"
+              />
+              <img
+                class="shot-dark"
+                src="img/components/navigation-bar-dark.png"
+                alt="A navigation bar with a back button, a title in the centre and an action."
+                width="640"
+                height="480"
+                loading="lazy"
+              />
+              <span class="caption"
+                ><strong>Navigation Bar</strong><span>@ember-joinery/ember</span></span
+              >
+            </a>
+          </li>
+          <li>
+            <a href="guide/components/tab-bar.md">
+              <img
+                class="shot-light"
+                src="img/components/tab-bar-light.png"
+                alt="A tab bar with icons and labels, and the current tab marked."
+                width="640"
+                height="480"
+                loading="lazy"
+              />
+              <img
+                class="shot-dark"
+                src="img/components/tab-bar-dark.png"
+                alt="A tab bar with icons and labels, and the current tab marked."
+                width="640"
+                height="480"
+                loading="lazy"
+              />
+              <span class="caption"><strong>Tab Bar</strong><span>@ember-joinery/ember</span></span>
+            </a>
+          </li>
+          <li>
+            <a href="guide/getting-started/materials.md">
+              <img
+                class="shot-light"
+                src="img/components/materials-light.png"
+                alt="Four glass panels of different thickness over a colour gradient, with a Glass switch."
+                width="640"
+                height="480"
+                loading="lazy"
+              />
+              <img
+                class="shot-dark"
+                src="img/components/materials-dark.png"
+                alt="Four glass panels of different thickness over a colour gradient, with a Glass switch."
+                width="640"
+                height="480"
+                loading="lazy"
+              />
+              <span class="caption"
+                ><strong>Materials</strong><span>@ember-joinery/ember</span></span
+              >
+            </a>
+          </li>
         </ul>
 
         <ul class="component-groups">
@@ -1726,10 +1936,22 @@ import '@ember-joinery/ember/joinery.css'</code></pre>
           <li>
             <h3>App shell</h3>
             <p>
+              <a href="guide/components/app-shell.md">App Shell</a>,
               <a href="guide/components/direction.md">Direction</a>,
+              <a href="guide/components/inspector.md">Inspector</a>,
+              <a href="guide/components/navigation-bar.md">Navigation Bar</a>,
+              <a href="guide/components/navigation-stack.md">Navigation Stack</a>,
+              <a href="guide/components/page.md">Page</a>,
+              <a href="guide/components/pull-to-refresh.md">Pull To Refresh</a>,
               <a href="guide/components/resizable.md">Resizable</a>,
               <a href="guide/components/scroll-area.md">Scroll Area</a>,
-              <a href="guide/components/sidebar.md">Sidebar</a>
+              <a href="guide/components/sidebar.md">Sidebar</a>,
+              <a href="guide/components/split-view.md">Split View</a>,
+              <a href="guide/components/status-bar.md">Status Bar</a>,
+              <a href="guide/components/tab-bar.md">Tab Bar</a>,
+              <a href="guide/components/title-bar.md">Title Bar</a>,
+              <a href="guide/components/toolbar.md">Toolbar</a>,
+              <a href="guide/components/window-frame.md">Window Frame</a>
             </p>
           </li>
           <li>
@@ -1745,13 +1967,24 @@ import '@ember-joinery/ember/joinery.css'</code></pre>
             </p>
           </li>
           <li>
+            <h3>Camera</h3>
+            <p>
+              <a href="guide/components/call-controls.md">Call Controls</a>,
+              <a href="guide/components/camera-capture.md">Camera Capture</a>,
+              <a href="guide/components/camera-controls.md">Camera Controls</a>,
+              <a href="guide/components/image-editor.md">Image Editor</a>,
+              <a href="guide/components/pan-zoom.md">Pan Zoom</a>
+            </p>
+          </li>
+          <li>
             <h3>In packages of their own</h3>
             <p>
               <a href="guide/components/carousel.md">Carousel</a>,
               <a href="guide/components/chart.md">Chart</a>,
               <a href="guide/components/code-block.md">Code Block</a>,
-              <a href="guide/components/data-table.md">Data Table</a>, and on Formwright's
-              libraries: <a href="guide/components/file-upload.md">File Upload</a>,
+              <a href="guide/components/data-table.md">Data Table</a>,
+              <a href="guide/components/scene.md">Scene</a>, and on Formwright's libraries:
+              <a href="guide/components/file-upload.md">File Upload</a>,
               <a href="guide/components/masked-input.md">Masked Input</a>,
               <a href="guide/components/phone-input.md">Phone Input</a>,
               <a href="guide/components/power-calendar.md">Power Calendar</a> (and its
@@ -1787,10 +2020,10 @@ import '@ember-joinery/ember/joinery.css'</code></pre>
         </h2>
         <p>
           <code>@ember-joinery/test-support</code> has a harness class for every primitive and
-          component. It finds its component by stable <code>data-test-jn-*</code> attributes, drives
-          it the way a user does, with clicks, keys and typing, and reads its state through ARIA, so
-          every test checks the ARIA contract too. Joinery's own tests are written with them, and
-          every example in the guide shows its test.
+          component. A harness finds its component by stable <code>data-test-jn-*</code> attributes.
+          It drives the component as a user does, with clicks, keys and typing. It reads the
+          component's state through ARIA, so every test also checks the ARIA contract. Joinery's own
+          tests use the harnesses, and every example in the guide shows its test.
         </p>
         <div class="pair">
           <pre><code class="language-typescript">import {
@@ -1804,17 +2037,17 @@ export class EditProfile extends DialogHarness {
   @child(InputHarness, 'name') declare name: InputHarness
   @child(ButtonHarness, 'save') declare save: ButtonHarness
 }</code></pre>
-          <pre><code class="language-typescript">test('renaming', async function (assert) {
+          <pre><code class="language-typescript">test('renaming', async function () {
   await render(&lt;template&gt;&lt;Profile /&gt;&lt;/template&gt;)
   const dialog = new EditProfile()
 
   await dialog.open()
-  assert.strictEqual(dialog.label, 'Edit profile')
+  await dialog.read('label').should.equal('Edit profile')
   await dialog.name.fillIn('Ada')
   await dialog.save.click()
 
-  assert.false(dialog.isOpen)
-  assert.dom(dialog.trigger).isFocused()
+  await dialog.read('isOpen').should.be.false()
+  await dialog.isFocusedAt('trigger').should.be.true()
   await a11yAudit()
 })</code></pre>
         </div>
@@ -1832,7 +2065,7 @@ export class EditProfile extends DialogHarness {
                   <code>data-test-jn="dialog"</code>
                 </th>
                 <td class="jn-table-cell" data-slot="table-cell">
-                  The root of a component, which its harness is scoped to
+                  The root of a component, and the scope of its harness
                 </td>
               </tr>
               <tr class="jn-table-row" data-slot="table-row">
@@ -1840,7 +2073,7 @@ export class EditProfile extends DialogHarness {
                   <code>data-test-jn-name="edit-profile"</code>
                 </th>
                 <td class="jn-table-cell" data-slot="table-cell">
-                  The same root, given <code>@name</code>, to tell it from others
+                  The same root, with a <code>@name</code>, to tell it from others
                 </td>
               </tr>
               <tr class="jn-table-row" data-slot="table-row">
@@ -1874,9 +2107,9 @@ export class EditProfile extends DialogHarness {
         <p>
           The attributes render in production, as Formwright's do, and are public API. Each
           component's guide page lists its harness's members under Testing (see
-          <a href="guide/components/dialog.md">Dialog's</a>), and the guide's
+          <a href="guide/components/dialog.md">Dialog's</a>). The guide's
           <a href="guide/getting-started/testing.md">Testing</a> page covers page objects, the
-          helpers and the base class, for writing harnesses of your own.
+          helpers and the base class. Use them to write harnesses of your own.
         </p>
       </section>
 
@@ -1891,11 +2124,12 @@ export class EditProfile extends DialogHarness {
           >
         </h2>
         <p>
-          shadcn's forms are built on react-hook-form. Joinery's are built on
-          <a href="https://joegaudet.com/ember-formwright/">Formwright</a>, through
-          <code>@ember-joinery/formwright</code>: Joinery's inputs as Formwright controls, a field
-          layout in shadcn's Field anatomy, and field harnesses on Formwright's own. Call
-          <code>setupJoineryForms()</code> once, and a field names its control.
+          shadcn's forms use react-hook-form. Joinery's forms use
+          <a href="https://ember-workbench.dev/ember-formwright/">Formwright</a>, through
+          <code>@ember-joinery/formwright</code>. The package makes Joinery's inputs into Formwright
+          controls, with a field layout in shadcn's Field anatomy. It also has field harnesses on
+          Formwright's own. Call <code>setupJoineryForms()</code> once, and a field names its
+          control.
         </p>
         <pre><code class="language-handlebars">&lt;Form @model={{@profile}} @validator={{schema}} @onSubmit={{@save}} as |f|&gt;
   &lt;FieldGroup&gt;
@@ -1906,10 +2140,12 @@ export class EditProfile extends DialogHarness {
   &lt;f.Submit {{asButton}}&gt;Save&lt;/f.Submit&gt;
 &lt;/Form&gt;</code></pre>
         <p>
-          Formwright reads and writes the model, validates it with any Standard Schema, and keeps
-          the labels, hints, errors and <code>aria-invalid</code> in step; Joinery draws it. The
+          Formwright reads and writes the model, and validates it with any Standard Schema. It keeps
+          the labels, hints, errors and <code>aria-invalid</code> in step. Joinery draws the form.
+          It also sets out Formwright's <code>f.List</code>: each item is a row of fields, with its
+          buttons in line with the controls. The
           <a href="guide/formwright/index.md">Formwright guide</a> rebuilds shadcn's form examples
-          on it, one for each form (shadcn writes most of them once for each form library).
+          on it, one for each form. shadcn writes most of them once for each form library.
         </p>
       </section>
 
@@ -1921,42 +2157,195 @@ export class EditProfile extends DialogHarness {
           >
         </h2>
         <p>
-          shadcn's dashboard block, built with Joinery from the repository's test app: an inset
-          sidebar, section cards, an interactive chart, and a data table to select, page through and
-          reorder by dragging. The sidebar's Settings opens the settings block, a dialog with a
-          section per link. <a href="demo/">Open it on its own</a>, or see each block, and its code
-          and tests, in the <a href="guide/blocks/index.md">guide's Blocks</a>.
+          shadcn's dashboard block, built with Joinery from the repository's test app. It has an
+          inset sidebar, section cards, an interactive chart and a data table. You can select the
+          table's rows, page through them, and drag them to a new order. The sidebar's Settings
+          opens the settings block, a dialog with a section per link.
+          <a href="demo/">Open it on its own</a>, or see each block, and its code and tests, in the
+          <a href="guide/blocks/index.md">guide's Blocks</a>.
         </p>
         <p>
           Each component also has a story in <a href="stories/">the stories page</a>, made with
-          <a href="https://joegaudet.com/jig/">Jig</a>: change its arguments, see its callbacks, and
-          check its accessibility, one component at a time.
+          <a href="https://ember-workbench.dev/jig/">Jig</a>. Change its arguments, see its
+          callbacks, and check its accessibility, one component at a time.
         </p>
         <div class="demo-window">
           <div class="chrome" aria-hidden="true">
-            <i></i><i></i><i></i><span>joegaudet.com/ember-joinery/demo</span>
+            <i></i><i></i><i></i><span>ember-workbench.dev/joinery/demo</span>
           </div>
           <iframe src="demo/" title="Joinery live demo: a dashboard" loading="lazy"></iframe>
         </div>
       </section>
 
-      <section id="guide">
-        <p class="eyebrow">Guide</p>
+      <section id="shells">
+        <p class="eyebrow">Shells</p>
         <h2>
-          Every component, every example, tested<a
+          Application shells<a
             class="section-link"
-            href="#guide"
-            aria-label="Link to “Every component, every example, tested”"
+            href="#shells"
+            aria-label="Link to “Application shells”"
             >#</a
           >
         </h2>
         <p>
-          The guide has a page for each component, laid out like its ui.shadcn.com page, with every
-          upstream example ported, live, and tested with its harness, and its install and copy
-          commands. Each example switches style, base colour, radius, light and dark, and right to
-          left, shows itself at a phone's or a tablet's width, and has Template and Test tabs to
-          copy from. A theme builder shows every component in the theme you make, and the API
-          reference is generated from each package's types.
+          A shell is a full application layout: the frame, the navigation and the place for each
+          screen. Joinery has 33, in your theme. They are for web SaaS apps, and in the structure of
+          macOS, iPadOS and iOS apps. Copy one into your app from the
+          <a href="guide/shells/index.md">guide's Shells</a>, as you copy a block. Each one has a
+          phone layout and works right to left. Its test ends in an axe audit.
+        </p>
+        <p>
+          The bars and panes are <a href="guide/getting-started/materials.md">materials</a>: opaque
+          by default, and glass when your app sets <code>data-jn-material="glass"</code>. The shells
+          avoid the safe areas of a phone. They work in a <a href="guide/shells/pwa.md">PWA</a> and
+          in <a href="guide/shells/electron-and-tauri.md">Electron or Tauri</a>, where the window's
+          own vibrancy shows through the sidebar. On the iPhone Duo outer screen, each shell moves
+          its main actions into a
+          <a href="guide/components/app-shell.md#toolbar">rail beside the system controls</a>.
+          <a href="shells.html">See all 33 shells</a>.
+        </p>
+        <div class="shell-controls" role="group" aria-label="Shell preview">
+          <button
+            type="button"
+            class="jn-button group/button jn-button-variant-outline jn-button-size-sm"
+            data-slot="button"
+            data-variant="outline"
+            data-size="sm"
+            aria-pressed="false"
+            data-site-shell="web-sidebar"
+          >
+            Web
+          </button>
+          <button
+            type="button"
+            class="jn-button group/button jn-button-variant-outline jn-button-size-sm"
+            data-slot="button"
+            data-variant="outline"
+            data-size="sm"
+            aria-pressed="true"
+            data-site-shell="macos-three-pane"
+          >
+            macOS
+          </button>
+          <button
+            type="button"
+            class="jn-button group/button jn-button-variant-outline jn-button-size-sm"
+            data-slot="button"
+            data-variant="outline"
+            data-size="sm"
+            aria-pressed="false"
+            data-site-shell="ipados-split-three"
+          >
+            iPadOS
+          </button>
+          <button
+            type="button"
+            class="jn-button group/button jn-button-variant-outline jn-button-size-sm"
+            data-slot="button"
+            data-variant="outline"
+            data-size="sm"
+            aria-pressed="false"
+            data-site-shell="ios-tabs"
+          >
+            iOS
+          </button>
+          <button
+            type="button"
+            class="jn-button group/button jn-button-variant-outline jn-button-size-sm"
+            data-slot="button"
+            data-variant="outline"
+            data-size="sm"
+            aria-pressed="true"
+            data-site-shell-glass
+          >
+            Glass
+          </button>
+        </div>
+        <div class="demo-window">
+          <div class="chrome" aria-hidden="true">
+            <i></i><i></i><i></i><span data-site-shell-name>macos-three-pane</span>
+          </div>
+          <iframe
+            src="guide/parity/macos-three-pane?block=true&amp;material=glass"
+            title="A Joinery application shell"
+            loading="lazy"
+            data-site-shell-frame
+          ></iframe>
+        </div>
+        <ul class="component-groups">
+          <li>
+            <h3>Web</h3>
+            <p>
+              <a href="guide/shells/web-sidebar.md">Sidebar</a>,
+              <a href="guide/shells/web-header-sidebar.md">Header over sidebar</a>,
+              <a href="guide/shells/web-stacked.md">Stacked</a>,
+              <a href="guide/shells/web-mixed.md">Mixed</a>,
+              <a href="guide/shells/web-rail.md">Rail</a>,
+              <a href="guide/shells/web-list-detail.md">List and detail</a>,
+              <a href="guide/shells/web-mail.md">Mail</a>,
+              <a href="guide/shells/web-aside.md">Aside</a>,
+              <a href="guide/shells/web-chat.md">Chat</a>,
+              <a href="guide/shells/web-settings.md">Settings</a>,
+              <a href="guide/shells/web-auth-split.md">Split sign-in</a>,
+              <a href="guide/shells/web-device-shell.md">Device shell</a>,
+              <a href="guide/shells/web-onboarding.md">Onboarding</a>,
+              <a href="guide/shells/web-dashboard.md">Dashboard</a>,
+              <a href="guide/shells/web-canvas.md">Canvas</a>,
+              <a href="guide/shells/web-docs.md">Docs</a>,
+              <a href="guide/shells/web-help-center.md">Help center</a>
+            </p>
+          </li>
+          <li>
+            <h3>macOS</h3>
+            <p>
+              <a href="guide/shells/macos-sidebar.md">Sidebar</a>,
+              <a href="guide/shells/macos-three-pane.md">Three pane</a>,
+              <a href="guide/shells/macos-inspector.md">Inspector</a>,
+              <a href="guide/shells/macos-settings-tabs.md">Settings with tabs</a>,
+              <a href="guide/shells/macos-settings-sidebar.md">Settings with a sidebar</a>,
+              <a href="guide/shells/macos-document.md">Document</a>
+            </p>
+          </li>
+          <li>
+            <h3>iPadOS</h3>
+            <p>
+              <a href="guide/shells/ipados-split-two.md">Two-column split</a>,
+              <a href="guide/shells/ipados-split-three.md">Three-column split</a>,
+              <a href="guide/shells/ipados-tabs-sidebar.md">Tabs and sidebar</a>,
+              <a href="guide/shells/ipados-inspector.md">Inspector</a>
+            </p>
+          </li>
+          <li>
+            <h3>iOS</h3>
+            <p>
+              <a href="guide/shells/ios-stack.md">Stack</a>,
+              <a href="guide/shells/ios-tabs.md">Tabs</a>,
+              <a href="guide/shells/ios-toolbar.md">Toolbar</a>,
+              <a href="guide/shells/ios-list.md">List</a>,
+              <a href="guide/shells/ios-settings.md">Settings</a>,
+              <a href="guide/shells/ios-sheet.md">Sheet</a>
+            </p>
+          </li>
+        </ul>
+      </section>
+
+      <section id="guide">
+        <p class="eyebrow">Guide</p>
+        <h2>
+          A guide page for each component<a
+            class="section-link"
+            href="#guide"
+            aria-label="Link to “A guide page for each component”"
+            >#</a
+          >
+        </h2>
+        <p>
+          The guide has a page for each component, with the layout of its ui.shadcn.com page. Each
+          page has every upstream example, ported, live and tested with its harness, and the install
+          and copy commands. Each example switches style, base colour, radius, light and dark, and
+          right to left. It shows itself at a phone's or a tablet's width, and has Template and Test
+          tabs to copy from. A theme builder shows every component in the theme that you make. The
+          guide generates the API reference from each package's types.
         </p>
         <figure class="guide-shot">
           <img
@@ -2042,6 +2431,14 @@ export class EditProfile extends DialogHarness {
             >Formwright</a
           >
           <a
+            href="guide/auth/index.md"
+            class="jn-button group/button jn-button-variant-outline jn-button-size-default"
+            data-slot="button"
+            data-variant="outline"
+            data-size="default"
+            >Auth</a
+          >
+          <a
             href="guide/reference/index.md"
             class="jn-button group/button jn-button-variant-outline jn-button-size-default"
             data-slot="button"
@@ -2055,10 +2452,10 @@ export class EditProfile extends DialogHarness {
       <section id="siblings">
         <p class="eyebrow">Siblings</p>
         <h2>
-          More for Ember<a
+          Other Workbench tools<a
             class="section-link"
             href="#siblings"
-            aria-label="Link to “More for Ember”"
+            aria-label="Link to “Other Workbench tools”"
             >#</a
           >
         </h2>
@@ -2067,32 +2464,32 @@ export class EditProfile extends DialogHarness {
           <article class="jn-card group/card" data-slot="card" data-size="default">
             <div class="jn-card-header group/card-header" data-slot="card-header">
               <h3 class="jn-card-title jn-font-heading" data-slot="card-title">
-                <a href="https://joegaudet.com/ember-formwright/">Formwright</a>
+                <a href="https://ember-workbench.dev/ember-formwright/">Formwright</a>
               </h3>
               <p class="jn-card-description" data-slot="card-description">
                 Declarative, accessible forms for Ember: any validator, any data layer, and
-                harnesses that read like your users. Joinery's forms are built on it.
+                harnesses that read like your users. Joinery's forms use it.
               </p>
             </div>
           </article>
           <article class="jn-card group/card" data-slot="card" data-size="default">
             <div class="jn-card-header group/card-header" data-slot="card-header">
               <h3 class="jn-card-title jn-font-heading" data-slot="card-title">
-                <a href="https://joegaudet.com/real-enums/">real-enums</a>
+                <a href="https://ember-workbench.dev/real-enums/">real-enums</a>
               </h3>
               <p class="jn-card-description" data-slot="card-description">
-                Enums as classes for TypeScript, with members, labels and options, which a select or
-                radio group can take as its choices.
+                Enums as classes for TypeScript, with members, labels and options. A select or radio
+                group can take them as its choices.
               </p>
             </div>
           </article>
           <article class="jn-card group/card" data-slot="card" data-size="default">
             <div class="jn-card-header group/card-header" data-slot="card-header">
               <h3 class="jn-card-title jn-font-heading" data-slot="card-title">
-                <a href="https://joegaudet.com/harnessed/">harnessed</a>
+                <a href="https://ember-workbench.dev/harnessed/">harnessed</a>
               </h3>
               <p class="jn-card-description" data-slot="card-description">
-                Test harnesses for components and pages: write one class and it drives them in
+                Test harnesses for components and pages. Write one class, and it drives them in
                 jsdom, Playwright, Cypress, Ember and more.
               </p>
             </div>
@@ -2101,69 +2498,62 @@ export class EditProfile extends DialogHarness {
       </section>
     </main>
 
-    <footer class="site-footer">
-      <div class="container">
-        <p>
-          Joinery is an independent project, not affiliated with shadcn/ui. Design and API ported
-          from <a href="https://ui.shadcn.com/">shadcn/ui</a> (MIT, © shadcn): its components,
-          styles, examples and blocks. Its headless layer covers the features of
-          <a href="https://github.com/universal-ember/ember-primitives">ember-primitives</a> (MIT).
-          Its toasts port <a href="https://github.com/emilkowalski/sonner">sonner</a> (MIT, © Emil
-          Kowalski), its charts port <a href="https://github.com/recharts/recharts">recharts</a>
-          (MIT, © recharts), its Drawer ports
-          <a href="https://github.com/emilkowalski/vaul">vaul</a> (MIT, © Emil Kowalski), its
-          Command ports <a href="https://github.com/dip/cmdk">cmdk</a> (MIT, © Paco Coursey), and
-          its Calendar ports
-          <a href="https://github.com/gpbl/react-day-picker">React DayPicker</a> (MIT, © Giampaolo
-          Bellavite).
-        </p>
-        <p>
-          Built on <a href="https://lucide.dev/">lucide</a>,
-          <a href="https://floating-ui.com/">Floating UI</a>,
-          <a href="https://www.embla-carousel.com/">Embla Carousel</a>,
-          <a href="https://tanstack.com/table">TanStack Table</a> (through
-          <a href="https://joegaudet.com/ember-lattice/">Lattice</a>),
-          <a href="https://shiki.style/">Shiki</a>, <a href="https://d3js.org/">d3</a>,
-          <a href="https://github.com/adopted-ember-addons/ember-file-upload">ember-file-upload</a>,
-          <a href="https://tiptap.dev/">Tiptap</a>,
-          <a href="https://github.com/cibernox/ember-power-calendar">ember-power-calendar</a>,
-          <a href="https://maskito.dev/">Maskito</a> and
-          <a href="https://github.com/catamphetamine/libphonenumber-js">libphonenumber-js</a>. The
-          full notices are in
-          <a href="https://github.com/joegaudet/ember-joinery/blob/main/NOTICE">NOTICE</a>.
-        </p>
-        <p>
-          MIT © Joe Gaudet ·
-          <a href="https://github.com/joegaudet/ember-joinery#readme">README</a> ·
-          <a href="https://github.com/joegaudet/ember-joinery/blob/main/CONTRIBUTING.md"
-            >Contributing</a
-          >
-          ·
-          <a href="https://github.com/joegaudet/ember-joinery/blob/main/JOINERY_PLAN.md">Plan</a>
-        </p>
-        <p class="workbench-badge">
-          <a href="https://joegaudet.com/ember-workbench/"
-            ><img
-              src="https://joegaudet.com/ember-workbench/images/logo.svg"
-              alt=""
-              width="16"
-              height="16"
-              style="vertical-align: -3px"
-            />
-            Part of Ember Workbench</a
-          >: the tools on my bench for ambitious Ember apps.
-        </p>
-        <p>
-          More open source from <a href="https://joegaudet.com/">Joe Gaudet</a>:
-          <a href="https://joegaudet.com/harnessed/">harnessed</a> ·
-          <a href="https://joegaudet.com/real-enums/">real-enums</a> ·
-          <a href="https://joegaudet.com/ember-formwright/">Formwright</a> ·
-          <a href="./" aria-current="page">Joinery</a> ·
-          <a href="https://joegaudet.com/switchyard/">switchyard</a> ·
-          <a href="https://joegaudet.com/jig/">Jig</a>
-        </p>
-      </div>
-    </footer>
+    <!-- workbench-footer: written by scripts/workbench-footer/footer.mjs; do not edit -->
+    <!-- prettier-ignore -->
+    <footer class="wb-footer">
+<div class="wb-inner">
+<div class="wb-row">
+<p class="wb-brand"><a class="wb-name" href="./"><img src="https://ember-workbench.dev/images/logos/ember-joinery.svg" alt="" width="24" height="24">Joinery</a> <span>MIT © <a class="wb-holder" href="https://joegaudet.com/"><img src="https://ember-workbench.dev/images/joe.webp" alt="" width="22" height="22">Joe Gaudet</a></span></p>
+<ul class="wb-links">
+<li><a href="guide/">Guide</a></li>
+<li><a href="stories/">Stories</a></li>
+<li><a href="demo/">Demo</a></li>
+<li><a href="shells.html">Shells</a></li>
+<li><a href="https://github.com/ember-workbench/ember-joinery">GitHub</a></li>
+<li><a href="https://github.com/ember-workbench/ember-joinery/blob/main/CONTRIBUTING.md">Contributing</a></li>
+<li><a href="https://ember-workbench.dev/joinery/docs/prd/2026-11-11-joinery-plan/index.html">Plan</a></li>
+</ul>
+</div>
+<p class="wb-notice">Joinery is an independent project, not affiliated with shadcn/ui. Design and API ported from <a href="https://ui.shadcn.com/">shadcn/ui</a> (MIT, © shadcn): its components, styles, examples and blocks. Its headless layer covers the features of <a href="https://github.com/universal-ember/ember-primitives">ember-primitives</a> (MIT). Its toasts port <a href="https://github.com/emilkowalski/sonner">sonner</a> (MIT, © Emil Kowalski), its charts port <a href="https://github.com/recharts/recharts">recharts</a> (MIT, © recharts), its Drawer ports <a href="https://github.com/emilkowalski/vaul">vaul</a> (MIT, © Emil Kowalski), its Command ports <a href="https://github.com/dip/cmdk">cmdk</a> (MIT, © Paco Coursey), and its Calendar ports <a href="https://github.com/gpbl/react-day-picker">React DayPicker</a> (MIT, © Giampaolo Bellavite).<br>Built on <a href="https://lucide.dev/">lucide</a>, <a href="https://floating-ui.com/">Floating UI</a>, <a href="https://www.embla-carousel.com/">Embla Carousel</a>, <a href="https://tanstack.com/table">TanStack Table</a>, <a href="https://shiki.style/">Shiki</a>, <a href="https://d3js.org/">d3</a>, <a href="https://github.com/adopted-ember-addons/ember-file-upload">ember-file-upload</a>, <a href="https://tiptap.dev/">Tiptap</a>, <a href="https://github.com/cibernox/ember-power-calendar">ember-power-calendar</a>, <a href="https://maskito.dev/">Maskito</a> and <a href="https://github.com/catamphetamine/libphonenumber-js">libphonenumber-js</a>. The full notices are in <a href="https://github.com/ember-workbench/ember-joinery/blob/main/NOTICE">NOTICE</a>.</p>
+<div class="wb-family">
+<a href="https://ember-workbench.dev/"><img src="https://ember-workbench.dev/images/logo.svg" alt="" width="16" height="16"> Part of Ember Workbench</a>
+<div class="wb-kinds">
+<div class="wb-kind"><span>Libraries</span>
+<ul class="wb-tools" data-kind="library">
+<li><a href="https://ember-workbench.dev/joinery/" aria-current="page"><img src="https://ember-workbench.dev/images/logos/ember-joinery.svg" alt="" width="16" height="16">Joinery</a></li>
+<li><a href="https://ember-workbench.dev/formwright/"><img src="https://ember-workbench.dev/images/logos/ember-formwright.svg" alt="" width="16" height="16">Formwright</a></li>
+<li><a href="https://ember-workbench.dev/lattice/"><img src="https://ember-workbench.dev/images/logos/ember-lattice.svg" alt="" width="16" height="16">Lattice</a></li>
+<li><a href="https://ember-workbench.dev/switchyard/"><img src="https://ember-workbench.dev/images/logos/switchyard.svg" alt="" width="16" height="16">Switchyard</a></li>
+<li><a href="https://ember-workbench.dev/truss/"><img src="https://ember-workbench.dev/images/logos/truss.svg" alt="" width="16" height="16">Truss</a></li>
+<li><a href="https://ember-workbench.dev/dovetail/"><img src="https://ember-workbench.dev/images/logos/dovetail.svg" alt="" width="16" height="16">Dovetail</a></li>
+<li><a href="https://ember-workbench.dev/real-enums/"><img src="https://ember-workbench.dev/images/logos/real-enums.svg" alt="" width="16" height="16">Real Enums</a></li>
+<li><a href="https://ember-workbench.dev/millwork/"><img src="https://ember-workbench.dev/images/logos/millwork.svg" alt="" width="16" height="16">Millwork</a></li>
+<li><a href="https://ember-workbench.dev/veneer/"><img src="https://ember-workbench.dev/images/logos/veneer.svg" alt="" width="16" height="16">Veneer</a></li>
+<li><a href="https://ember-workbench.dev/marquetry/"><img src="https://ember-workbench.dev/images/logos/ember-marquetry.svg" alt="" width="16" height="16">Marquetry</a></li>
+<li><a href="https://ember-workbench.dev/meridian/"><img src="https://ember-workbench.dev/images/logos/meridian.svg" alt="" width="16" height="16">Meridian</a></li>
+<li><a href="https://ember-workbench.dev/spline/"><img src="https://ember-workbench.dev/images/logos/spline.svg" alt="" width="16" height="16">Spline</a></li>
+<li><a href="https://ember-workbench.dev/scribe/"><img src="https://ember-workbench.dev/images/logos/scribe.svg" alt="" width="16" height="16">Scribe</a></li>
+<li><a href="https://ember-workbench.dev/harnessed/"><img src="https://ember-workbench.dev/images/logos/harnessed.svg" alt="" width="16" height="16">Harnessed</a></li>
+</ul>
+</div>
+<div class="wb-kind"><span>Apps</span>
+<ul class="wb-tools" data-kind="app">
+<li><a href="https://ember-workbench.dev/benchdog/"><img src="https://ember-workbench.dev/images/logos/benchdog.svg" alt="" width="16" height="16">Benchdog</a></li>
+<li><a href="https://ember-workbench.dev/kiln/"><img src="https://ember-workbench.dev/images/logos/kiln.svg" alt="" width="16" height="16">Kiln</a></li>
+<li><a href="https://ember-workbench.dev/lumberyard/"><img src="https://ember-workbench.dev/images/logos/lumberyard.svg" alt="" width="16" height="16">Lumberyard</a></li>
+</ul>
+</div>
+<div class="wb-kind"><span>Tooling</span>
+<ul class="wb-tools" data-kind="tooling">
+<li><a href="https://ember-workbench.dev/jig/"><img src="https://ember-workbench.dev/images/logos/jig.svg" alt="" width="16" height="16">Jig</a></li>
+<li><a href="https://ember-workbench.dev/skillsaw/"><img src="https://ember-workbench.dev/images/logos/skillsaw.svg" alt="" width="16" height="16">Skillsaw</a></li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+</footer>
+    <!-- /workbench-footer -->
 
     <script
       src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"
@@ -2183,6 +2573,16 @@ export class EditProfile extends DialogHarness {
     <script
       src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-handlebars.min.js"
       integrity="sha384-ztX0VXoOKuZtIC5fdYHz1UPQzBgLQ+IS5Q3mhfHTv2vLoKSRSU0r15sc/9cnlWp5"
+      crossorigin="anonymous"
+    ></script>
+    <script
+      src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"
+      integrity="sha384-9WmlN8ABpoFSSHvBGGjhvB3E/D8UkNB9HpLJjBQFC2VSQsM1odiQDv4NbEo+7l15"
+      crossorigin="anonymous"
+    ></script>
+    <script
+      src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"
+      integrity="sha384-RhrmFFMb0ZCHImjFMpR/UE3VEtIVTCtNrtKQqXCzqXZNJala02N3UbVhi+qzw3CY"
       crossorigin="anonymous"
     ></script>
     <script src="site.js"></script>

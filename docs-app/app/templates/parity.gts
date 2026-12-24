@@ -28,6 +28,7 @@ const scheme = modifier((_element: Element, [theme]: [string]) => {
 })
 
 const isDark = (theme: string) => theme === 'dark'
+const isGlass = (material: string) => material === 'glass'
 
 const Parity: TOC<{ Args: { model: ParityModel; controller: ParityController } }> = <template>
   {{#if @model.example}}
@@ -37,6 +38,8 @@ const Parity: TOC<{ Args: { model: ParityModel; controller: ParityController } }
         data-parity={{@model.name}}
         data-align={{@controller.align}}
         data-full-width={{if @controller.fullWidth "true"}}
+        data-block={{if @controller.block "true"}}
+        data-jn-material={{if (isGlass @controller.material) "glass"}}
         dir={{@controller.dir}}
         data-style={{@controller.style}}
         style={{@controller.tokens}}

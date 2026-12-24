@@ -1,19 +1,19 @@
 # Sidebar
 
-A composable, themeable and customizable sidebar component.
+A sidebar component that you can compose, theme and customize.
 
 <Example @name="sidebar-demo" @title="Sidebar" @block={{true}} />
 
 A sidebar that collapses to icons.
 
-Sidebars are one of the most complex components to build. They are central to any application
-and often contain a lot of moving parts.
+Sidebars are one of the most complex components to build. They are central to any application, and
+they often have many parts that interact.
 
-We now have a solid foundation to build on top of. Composable. Themeable. Customizable.
+This component gives you a base to build on. You can compose it, theme it and customize it.
 
-Each example on this page is a whole screen, so it shows in a frame of its own, as on
-ui.shadcn.com: the sidebar is fixed to the frame's edge, and the frame's width decides the
-breakpoints. Pick 375 to see the mobile sheet.
+Each example on this page is a whole screen. So each example shows in a frame of its own, as on
+ui.shadcn.com. The sidebar is fixed to the frame's edge, and the frame's width sets the breakpoints.
+Pick 375 to see the mobile sheet.
 
 ## Installation
 
@@ -21,17 +21,17 @@ breakpoints. Pick 375 to see the mobile sheet.
 pnpm add @ember-joinery/ember lucide
 ```
 
-Or copy the source into your app, to change it as your own
+Or copy the source into your app, so that you can change it
 ([Copy components](/getting-started/copy.md)):
 
 ```bash
 npx ember-joinery add sidebar
 ```
 
-It copies the components it uses too: Button, Icon, Input, Sheet, Skeleton and Tooltip.
+It also copies the components that it uses: Button, Icon, Input, Sheet, Skeleton and Tooltip.
 
-Import Joinery's CSS once (see [Installation](/getting-started/installation.md)), then the
-component where you use it:
+Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). Then import
+the component where you use it:
 
 ```gts
 import { SidebarProvider } from '@ember-joinery/ember'
@@ -73,10 +73,10 @@ export default AppSidebar
 ```
 
 Upstream's parts are separate components that find their provider through React's context
-(`useSidebar()`). Joinery's `SidebarProvider` yields them all, with its state, so a component of
-yours that renders part of the sidebar takes what it yields as an argument, as `AppSidebar`
-takes `@sidebar` here. A template that can't be given it, such as a route's, rendered through
-the `{{outlet}}`, gets the same from [`<UseSidebar>`](#usesidebar).
+(`useSidebar()`). Joinery's `SidebarProvider` yields all the parts, and its state. A component that
+renders part of your sidebar takes them as an argument, as `AppSidebar` takes `@sidebar` here. Some
+templates cannot get this argument, for example a route's template, rendered through the
+`{{outlet}}`. Such a template gets the same parts and state from [`<UseSidebar>`](#usesidebar).
 
 ## Composition
 
@@ -139,17 +139,17 @@ Always render the sidebar inside one.
 | `@cookieName`       | `string \| false`         | `"sidebar_state"` | The cookie its open state is kept in; `false` for none            |
 | `@name`             | `string`                  |                   | Its name, for `SidebarHarness` (`data-test-jn-name`)              |
 
-`@mobileBreakpoint` is Joinery's (upstream's is a constant in its `use-mobile` hook), and it can
-only be 768 or wider. The desktop sidebar's CSS is upstream's, which shows it from Tailwind's `md`
-breakpoint (768px) up, so a narrower breakpoint would leave widths between the two with neither
-the sheet nor the sidebar.
+`@mobileBreakpoint` is Joinery's (upstream's is a constant in its `use-mobile` hook). It can only be
+768 or wider. The desktop sidebar uses upstream's CSS, which shows the sidebar from Tailwind's `md`
+breakpoint (768px) up. With a narrower breakpoint, the widths between the two would show neither the
+sheet nor the sidebar.
 
 ### Width
 
-The sidebar is 16rem wide, 18rem on mobile, and 3rem collapsed to its icons, as upstream's
-`SIDEBAR_WIDTH`, `SIDEBAR_WIDTH_MOBILE` and `SIDEBAR_WIDTH_ICON`. Joinery's CSS sets them as the
-`--sidebar-width`, `--sidebar-width-mobile` and `--sidebar-width-icon` custom properties, so set
-them on the provider (its `style`, or a class of yours) to change them:
+The sidebar is 16rem wide, 18rem on mobile, and 3rem when collapsed to its icons. These are the
+values of upstream's `SIDEBAR_WIDTH`, `SIDEBAR_WIDTH_MOBILE` and `SIDEBAR_WIDTH_ICON`. Joinery's CSS
+sets them as the `--sidebar-width`, `--sidebar-width-mobile` and `--sidebar-width-icon` custom
+properties. To change them, set them on the provider (its `style`, or a class of yours):
 
 ```gts
 <SidebarProvider style="--sidebar-width: 20rem; --sidebar-width-mobile: 20rem" as |sidebar|>
@@ -165,9 +165,9 @@ another key with `@keyboardShortcut="k"`, or `@keyboardShortcut={{false}}` for n
 ### Persisted State
 
 As upstream's, the provider keeps the open state in a cookie (`sidebar_state`, for a week) each
-time it changes. Upstream reads it back on the server; an Ember app reads it with
-`sidebarStateFromCookie()`, which gives `true`, `false`, or `undefined` before it is set, and
-passes it to `@defaultOpen`:
+time it changes. Upstream reads the cookie on the server. An Ember app reads it with
+`sidebarStateFromCookie()`, which gives `true`, `false`, or `undefined` before the cookie is set.
+The app passes the result to `@defaultOpen`:
 
 ```gts
 import { SidebarProvider, sidebarStateFromCookie } from '@ember-joinery/ember'
@@ -181,15 +181,22 @@ import { SidebarProvider, sidebarStateFromCookie } from '@ember-joinery/ember'
 
 ## Sidebar
 
-The main `Sidebar` component used to render a collapsible sidebar.
+The main `Sidebar` component renders a collapsible sidebar.
 
-| Argument             | Type                                 | Default                          | What it does                                 |
-| -------------------- | ------------------------------------ | -------------------------------- | -------------------------------------------- |
-| `@side`              | `"left" \| "right"`                  | `"left"`                         | The side of the sidebar                      |
-| `@variant`           | `"sidebar" \| "floating" \| "inset"` | `"sidebar"`                      | The variant of the sidebar                   |
-| `@collapsible`       | `"offcanvas" \| "icon" \| "none"`    | `"offcanvas"`                    | How it collapses                             |
-| `@mobileTitle`       | `string`                             | `"Sidebar"`                      | The mobile sheet's title, for screen readers |
-| `@mobileDescription` | `string`                             | `"Displays the mobile sidebar."` | The mobile sheet's description               |
+| Argument             | Type                                 | Default                          | What it does                                        |
+| -------------------- | ------------------------------------ | -------------------------------- | --------------------------------------------------- |
+| `@side`              | `"left" \| "right"`                  | `"left"`                         | The side of the sidebar                             |
+| `@variant`           | `"sidebar" \| "floating" \| "inset"` | `"sidebar"`                      | The variant of the sidebar                          |
+| `@collapsible`       | `"offcanvas" \| "icon" \| "none"`    | `"offcanvas"`                    | How it collapses                                    |
+| `@mobileTitle`       | `string`                             | `"Sidebar"`                      | The mobile sheet's title, for screen readers        |
+| `@mobileDescription` | `string`                             | `"Displays the mobile sidebar."` | The mobile sheet's description                      |
+| `@triggerIcon`       | `IconNode`                           | lucide's `panel-left`            | The icon of the trigger in the rail of an app shell |
+| `@triggerLabel`      | `string`                             | `"Toggle Sidebar"`               | The name of the trigger in the rail of an app shell |
+
+With the rail of an [App Shell](/components/app-shell.md) in the system strip and the phone closed,
+the sidebar is the menu of the shell. The sidebar then renders its own trigger in the rail set of
+the menu. Give `@triggerIcon` and `@triggerLabel` the `@icon` and the `@label` of your own
+trigger. The button then keeps its icon, its name and its place when the menu opens.
 
 | `@collapsible` | What it does                                                 |
 | -------------- | ------------------------------------------------------------ |
@@ -199,7 +206,7 @@ The main `Sidebar` component used to render a collapsible sidebar.
 
 <div class="callout">
 
-**Note:** If you use the `inset` variant, remember to wrap your main content in an `Inset`.
+**Note:** If you use the `inset` variant, wrap your main content in an `Inset`.
 
 </div>
 
@@ -213,8 +220,8 @@ The main `Sidebar` component used to render a collapsible sidebar.
 ```
 
 Your attributes (`class`, `dir`) go on the panel inside the sidebar
-(`data-slot="sidebar-container"`), as upstream's `className` does; on the plain panel with
-`@collapsible="none"`; and on the sheet on mobile.
+(`data-slot="sidebar-container"`), as upstream's `className` does. With `@collapsible="none"`, they
+go on the plain panel. On mobile, they go on the sheet.
 
 ## useSidebar
 
@@ -223,7 +230,7 @@ Upstream's `useSidebar()` hook is what the provider yields, beside its parts:
 ```gts
 <SidebarProvider as |sidebar|>
   {{sidebar.state}} {{sidebar.open}} {{sidebar.isMobile}}
-  <button type="button" {{on "click" sidebar.toggleSidebar}}>Toggle</button>
+  <Button {{on "click" sidebar.toggleSidebar}}>Toggle</Button>
 </SidebarProvider>
 ```
 
@@ -237,12 +244,14 @@ Upstream's `useSidebar()` hook is what the provider yields, beside its parts:
 | `isMobile`      | `boolean`                   | Whether the sidebar is on mobile.             |
 | `toggleSidebar` | `() => void`                | Toggles the sidebar. Desktop and mobile.      |
 
-Upstream's hook works in any component under the provider. In Ember, a template the provider's
-block params don't reach (a route's, rendered through the application's `{{outlet}}`, or a
-component you'd rather not pass them to) uses `<UseSidebar>`, which yields the same parts and
-state from the nearest `SidebarProvider` around it, found through the DOM
-([`dom-context`](/primitives/dom-context.md)), as upstream's hook finds it through React's
-context. As upstream's hook does, it throws when there is none.
+Upstream's hook works in any component under the provider. In Ember, some templates do not get the
+provider's block params. One example is a route's template, rendered through the application's
+`{{outlet}}`. Another is a component that you choose not to pass them to. These templates use
+`<UseSidebar>`.
+
+This component yields the same parts and state from the nearest `SidebarProvider` around it. It
+finds that provider through the DOM ([`dom-context`](/primitives/dom-context.md)), as upstream's
+hook finds it through React's context. As upstream's hook does, it throws when there is no provider.
 
 ```gts title="app/templates/inbox.gts"
 import { UseSidebar } from '@ember-joinery/ember'
@@ -272,8 +281,7 @@ Use the `Footer` part to add a sticky footer to the sidebar.
 
 ## SidebarContent
 
-The `Content` part wraps the content of the sidebar. This is where you add your `Group`s. It is
-scrollable.
+The `Content` part wraps the content of the sidebar. You add your `Group`s to it. It is scrollable.
 
 ```gts
 <sidebar.Sidebar>
@@ -296,14 +304,14 @@ The `GroupAction` is a button beside the label:
 
 <Example @name="sidebar-group-action" @title="Group Action" @block={{true}} />
 
-To make a `Group` collapsible, wrap it in a [Collapsible](/components/collapsible.md), and make
-its label the trigger: `<sidebar.GroupLabel @as="button" {{c.trigger}}>`.
+To make a `Group` collapsible, wrap it in a [Collapsible](/components/collapsible.md). Then make its
+label the trigger: `<sidebar.GroupLabel @as="button" {{c.trigger}}>`.
 
 <Example @name="sidebar-group-collapsible" @title="Collapsible Group" @block={{true}} />
 
 ## SidebarMenu
 
-The `Menu` part is used for building a menu within a `Group`.
+Use the `Menu` part to build a menu within a `Group`.
 
 <Example @name="sidebar-menu" @title="Menu" @block={{true}} />
 
@@ -311,7 +319,7 @@ The `Menu` part is used for building a menu within a `Group`.
 
 The `MenuButton` part renders a menu button within a `MenuItem`.
 
-By default, the `MenuButton` renders a button, but you can use `@as="a"` to render a link, or the
+By default, the `MenuButton` renders a button. To render a link, use `@as="a"`. You can also use the
 `menuButton` modifier on a component of your own, such as a `LinkTo`.
 
 Use `@isActive` to mark a menu item as active.
@@ -321,34 +329,36 @@ Use `@isActive` to mark a menu item as active.
 <LinkTo @route="inbox" {{sidebar.menuButton isActive=true}}>Inbox</LinkTo>
 ```
 
-`@tooltip` gives it a tooltip, on the side, while the sidebar is collapsed to its icons (and
-never on mobile), as in the demo at the top of the page. Upstream's `tooltip` also takes an object
-of TooltipContent's props (`side`, `align`, `hidden`, `children`…); Joinery's takes the text
-only, and shows it on the right, centred, as upstream's does by default.
+`@tooltip` gives the menu button a tooltip at its side while the sidebar is collapsed to its icons.
+The tooltip never shows on mobile. See the demo at the top of the page. Upstream's `tooltip` also
+takes an object of TooltipContent's props (`side`, `align`, `hidden`, `children`…). Joinery's takes
+only the text. It shows the tooltip on the right, centred, as upstream's does by default.
 
 ## SidebarMenuAction
 
 The `MenuAction` part renders a button at the end of a `MenuItem`, here a
 [Dropdown Menu](/components/dropdown-menu.md)'s trigger (`{{m.trigger}}`). With
-`@showOnHover={{true}}`, it shows only while its item is hovered or has focus.
+`@showOnHover={{true}}`, it shows only while the pointer is over its item or the item has focus.
 
 <Example @name="sidebar-menu-action" @title="Menu Action" @block={{true}} />
 
 ## SidebarMenuSub
 
-The `MenuSub` part renders a submenu within a `MenuItem`, of `MenuSubItem`s, each with a
-`MenuSubButton`: a link (`@size` is `"md"` or `"sm"`, `@isActive` marks the current one).
+The `MenuSub` part renders a submenu within a `MenuItem`. The submenu holds `MenuSubItem`s, each
+with a `MenuSubButton`. That button is a link (`@size` is `"md"` or `"sm"`, `@isActive` marks the
+current one).
 
 <Example @name="sidebar-menu-sub" @title="Menu Sub" @block={{true}} />
 
-Each item's submenu can open and close, in a [Collapsible](/components/collapsible.md) that is
-the menu item (`<Collapsible @as="li" {{sidebar.menuItem}}>`), its menu button the trigger:
+Each item's submenu can open and close in a [Collapsible](/components/collapsible.md). The
+Collapsible is the menu item (`<Collapsible @as="li" {{sidebar.menuItem}}>`), and its menu button is
+the trigger:
 
 <Example @name="sidebar-menu-collapsible" @title="Collapsible Menu" @block={{true}} />
 
-Upstream wraps each item in the Collapsible's `<div>`, which puts a `<div>` straight inside the
-menu's `<ul>`, a list that may only hold `<li>`s; Joinery's example makes the Collapsible the
-`<li>` itself, as the demo's are.
+Upstream wraps each item in the Collapsible's `<div>`. That wrapper puts a `<div>` directly inside
+the menu's `<ul>`, a list that can hold only `<li>`s. Joinery's example makes the Collapsible the
+`<li>` itself, as in the demo.
 
 ## SidebarMenuBadge
 
@@ -358,10 +368,10 @@ The `MenuBadge` part renders a badge within a `MenuItem`.
 
 ## SidebarMenuSkeleton
 
-The `MenuSkeleton` part renders a skeleton for a `Menu` while it loads (`@showIcon` adds one for
-the icon). Upstream's example renders it as the fallback of a React Server Component's
-`Suspense`; this one waits for the projects with [`load`](/primitives/load.md), whose
-`<:loading>` block it is. The projects take three seconds.
+The `MenuSkeleton` part renders a skeleton for a `Menu` while the menu loads (`@showIcon` adds one
+for the icon). Upstream's example renders it as the fallback of a React Server Component's
+`Suspense`. This example waits for the projects with [`load`](/primitives/load.md), and the skeleton
+is its `<:loading>` block. The projects take three seconds.
 
 <Example @name="sidebar-rsc" @title="Menu Skeleton" @block={{true}} />
 
@@ -373,21 +383,22 @@ the trigger, use the `trigger` modifier, or call `toggleSidebar`:
 ```gts
 <SidebarProvider as |sidebar|>
   <button type="button" {{sidebar.trigger}}>Toggle Sidebar</button>
-  <button type="button" {{on "click" sidebar.toggleSidebar}}>Toggle Sidebar</button>
+  <Button {{on "click" sidebar.toggleSidebar}}>Toggle Sidebar</Button>
 </SidebarProvider>
 ```
 
-The trigger tells assistive technology whether the sidebar is open (`aria-expanded`), which
-upstream's doesn't; `toggleSidebar` on your own button doesn't. A ghost Button styles
-`aria-expanded` as an open menu's trigger, filled, which upstream's trigger never shows, so the
-trigger's own class, `jn-sidebar-trigger`, keeps a ghost trigger's resting look while the
-sidebar is open (its hover is the ghost Button's). The `trigger` modifier adds that class too, so
-a ghost Button of yours rests the same way; any other variant shows its `aria-expanded` look
-while the sidebar is open.
+The trigger tells assistive technology whether the sidebar is open (`aria-expanded`). Upstream's
+trigger does not, and `toggleSidebar` on your own button does not.
+
+A ghost Button styles `aria-expanded` as an open menu's trigger, filled. Upstream's trigger never
+shows that look. So the trigger's own class, `jn-sidebar-trigger`, keeps a ghost trigger's resting
+look while the sidebar is open. Its hover look is the ghost Button's. The `trigger` modifier adds
+that class too, so a ghost Button of yours keeps the same resting look. Any other variant shows its
+`aria-expanded` look while the sidebar is open.
 
 ## SidebarRail
 
-The `Rail` part renders a rail within a `Sidebar`. This rail can be used to toggle the sidebar.
+The `Rail` part renders a rail within a `Sidebar`. You can use the rail to toggle the sidebar.
 
 ```gts
 <sidebar.Sidebar>
@@ -438,7 +449,7 @@ Joinery's `tokens.css` and base colours define them, as shadcn's themes do.
 
 ## Styling
 
-Here are some tips for styling the sidebar based on different states.
+Here are some tips to style the sidebar for its different states.
 
 ```gts
 <sidebar.Sidebar @collapsible="icon">
@@ -455,17 +466,17 @@ Here are some tips for styling the sidebar based on different states.
 </sidebar.MenuItem>
 ```
 
-The parts keep upstream's markers for these: the sidebar is a `group` and a `peer`, its wrapper
-a `group/sidebar-wrapper`, a menu item a `group/menu-item`, and a menu button a
+The parts keep upstream's markers for these. The sidebar is a `group` and a `peer`, and its wrapper
+is a `group/sidebar-wrapper`. A menu item is a `group/menu-item`, and a menu button is a
 `peer/menu-button`.
 
 ## RTL
 
-Joinery's styles use logical properties, so a sidebar lays itself out right to left inside any
-element with `dir="rtl"` (see [Direction](/primitives/direction.md)). `@side` stays physical, as
-upstream's does, so a right-to-left page puts its sidebar on the right with `@side="right"`.
-Upstream's Changelog lists the changes its copied source needed for this; Joinery's Sidebar has
-them all.
+Joinery's styles use logical properties. Inside an element with `dir="rtl"`, the sidebar lays out
+from right to left (see [Direction](/primitives/direction.md)). `@side` stays physical, as
+upstream's does. So a right-to-left page puts its sidebar on the right with `@side="right"`.
+Upstream's Changelog lists the changes that its copied source needed for right-to-left layout.
+Joinery's Sidebar has all of these changes.
 
 <Example @name="sidebar-rtl" @title="RTL" @dir="rtl" @block={{true}} />
 
@@ -495,11 +506,12 @@ them all.
 ### Modifiers
 
 Each part is also a modifier, for an element or component of your own: `header`, `footer`,
-`content`, `group`, `groupLabel`, `groupAction`, `groupContent`, `menu`, `menuItem`,
-`menuButton` (`isActive`, `variant`, `size`, `name`), `menuAction` (`showOnHover`), `menuBadge`,
-`menuSub`, `menuSubItem`, `menuSubButton` (`size`, `isActive`, `name`), `inset`, and `trigger`,
-which toggles the sidebar. The modifiers render the classes and attributes their parts do.
-`asSidebarMenuButton` and `asSidebarMenuSubButton` are the same two, as exports.
+`content`, `group`, `groupLabel`, `groupAction`, `groupContent`, `menu`, `menuItem`, `menuButton`
+(`isActive`, `variant`, `size`, `name`), `menuAction` (`showOnHover`), `menuBadge`, `menuSub`,
+`menuSubItem`, `menuSubButton` (`size`, `isActive`, `name`), `inset`, and `trigger`, which toggles
+the sidebar. The modifiers render the same classes and attributes as their parts.
+`asSidebarMenuButton` and `asSidebarMenuSubButton` are the menu button and submenu button modifiers,
+as exports.
 
 ### Data attributes
 
@@ -519,8 +531,8 @@ which toggles the sidebar. The modifiers render the classes and attributes their
 | Inset            | `jn-sidebar-inset`                                                                       | `sidebar-inset`           | no `data-sidebar`, as upstream's                                     |
 | Every other part | `jn-sidebar-<part>`                                                                      | `sidebar-<part>`          | `data-sidebar="<part>"`, as upstream's                               |
 
-The mobile sheet's `data-slot` is the Sheet's own (upstream's is `sidebar`): the Dialog
-primitive sets it.
+The mobile sheet's `data-slot` is the Sheet's own (upstream's is `sidebar`). The Dialog primitive
+sets it.
 
 ## Keyboard interactions
 
@@ -531,45 +543,46 @@ primitive sets it.
 | `Tab` / `Shift` + `Tab`  | Moves through the menu buttons, actions and links               |
 | `Esc`                    | On mobile, closes the sheet, with focus back where it was       |
 
-The rail is out of the tab order, as upstream's: the trigger and the shortcut are the keyboard's
-ways to toggle the sidebar.
+The rail is out of the tab order, as upstream's is. From the keyboard, the trigger and the shortcut
+toggle the sidebar.
 
 ## Accessibility
 
-- The menus are lists (`<ul>` and `<li>`), and their buttons and links are native ones, so the
-  page's tab order goes through them.
-- The trigger has `aria-expanded`, so a screen reader hears whether the sidebar is open;
-  upstream's doesn't. The rail has upstream's `aria-label` and `title`, "Toggle Sidebar".
-- Slid off the screen (`@collapsible="offcanvas"`, collapsed), the sidebar hides what is in it
-  (`visibility: hidden`, once the slide has finished), so the Tab key and screen readers skip
-  what nobody can see. Upstream's leaves its menu buttons, links and actions in the tab order,
-  off the screen, which fails WCAG 2.2's Focus Visible and Focus Not Obscured. Closing it while
-  focus is inside (with the shortcut, say) moves focus to the trigger first. The rail stays, so a
-  pointer can still open it from the screen's edge. Collapsed to its icons, it still shows them,
-  so they stay in the tab order.
-- On mobile the sidebar is a modal [Sheet](/components/sheet.md), named "Sidebar" and described
-  ("Displays the mobile sidebar.") for screen readers: focus moves in, stays there and goes back,
-  and the page behind is inert.
+- The menus are lists (`<ul>` and `<li>`). Their buttons and links are native ones, so the page's
+  tab order goes through them.
+- The trigger has `aria-expanded`, so a screen reader hears whether the sidebar is open. Upstream's
+  trigger does not have it. The rail has upstream's `aria-label` and `title`, "Toggle Sidebar".
+- Off the screen (`@collapsible="offcanvas"`, collapsed), the sidebar hides its content
+  (`visibility: hidden`, after the slide ends). So the Tab key and screen readers skip what nobody
+  can see. Upstream's sidebar leaves its menu buttons, links and actions in the tab order, off the
+  screen. That fails WCAG 2.2's Focus Visible and Focus Not Obscured. If the sidebar closes with
+  focus inside it (for example, through the shortcut), focus moves to the trigger first. The rail
+  stays, so a pointer can still open the sidebar from the screen's edge. Collapsed to its icons, the
+  sidebar still shows them, so they stay in the tab order.
+- On mobile, the sidebar is a modal [Sheet](/components/sheet.md). For screen readers, its name is
+  "Sidebar", and its description is "Displays the mobile sidebar." Focus moves in, stays there and
+  goes back. The page behind the sheet is inert.
 - A menu button's `@tooltip` names it while the sidebar is collapsed to its icons. Upstream's
-  opens while the sidebar is expanded too, hidden, which repeats the label to a screen reader and
-  takes the Escape that should close a mobile sheet; Joinery's stays closed then.
+  tooltip also opens while the sidebar is expanded, hidden. It then repeats the label to a screen
+  reader. It also catches the Escape that would otherwise close a mobile sheet. Joinery's tooltip
+  stays closed while the sidebar is expanded.
 
 ## Testing
 
-`SidebarHarness` from `@ember-joinery/test-support` drives a `<SidebarProvider>`:
+`SidebarHarness` from `@ember-joinery/test-support` drives a `<SidebarProvider>`. It has
 `state`, `isOpen` (read from the trigger's `aria-expanded`, as a screen reader hears it; without
 a trigger, from the panel's `data-state`), `isMobile`, `collapsible`, `variant`, `side`, the
 `panel`, its `container` (where your attributes go), `trigger`, `rail`, `inset` and mobile
 `sheet`, `elements(name)` (the sidebar's elements by upstream's `data-sidebar`, through any
 component between, such as a Collapsible), the `groupLabels` and `badges`, `menuButtons` and
-`menuSubButtons` (with their labels, and `menuButton(label)`), and `toggle()`, `open()`,
-`close()`, `toggleWithRail()`, `pressShortcut()`, `focusTrigger()` and, on mobile,
+`menuSubButtons` (with their labels, and `menuButton(label)`). Its actions are `toggle()`,
+`open()`, `close()`, `toggleWithRail()`, `pressShortcut()`, `focusTrigger()` and, on mobile,
 `pressOutside()`.
 
-Menu buttons are components of their own (`data-test-jn="sidebar-menu-button"`), so one can be
-a Collapsible's or a Dropdown Menu's trigger too. `SidebarMenuButtonHarness` drives one:
+Menu buttons are components of their own (`data-test-jn="sidebar-menu-button"`). So a menu button
+can also be the trigger of a Collapsible or a Dropdown Menu. `SidebarMenuButtonHarness` drives one:
 `label`, `isActive`, `size`, `variant`, `href`, `isExpanded`, `tooltip`, `isTooltipShown`,
-`click()`, `hover()` and `focus()`; `SidebarMenuSubButtonHarness` drives a submenu's.
+`click()`, `hover()` and `focus()`. `SidebarMenuSubButtonHarness` drives the button of a submenu.
 
 ```ts
 import { DropdownMenuHarness, SidebarHarness, child } from '@ember-joinery/test-support'
@@ -581,11 +594,11 @@ class AppSidebar extends SidebarHarness {
 
 const sidebar = new AppSidebar()
 await sidebar.toggle()
-assert.strictEqual(sidebar.state, 'collapsed')
+await sidebar.read('state').should.equal('collapsed')
 await sidebar.menuButton('Inbox').hover()
-assert.strictEqual(sidebar.menuButton('Inbox').tooltip, 'Inbox')
+await sidebar.menuButton('Inbox').read('tooltip').should.equal('Inbox')
 await sidebar.pressShortcut()
-assert.true(sidebar.isOpen)
+await sidebar.read('isOpen').should.be.true()
 await sidebar.account.open()
 ```
 
@@ -596,4 +609,4 @@ To test the mobile sheet, give the provider a `@mobileBreakpoint` wider than the
 shadcn/ui's [Sidebar](https://ui.shadcn.com/docs/components/radix/sidebar), from
 `apps/v4/registry/bases/radix/ui/sidebar.tsx` at shadcn-ui/ui@8ab2771, in the Nova style, with
 its `use-mobile` hook. The page's other examples are upstream's other `sidebar-*` examples in
-`apps/v4/examples/radix`, which its docs page doesn't show.
+`apps/v4/examples/radix`, which its docs page does not show.

@@ -10,17 +10,17 @@ Combine labels, controls, and help text to compose accessible form fields and gr
 pnpm add @ember-joinery/ember lucide
 ```
 
-Or copy the source into your app, to change it as your own
+Or copy the source into your app, so that you can change it
 ([Copy components](/getting-started/copy.md)):
 
 ```bash
 npx ember-joinery add field
 ```
 
-It copies the components it uses too: Label and Separator.
+It also copies the components that it uses: Label and Separator.
 
-Import Joinery's CSS once (see [Installation](/getting-started/installation.md)), then the
-parts where you use them:
+Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). Then import
+the parts where you use them:
 
 ```gts
 import {
@@ -98,7 +98,7 @@ FieldGroup
 
 ### FieldSet
 
-Semantic grouping with a legend and description, usually containing a `FieldGroup`.
+A semantic group with a legend and a description. It usually contains a `FieldGroup`.
 
 ```text
 FieldSet
@@ -117,8 +117,7 @@ FieldSet
 
 ## Anatomy
 
-The `Field` family is designed for composing accessible forms. A typical field is structured as
-follows:
+You use the `Field` family to compose accessible forms. A typical field has this structure:
 
 ```gts
 <Field>
@@ -130,17 +129,16 @@ follows:
 ```
 
 - `Field` is the core wrapper for a single field.
-- `FieldContent` is a flex column that groups label and description. Not required if you have
-  no description.
-- Wrap related fields with `FieldGroup`, and use `FieldSet` with `FieldLegend` for semantic
-  grouping.
+- `FieldContent` is a flex column that groups the label and the description. If you have no
+  description, you do not need it.
+- Wrap related fields with `FieldGroup`. For a semantic group, use `FieldSet` with `FieldLegend`.
 
 ## Form
 
-Upstream builds forms with `Field` and React Hook Form, TanStack Form or Formisch. Joinery's
-forms are [Formwright](/formwright/index.md)'s, whose Field layout uses this anatomy; it comes
-with the Formwright bridge. For a form of plain native controls, the primitives'
-[Native Form](/primitives/native-form.md) hands you its `FormData` as an object.
+Upstream builds forms with `Field` and React Hook Form, TanStack Form or Formisch. Joinery's forms
+come from [Formwright](/formwright/index.md). Formwright's Field layout uses this anatomy, and it
+comes with the Formwright bridge. For a form of plain native controls, the primitives'
+[Native Form](/primitives/native-form.md) gives you its `FormData` as an object.
 
 ## Input
 
@@ -154,19 +152,20 @@ with the Formwright bridge. For a form of plain native controls, the primitives'
 
 <Example @name="field-select" @title="Select" />
 
-Upstream's `FieldLabel` names nothing; the example's names the trigger (`for` and the trigger's
-`id`), as a combobox must be named. A [Select](/components/select.md)'s root is an element with
-`display: contents`, where Radix's renders none, so the field's rules for what is directly
-inside it reach the trigger through it, and stretch it as upstream's do.
+Upstream's `FieldLabel` names nothing. The example's label names the trigger (`for` and the
+trigger's `id`), because a combobox must have a name. A [Select](/components/select.md)'s root is an
+element with `display: contents`. Radix's root renders no element. So the field's rules for its
+direct children reach the trigger through the root. These rules stretch the trigger, as upstream's
+rules do.
 
 ## Slider
 
 <Example @name="field-slider" @title="Slider" />
 
-A `FieldTitle` titles the field, since a `<label>` can't label a slider's thumbs, and the
-description shows the two values. The [Slider](/components/slider.md) is named for its group
-with `role="group"` and `aria-label`: upstream's `aria-label` sits on a root with no role,
-which names nothing.
+A `FieldTitle` gives the field its title, because a `<label>` cannot label a slider's thumbs. The
+description shows the two values. The [Slider](/components/slider.md) has `role="group"` and
+`aria-label`, so it has a name as a group. Upstream's `aria-label` is on a root with no role, so it
+names nothing.
 
 ## Fieldset
 
@@ -199,27 +198,27 @@ Stack `Field` components with `FieldGroup`. Add `FieldSeparator` to divide them.
 
 ## RTL
 
-Every part lays itself out right to left inside any element with `dir="rtl"` (see
+Inside an element with `dir="rtl"`, every part lays out from right to left (see
 [Direction](/primitives/direction.md)).
 
 <Example @name="field-rtl" @title="RTL" @dir="rtl" />
 
 ## Responsive Layout
 
-- **Vertical fields:** Default orientation stacks label, control, and helper text, ideal for
-  mobile-first layouts.
+- **Vertical fields:** The default orientation stacks label, control, and helper text. It is ideal
+  for mobile-first layouts.
 - **Horizontal fields:** Set `@orientation="horizontal"` on `Field` to align the label and
   control side-by-side. Pair with `FieldContent` to keep descriptions aligned.
 - **Responsive fields:** Set `@orientation="responsive"` for automatic column layouts inside
-  container-aware parents. `FieldGroup` is the container (`@container/field-group`): a
-  responsive field sits side by side once its group is at least 28rem wide.
+  container-aware parents. `FieldGroup` is the container (`@container/field-group`). A responsive
+  field lays out side by side when its group is at least 28rem wide.
 
 <Example @name="field-responsive" @title="Responsive Layout" />
 
 ## Validation and Errors
 
-- Give `Field` `@invalid={{true}}` to switch the entire block into an error state (upstream's
-  `data-invalid`; `data-invalid="true"` works too).
+- Give `Field` `@invalid={{true}}` to put the whole block in an error state. This is upstream's
+  `data-invalid`, and `data-invalid="true"` also works.
 - Add `aria-invalid="true"` on the control itself for assistive technologies.
 - Render `FieldError` immediately after the control or inside `FieldContent` to keep error
   messages aligned with the field.
@@ -250,7 +249,7 @@ Container that renders a semantic `fieldset` with spacing presets.
 </FieldSet>
 ```
 
-Give it `disabled` to disable every control in it, as any `<fieldset>`.
+Give it `disabled` to disable every control in it, as with any `<fieldset>`.
 
 ### FieldLegend
 
@@ -265,7 +264,7 @@ Legend element for a `FieldSet`. Switch to the `label` variant to align with lab
 <FieldLegend @variant="label">Notification Preferences</FieldLegend>
 ```
 
-The `label` variant applies label sizing and alignment. Handy if you have nested `FieldSet`s.
+The `label` variant applies label sizing and alignment. It is useful if you have nested `FieldSet`s.
 
 ### FieldGroup
 
@@ -277,12 +276,12 @@ orientations.
 | `@as`    | tag name | `div`   | The tag to render                                       |
 | `@name`  | `string` |         | Its name, for `FieldGroupHarness` (`data-test-jn-name`) |
 
-Give it `data-slot="checkbox-group"` for a list of checkboxes, as upstream's examples do, to
-set them closer together.
+For a list of checkboxes, give it `data-slot="checkbox-group"`, as upstream's examples do. This puts
+the checkboxes closer together.
 
 ### Field
 
-The core wrapper for a single field. Provides orientation control, invalid state styling, and
+The core wrapper for a single field. It provides orientation control, invalid state styling, and
 spacing.
 
 | Argument       | Type                                         | Default    | What it does                                          |
@@ -300,12 +299,12 @@ spacing.
 </Field>
 ```
 
-`@disabled` only styles the field: disable its control too.
+`@disabled` only styles the field. Disable its control too.
 
 ### FieldContent
 
-Flex column that groups control and descriptions when the label sits beside the control. Not
-required if you have no description.
+Flex column that groups control and descriptions when the label is beside the control. If you have
+no description, you do not need it.
 
 ```gts
 <Field>
@@ -348,7 +347,7 @@ Helper text slot that automatically balances long lines in horizontal layouts.
 
 ### FieldSeparator
 
-Visual divider to separate sections inside a `FieldGroup`. Accepts optional inline content.
+Visual divider to separate sections inside a `FieldGroup`. It can contain inline content.
 
 ```gts
 <FieldSeparator>Or continue with</FieldSeparator>
@@ -358,27 +357,27 @@ Visual divider to separate sections inside a `FieldGroup`. Accepts optional inli
 
 Accessible error container that accepts a block or an `@errors` array.
 
-| Argument  | Type                                       | Default | What it does                      |
-| --------- | ------------------------------------------ | ------- | --------------------------------- |
-| `@errors` | `Array<{ message?: string } \| undefined>` |         | The errors, when there's no block |
-| `@as`     | tag name                                   | `div`   | The tag to render                 |
+| Argument  | Type                                       | Default | What it does                       |
+| --------- | ------------------------------------------ | ------- | ---------------------------------- |
+| `@errors` | `Array<{ message?: string } \| undefined>` |         | The errors, when there is no block |
+| `@as`     | tag name                                   | `div`   | The tag to render                  |
 
 ```gts
 <FieldError @errors={{this.errors.username}} />
 ```
 
-When the `@errors` array contains multiple messages, the component renders a list
-automatically; a message that repeats shows once, and with no block and no messages it renders
-nothing. Any validator's issues with a `message` work, including those of a
-[Standard Schema](https://standardschema.dev/) library (Zod, Valibot, ArkType): pass the
-`issues` array from the schema result.
+When the `@errors` array contains two or more messages, the component renders a list. A message that
+repeats shows once. With no block and no messages, it renders nothing. The issues of any validator
+work, if each has a `message`. This includes the issues of a
+[Standard Schema](https://standardschema.dev/) library (Zod, Valibot, ArkType). Pass the `issues`
+array from the schema result.
 
 ### Modifiers
 
-For an element or component of your own, each part with nothing of its own to render has a
-modifier that gives it the part's classes and attributes: `asField` (taking `orientation`,
-`invalid`, `disabled` and `name`), `asFieldSet`, `asFieldLegend` (`variant`), `asFieldGroup`,
-`asFieldContent`, `asFieldLabel`, `asFieldTitle` and `asFieldDescription`.
+Each part with nothing of its own to render has a modifier. The modifier gives an element or
+component of your own the part's classes and attributes. The modifiers are `asField` (with
+`orientation`, `invalid`, `disabled` and `name`), `asFieldSet`, `asFieldLegend` (`variant`),
+`asFieldGroup`, `asFieldContent`, `asFieldLabel`, `asFieldTitle` and `asFieldDescription`.
 
 ```gts
 <section {{asField orientation="horizontal"}}>…</section>
@@ -432,9 +431,9 @@ data-slot="field-separator-content">`. A list of errors is a `<ul class="jn-fiel
 
 ## Keyboard interactions
 
-Field adds no keys of its own: Tab moves through its controls, and each control keeps its own
-keyboard pattern. A press on a `FieldLabel` focuses or toggles the control it is `for`, and a
-press anywhere on a choice card chooses it.
+Field adds no keys of its own. Tab moves through its controls, and each control keeps its own
+keyboard pattern. A press on a `FieldLabel` focuses or toggles the control that it is `for`. A press
+anywhere on a choice card chooses that card.
 
 ## Accessibility
 
@@ -442,25 +441,24 @@ press anywhere on a choice card chooses it.
   users.
 - `Field` outputs `role="group"` so nested controls inherit labeling from `FieldLabel` and
   `FieldLegend` when combined.
-- Apply `FieldSeparator` sparingly to ensure screen readers encounter clear section
-  boundaries.
-- `FieldError` has `role="alert"`, so an error is announced as it appears.
-- In a choice card, the control's label holds the whole field. Browsers name the control from
-  it, but axe can't see a name through the field's `role="group"`, so Joinery's choice-card
-  examples also give each control `aria-labelledby`, pointing at its card's `FieldTitle`.
+- Use only a few `FieldSeparator`s, so that screen readers find clear section boundaries.
+- `FieldError` has `role="alert"`, so a screen reader announces an error when it appears.
+- In a choice card, the control's label holds the whole field. Browsers name the control from that
+  label. But axe cannot see a name through the field's `role="group"`. So Joinery's choice-card
+  examples also give each control `aria-labelledby`, which points to its card's `FieldTitle`.
 
 ## Testing
 
-`FieldHarness`, `FieldSetHarness` and `FieldGroupHarness` from `@ember-joinery/test-support`
-read a field, a field set and a field group; find the control inside with `find()`:
+`FieldHarness`, `FieldSetHarness` and `FieldGroupHarness` from `@ember-joinery/test-support` read a
+field, a field set and a field group. To find the control inside, use `find()`:
 
 ```ts
 import { FieldHarness, InputHarness } from '@ember-joinery/test-support'
 
 const email = new FieldHarness('email') // <Field @name="email">
-assert.strictEqual(email.label, 'Email')
-assert.strictEqual(email.error, 'Enter a valid email address.')
-assert.true(email.isInvalid)
+await email.read('label').should.equal('Email')
+await email.read('error').should.equal('Enter a valid email address.')
+await email.read('isInvalid').should.be.true()
 await email.find(InputHarness).fillIn('ada@example.com')
 ```
 
@@ -510,10 +508,9 @@ shadcn/ui's [Field](https://ui.shadcn.com/docs/components/radix/field), from
 `apps/v4/registry/bases/radix/ui/field.tsx` at shadcn-ui/ui@8ab2771, in the Nova style. Two
 line heights differ from upstream's:
 
-- A `FieldTitle` is 19.25px tall where upstream's is 20px (in Nova, Luma, Maia, Rhea, Vega and
-  Sera): upstream's `cn()` drops the title rule's `leading-*` class for the `text-*` class after
-  it, and Joinery's ported style sheets keep a rule's classes as written.
-- Sera's field labels come out `leading-snug`, where upstream's are `leading-relaxed`: a field
-  label is a Label too, and Joinery's style sheets put the label's line height after the field
-  label's, so Joinery restores the field label's, which is `leading-snug` in the other seven
-  styles.
+- A `FieldTitle` is 19.25px tall, where upstream's is 20px (in Nova, Luma, Maia, Rhea, Vega and
+  Sera). Upstream's `cn()` drops the title rule's `leading-*` class for the `text-*` class after it.
+  Joinery's ported style sheets keep a rule's classes as they are written.
+- Sera's field labels are `leading-snug`, where upstream's are `leading-relaxed`. A field label is
+  also a Label. Joinery's style sheets put the label's line height after the field label's. So
+  Joinery restores the field label's line height, which is `leading-snug` in the other seven styles.

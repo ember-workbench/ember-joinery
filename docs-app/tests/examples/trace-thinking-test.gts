@@ -2,7 +2,12 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { ButtonHarness, MessageHarness, TraceCollapsibleHarness } from '@ember-joinery/test-support'
+import {
+  ButtonHarness,
+  MessageHarness,
+  TraceCollapsibleHarness,
+  the,
+} from '@ember-joinery/test-support'
 import TraceThinking from 'docs-app/examples/trace-thinking'
 import { chatTiming } from 'docs-app/examples/trace/scripted-chat'
 
@@ -16,25 +21,28 @@ module('Example | trace-thinking', function (hooks) {
     chatTiming.scale = 1
   })
 
-  test('a reasoning part streams in as a row, then the reply', async function (assert) {
+  test('a reasoning part streams in as a row, then the reply', async function () {
     await render(<template><TraceThinking /></template>)
-    assert.strictEqual(MessageHarness.findAll().length, 0, 'it starts empty')
+    // it starts empty
+    await the(MessageHarness.findAll()).should.have.length(0)
     const send = new ButtonHarness()
-    assert.strictEqual(send.label, 'Send message')
+    await send.read('label').should.equal('Send message')
     await send.click()
 
     const [question, reply] = MessageHarness.findAll()
-    assert.strictEqual(question!.text, 'Why is the checkout deploy so slow?')
+    await question!.read('text').should.equal('Why is the checkout deploy so slow?')
     const thought = reply!.find(TraceCollapsibleHarness)
-    assert.strictEqual(thought.line.title, 'Thought')
-    assert.false(thought.line.isRunning)
+    await thought.line.read('title').should.equal('Thought')
+    await thought.line.read('isRunning').should.be.false()
     await thought.open()
-    assert.true(thought.text.startsWith('The build log shows install and compile finish'))
-    assert.true(reply!.text.includes('Image optimization is the bottleneck.'))
+    await the(
+      thought.text.startsWith('The build log shows install and compile finish'),
+    ).should.be.true()
+    await the(reply!.text.includes('Image optimization is the bottleneck.')).should.be.true()
 
-    assert.strictEqual(send.label, 'Reset')
+    await send.read('label').should.equal('Reset')
     await send.click()
-    assert.strictEqual(MessageHarness.findAll().length, 0)
+    await the(MessageHarness.findAll()).should.have.length(0)
     await a11yAudit()
   })
 })

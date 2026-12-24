@@ -9,6 +9,7 @@ import {
   MessageScrollerHarness,
   ToasterHarness,
   setupToaster,
+  the,
 } from '@ember-joinery/test-support'
 import MessageScrollerLoadHistory from 'docs-app/examples/message-scroller-load-history'
 
@@ -19,7 +20,7 @@ module('Example | message-scroller-load-history', function (hooks) {
   setupRenderingTest(hooks)
   setupToaster(hooks)
 
-  test('earlier messages load above without moving the reader', async function (assert) {
+  test('earlier messages load above without moving the reader', async function () {
     // The app renders its Toaster once, in its application template; a test renders its own.
     await render(
       <template>
@@ -29,22 +30,25 @@ module('Example | message-scroller-load-history', function (hooks) {
     )
     const chat = new MessageScrollerHarness()
     await chat.settle()
-    assert.strictEqual(chat.messageIds.length, 5, 'the last five messages')
-    assert.strictEqual(new MarkerHarness().text, 'End of Conversation')
-    assert.true(chat.isAtEnd)
+    // the last five messages
+    await chat.read('messageIds').should.have.length(5)
+    await new MarkerHarness().read('text').should.equal('End of Conversation')
+    await chat.read('isAtEnd').should.be.true()
 
     const [first] = chat.visibleIds
     const before = chat.itemTop(first!)
     await button('Load History').click()
     await chat.settle()
-    assert.strictEqual(chat.messageIds.length, 10, 'all ten')
-    assert.true(Math.abs(chat.itemTop(first!) - before) <= 1, 'the reader stayed on their row')
-    assert.strictEqual(new ToasterHarness().toast().title, 'History loaded')
-    assert.true(button('History Loaded').isDisabled)
+    // all ten
+    await chat.read('messageIds').should.have.length(10)
+    // the reader stayed on their row
+    await the(Math.abs(chat.itemTop(first!) - before) <= 1).should.be.true()
+    await new ToasterHarness().toast().read('title').should.equal('History loaded')
+    await button('History Loaded').read('isDisabled').should.be.true()
 
     await button('Reset loaded messages').click()
     await chat.settle()
-    assert.strictEqual(chat.messageIds.length, 5)
+    await chat.read('messageIds').should.have.length(5)
     await a11yAudit()
   })
 })

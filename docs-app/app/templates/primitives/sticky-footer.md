@@ -1,20 +1,19 @@
 # Sticky Footer
 
-A common UI pattern is to have a footer area at the bottom of the page that always sticks to the
-bottom of the window, regardless of how little content there is on the page, yet allows
-scrolling and being pushed out of frame when there is a lot of content, as the footer is not
-"main" content on the page, but typically more "reference" material, or serving a navigation
-purpose.
+A common UI pattern is a footer area at the bottom of the page. With little content on the page,
+the footer always sticks to the bottom of the window. With a lot of content, the page scrolls,
+and the content pushes the footer out of the frame. The footer is not "main" content on the
+page. It is usually more "reference" material, or it serves for navigation.
 
-This component implements a CSS/markup-only pattern for the above-described layout-pattern. It
-is ember-primitives' `StickyFooter`.
+This component gives this layout with CSS and markup only. It is ember-primitives'
+`StickyFooter`.
 
 <Example @name="sticky-footer-demo" @title="Add content to push the footer down" />
 
 ## Example: perma sticky / revealing footer
 
-In this example, there is an extra footer at the bottom, and we want the sticky footer to always
-show above that, but then reveal more information when we scroll to the bottom.
+In this example, there is an extra footer at the bottom. The sticky footer always shows above
+it. When you scroll to the bottom, more information shows.
 
 <Example @name="sticky-footer-revealing" @title="A footer that reveals more" />
 
@@ -41,9 +40,9 @@ import { StickyFooter } from '@ember-joinery/primitives/sticky-footer'
 </template>
 ```
 
-The wrapper, which has the attributes, scrolls and fills its parent (`height: 100%`), so the
+The wrapper, which has the attributes, scrolls and fills its parent (`height: 100%`). Thus the
 parent needs a height or a max-height. Inside it, a grid at least as tall gives the content the
-space the footer doesn't take. Each element has an attribute to style it by:
+space that the footer does not take. Each element has an attribute for your CSS:
 
 ```css
 /* the wrapper, which scrolls: the element with the attributes */
@@ -56,9 +55,9 @@ space the footer doesn't take. Each element has an attribute to style it by:
   [data-jn-sticky-footer-footer]
 ```
 
-The rules are in `@layer joinery` at no specificity, so your CSS wins (in CSS layers of your
-own, once `joinery` comes before them: see
-[layout rules](/primitives/index.md#layout-rules-and-your-css-layers)).
+The rules are in `@layer joinery` at no specificity, so your CSS wins. In CSS layers of your
+own, your CSS wins once `joinery` comes before them (see [layout
+rules](/primitives/index.md#layout-rules-and-your-css-layers)).
 
 ## API
 
@@ -75,21 +74,21 @@ It has no state.
 
 ### From ember-primitives
 
-The same component. ember-primitives' elements have BEM classes
-(`ember-primitives__sticky-footer__wrapper`…) from a CSS file its module imports; Joinery's
-have `data-jn-sticky-footer-*` attributes, and their rules come with the component. Its attributes go on the wrapper,
-as in ember-primitives.
+It is the same component. ember-primitives' elements have BEM classes
+(`ember-primitives__sticky-footer__wrapper`…) from a CSS file that its module imports. Joinery's
+elements have `data-jn-sticky-footer-*` attributes, and their rules come with the component. Its
+attributes go on the wrapper, as in ember-primitives.
 
 ## Accessibility
 
-This component provides no accessibility patterns: using `<main>` and `<footer>`, or not, is
-up to what the StickyFooter is for.
+This component gives no accessibility patterns. Whether to use `<main>` and `<footer>` depends
+on what the StickyFooter is for.
 
 ## Testing
 
 `StickyFooterHarness` finds the content and the footer, and says where the footer is. A
-StickyFooter wraps your content, so it is a wrapper for the harnesses
-(`data-test-jn-wrapper`): a part inside it still belongs to the component around it.
+StickyFooter wraps your content, so it is a wrapper for the harnesses (`data-test-jn-wrapper`).
+A part inside it still belongs to the component around it.
 
 ```ts
 import { StickyFooterHarness } from '@ember-joinery/test-support'

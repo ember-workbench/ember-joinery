@@ -5,12 +5,8 @@ import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { Loader, LoaderCircle, Plus, type IconNode } from 'lucide'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
 import { Button, Icon, Spinner } from '@ember-joinery/ember'
-import { ButtonHarness, IconHarness, SpinnerHarness } from '@ember-joinery/test-support'
-
-/** The `d` of every path an icon draws, to tell one icon from another. */
-function paths(element: Element): string[] {
-  return [...element.querySelectorAll('path')].map(path => path.getAttribute('d') ?? '')
-}
+import { ButtonHarness, IconHarness, the } from '@ember-joinery/test-support'
+import { SpinnerHarness } from 'test-app/tests/helpers/harnesses/components/spinner'
 
 /** The paths a lucide icon is drawn with. */
 function lucidePaths(icon: IconNode): string[] {
@@ -22,7 +18,7 @@ function lucidePaths(icon: IconNode): string[] {
 module('Integration | components | spinner', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it is a turning loader-circle with the status role', async function (assert) {
+  test('it is a turning loader-circle with the status role', async function () {
     await render(
       <template>
         <Spinner />
@@ -30,31 +26,34 @@ module('Integration | components | spinner', function (hooks) {
       </template>,
     )
     const spinner = new SpinnerHarness()
-    assert.strictEqual(spinner.role, 'status')
-    assert.strictEqual(spinner.label, 'Loading', 'an English default')
-    assert
-      .dom(spinner.element)
-      .hasTagName('svg')
-      .hasClass('jn-spinner')
-      .hasClass('lucide')
-      .hasClass('jn-size-4', "the size- marker upstream's svg:not([class*='size-']) rules look for")
-      .hasAttribute('data-slot', 'spinner')
-      .hasAttribute('data-test-jn', 'spinner')
-      .doesNotHaveAttribute('aria-hidden')
-    assert.deepEqual(paths(spinner.element), lucidePaths(LoaderCircle), "lucide's loader-circle")
-    const style = getComputedStyle(spinner.element)
-    assert.strictEqual(style.width, '16px', 'size-4')
-    assert.strictEqual(style.height, '16px', 'size-4')
-    assert.ok(style.animationName.includes('spin'), 'animate-spin')
-    assert.notStrictEqual(style.animationDuration, '0s')
+    await spinner.read('role').should.equal('status')
+    // an English default
+    await spinner.read('label').should.equal('Loading')
+    await spinner.tagNameOf().should.equal('svg')
+    await spinner.classesOf().should.include('jn-spinner')
+    await spinner.classesOf().should.include('lucide')
+    // the size- marker upstream's svg:not([class*='size-']) rules look for
+    await spinner.classesOf().should.include('jn-size-4')
+    await spinner.attributeOf('element', 'data-slot').should.equal('spinner')
+    await spinner.attributeOf('element', 'data-test-jn').should.equal('spinner')
+    await spinner.attributeOf('element', 'aria-hidden').should.be.null()
+    // lucide's loader-circle
+    await spinner.read('paths').should.eql(lucidePaths(LoaderCircle))
+    // size-4
+    await spinner.styleOf('element', 'width').should.equal('16px')
+    // size-4
+    await spinner.styleOf('element', 'height').should.equal('16px')
+    // animate-spin
+    await spinner.styleOf('element', 'animation-name').should.include('spin')
+    await spinner.styleOf('element', 'animation-duration').should.not.equal('0s')
 
     const saving = new SpinnerHarness('saving')
-    assert.strictEqual(saving.label, 'Saving')
-    assert.dom(saving.element).hasAttribute('data-icon', 'inline-start')
+    await saving.read('label').should.equal('Saving')
+    await saving.attributeOf('element', 'data-icon').should.equal('inline-start')
     await a11yAudit()
   })
 
-  test('@icon turns another icon, and a class sizes it', async function (assert) {
+  test('@icon turns another icon, and a class sizes it', async function () {
     // An app's own CSS, unlayered: it wins over Joinery's layer, as upstream's size-* classes do.
     const sheet = document.createElement('style')
     sheet.textContent = '.spinner-large { width: 32px; height: 32px; }'
@@ -67,37 +66,42 @@ module('Integration | components | spinner', function (hooks) {
         </template>,
       )
       const loader = new SpinnerHarness('loader')
-      assert.deepEqual(paths(loader.element), lucidePaths(Loader), "lucide's loader")
-      assert.strictEqual(loader.role, 'status')
-      assert.strictEqual(loader.label, 'Loading')
-      assert.dom(loader.element).hasClass('jn-spinner').hasAttribute('data-slot', 'spinner')
-      assert.ok(getComputedStyle(loader.element).animationName.includes('spin'))
+      // lucide's loader
+      await loader.read('paths').should.eql(lucidePaths(Loader))
+      await loader.read('role').should.equal('status')
+      await loader.read('label').should.equal('Loading')
+      await loader.classesOf().should.include('jn-spinner')
+      await loader.attributeOf('element', 'data-slot').should.equal('spinner')
+      await loader.styleOf('element', 'animation-name').should.include('spin')
 
-      const large = new SpinnerHarness('large').element
-      assert.dom(large).hasClass('spinner-large').hasClass('jn-spinner')
-      assert.strictEqual(getComputedStyle(large).width, '32px')
-      assert.strictEqual(getComputedStyle(large).height, '32px')
+      const large = new SpinnerHarness('large')
+      await large.classesOf().should.include('spinner-large')
+      await large.classesOf().should.include('jn-spinner')
+      await large.styleOf('element', 'width').should.equal('32px')
+      await large.styleOf('element', 'height').should.equal('32px')
       await a11yAudit()
     } finally {
       sheet.remove()
     }
   })
 
-  test("it keeps its own size in a small Button, which sizes only icons that don't have one", async function (assert) {
+  test("it keeps its own size in a small Button, which sizes only icons that don't have one", async function () {
     await render(
       <template>
         <Button @name="xs" @size="xs" disabled><Spinner />Saving</Button>
         <Button @name="icon" @size="xs" aria-label="Add"><Icon @icon={{Plus}} /></Button>
       </template>,
     )
-    const spinner = new ButtonHarness('xs').find(SpinnerHarness).element
-    assert.strictEqual(getComputedStyle(spinner).width, '16px', 'size-4, as upstream')
-    const icon = new ButtonHarness('icon').find(IconHarness).element
-    assert.strictEqual(getComputedStyle(icon).width, '12px', "xs's size-3 for an icon")
+    const spinner = new ButtonHarness('xs').find(SpinnerHarness)
+    // size-4, as upstream
+    await spinner.styleOf('element', 'width').should.equal('16px')
+    const icon = new ButtonHarness('icon').find(IconHarness)
+    // xs's size-3 for an icon
+    await icon.styleOf('element', 'width').should.equal('12px')
     await a11yAudit()
   })
 
-  test('in a Button, it takes the inline-start side, and right to left that is the right', async function (assert) {
+  test('in a Button, it takes the inline-start side, and right to left that is the right', async function () {
     await render(
       <template>
         <Button @name="ltr" disabled><Spinner data-icon="inline-start" />Saving</Button>
@@ -111,14 +115,15 @@ module('Integration | components | spinner', function (hooks) {
       ['rtl', false],
     ] as const) {
       const button = new ButtonHarness(name)
-      const box = button.element.getBoundingClientRect()
-      const spinner = button.find(SpinnerHarness).element.getBoundingClientRect()
-      assert.strictEqual(spinner.left < box.left + box.width / 2, onTheLeft, `${name}: its side`)
-      assert.strictEqual(getComputedStyle(button.find(SpinnerHarness).element).width, '16px')
+      const box = await button.boxOf()
+      const spinner = await button.find(SpinnerHarness).boxOf()
+      // its side, for each direction
+      await the(spinner.left < box.left + box.width / 2).should.equal(onTheLeft)
+      await button.find(SpinnerHarness).styleOf('element', 'width').should.equal('16px')
     }
     // The narrower padding goes on the spinner's side (has-data-[icon=inline-start]:ps-2).
-    assert.strictEqual(getComputedStyle(new ButtonHarness('ltr').element).paddingLeft, '8px')
-    assert.strictEqual(getComputedStyle(new ButtonHarness('rtl').element).paddingRight, '8px')
+    await new ButtonHarness('ltr').styleOf('element', 'padding-left').should.equal('8px')
+    await new ButtonHarness('rtl').styleOf('element', 'padding-right').should.equal('8px')
     await a11yAudit()
   })
 })

@@ -8,15 +8,15 @@ import InputField from 'docs-app/examples/input-field'
 module('Example | input-field', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a username input in a field; a press on the label focuses it', async function (assert) {
+  test('a username input in a field; a press on the label focuses it', async function () {
     await render(<template><InputField /></template>)
     const field = new FieldHarness()
     const username = field.find(InputHarness)
 
-    assert.strictEqual(username.label, 'Username')
-    assert.strictEqual(field.description, 'Choose a unique username for your account.')
+    await username.read('label').should.equal('Username')
+    await field.read('description').should.equal('Choose a unique username for your account.')
     await field.find(LabelHarness).click()
-    assert.true(username.isFocused)
+    await username.read('isFocused').should.be.true()
     await a11yAudit()
   })
 })

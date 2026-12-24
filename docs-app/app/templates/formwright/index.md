@@ -1,10 +1,10 @@
 # Formwright
 
-shadcn's forms are built on a form library: React Hook Form, TanStack Form or Formisch, with the
-[Field](/components/field.md) component setting each field out. Joinery's are built on
-[Formwright](https://joegaudet.com/ember-formwright/), through `@ember-joinery/formwright`:
-Joinery's inputs are Formwright controls, a field layout sets each field out in shadcn's
-Field anatomy, and the harnesses are built on Formwright's own.
+shadcn's forms use a form library: React Hook Form, TanStack Form or Formisch. The
+[Field](/components/field.md) component sets out each field. Joinery's forms use
+[Formwright](https://ember-workbench.dev/ember-formwright/), through `@ember-joinery/formwright`.
+Joinery's inputs are Formwright controls, and a field layout sets out each field in shadcn's
+Field anatomy. Joinery's harnesses build on Formwright's own harnesses.
 
 <Example @name="formwright-demo" @title="Bug Report" />
 
@@ -15,10 +15,10 @@ pnpm add @ember-joinery/formwright @ember-joinery/ember @ember-formwright/ember
 pnpm add -D @ember-formwright/test-support @ember-joinery/test-support
 ```
 
-`@ember-formwright/ember` and `@ember-joinery/ember` are peers, so the app has one copy of each:
-Formwright keeps its controls and layouts in one registry, and Joinery's CSS styles every field.
-The package ships no CSS of its own; Joinery's `joinery.css` (or any of its styles) styles its
-fields, as it does every component.
+`@ember-formwright/ember` and `@ember-joinery/ember` are peers, so the app has one copy of each.
+Thus, Formwright keeps its controls and layouts in one registry, and Joinery's CSS styles every
+field. The package ships no CSS of its own. Joinery's `joinery.css` (or any of its styles) styles
+its fields, as it does every component.
 
 Set it up once, at boot, in `app.ts`:
 
@@ -28,11 +28,13 @@ import { setupJoineryForms } from '@ember-joinery/formwright'
 setupJoineryForms()
 ```
 
-That registers every [control](/formwright/controls.md) and [layout](/formwright/layout.md),
-and makes Joinery's layout the one every field uses. Formwright's own names (`input`, `select`,
-`radio`, `checkbox`…) then render Joinery's components, so a Formwright form an app already has
-takes on Joinery's look with no change to its templates. Its tests may need one: Formwright's
-harnesses for a native select, radio, checkbox or range can't drive Joinery's, and
+That call registers every [control](/formwright/controls.md) and [layout](/formwright/layout.md).
+It also makes Joinery's layout the layout that every field uses. Formwright's own names (`input`,
+`select`, `radio`, `checkbox`…) then render Joinery's components. Thus, an app's existing
+Formwright form gets Joinery's look with no change to its templates.
+
+The form's tests can need a change. Formwright's harnesses for a native select, radio, checkbox or
+range cannot drive Joinery's controls.
 [Testing](/formwright/testing.md#moving-from-formwrights-harnesses) lists the harness that
 replaces each.
 
@@ -60,15 +62,18 @@ const schema = z.object({
 </template>
 ```
 
-Formwright does the form's work: it reads and writes the model, validates it with any
-[Standard Schema](https://standardschema.dev) (zod, valibot…) or a function, shows each
-field's errors after a submit and as they are fixed, keeps the field's ids, labels and
-`aria-*` in step, and resets. Joinery draws it: each field is a `Field` with its `FieldLabel`,
-`FieldDescription` and `FieldError`, and each control the Joinery component of that name.
+Formwright does the form's work. It reads and writes the model. It validates the model with any
+[Standard Schema](https://standardschema.dev) (zod, valibot…) or a function. It shows each
+field's errors after a submit and while the user fixes them. It keeps the field's ids, labels and
+`aria-*` in step, and it resets the form.
+
+Joinery draws the form. Each field is a `Field` with its `FieldLabel`, `FieldDescription` and
+`FieldError`. Each control is the Joinery component of that name.
 Formwright's `f.Submit`, `f.Reset` and `f.Button` take Joinery's Button with `{{asButton}}`.
 
 The [Forms](/formwright/forms.md) page builds every one of shadcn's form examples this way.
 Upstream writes most of its forms once for each form library (React Hook Form, TanStack Form and
-Formisch); each of those forms is one example here, and its two Next.js forms are one each.
+Formisch). Here, each of those forms is one example. Upstream's two Next.js forms are also one
+example each.
 
 <SectionList @section="formwright" />

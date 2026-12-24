@@ -1,16 +1,15 @@
 # Sonner
 
-An opinionated toast component for Ember.
+A toast component for Ember.
 
 <Example @name="sonner-demo" @title="Sonner" />
 
 ## About
 
-[Sonner](https://sonner.emilkowal.ski) is built and maintained by
-[emilkowalski](https://twitter.com/emilkowalski). Joinery's is a port of it, sonner 2.0.7, the
-version upstream renders: the same `toast()`, the same `<Toaster>` arguments, the same markup and
-the same CSS, with shadcn's look on top. It is Joinery's only toast; the
-[Toast](/components/toast.md) page says why.
+[emilkowalski](https://twitter.com/emilkowalski) builds and maintains
+[Sonner](https://sonner.emilkowal.ski). Joinery's Sonner is a port of sonner 2.0.7, the version that
+upstream renders. It has the same `toast()`, `<Toaster>` arguments, markup and CSS, with shadcn's
+look on top. It is Joinery's only toast. The [Toast](/components/toast.md) page says why.
 
 ## Installation
 
@@ -18,17 +17,17 @@ the same CSS, with shadcn's look on top. It is Joinery's only toast; the
 pnpm add @ember-joinery/ember lucide
 ```
 
-Or copy the source into your app, to change it as your own
+Or copy the source into your app, so that you can change it
 ([Copy components](/getting-started/copy.md)):
 
 ```bash
 npx ember-joinery add toaster
 ```
 
-It copies the components it uses too: Icon.
+It also copies the components that it uses: Icon.
 
-Import Joinery's CSS once (see [Installation](/getting-started/installation.md)); it includes
-sonner's. Then add the Toaster, once, to your application template:
+Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). It includes
+sonner's CSS. Then add the Toaster, once, to your application template:
 
 ```gts
 // app/templates/application.gts
@@ -51,7 +50,7 @@ toast('Event has been created.')
 ```
 
 `toast()` works from anywhere: a component's action, a route, a plain function. In a template,
-call it from a function of your own, as the examples do, or bind its arguments with `fn`:
+call it from a function of your own, as the examples do. Or bind its arguments with `fn`:
 
 ```gts
 import { fn } from '@ember/helper'
@@ -65,20 +64,23 @@ import { Button, toast } from '@ember-joinery/ember'
 
 (The `undefined` keeps the click event out of `toast`'s options.)
 
-Toasts belong to the app, not the page: `toast()` shows them in the app whose `<Toaster>` is
-rendered, so each test has its own (see [Testing](#testing)). `toastsFor(this)` names the app
-from anything with an owner: `toastsFor(this).success('Saved')`.
+Toasts belong to the app, not the page. `toast()` shows them in the app that renders a `<Toaster>`,
+so each test has its own toasts (see [Testing](#testing)). `toastsFor(this)` names the app from
+anything with an owner: `toastsFor(this).success('Saved')`.
 
 A new toast reaches the Toaster a microtask after `toast()`, as sonner's reaches its Toaster a
-tick later. So `toast()` can be called while the page renders, from a constructor or a getter,
-even below a Toaster that has already rendered. `toast.getToasts()` has it at once, and
-`await settled()` waits for it to show.
+tick later. So you can call `toast()` while the page renders, from a constructor or a getter. This
+works even below a Toaster that has already rendered. `toast.getToasts()` has the new toast at once,
+and `await settled()` waits for it to show.
 
 The examples on this page show their toasts in the guide's one Toaster, top center, as
-ui.shadcn.com's do. It takes on the look of the preview you last pressed or focused (its style,
-base colour, radius, dark and direction), so the frame's switchers reach the toasts too. A
-preview at a fixed width (375, 768 or 1440) is an `<iframe>`, which the guide's Toaster isn't
-in: its toasts show at the page's width, in the look of the last preview used outside one.
+ui.shadcn.com's do. This Toaster takes the look of the preview that you last pressed or focused.
+That look is the preview's style, base colour, radius, dark mode and direction. So the frame's
+switchers apply to the toasts too.
+
+A preview at a fixed width (375, 768 or 1440) is an `<iframe>`. The guide's Toaster is not in it.
+The toasts of such a preview show at the page's width. They use the look of the last preview that
+you used outside an iframe.
 
 ## Types
 
@@ -94,14 +96,14 @@ Use the `position` option to change the position of the toast.
 
 <Example @name="sonner-position" @title="Position" />
 
-The Toaster's `@position` sets where toasts go when they don't say (`bottom-right` by default,
-as sonner's). Each position in use gets a list of its own.
+The Toaster's `@position` sets where toasts go when they have no position of their own. The default
+is `bottom-right`, as sonner's is. Each position in use gets a list of its own.
 
 ## API Reference
 
 See the [Sonner API Reference](https://sonner.emilkowal.ski/getting-started) for more
-information. Joinery's arguments are sonner's props, as `@` arguments; where sonner takes a
-React node (a title, an icon, a custom toast), Joinery takes text or a component.
+information. Joinery's arguments are sonner's props, as `@` arguments. Where sonner takes a React
+node (a title, an icon, a custom toast), Joinery takes text or a component.
 
 ### Toaster
 
@@ -128,8 +130,8 @@ React node (a title, an icon, a custom toast), Joinery takes text or a component
 | `@id`                 | `string`                            |                      | Shows only the toasts made with this `toasterId`                                                                            |
 | `@name`               | `string`                            |                      | Its name, for `ToasterHarness`                                                                                              |
 
-`@icons`, `@style` and `@toastOptions.classNames` add to upstream's (its lucide icons, its
-`--normal-bg: var(--popover)` tokens, its `jn-toast` class) rather than replacing them.
+`@icons`, `@style` and `@toastOptions.classNames` add to upstream's values (its lucide icons, its
+`--normal-bg: var(--popover)` tokens, its `jn-toast` class). They do not replace them.
 Attributes, such as `class`, go on each list, as sonner's `className` does.
 
 ### toast()
@@ -144,14 +146,14 @@ Attributes, such as `class`, go on each list, as sonner's `className` does.
 | `toast.dismiss(id?)`                                                          | Closes the toast with that id (or `toast.promise()`'s result), or every toast                  |
 | `toast.getHistory()`, `toast.getToasts()`                                     | Every toast made; those not dismissed                                                          |
 
-Call `toast()` again with a toast's `id` to update it in place, as a loading toast turns into
-its outcome.
+To update a toast in place, call `toast()` again with its `id`. This is how a loading toast turns
+into its outcome.
 
 **`toast.promise()` returns `{ id, unwrap }`**, where sonner's returns the id with `unwrap` on
 it. Use `.id` where you need the id (`toast.success('Done', { id: result.id })`).
-`toast.dismiss()` takes either, so sonner's `const id = toast.promise(…); toast.dismiss(id)`
-still closes the toast; given anything else that isn't an id, it closes nothing and Ember's
-debug build warns (`joinery.toast.dismiss-id`).
+`toast.dismiss()` takes either, so sonner's `const id = toast.promise(…); toast.dismiss(id)` still
+closes the toast. If it gets anything else that is not an id, it closes nothing. Ember's debug build
+then warns (`joinery.toast.dismiss-id`).
 
 ### Toast options
 
@@ -184,7 +186,7 @@ The markup is sonner's, so sonner's CSS and its documented selectors work:
 
 Each list is in the browser's [top layer](/primitives/top-layer.md), so toasts show above
 dialogs, sheets and popovers. When a toast arrives, its list moves above any layer opened since.
-Pressing a toast closes no [dismissable layer](/primitives/dismiss.md).
+A press on a toast closes no [dismissable layer](/primitives/dismiss.md).
 
 ## Keyboard interactions
 
@@ -194,22 +196,23 @@ Pressing a toast closes no [dismissable layer](/primitives/dismiss.md).
 | `Tab`       | Moves between the toasts and their buttons          |
 | `Escape`    | Collapses the stack, when focus is in it            |
 
-When focus leaves the stack it goes back where it was before. Focus from the keyboard (`Tab`,
-or the hotkey) also expands the stack and pauses the timers until it leaves, as the pointer
-does, so a keyboard user has the time a pointer user has; sonner pauses only for the pointer.
-A click or a tap on a toast focuses it too, but holds nothing: when the pointer leaves, the
-stack collapses and the timers run again, as in sonner.
+When focus leaves the stack, it goes back to where it was before. Focus from the keyboard (`Tab`, or
+the hotkey) expands the stack, as the pointer does. It also pauses the timers until focus leaves. So
+a keyboard user has the same time as a pointer user. Sonner pauses only for the pointer.
+
+A click or a tap on a toast also focuses it. This focus does not hold the stack open. When the
+pointer leaves, the stack collapses and the timers run again, as in sonner.
 
 ## Accessibility
 
-- The region is a `<section>` with `aria-live="polite"`: screen readers announce each toast as
-  it arrives. It is named `Notifications alt+T`; with two Toasters on a page, give each its own
+- The region is a `<section>` with `aria-live="polite"`, so screen readers announce each toast when
+  it arrives. Its name is `Notifications alt+T`. With two Toasters on a page, give each its own
   `@containerAriaLabel`.
-- The timers pause while the pointer or the keyboard's focus is on the stack, and when the
-  page is hidden.
-  For a message the user must act on, give it `duration: Infinity`, or use an Alert Dialog.
-- An action needs a label that says what it does (`Undo`), and a close button's name is
-  `Close toast` unless `@toastOptions.closeButtonAriaLabel` says otherwise.
+- The timers pause while the pointer or the keyboard's focus is on the stack. They also pause while
+  the page is hidden. For a message that the user must act on, give it `duration: Infinity`, or use
+  an Alert Dialog.
+- An action needs a label that says what it does (`Undo`). A close button's name is `Close toast`,
+  unless `@toastOptions.closeButtonAriaLabel` gives another name.
 - With `@richColors`, sonner's success and info text are slightly under 4.5:1 against their
   backgrounds at the toasts' 13px. To meet WCAG AA, set darker `--success-text` and
   `--info-text` in your CSS on `[data-sonner-toaster]`.
@@ -217,10 +220,10 @@ stack collapses and the timers run again, as in sonner.
 
 ## Testing
 
-`ToasterHarness` from `@ember-joinery/test-support` drives a `<Toaster>`, and `ToastHarness`
-one toast in it. Toasts belong to the app, so give each test its own with
-`setupToaster(hooks)`, and render a `<Toaster>` beside what you test (your app renders its own
-in the application template, which a rendering test doesn't):
+`ToasterHarness` from `@ember-joinery/test-support` drives a `<Toaster>`, and `ToastHarness` drives
+one toast in it. Toasts belong to the app, so give each test its own toasts with
+`setupToaster(hooks)`. Also render a `<Toaster>` beside what you test. Your app renders its Toaster
+in the application template, but a rendering test does not render that template:
 
 ```gts
 import { module, test } from 'qunit'
@@ -233,18 +236,18 @@ module('saving', function (hooks) {
   setupRenderingTest(hooks)
   setupToaster(hooks)
 
-  test('it says so', async function (assert) {
+  test('it says so', async function () {
     await render(<template><SaveButton /><Toaster /></template>)
     await new ButtonHarness('save').click()
     const toast = new ToasterHarness().toast()
-    assert.strictEqual(toast.title, 'Saved')
+    await toast.read('title').should.equal('Saved')
     await toast.clickAction() // Undo
   })
 })
 ```
 
-`setupToaster(hooks)` points `toast()` at each test's owner from the start of the test, so a
-toast made before the Toaster renders still goes to the test, and never to the next one.
+`setupToaster(hooks)` points `toast()` at each test's owner from the start of the test. So a toast
+made before the Toaster renders still goes to that test, never to the next one.
 
 | `ToasterHarness`                            | What it is                                                          |
 | ------------------------------------------- | ------------------------------------------------------------------- |
@@ -268,9 +271,9 @@ toast made before the Toaster renders still goes to the test, and never to the n
 | `swipe(direction, { distance, duration })`                                           | Swipes it with a pointer |
 | `focus()`                                                                            | Focuses it               |
 
-An exit takes 200ms, which tests wait for: once `close()` or `clickAction()` resolves, the
-toast is gone. A toast's own timer doesn't hold tests up; give the Toaster a short `@duration`
-and `waitForNoToasts()` to test it.
+An exit takes 200ms, and the tests wait for it. When `close()` or `clickAction()` resolves, the
+toast is gone. A toast's own timer does not delay tests. To test the timer, give the Toaster a short
+`@duration`, and use `waitForNoToasts()`.
 
 ## Upstream
 

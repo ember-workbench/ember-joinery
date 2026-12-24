@@ -1,11 +1,6 @@
 import { Questionnaire } from '@ember-joinery/ember'
 import { createStoryActions, createStoryProps } from '@jig-ts/ember'
 
-const items = [
-  { name: 'direction', required: true, choices: [{ value: 'tool-calls' }, { value: 'approvals' }] },
-  { name: 'timing', choices: [{ value: 'now' }, { value: 'next-cycle' }, { value: 'backlog' }] },
-]
-
 const shortcutsOf = (mode: string) => (mode === 'letters' || mode === 'numbers' ? mode : undefined)
 
 export const story = {
@@ -37,7 +32,6 @@ export const story = {
 export const template = <template>
   <div style="max-width: 28rem;">
     <Questionnaire
-      @items={{items}}
       @shortcuts={{shortcutsOf story.props.shortcuts}}
       @onItemChange={{story.actions.onItemChange}}
       @onSubmit={{story.actions.onSubmit}}

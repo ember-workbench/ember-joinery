@@ -1,0 +1,30 @@
+/*
+ * Joinery's own: shadcn/ui has no camera controls, so nothing here is ported from upstream's
+ * style sheets, and it is the same in every style. The parts take the theme's tokens.
+ *
+ * The view holds the renderer (a canvas, or the scene's fallback). Give it a height
+ * (`class="h-80"`); without one it is 16rem tall.
+ */
+:where(.jn-camera-controls) {
+  @apply flex w-full flex-col overflow-hidden rounded-lg border bg-card text-card-foreground;
+}
+
+:where(.jn-camera-controls-view) {
+  @apply relative min-h-64 w-full flex-auto cursor-grab overflow-hidden bg-muted outline-none select-none focus-visible:ring-[3px] focus-visible:ring-ring/50 active:cursor-grabbing;
+}
+
+:where(.jn-camera-controls[data-disabled] .jn-camera-controls-view) {
+  @apply cursor-default opacity-50;
+}
+
+:where(.jn-camera-controls-toolbar) {
+  @apply flex flex-wrap items-center gap-1 border-t bg-muted/50 p-2;
+}
+
+:where(.jn-camera-controls-presets) {
+  @apply flex items-center gap-1;
+}
+
+:where(.jn-camera-controls-separator) {
+  @apply mx-1 h-5 w-px bg-border;
+}

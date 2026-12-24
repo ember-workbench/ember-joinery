@@ -8,19 +8,18 @@ import TextareaInvalid from 'docs-app/examples/textarea-invalid'
 module('Example | textarea-invalid', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('an invalid textarea, its field in the destructive colour', async function (assert) {
+  test('an invalid textarea, its field in the destructive colour', async function () {
     await render(<template><TextareaInvalid /></template>)
     const field = new FieldHarness()
     const message = field.find(TextareaHarness)
 
-    assert.true(field.isInvalid)
-    assert.true(message.isInvalid)
-    assert.strictEqual(field.description, 'Please enter a valid message.')
-    assert.strictEqual(
-      getComputedStyle(field.labelElement!).color,
-      getComputedStyle(field.element).color,
-      'its label in the field colour',
-    )
+    await field.read('isInvalid').should.be.true()
+    await message.read('isInvalid').should.be.true()
+    await field.read('description').should.equal('Please enter a valid message.')
+    // its label in the field colour
+    await field
+      .styleOf('labelElement', 'color')
+      .should.equal(await field.styleOf('element', 'color'))
     await a11yAudit()
   })
 })

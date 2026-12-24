@@ -1,5 +1,104 @@
 # @ember-joinery/power-calendar
 
+## 2.4.0
+
+### Patch Changes
+
+- Updated dependencies [fd770a5]
+- Updated dependencies [fd770a5]
+  - @ember-joinery/ember@2.4.0
+  - @ember-joinery/primitives@2.4.0
+  - @ember-joinery/test-support@2.4.0
+
+## 2.3.0
+
+### Patch Changes
+
+- Updated dependencies [89e582f]
+- Updated dependencies [72655c4]
+  - @ember-joinery/ember@2.3.0
+  - @ember-joinery/primitives@2.3.0
+  - @ember-joinery/test-support@2.3.0
+
+## 2.2.0
+
+### Patch Changes
+
+- Updated dependencies [e5e925a]
+- Updated dependencies [9d7f1d9]
+  - @ember-joinery/primitives@2.2.0
+  - @ember-joinery/ember@2.2.0
+  - @ember-joinery/test-support@2.2.0
+
+## 2.1.0
+
+### Patch Changes
+
+- Updated dependencies [bd67b62]
+- Updated dependencies [bd67b62]
+- Updated dependencies [bd67b62]
+- Updated dependencies [f59c90e]
+- Updated dependencies [bd67b62]
+- Updated dependencies [bd67b62]
+- Updated dependencies [bd67b62]
+  - @ember-joinery/ember@2.1.0
+  - @ember-joinery/primitives@2.1.0
+  - @ember-joinery/test-support@2.1.0
+
+## 2.0.0
+
+### Patch Changes
+
+- 26f54c4: The homepage and the docs links are now on https://ember-workbench.dev/.
+- 23d3bca: The packages accept Harnessed 0.11 and Switchyard 0.8, and keep the versions that they accepted
+  before:
+
+  - `@ember-joinery/test-support`: `@harnessed-ts/core` and `@harnessed-ts/ember` are
+    `>=0.10.0 <0.12.0` (before, `^0.10.0`).
+  - `@ember-joinery/primitives`, `code-block`, `file-upload` and `power-calendar`:
+    `@switchyard-ts/core` and `@switchyard-ts/ember` are `>=0.3.0 <0.9.0` (before, `^0.3.0`).
+
+  The gate ran with Harnessed 0.11.0 and Switchyard 0.8.0. A range that keeps the old versions
+  lets an app move to the new ones when it is ready. It also lets the app keep one copy of each
+  package.
+
+- Updated dependencies [23d3bca]
+- Updated dependencies [23d3bca]
+- Updated dependencies [50c23df]
+- Updated dependencies [26f54c4]
+- Updated dependencies [50c23df]
+- Updated dependencies [23d3bca]
+- Updated dependencies [48e66e2]
+- Updated dependencies [50c23df]
+- Updated dependencies [50c23df]
+- Updated dependencies [50c23df]
+- Updated dependencies [23d3bca]
+  - @ember-joinery/ember@2.0.0
+  - @ember-joinery/primitives@2.0.0
+  - @ember-joinery/test-support@2.0.0
+
+## 1.1.0
+
+### Patch Changes
+
+- Updated dependencies [9728270]
+- Updated dependencies [9728270]
+- Updated dependencies [9728270]
+- Updated dependencies [9728270]
+- Updated dependencies [9728270]
+- Updated dependencies [9728270]
+- Updated dependencies [9728270]
+- Updated dependencies [9728270]
+- Updated dependencies [9728270]
+- Updated dependencies [9728270]
+- Updated dependencies [9728270]
+- Updated dependencies [9728270]
+- Updated dependencies [9728270]
+- Updated dependencies [9728270]
+  - @ember-joinery/ember@1.1.0
+  - @ember-joinery/test-support@1.1.0
+  - @ember-joinery/primitives@1.1.0
+
 ## 1.0.1
 
 ### Patch Changes

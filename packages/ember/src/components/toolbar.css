@@ -1,0 +1,54 @@
+/*
+ * Joinery's own: shadcn/ui has no Toolbar, so nothing here is ported from upstream's style
+ * sheets, and it is the same in every style. A row (or a column) of controls, with groups, a
+ * separator, and thirds for a window's toolbar.
+ */
+:where(.jn-toolbar) {
+  --jn-toolbar-size: 2.5rem;
+  @apply flex min-h-(--jn-toolbar-size) min-w-0 items-center gap-1 outline-none;
+}
+
+:where(.jn-toolbar[data-size='sm']) {
+  --jn-toolbar-size: 2rem;
+}
+
+:where(.jn-toolbar[data-size='lg']) {
+  --jn-toolbar-size: 3rem;
+}
+
+:where(.jn-toolbar[aria-orientation='vertical']) {
+  @apply min-h-0 min-w-(--jn-toolbar-size) flex-col;
+}
+
+:where(.jn-toolbar-group) {
+  @apply flex min-w-0 items-center gap-1;
+}
+
+:where(.jn-toolbar[aria-orientation='vertical'] .jn-toolbar-group) {
+  @apply flex-col;
+}
+
+:where(.jn-toolbar-separator) {
+  @apply mx-1 h-5 w-px shrink-0 self-center bg-border;
+}
+
+:where(.jn-toolbar[aria-orientation='vertical'] .jn-toolbar-separator) {
+  @apply mx-0 my-1 h-px w-5;
+}
+
+:where(.jn-toolbar-spacer) {
+  @apply min-w-0 flex-1;
+}
+
+/* The thirds: the ends share the room either side of the centre, so the centre stays centred. */
+:where(.jn-toolbar-leading, .jn-toolbar-trailing) {
+  @apply flex min-w-0 flex-1 basis-0 items-center gap-1;
+}
+
+:where(.jn-toolbar-trailing) {
+  @apply justify-end;
+}
+
+:where(.jn-toolbar-center) {
+  @apply flex min-w-0 shrink items-center justify-center gap-1;
+}

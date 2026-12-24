@@ -8,24 +8,26 @@ import ItemDemo from 'docs-app/examples/item-demo'
 module('Example | item-demo', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('an item with an action, and a small one that is a link', async function (assert) {
+  test('an item with an action, and a small one that is a link', async function () {
     await render(<template><ItemDemo /></template>)
     const [basic, verified] = ItemHarness.findAll()
 
-    assert.strictEqual(basic!.variant, 'outline')
-    assert.strictEqual(basic!.title, 'Basic Item')
-    assert.strictEqual(basic!.description, 'A simple item with title and description.')
+    await basic!.read('variant').should.equal('outline')
+    await basic!.read('title').should.equal('Basic Item')
+    await basic!.read('description').should.equal('A simple item with title and description.')
     const action = basic!.find(ButtonHarness)
-    assert.strictEqual(action.label, 'Action')
-    assert.strictEqual(action.size, 'sm')
+    await action.read('label').should.equal('Action')
+    await action.read('size').should.equal('sm')
 
-    assert.strictEqual(verified!.size, 'sm')
-    assert.true(verified!.isLink)
-    assert.strictEqual(verified!.href, '#')
-    assert.strictEqual(verified!.title, 'Your profile has been verified.')
+    await verified!.read('size').should.equal('sm')
+    await verified!.read('isLink').should.be.true()
+    await verified!.read('href').should.equal('#')
+    await verified!.read('title').should.equal('Your profile has been verified.')
     const [badge, chevron] = verified!.findAll(IconHarness)
-    assert.strictEqual(getComputedStyle(badge!.element).width, '20px', 'size-5')
-    assert.strictEqual(getComputedStyle(chevron!.element).width, '16px', 'size-4')
+    // size-5
+    await badge!.styleOf('element', 'width').should.equal('20px')
+    // size-4
+    await chevron!.styleOf('element', 'width').should.equal('16px')
     await a11yAudit()
   })
 })

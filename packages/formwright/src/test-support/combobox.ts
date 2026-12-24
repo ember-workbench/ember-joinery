@@ -23,6 +23,14 @@ export class ComboboxFieldHarness extends FieldHarness {
     return this.combobox.items
   }
 
+  /**
+   * The text of each item listed now: its label, or what the control's block writes for it
+   * (open it first). `items` names them by their labels in both forms.
+   */
+  get itemTexts(): string[] {
+    return this.combobox.itemTexts
+  }
+
   /** Opens the list. */
   async open(): Promise<void> {
     await this.combobox.open()

@@ -8,26 +8,28 @@ import PowerDatePickerInput from 'docs-app/examples/power-date-picker-input'
 module('Example | power-date-picker-input', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('type the date, or choose it from the calendar button', async function (assert) {
+  test('type the date, or choose it from the calendar button', async function () {
     await render(<template><PowerDatePickerInput /></template>)
     const subscription = new DatePickerHarness('subscription')
 
-    assert.strictEqual(subscription.label, 'Subscription Date')
-    assert.strictEqual(subscription.text, 'June 01, 2025')
-    assert.strictEqual(subscription.triggerLabel, 'Select date')
+    await subscription.read('label').should.equal('Subscription Date')
+    await subscription.read('text').should.equal('June 01, 2025')
+    await subscription.read('triggerLabel').should.equal('Select date')
 
     await subscription.typeDate('July 4, 2025')
-    assert.strictEqual(subscription.text, 'July 04, 2025', 'read, then written back')
+    // read, then written back
+    await subscription.read('text').should.equal('July 04, 2025')
 
     await subscription.pressKeyInInput('ArrowDown')
-    assert.true(subscription.isOpen, 'ArrowDown opens the calendar')
-    assert.strictEqual(subscription.calendar.month, 'July 2025')
+    // ArrowDown opens the calendar
+    await subscription.read('isOpen').should.be.true()
+    await subscription.calendar.read('month').should.equal('July 2025')
     await subscription.calendar.select('2025-07-15')
-    assert.strictEqual(subscription.text, 'July 15, 2025')
-    assert.dom(subscription.input).isFocused()
+    await subscription.read('text').should.equal('July 15, 2025')
+    await subscription.isFocusedAt('input').should.be.true()
 
     await subscription.open()
-    assert.strictEqual(subscription.calendar.focusedDay, '2025-07-15')
+    await subscription.calendar.read('focusedDay').should.equal('2025-07-15')
     await a11yAudit()
   })
 })

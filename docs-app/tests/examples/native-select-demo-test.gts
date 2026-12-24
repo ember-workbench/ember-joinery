@@ -8,16 +8,16 @@ import NativeSelectDemo from 'docs-app/examples/native-select-demo'
 module('Example | native-select-demo', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a status select that starts on its prompt', async function (assert) {
+  test('a status select that starts on its prompt', async function () {
     await render(<template><NativeSelectDemo /></template>)
     const status = new NativeSelectHarness()
 
-    assert.strictEqual(status.label, 'Status')
-    assert.deepEqual(status.options, ['', 'todo', 'in-progress', 'done', 'cancelled'])
-    assert.strictEqual(status.selectedText, 'Select status')
+    await status.read('label').should.equal('Status')
+    await status.read('options').should.eql(['', 'todo', 'in-progress', 'done', 'cancelled'])
+    await status.read('selectedText').should.equal('Select status')
     await status.select('in-progress')
-    assert.strictEqual(status.value, 'in-progress')
-    assert.strictEqual(status.selectedText, 'In Progress')
+    await status.read('value').should.equal('in-progress')
+    await status.read('selectedText').should.equal('In Progress')
     await a11yAudit()
   })
 })

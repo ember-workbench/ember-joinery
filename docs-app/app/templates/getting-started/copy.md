@@ -1,12 +1,12 @@
 # Copy components
 
-Copy a component's source into your app, to change it as your own.
+Copy a component's source into your app, so that you can change it.
 
 Most apps install Joinery from npm (see [Installation](/getting-started/installation.md)) and
-get every fix with an update. When you need to change a component's markup or behaviour, not
-just its look, copy it in instead, as shadcn/ui does: `npx ember-joinery add` writes the
-component's source into your app, where it is yours to edit. Its look still comes from
-Joinery's CSS, and its harness still tests it.
+get every fix with an update. To change a component's markup or behaviour, not only its look,
+copy it into your app, as shadcn/ui does. `npx ember-joinery add` writes the component's source
+into your app, where you can edit it. Its look still comes from Joinery's CSS, and its harness
+still tests it.
 
 <div class="callout">
 
@@ -29,12 +29,14 @@ Created app/joinery/components/icon.gts
 Installing @ember-joinery/primitives@^1.1.0 lucide@^0.474.0 with pnpm…
 ```
 
-It copies the component and every component it uses (Dialog uses Button and Icon), with the
-folder layout the package has (and `messages.ts`, their built-in strings, for
-[translation](/internationalization/index.md)), so their imports of each other work unchanged.
-Then it installs the npm packages the copies import that your app doesn't have yet, with the
-package manager your lockfile names. Name as many components as you like, or pass `--all`.
-`npx ember-joinery list` prints them all.
+The command copies the component and every component that it uses (Dialog uses Button and
+Icon). It also copies `messages.ts`, their built-in strings, for
+[translation](/internationalization/index.md). The copies keep the folder layout of the package,
+so their imports of each other work with no change.
+
+Then the command installs the npm packages that the copies import and your app does not have yet.
+It uses the package manager that your lockfile names. Name as many components as you like, or
+pass `--all`. `npx ember-joinery list` prints them all.
 
 Import a copy from your app by its path:
 
@@ -50,23 +52,23 @@ import Button from 'my-app/joinery/components/button.gts'
 </template>
 ```
 
-The copies are TypeScript (`.gts`), as Joinery's source is, so your app needs TypeScript and
-`@babel/plugin-transform-typescript` in its Babel config; the CLI says so when your
-`package.json` doesn't list `typescript`. Copies are tested in a Vite (Embroider) app with
-TypeScript, as Joinery's own test app is.
+The copies are TypeScript (`.gts`), as Joinery's source is. Thus, your app needs TypeScript and
+`@babel/plugin-transform-typescript` in its Babel config. The CLI tells you when your
+`package.json` does not list `typescript`. Joinery tests the copies in a Vite (Embroider) app with
+TypeScript. Its own test app is the same kind of app.
 
 ## What still comes from npm
 
-A copy is the component's own layer. What it's built on stays in packages:
+A copy is the component's own layer. Its dependencies stay in packages:
 
 - **Behaviour**: `@ember-joinery/primitives`, the headless layer (focus, dismissing, the top
   layer, keyboard handling). shadcn's copies keep Radix as a dependency the same way.
 - **Icons**: `lucide`.
-- **Styles**: Joinery's CSS, from `@ember-joinery/ember` (the CLI says so when your app
-  doesn't have it). A copy renders the same `jn-*` classes, so keep the
-  `tokens.css` and `joinery.css` imports from [Installation](/getting-started/installation.md);
-  [Theming](/getting-started/theming.md) and [Styles](/getting-started/styles.md) apply to
-  copies too. To restyle one component, add a class or edit its markup.
+- **Styles**: Joinery's CSS, from `@ember-joinery/ember` (the CLI tells you when your app
+  does not have it). A copy renders the same `jn-*` classes, so keep the
+  `tokens.css` and `joinery.css` imports from [Installation](/getting-started/installation.md).
+  [Theming](/getting-started/theming.md) and [Styles](/getting-started/styles.md) also apply to
+  copies. To restyle one component, add a class or edit its markup.
 - **Tests**: `@ember-joinery/test-support`. A copy keeps its `data-test-jn-*` attributes, so
   its harness drives it unchanged (see [Testing](/getting-started/testing.md)):
 
@@ -82,14 +84,15 @@ test('it opens', async function (assert) {
   )
   const dialog = new DialogHarness('edit-profile')
   await dialog.open()
-  assert.true(dialog.isOpen)
+  await dialog.read('isOpen').should.be.true()
 })
 ```
 
 ## joinery.json
 
-The first `add` writes `joinery.json` at your app's root: where the copies go, and a hash of
-each file it wrote, so a later `add` can tell a copy you've edited from one you haven't:
+The first `add` writes `joinery.json` at your app's root. The file records where the copies go,
+and a hash of each file that the command wrote. With the hashes, a later `add` can tell an
+edited copy from an unchanged copy:
 
 ```json
 {
@@ -101,16 +104,16 @@ each file it wrote, so a later `add` can tell a copy you've edited from one you 
 }
 ```
 
-Commit it with the copies. Later runs read it, so an update lands where the first copy did. Put
-the copies somewhere else with `--path` on the first run (`npx ember-joinery add dialog --path
-app/ui`); after that, `--path` must match the file's, so copies never end up in two places. To
-move them, move the files and edit `path`.
+Commit it with the copies. Later runs read it, so an update goes to the folder of the first copy. To
+put the copies somewhere else, use `--path` on the first run
+(`npx ember-joinery add dialog --path app/ui`). After that, `--path` must match the path in the
+file, so the copies are never in two places. To move them, move the files and edit `path`.
 
 ## Update a component
 
-Your copies don't change when Joinery does: you update one by running `add` again, as with
-shadcn. A copy you haven't touched is updated, and one you've edited is never overwritten
-without asking, so look first:
+Your copies do not change when Joinery changes. To update a copy, run `add` again, as with
+shadcn. The command updates a copy that you did not touch. It asks before it overwrites a copy
+that you edited. Look at the changes first:
 
 1. See which files would change:
 
@@ -118,12 +121,12 @@ without asking, so look first:
    npx ember-joinery add dialog --dry-run
    ```
 
-   Each file is listed as `create`, `update` (an earlier version's, untouched since, so it is
-   replaced), `overwrite` (you've edited it, so `add` asks first) or `unchanged`, with the npm
-   packages it would install. Line endings and a missing final newline don't count as
-   changes. Run it with the version you want:
-   `npx ember-joinery@latest add dialog --dry-run`. An update that needs newer primitives
-   installs them.
+   The command lists each file as `create`, `update`, `overwrite` or `unchanged`, with the npm
+   packages that it would install. An update replaces an earlier version's file that you did not
+   touch. An overwrite is for a file that you edited, so `add` asks first. Line endings and a
+   missing final newline do not count as changes. Run it with the version you want:
+   `npx ember-joinery@latest add dialog --dry-run`. An update that needs newer primitives installs
+   them.
 
 2. Compare a changed file with this version's:
 
@@ -139,9 +142,9 @@ without asking, so look first:
    npx ember-joinery add dialog --overwrite
    ```
 
-   Without `--overwrite`, `add` asks before replacing each file you've edited. With `--yes`,
-   or in CI where there's no terminal to ask in, it keeps yours and lists them; a kept file
-   still counts as edited next time.
+   Without `--overwrite`, `add` asks before it replaces each file that you edited. With `--yes`, or
+   in CI with no terminal, it keeps your files and lists them. A kept file still counts as edited
+   the next time.
 
 ## Options
 
@@ -151,7 +154,7 @@ npx ember-joinery add [components...] [options]
 
 | Option          | Short | What it does                                                                |
 | --------------- | ----- | --------------------------------------------------------------------------- |
-| `--yes`         | `-y`  | Skip the confirmation prompt; files you've changed are kept                 |
+| `--yes`         | `-y`  | Skip the confirmation prompt; keep the files that you changed               |
 | `--overwrite`   | `-o`  | Overwrite existing files                                                    |
 | `--cwd <cwd>`   | `-c`  | Your app's folder (default: the current folder)                             |
 | `--all`         | `-a`  | Add every component                                                         |
@@ -163,9 +166,9 @@ npx ember-joinery add [components...] [options]
 
 They are shadcn's `add` options, with the same names and short forms.
 
-## What can't be copied yet
+## What you cannot copy yet
 
 - **Add-on packages**: Carousel, Chart, Code Block, Data Table, File Upload, the Rich Text
-  Editor, Power Calendar and the masked inputs. Install them from npm; each page says so.
+  Editor, Power Calendar and the masked inputs. Install them from npm. Each page tells you this.
 - **Primitives**: `@ember-joinery/primitives` stays a package that copies depend on.
 - **Blocks**: copy a block from its page in the guide, with the example's Copy button.

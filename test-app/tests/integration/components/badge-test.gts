@@ -16,7 +16,8 @@ import {
   badgeClasses,
   type BadgeVariant,
 } from '@ember-joinery/ember'
-import { BadgeHarness, IconHarness, SpinnerHarness } from '@ember-joinery/test-support'
+import { BadgeHarness, IconHarness, SpinnerHarness, the } from '@ember-joinery/test-support'
+import { FixtureHarness } from 'test-app/tests/helpers/fixture'
 
 const VARIANTS: BadgeVariant[] = ['default', 'secondary', 'destructive', 'outline', 'ghost', 'link']
 
@@ -36,32 +37,31 @@ function color(value: string, property: 'color' | 'backgroundColor' = 'backgroun
 module('Integration | components | badge', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it renders a span with upstream classes and data attributes', async function (assert) {
+  test('it renders a span with upstream classes and data attributes', async function () {
     await render(
       <template>
         <Badge>Badge</Badge>
       </template>,
     )
     const badge = new BadgeHarness()
-    assert
-      .dom(badge.element)
-      .hasTagName('span')
-      .hasText('Badge')
-      .hasClass('jn-badge')
-      .hasClass('group/badge')
-      .hasClass('jn-badge-variant-default')
-      .hasAttribute('data-slot', 'badge')
-      .hasAttribute('data-variant', 'default')
-      .hasAttribute('data-test-jn', 'badge')
-      .doesNotHaveAttribute('data-test-jn-name', 'none without @name')
-    assert.strictEqual(badge.text, 'Badge')
-    assert.strictEqual(badge.variant, 'default')
-    assert.false(badge.isLink)
-    assert.strictEqual(badge.href, null)
+    await badge.tagNameOf().should.equal('span')
+    await badge.textOf().should.equal('Badge')
+    await badge.classesOf().should.include('jn-badge')
+    await badge.classesOf().should.include('group/badge')
+    await badge.classesOf().should.include('jn-badge-variant-default')
+    await badge.attributeOf('element', 'data-slot').should.equal('badge')
+    await badge.attributeOf('element', 'data-variant').should.equal('default')
+    await badge.attributeOf('element', 'data-test-jn').should.equal('badge')
+    // none without @name
+    await badge.attributeOf('element', 'data-test-jn-name').should.be.null()
+    await badge.read('text').should.equal('Badge')
+    await badge.read('variant').should.equal('default')
+    await badge.read('isLink').should.be.false()
+    await badge.read('href').should.be.null()
     await a11yAudit()
   })
 
-  test('every variant renders its class and data attribute, and looks its own', async function (assert) {
+  test('every variant renders its class and data attribute, and looks its own', async function () {
     await render(
       <template>
         {{#each VARIANTS as |variant|}}
@@ -72,24 +72,28 @@ module('Integration | components | badge', function (hooks) {
     const backgrounds = new Set<string>()
     for (const variant of VARIANTS) {
       const badge = new BadgeHarness(variant)
-      assert.strictEqual(badge.variant, variant)
-      assert.dom(badge.element).hasClass(`jn-badge-variant-${variant}`)
-      backgrounds.add(`${getComputedStyle(badge.element).backgroundColor}`)
+      await badge.read('variant').should.equal(variant)
+      await badge.classesOf().should.include(`jn-badge-variant-${variant}`)
+      backgrounds.add(await badge.styleOf('element', 'background-color'))
     }
-    const style = (name: string) => getComputedStyle(new BadgeHarness(name).element)
-    assert.strictEqual(style('default').backgroundColor, color('var(--primary)'), 'bg-primary')
-    assert.strictEqual(style('default').color, color('var(--primary-foreground)', 'color'))
-    assert.strictEqual(style('secondary').backgroundColor, color('var(--secondary)'))
-    assert.strictEqual(style('outline').borderTopColor, color('var(--border)', 'color'))
-    assert.strictEqual(style('destructive').color, color('var(--destructive)', 'color'))
-    assert.strictEqual(style('ghost').backgroundColor, 'rgba(0, 0, 0, 0)', 'no fill until hover')
-    assert.strictEqual(style('link').color, color('var(--primary)', 'color'))
-    assert.ok(backgrounds.size >= 4, 'the variants differ')
-    assert.strictEqual(BadgeHarness.findAll().length, VARIANTS.length)
+    const style = (name: string, property: string) =>
+      new BadgeHarness(name).styleOf('element', property)
+    // bg-primary
+    await style('default', 'background-color').should.equal(color('var(--primary)'))
+    await style('default', 'color').should.equal(color('var(--primary-foreground)', 'color'))
+    await style('secondary', 'background-color').should.equal(color('var(--secondary)'))
+    await style('outline', 'border-top-color').should.equal(color('var(--border)', 'color'))
+    await style('destructive', 'color').should.equal(color('var(--destructive)', 'color'))
+    // no fill until hover
+    await style('ghost', 'background-color').should.equal('rgba(0, 0, 0, 0)')
+    await style('link', 'color').should.equal(color('var(--primary)', 'color'))
+    // the variants differ
+    await the(backgrounds.size).should.not.be.below(4)
+    await the(BadgeHarness.findAll()).should.have.length(VARIANTS.length)
     await a11yAudit()
   })
 
-  test('its style sheet sizes it, without Tailwind', async function (assert) {
+  test('its style sheet sizes it, without Tailwind', async function () {
     await render(
       <template>
         <Badge @name="plain">Badge</Badge>
@@ -103,62 +107,60 @@ module('Integration | components | badge', function (hooks) {
         </Badge>
       </template>,
     )
-    const plain = getComputedStyle(new BadgeHarness('plain').element)
-    assert.strictEqual(plain.display, 'inline-flex')
-    assert.strictEqual(plain.height, '20px', 'h-5, border included')
-    assert.strictEqual(plain.boxSizing, 'border-box')
-    assert.strictEqual(plain.fontSize, '12px', 'text-xs')
-    assert.strictEqual(plain.fontWeight, '500', 'font-medium')
-    assert.strictEqual(plain.whiteSpace, 'nowrap')
-    assert.strictEqual(plain.overflow, 'hidden')
-    assert.strictEqual(plain.borderTopWidth, '1px')
-    assert.strictEqual(plain.borderTopColor, 'rgba(0, 0, 0, 0)', 'border-transparent')
-    assert.strictEqual(px(plain.paddingLeft), 8, 'px-2')
-    assert.strictEqual(px(plain.paddingRight), 8)
-    assert.strictEqual(plain.borderTopLeftRadius, '26px', "rounded-4xl: the theme's --radius × 2.6")
+    const plain = (property: string) => new BadgeHarness('plain').styleOf('element', property)
+    await plain('display').should.equal('inline-flex')
+    // h-5, border included
+    await plain('height').should.equal('20px')
+    await plain('box-sizing').should.equal('border-box')
+    // text-xs
+    await plain('font-size').should.equal('12px')
+    // font-medium
+    await plain('font-weight').should.equal('500')
+    await plain('white-space').should.equal('nowrap')
+    await plain('overflow').should.equal('hidden')
+    await plain('border-top-width').should.equal('1px')
+    // border-transparent
+    await plain('border-top-color').should.equal('rgba(0, 0, 0, 0)')
+    // px-2
+    await the(px(await plain('padding-left'))).should.equal(8)
+    await the(px(await plain('padding-right'))).should.equal(8)
+    // rounded-4xl: the theme's --radius × 2.6
+    await plain('border-top-left-radius').should.equal('26px')
 
     const icon = new BadgeHarness('icon')
-    const svg = icon.find(IconHarness).element
-    assert.strictEqual(getComputedStyle(svg).width, '12px', '[&>svg]:size-3!')
-    assert.strictEqual(getComputedStyle(svg).pointerEvents, 'none')
-    assert.strictEqual(getComputedStyle(icon.element).columnGap, '4px', 'gap-1')
-    assert.strictEqual(
-      px(getComputedStyle(icon.element).paddingLeft),
-      6,
-      'has-data-[icon=inline-start]:ps-1.5',
-    )
+    const svg = icon.find(IconHarness)
+    // [&>svg]:size-3!
+    await svg.styleOf('element', 'width').should.equal('12px')
+    await svg.styleOf('element', 'pointer-events').should.equal('none')
+    // gap-1
+    await icon.styleOf('element', 'column-gap').should.equal('4px')
+    // has-data-[icon=inline-start]:ps-1.5
+    await the(px(await icon.styleOf('element', 'padding-left'))).should.equal(6)
 
-    const spinner = new BadgeHarness('spinner').find(SpinnerHarness).element
-    assert.strictEqual(
-      getComputedStyle(spinner).width,
-      '12px',
-      "the badge's size-3! beats the spinner's own size-4, as upstream's",
-    )
-    assert.strictEqual(
-      px(getComputedStyle(new BadgeHarness('spinner').element).paddingRight),
-      6,
-      'has-data-[icon=inline-end]:pe-1.5',
-    )
+    const spinner = new BadgeHarness('spinner').find(SpinnerHarness)
+    // the badge's size-3! beats the spinner's own size-4, as upstream's
+    await spinner.styleOf('element', 'width').should.equal('12px')
+    const paddingRight = await new BadgeHarness('spinner').styleOf('element', 'padding-right')
+    // has-data-[icon=inline-end]:pe-1.5
+    await the(px(paddingRight)).should.equal(6)
     await a11yAudit()
   })
 
-  test('it takes attributes, and an app class adds to its own', async function (assert) {
+  test('it takes attributes, and an app class adds to its own', async function () {
     await render(
       <template>
         <Badge @name="mine" class="mine" title="Mine" aria-label="Mine">Mine</Badge>
       </template>,
     )
     const badge = new BadgeHarness('mine')
-    assert
-      .dom(badge.element)
-      .hasClass('mine')
-      .hasClass('jn-badge')
-      .hasAttribute('title', 'Mine')
-      .hasAttribute('data-test-jn-name', 'mine')
+    await badge.classesOf().should.include('mine')
+    await badge.classesOf().should.include('jn-badge')
+    await badge.attributeOf('element', 'title').should.equal('Mine')
+    await badge.attributeOf('element', 'data-test-jn-name').should.equal('mine')
     await a11yAudit()
   })
 
-  test('keyboard: a badge is not focusable, and a link badge is a link in the tab order', async function (assert) {
+  test('keyboard: a badge is not focusable, and a link badge is a link in the tab order', async function () {
     await render(
       <template>
         <Badge @name="plain">Plain</Badge>
@@ -167,26 +169,26 @@ module('Integration | components | badge', function (hooks) {
       </template>,
     )
     const plain = new BadgeHarness('plain')
-    assert.strictEqual(plain.element.tabIndex, -1, 'a span takes no focus')
+    // a span takes no focus
+    await the(plain.element.tabIndex).should.equal(-1)
 
     const link = new BadgeHarness('link')
-    assert.dom(link.element).hasTagName('a').hasAttribute('href', '#link')
-    assert.true(link.isLink)
-    assert.strictEqual(link.href, '#link')
-    assert.strictEqual(link.element.tabIndex, 0, 'in the tab order: Enter follows it')
+    await link.tagNameOf().should.equal('a')
+    await link.attributeOf('element', 'href').should.equal('#link')
+    await link.read('isLink').should.be.true()
+    await link.read('href').should.equal('#link')
+    // in the tab order: Enter follows it
+    await the(link.element.tabIndex).should.equal(0)
     await link.focus()
-    assert.true(link.isFocused)
-    assert.strictEqual(
-      getComputedStyle(link.element).textDecorationLine,
-      'none',
-      "a link takes no underline, as preflight gives upstream's",
-    )
+    await link.read('isFocused').should.be.true()
+    // a link takes no underline, as preflight gives upstream's
+    await link.styleOf('element', 'text-decoration-line').should.equal('none')
     await link.blur()
-    assert.false(link.isFocused)
+    await link.read('isFocused').should.be.false()
     await a11yAudit()
   })
 
-  test('the asBadge modifier makes any element a badge, and follows its arguments', async function (assert) {
+  test('the asBadge modifier makes any element a badge, and follows its arguments', async function () {
     class State {
       @tracked variant: BadgeVariant = 'default'
     }
@@ -197,22 +199,24 @@ module('Integration | components | badge', function (hooks) {
       </template>,
     )
     const docs = new BadgeHarness('docs')
-    assert.dom(docs.element).hasTagName('a').hasClass('jn-badge').hasClass('group/badge')
-    assert.strictEqual(docs.variant, 'default')
-    assert.strictEqual(getComputedStyle(docs.element).height, '20px', 'styled as a badge')
+    await docs.tagNameOf().should.equal('a')
+    await docs.classesOf().should.include('jn-badge')
+    await docs.classesOf().should.include('group/badge')
+    await docs.read('variant').should.equal('default')
+    // styled as a badge
+    await docs.styleOf('element', 'height').should.equal('20px')
 
     state.variant = 'outline'
     await settled()
-    assert.strictEqual(docs.variant, 'outline', 'the attributes follow')
-    assert
-      .dom(docs.element)
-      .hasClass('jn-badge-variant-outline')
-      .doesNotHaveClass('jn-badge-variant-default')
+    // the attributes follow
+    await docs.read('variant').should.equal('outline')
+    await docs.classesOf().should.include('jn-badge-variant-outline')
+    await docs.classesOf().should.not.include('jn-badge-variant-default')
     await rerender()
     await a11yAudit()
   })
 
-  test('the component and the modifier render the same classes and attributes', async function (assert) {
+  test('the component and the modifier render the same classes and attributes', async function () {
     await render(
       <template>
         {{#each VARIANTS as |variant|}}
@@ -223,21 +227,23 @@ module('Integration | components | badge', function (hooks) {
         <span data-case="modifier" {{asBadge}}>x</span>
       </template>,
     )
-    const components = [...document.querySelectorAll('[data-case="component"]')]
-    const modifiers = [...document.querySelectorAll('[data-case="modifier"]')]
-    assert.strictEqual(components.length, VARIANTS.length + 1)
-    components.forEach((component, index) => {
-      assert.deepEqual(rendering(component), rendering(modifiers[index]!), `${index}: the same`)
-    })
-    const [first] = components
-    assert.deepEqual(rendering(first!).classes, badgeClasses().split(' ').sort())
+    const components = FixtureHarness.byCase('component').elements
+    const modifiers = FixtureHarness.byCase('modifier').elements
+    await the(components).should.have.length(VARIANTS.length + 1)
+    for (const [index, component] of components.entries()) {
+      // each pair is the same
+      await the(rendering(component)).should.eql(rendering(modifiers[index]!))
+    }
+    const first = FixtureHarness.byCase('component')
+    await the(rendering(first.element).classes).should.eql(badgeClasses().split(' ').sort())
     for (const [name, value] of Object.entries(badgeAttributes({ name: 'x' }))) {
-      assert.strictEqual(first!.getAttribute(name), value ?? null, name)
+      // each attribute that badgeAttributes() gives
+      await first.attributeOf('element', name).should.equal(value ?? null)
     }
     await a11yAudit()
   })
 
-  test('<LinkTo {{asBadge}}> is a link that looks like a badge', async function (assert) {
+  test('<LinkTo {{asBadge}}> is a link that looks like a badge', async function () {
     ;(this.owner as unknown as { setupRouter(): void }).setupRouter()
     await render(
       <template>
@@ -247,14 +253,16 @@ module('Integration | components | badge', function (hooks) {
       </template>,
     )
     const home = new BadgeHarness('home')
-    assert.dom(home.element).hasTagName('a').hasAttribute('href', '/').hasClass('mine')
-    assert.strictEqual(home.variant, 'secondary')
-    assert.true(home.isLink)
-    assert.strictEqual(getComputedStyle(home.element).display, 'inline-flex')
+    await home.tagNameOf().should.equal('a')
+    await home.attributeOf('element', 'href').should.equal('/')
+    await home.classesOf().should.include('mine')
+    await home.read('variant').should.equal('secondary')
+    await home.read('isLink').should.be.true()
+    await home.styleOf('element', 'display').should.equal('inline-flex')
     await a11yAudit()
   })
 
-  test('RTL: the narrower padding goes on the icon’s side, and the icon on the inline end', async function (assert) {
+  test('RTL: the narrower padding goes on the icon’s side, and the icon on the inline end', async function () {
     await render(
       <template>
         <Badge @name="ltr" @variant="outline">Bookmark
@@ -270,18 +278,20 @@ module('Integration | components | badge', function (hooks) {
       ['rtl', false],
     ] as const) {
       const badge = new BadgeHarness(name)
-      const box = badge.element.getBoundingClientRect()
-      const icon = badge.find(IconHarness).element.getBoundingClientRect()
-      assert.strictEqual(
-        icon.left > box.left + box.width / 2,
-        onTheRight,
-        `${name}: the icon's side`,
-      )
+      const box = await badge.boxOf()
+      const icon = await badge.find(IconHarness).boxOf()
+      // the icon's side, for each direction
+      await the(icon.left > box.left + box.width / 2).should.equal(onTheRight)
     }
-    const ltr = getComputedStyle(new BadgeHarness('ltr').element)
-    const rtl = getComputedStyle(new BadgeHarness('rtl').element)
-    assert.deepEqual([px(ltr.paddingLeft), px(ltr.paddingRight)], [8, 6])
-    assert.deepEqual([px(rtl.paddingLeft), px(rtl.paddingRight)], [6, 8])
+    const padding = async (name: string) => {
+      const badge = new BadgeHarness(name)
+      return [
+        px(await badge.styleOf('element', 'padding-left')),
+        px(await badge.styleOf('element', 'padding-right')),
+      ]
+    }
+    await the(await padding('ltr')).should.eql([8, 6])
+    await the(await padding('rtl')).should.eql([6, 8])
     await a11yAudit()
   })
 })

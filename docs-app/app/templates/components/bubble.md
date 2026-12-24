@@ -1,19 +1,19 @@
 # Bubble
 
-Displays conversational content in a message bubble. Supports variants, alignment, grouping,
+Shows conversational content in a message bubble. It supports variants, alignment, grouping,
 reactions, and collapsible content.
 
 <Example @name="bubble-demo" @title="Bubble" />
 
-The `Bubble` component displays framed conversational content. Use it for chat text, short
+The `Bubble` component shows framed conversational content. Use it for chat text, short
 structured output, quoted replies, suggestions, and reactions.
 
 For full-featured chat interfaces, use the [`Message`](/components/message.md) component.
-`Bubble` is intentionally scoped to the bubble surface. Place avatars, names, timestamps,
+By design, `Bubble` covers only the bubble surface. Place avatars, names, timestamps,
 metadata, and message-level actions in [`Message`](/components/message.md).
 
-ui.shadcn.com shows these examples in the Rhea style; pick Rhea in an example's style switcher to
-see them as there.
+ui.shadcn.com shows these examples in the Rhea style. To see them as ui.shadcn.com shows them,
+pick Rhea in an example's style switcher.
 
 ## Installation
 
@@ -21,15 +21,15 @@ see them as there.
 pnpm add @ember-joinery/ember
 ```
 
-Or copy the source into your app, to change it as your own
+Or copy the source into your app, so that you can change it
 ([Copy components](/getting-started/copy.md)):
 
 ```bash
 npx ember-joinery add bubble
 ```
 
-Import Joinery's CSS once (see [Installation](/getting-started/installation.md)), then the
-components where you use them:
+Import Joinery's CSS once (see [Installation](/getting-started/installation.md)). Then import
+the components where you use them:
 
 ```gts
 import { Bubble, BubbleGroup } from '@ember-joinery/ember'
@@ -110,14 +110,14 @@ Use `@align` on `Bubble` to align the bubble to the start or end of the conversa
 | `start`  | Align the bubble to the start of the conversation. |
 | `end`    | Align the bubble to the end of the conversation.   |
 
-**Note:** When building chat interfaces, you probably want to use alignment on the
-[`Message`](/components/message.md) component itself, not the `Bubble` component: a message's
-`@align="end"` moves every bubble in it to the end.
+**Note:** For chat interfaces, use alignment on the [`Message`](/components/message.md) component
+itself, not the `Bubble` component. A message's `@align="end"` moves every bubble in it to the
+end.
 
 ## Bubble Group
 
-Use `BubbleGroup` to group consecutive bubbles from the same sender. Note the `@align` argument
-should be set on the `Bubble` component itself, not the `BubbleGroup` component.
+Use `BubbleGroup` to group consecutive bubbles from the same sender. Set the `@align` argument on
+the `Bubble` component itself, not on the `BubbleGroup` component.
 
 ```text
 BubbleGroup
@@ -132,7 +132,7 @@ BubbleGroup
 ## Links and Buttons
 
 Upstream's `asChild` on `BubbleContent` turns a bubble into a link or button. In Joinery, give
-the `Content` part `@as`, or put its modifier on your own element or component, such as
+the `Content` part `@as`. Or put its modifier on your own element or component, such as
 `LinkTo`.
 
 <Example @name="bubble-link-button" @title="Links and Buttons" />
@@ -156,26 +156,26 @@ import { Bubble } from '@ember-joinery/ember'
 
 ## Reactions
 
-Use the `Reactions` part for bubble reactions. You can use it to display reactions or quick
-action buttons. Use `@side` and `@align` to position the row: `@side="top"` anchors it to the
-upper edge. Reactions overlap the bubble edge, so leave vertical space between rows; the examples
-below use a larger `gap` for this reason.
+Use the `Reactions` part for bubble reactions. You can use it to show reactions or quick action
+buttons. Use `@side` and `@align` to position the row. `@side="top"` anchors it to the upper
+edge. Reactions overlap the bubble edge, so leave vertical space between rows. For this reason,
+the examples below use a larger `gap`.
 
 <Example @name="bubble-reactions" @title="Reactions" />
 
 ## Show More / Collapsible
 
-Long bubble content can be composed with [`Collapsible`](/components/collapsible.md) to allow
-for a show more or show less interaction. Use the collapsible's `trigger` modifier on a Button to
+Compose long bubble content with [`Collapsible`](/components/collapsible.md) to add a show more
+or show less interaction. Use the collapsible's `trigger` modifier on a Button to
 toggle the content.
 
 <Example @name="bubble-collapsible" @title="Show More / Collapsible" />
 
 Upstream puts `whitespace-pre-line` on the bubble's content. Joinery's example puts it on the
-text alone: Glimmer keeps the whitespace between a template's elements, which that class would
-show as blank lines. It also makes the text the collapsible's `Content` (with `@forceMount`, so
-the preview shows while closed), so the trigger's `aria-controls` names an element, as an
-accessible disclosure needs.
+text alone. Glimmer keeps the whitespace between a template's elements. On the content, that
+class shows this whitespace as blank lines. The example also makes the text the collapsible's
+`Content`, with `@forceMount` so that the preview shows while closed. Thus the trigger's
+`aria-controls` names an element, as an accessible disclosure needs.
 
 ## Tooltip
 
@@ -186,8 +186,8 @@ such as when a message was read.
 
 ## Popover
 
-Pair a bubble with a [`Popover`](/components/popover.md) to surface more information on demand,
-such as the full error message for a failed action.
+Pair a bubble with a [`Popover`](/components/popover.md) to show more information on request. For
+example, show the full error message of a failed action.
 
 <Example @name="bubble-popover" @title="Popover" />
 
@@ -204,8 +204,8 @@ The root bubble wrapper.
 | `@as`      | tag name                                                                                   | `div`       | The tag to render                                   |
 | `@name`    | `string`                                                                                   |             | Its name, for `BubbleHarness` (`data-test-jn-name`) |
 
-It yields its parts, each as a component (`b.Content`) and as a modifier for your own element
-(`<LinkTo {{b.content}}>`): `Content` and `Reactions`.
+It yields its parts: `Content` and `Reactions`. Each one is a component (`b.Content`) and also a
+modifier for your own element (`<LinkTo {{b.content}}>`).
 
 ### Content
 
@@ -215,12 +215,12 @@ The bubble content wrapper: the framed surface.
 | -------- | -------- | ------- | ------------------------------------------------------------------- |
 | `@as`    | tag name | `div`   | The tag to render: `button` or `a` (upstream's `asChild`, for tags) |
 
-As a button or a link, it starts its text at the inline start, shows a focus ring, and takes a
-hover colour from the variant.
+As a button or a link, it starts its text at the inline start. It shows a focus ring, and it
+takes a hover colour from the variant.
 
 ### Reactions
 
-Displays overlapped reactions for a bubble. The modifier takes `side=` and `align=`.
+Shows overlapped reactions for a bubble. The modifier takes `side=` and `align=`.
 
 | Argument | Type                | Default    | What it does                                   |
 | -------- | ------------------- | ---------- | ---------------------------------------------- |
@@ -247,21 +247,22 @@ The bubble also has `data-variant` and `data-align`, and the reactions `data-sid
 
 ## Keyboard interactions
 
-A bubble isn't focusable. Its content is when it is a button or a link (`@as="button"`, `@as="a"`
-or the `content` modifier on a `LinkTo`): it is in the tab order, `Enter` follows a link, and
-`Enter` and `Space` press a button, as native elements do. So are the controls in its reactions.
+A bubble is not focusable. With `@as="button"`, `@as="a"` or the `content` modifier on a
+`LinkTo`, its content is a button or a link. Then the content is in the tab order. `Enter`
+follows a link, and `Enter` and `Space` press a button, as native elements do. The controls in
+its reactions are also focusable.
 
 ## Accessibility
 
 `Bubble` renders the presentational message surface. Keep conversation-level semantics on the
-surrounding container and follow the guidelines below.
+surrounding container. Follow the guidelines below.
 
 ### Labeling Reactions
 
-Reactions render as a row of emoji. A screen reader reads each glyph with no context, and
-counters like `+8` are announced as "plus eight". Group the row as a single image with a
-descriptive `aria-label` so it announces once. `role="img"` also hides the individual emoji from
-assistive tech, so no `aria-hidden` is needed.
+Reactions render as a row of emoji. A screen reader reads each glyph with no context, and it
+announces counters like `+8` as "plus eight". Group the row as a single image with a descriptive
+`aria-label`, so that a screen reader announces it once. `role="img"` also hides the individual
+emoji from assistive tech, so you do not need `aria-hidden`.
 
 ```gts
 <b.Reactions role="img" aria-label="Reactions: thumbs up, fire, and 8 more">
@@ -271,7 +272,7 @@ assistive tech, so no `aria-hidden` is needed.
 </b.Reactions>
 ```
 
-When reactions are interactive, render buttons instead and give icon-only buttons an
+When reactions are interactive, render buttons instead. Give icon-only buttons an
 `aria-label`.
 
 ```gts
@@ -285,9 +286,9 @@ When reactions are interactive, render buttons instead and give icon-only button
 ### Interactive Bubbles
 
 When a bubble is clickable, render its content as a real `<button>` or `<a>` (`@as`, or the
-`content` modifier) so it is focusable and exposes the correct role. The content ships a visible
-focus ring for interactive elements, and the accessible name comes from the bubble text. No
-extra label is needed.
+`content` modifier). Then it is focusable and exposes the correct role. The content has a
+visible focus ring for interactive elements. The accessible name comes from the bubble text. You
+do not need an extra label.
 
 ```gts
 <Bubble @variant="muted" @align="end" as |b|>
@@ -299,15 +300,15 @@ extra label is needed.
 
 ### Meaning Beyond Color
 
-Bubble variants signal role and tone with color. Pair them with text, alignment, or icons so
-meaning is not conveyed by color alone. For a `destructive` bubble, keep the error context in the
-message text rather than relying on the color treatment.
+Bubble variants signal role and tone with color. Pair them with text, alignment, or icons, so
+that color is not the only signal of meaning. For a `destructive` bubble, keep the error context
+in the message text. Do not depend on the color treatment.
 
 ### Upstream's colours and AA
 
-The destructive bubble's text keeps upstream's colours: `--destructive` on its own 10% tint,
-about 4:1 in the light themes, under the 4.5:1 WCAG AA asks of its 14px text (the dark themes
-pass). To meet AA, darken the text in your CSS, which wins over Joinery's:
+The destructive bubble's text keeps upstream's colours: `--destructive` on its own 10% tint. In
+the light themes, the contrast is about 4:1. WCAG AA asks 4.5:1 of its 14px text. The dark themes
+pass. To meet AA, darken the text in your CSS, which wins over Joinery's:
 
 ```css
 .jn-bubble-variant-destructive:not(.dark *) > .jn-bubble-content {
@@ -316,7 +317,7 @@ pass). To meet AA, darken the text in your CSS, which wins over Joinery's:
 ```
 
 Upstream's collapsible example draws its Show more button `text-muted-foreground` on the muted
-bubble's `--muted`, which falls short of AA too; for your own, use `text-foreground` there.
+bubble's `--muted`. That also fails AA. For your own button, use `text-foreground` there.
 
 ## Testing
 
@@ -327,8 +328,8 @@ a `<BubbleGroup>`:
 import { BubbleHarness } from '@ember-joinery/test-support'
 
 const reply = new BubbleHarness('reply') // <Bubble @name="reply">
-assert.strictEqual(reply.text, 'I forgot my password')
-assert.true(reply.isInteractive)
+await reply.read('text').should.equal('I forgot my password')
+await reply.read('isInteractive').should.be.true()
 await reply.click()
 ```
 

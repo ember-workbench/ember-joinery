@@ -2,7 +2,7 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'docs-app/tests/helpers'
 import { render } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { AvatarGroupHarness, AvatarHarness } from '@ember-joinery/test-support'
+import { AvatarGroupHarness, AvatarHarness, the } from '@ember-joinery/test-support'
 import AvatarDemo from 'docs-app/examples/avatar-demo'
 
 /**
@@ -20,30 +20,33 @@ const BUT_THE_INITIALS = {
 module('Example | avatar-demo', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('an avatar, one with a badge, and a group with a count', async function (assert) {
+  test('an avatar, one with a badge, and a group with a count', async function () {
     // render() waits for every image to load, or to fail where there is no network.
     await render(<template><AvatarDemo /></template>)
     const [shadcn, evilrabbit] = AvatarHarness.findAll()
     for (const avatar of AvatarHarness.findAll()) {
-      assert.true(avatar.isLoaded || avatar.isError, 'each image has loaded or failed')
+      // each image has loaded or failed
+      await the(avatar.isLoaded || avatar.isError).should.be.true()
     }
-    assert.strictEqual(shadcn!.label, shadcn!.isLoaded ? '@shadcn' : 'CN')
-    assert.false(shadcn!.hasBadge)
-    assert.strictEqual(evilrabbit!.label, evilrabbit!.isLoaded ? '@evilrabbit' : 'ER')
-    assert.true(evilrabbit!.hasBadge, 'a status dot')
-    assert.dom(evilrabbit!.badge).hasClass('bg-green-600')
+    await shadcn!.read('label').should.equal(shadcn!.isLoaded ? '@shadcn' : 'CN')
+    await shadcn!.read('hasBadge').should.be.false()
+    await evilrabbit!.read('label').should.equal(evilrabbit!.isLoaded ? '@evilrabbit' : 'ER')
+    // a status dot
+    await evilrabbit!.read('hasBadge').should.be.true()
+    await evilrabbit!.classesOf('badge').should.include('bg-green-600')
 
     const group = new AvatarGroupHarness()
-    assert.dom(group.element).hasClass('grayscale')
-    assert.deepEqual(
+    await group.classesOf().should.include('grayscale')
+    await the(
       group.avatars.map(avatar => (avatar.isLoaded ? avatar.label : avatar.fallbackText)),
+    ).should.eql(
       group.avatars.map((avatar, index) =>
         avatar.isLoaded
-          ? ['@shadcn', '@maxleiter', '@evilrabbit'][index]
-          : ['CN', 'LR', 'ER'][index],
+          ? ['@shadcn', '@maxleiter', '@evilrabbit'][index]!
+          : ['CN', 'LR', 'ER'][index]!,
       ),
     )
-    assert.strictEqual(group.count, '+3')
+    await group.read('count').should.equal('+3')
     await a11yAudit(ALL_BUT_CONTRAST)
     await a11yAudit(BUT_THE_INITIALS, { runOnly: ['color-contrast'] })
   })

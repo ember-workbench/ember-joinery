@@ -7,7 +7,9 @@
     "primitives",
     "charts",
     "blocks",
+    "shells",
     "formwright",
+    "auth",
     "reference"
   ]
 }

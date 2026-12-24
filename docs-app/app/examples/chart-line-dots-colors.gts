@@ -1,12 +1,6 @@
 import type { TOC } from '@ember/component/template-only'
 import { Card, Icon } from '@ember-joinery/ember'
-import {
-  ChartContainer,
-  ChartTooltipContent,
-  Dot,
-  type ChartConfig,
-  type DotArgs,
-} from '@ember-joinery/chart'
+import { ChartContainer, ChartTooltipContent, Dot, type DotArgs } from '@ember-joinery/chart'
 import { TrendingUp } from 'lucide'
 
 const chartData = [
@@ -16,33 +10,6 @@ const chartData = [
   { browser: 'edge', visitors: 173, fill: 'var(--color-edge)' },
   { browser: 'other', visitors: 90, fill: 'var(--color-other)' },
 ]
-
-const chartConfig = {
-  visitors: {
-    label: 'Visitors',
-    color: 'var(--chart-2)',
-  },
-  chrome: {
-    label: 'Chrome',
-    color: 'var(--chart-1)',
-  },
-  safari: {
-    label: 'Safari',
-    color: 'var(--chart-2)',
-  },
-  firefox: {
-    label: 'Firefox',
-    color: 'var(--chart-3)',
-  },
-  edge: {
-    label: 'Edge',
-    color: 'var(--chart-4)',
-  },
-  other: {
-    label: 'Other',
-    color: 'var(--chart-5)',
-  },
-} satisfies ChartConfig
 
 const margin = { top: 24, left: 24, right: 24 }
 
@@ -58,7 +25,13 @@ const ColoredDot: TOC<{ Args: DotArgs; Element: Element }> = <template>
       <card.Description>January - June 2024</card.Description>
     </card.Header>
     <card.Content>
-      <ChartContainer @config={{chartConfig}} as |chart|>
+      <ChartContainer as |chart|>
+        <chart.Series @key="visitors" @label="Visitors" @color="var(--chart-2)" />
+        <chart.Series @key="chrome" @label="Chrome" @color="var(--chart-1)" />
+        <chart.Series @key="safari" @label="Safari" @color="var(--chart-2)" />
+        <chart.Series @key="firefox" @label="Firefox" @color="var(--chart-3)" />
+        <chart.Series @key="edge" @label="Edge" @color="var(--chart-4)" />
+        <chart.Series @key="other" @label="Other" @color="var(--chart-5)" />
         <chart.LineChart @accessibilityLayer={{true}} @data={{chartData}} @margin={{margin}} as |c|>
           <c.CartesianGrid @vertical={{false}} />
           <c.ChartTooltip

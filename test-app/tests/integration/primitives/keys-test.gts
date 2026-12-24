@@ -4,7 +4,7 @@ import { render } from '@ember/test-helpers'
 import { array } from '@ember/helper'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { Key, KeyCombo, isMac } from '@ember-joinery/primitives/keys'
-import { KeyComboHarness, KeyHarness } from '@ember-joinery/test-support'
+import { KeyComboHarness, KeyHarness, the } from '@ember-joinery/test-support'
 
 /** Makes the page look like it runs on a Mac, or not, until the test ends. */
 function emulatePlatform(hooks: { afterEach(callback: () => void): void }) {
@@ -33,19 +33,21 @@ module('Integration | primitives | keys', function (hooks) {
   setupRenderingTest(hooks)
   const platform = emulatePlatform(hooks)
 
-  test('Key renders a kbd', async function (assert) {
+  test('Key renders a kbd', async function () {
     await render(
       <template>
         <p>Press <Key @name="escape" class="mine">Esc</Key> to close.</p>
       </template>,
     )
     const key = new KeyHarness('escape')
-    assert.dom(key.element).hasTagName('kbd').hasClass('mine').hasAttribute('data-slot', 'key')
-    assert.strictEqual(key.label, 'Esc')
+    await key.tagNameOf('element').should.equal('kbd')
+    await key.classesOf('element').should.include('mine')
+    await key.attributeOf('element', 'data-slot').should.equal('key')
+    await key.read('label').should.equal('Esc')
     await a11yAudit()
   })
 
-  test('KeyCombo renders each key, with separators between', async function (assert) {
+  test('KeyCombo renders each key, with separators between', async function () {
     platform(false)
     await render(
       <template>
@@ -54,22 +56,22 @@ module('Integration | primitives | keys', function (hooks) {
       </template>,
     )
     const save = new KeyComboHarness('save')
-    assert.deepEqual(save.keys, ['ctrl', 's'], 'a + string is split into keys')
-    assert.deepEqual(save.separators, ['+'])
-    assert.strictEqual(save.label, 'ctrl + s')
-    assert.deepEqual(
-      save.keyHarnesses.map(key => key.label),
-      ['ctrl', 's'],
-      'each key is a Key',
-    )
+    // a + string is split into keys
+    await save.read('keys').should.eql(['ctrl', 's'])
+    await save.read('separators').should.eql(['+'])
+    await save.read('label').should.equal('ctrl + s')
+    // each key is a Key
+    await the(save.keyHarnesses.map(key => key.label)).should.eql(['ctrl', 's'])
 
     const list = new KeyComboHarness('list')
-    assert.deepEqual(list.keys, ['Shift', 'Alt', 'N'], 'an array is used as given')
-    assert.deepEqual(list.separators, ['then', 'then'], '@separator replaces +')
+    // an array is used as given
+    await list.read('keys').should.eql(['Shift', 'Alt', 'N'])
+    // @separator replaces +
+    await list.read('separators').should.eql(['then', 'then'])
     await a11yAudit()
   })
 
-  test('in the string form, ++ is the plus key', async function (assert) {
+  test('in the string form, ++ is the plus key', async function () {
     platform(false)
     await render(
       <template>
@@ -78,26 +80,27 @@ module('Integration | primitives | keys', function (hooks) {
         <KeyCombo @name="between" @keys="shift + + + a" />
       </template>,
     )
-    assert.deepEqual(new KeyComboHarness('zoom').keys, ['ctrl', '+'])
-    assert.deepEqual(new KeyComboHarness('plus').keys, ['+'])
-    assert.deepEqual(new KeyComboHarness('between').keys, ['shift', '+', 'a'])
+    await new KeyComboHarness('zoom').read('keys').should.eql(['ctrl', '+'])
+    await new KeyComboHarness('plus').read('keys').should.eql(['+'])
+    await new KeyComboHarness('between').read('keys').should.eql(['shift', '+', 'a'])
     await a11yAudit()
   })
 
-  test('KeyCombo shows @mac on a Mac, and @keys elsewhere', async function (assert) {
+  test('KeyCombo shows @mac on a Mac, and @keys elsewhere', async function () {
     platform(true)
-    assert.true(isMac())
+    await the(isMac()).should.be.true()
     await render(<template><KeyCombo @keys="ctrl+k" @mac="⌘+k" /></template>)
-    assert.deepEqual(new KeyComboHarness().keys, ['⌘', 'k'])
+    await new KeyComboHarness().read('keys').should.eql(['⌘', 'k'])
 
     platform(false)
-    assert.false(isMac())
+    await the(isMac()).should.be.false()
     await render(<template><KeyCombo @keys="ctrl+k" @mac="⌘+k" /></template>)
-    assert.deepEqual(new KeyComboHarness().keys, ['ctrl', 'k'])
+    await new KeyComboHarness().read('keys').should.eql(['ctrl', 'k'])
 
     platform(true)
     await render(<template><KeyCombo @keys="ctrl+k" /></template>)
-    assert.deepEqual(new KeyComboHarness().keys, ['ctrl', 'k'], 'without @mac, @keys everywhere')
+    // without @mac, @keys everywhere
+    await new KeyComboHarness().read('keys').should.eql(['ctrl', 'k'])
     await a11yAudit()
   })
 })

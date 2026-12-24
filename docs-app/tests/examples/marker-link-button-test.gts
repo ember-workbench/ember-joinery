@@ -10,7 +10,7 @@ module('Example | marker-link-button', function (hooks) {
   setupRenderingTest(hooks)
   setupToaster(hooks)
 
-  test('a marker that links, and one that is a button, both in the tab order', async function (assert) {
+  test('a marker that links, and one that is a button, both in the tab order', async function () {
     // The app renders its Toaster once, in its application template; a test renders its own.
     await render(
       <template>
@@ -20,21 +20,24 @@ module('Example | marker-link-button', function (hooks) {
     )
     const [link, button] = MarkerHarness.findAll()
 
-    assert.true(link!.isLink)
-    assert.strictEqual(link!.href, '#links-and-buttons')
-    assert.strictEqual(link!.label, 'View the pull request', 'named by its text, not its icon')
-    assert.strictEqual(getComputedStyle(link!.element).textDecorationLine, 'underline')
+    await link!.read('isLink').should.be.true()
+    await link!.read('href').should.equal('#links-and-buttons')
+    // named by its text, not its icon
+    await link!.read('label').should.equal('View the pull request')
+    await link!.styleOf('element', 'text-decoration-line').should.equal('underline')
 
-    assert.true(button!.isButton)
-    assert.strictEqual(button!.label, 'Revert this change')
+    await button!.read('isButton').should.be.true()
+    await button!.read('label').should.equal('Revert this change')
 
     await tab()
-    assert.true(link!.isFocused, 'Tab reaches the link')
+    // Tab reaches the link
+    await link!.read('isFocused').should.be.true()
     await tab()
-    assert.true(button!.isFocused, 'and then the button')
+    // and then the button
+    await button!.read('isFocused').should.be.true()
 
     await button!.click()
-    assert.strictEqual(new ToasterHarness().toast().title, 'You clicked the revert button')
+    await new ToasterHarness().toast().read('title').should.equal('You clicked the revert button')
     await a11yAudit()
   })
 })

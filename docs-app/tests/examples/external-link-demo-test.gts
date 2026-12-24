@@ -8,13 +8,13 @@ import ExternalLinkDemo from 'docs-app/examples/external-link-demo'
 module('Example | external-link-demo', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('it opens a new tab, and tells MDN nothing about this page', async function (assert) {
+  test('it opens a new tab, and tells MDN nothing about this page', async function () {
     await render(<template><ExternalLinkDemo /></template>)
     const mdn = new ExternalLinkHarness()
-    assert.strictEqual(mdn.href, 'https://developer.mozilla.org')
-    assert.strictEqual(mdn.text, 'MDN ➚')
-    assert.true(mdn.opensInNewTab)
-    assert.true(mdn.isIsolated)
+    await mdn.read('href').should.equal('https://developer.mozilla.org')
+    await mdn.read('text').should.equal('MDN ➚')
+    await mdn.read('opensInNewTab').should.be.true()
+    await mdn.read('isIsolated').should.be.true()
     await a11yAudit()
   })
 })
