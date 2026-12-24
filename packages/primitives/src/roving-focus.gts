@@ -19,6 +19,9 @@ export type Orientation = 'horizontal' | 'vertical'
 /** Where a key asks focus to go. */
 export type FocusIntent = 'first' | 'last' | 'prev' | 'next'
 
+const hasModifier = (event: KeyboardEvent): boolean =>
+  event.metaKey || event.ctrlKey || event.altKey || event.shiftKey
+
 const KEY_TO_INTENT: Record<string, FocusIntent> = {
   ArrowLeft: 'prev',
   ArrowUp: 'prev',
@@ -354,21 +357,21 @@ export class RovingFocus {
     if (event.target !== item.element) return
     const intent = getFocusIntent(event, this.orientation, this.dir)
     if (intent === undefined) return
-    if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
+    if (hasModifier(event)) return
     event.preventDefault()
 
-    let candidates = this.items()
+    const candidates = this.items()
       .filter(other => other.focusable)
       .map(other => other.element)
-    if (intent === 'last') candidates.reverse()
-    else if (intent === 'prev' || intent === 'next') {
-      if (intent === 'prev') candidates.reverse()
-      const index = candidates.indexOf(item.element)
-      candidates = this.#options.loop?.()
-        ? wrap(candidates, index + 1)
-        : candidates.slice(index + 1)
-    }
-    focusFirst(candidates)
+    focusFirst(this.#inOrder(candidates, item.element, intent))
+  }
+
+  /** The elements to try to focus, first one first, for where a key goes from `current`. */
+  #inOrder(elements: HTMLElement[], current: HTMLElement, intent: FocusIntent): HTMLElement[] {
+    if (intent === 'last' || intent === 'prev') elements.reverse()
+    if (intent !== 'prev' && intent !== 'next') return elements
+    const index = elements.indexOf(current)
+    return this.#options.loop?.() ? wrap(elements, index + 1) : elements.slice(index + 1)
   }
 }
 

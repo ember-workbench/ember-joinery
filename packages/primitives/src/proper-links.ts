@@ -29,6 +29,18 @@ export function getAnchor(event: Event): HTMLAnchorElement | undefined {
   return undefined
 }
 
+/** Whether a link says that the browser follows it. */
+function isBrowsers(anchor: HTMLAnchorElement): boolean {
+  if (anchor.target || anchor.hasAttribute('download')) return true
+  return /(?:^|\s)external(?:\s|$)/i.test(anchor.rel)
+}
+
+/** Whether it is a left click with no modifier that nothing has handled yet. */
+function isPlainClick(event: MouseEvent): boolean {
+  if (event.button !== 0 || event.defaultPrevented) return false
+  return !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey
+}
+
 /**
  * Whether the app's router should take a click on `anchor` (`true`), or leave it to the browser
  * (`false`). The browser keeps a link with a `target`, `rel="external"` or `download`; a click
@@ -46,13 +58,7 @@ export function shouldHandle(
   event: MouseEvent,
   ignore: IgnoredPath[] = [],
 ): boolean {
-  if (!anchor?.href) return false
-  if (anchor.target) return false
-  if (/(?:^|\s)external(?:\s|$)/i.test(anchor.rel)) return false
-  if (anchor.hasAttribute('download')) return false
-  if (event.button !== 0) return false
-  if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return false
-  if (event.defaultPrevented) return false
+  if (!anchor?.href || isBrowsers(anchor) || !isPlainClick(event)) return false
 
   const url = new URL(anchor.href)
   const here = new URL(href)
@@ -65,6 +71,16 @@ export function shouldHandle(
 
   if (ignore.some(pattern => url.pathname.match(pattern))) return false
   return true
+}
+
+/** Whether a path is one of the app's routes. */
+function isRecognized(router: RouterService, path: string): boolean {
+  try {
+    return Boolean(router.recognize(path))
+  } catch (error) {
+    if (error instanceof Error && error.name === 'UnrecognizedURLError') return false
+    throw error
+  }
 }
 
 /**
@@ -89,14 +105,7 @@ export function handleLink(
   if (!isRoot && !fullPath.startsWith(root)) return false
   const appPath = fullPath.slice(isRoot ? url.pathname.length : root.length)
 
-  let routed: unknown
-  try {
-    routed = router.recognize(`${root}${appPath}`)
-  } catch (error) {
-    if (error instanceof Error && error.name === 'UnrecognizedURLError') return false
-    throw error
-  }
-  if (!routed) return false
+  if (!isRecognized(router, `${root}${appPath}`)) return false
 
   event.preventDefault()
   void router.transitionTo(`/${appPath}`)

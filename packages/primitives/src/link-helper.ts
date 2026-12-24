@@ -76,6 +76,45 @@ export function dynamicSegments(info: RouteInfo | null): unknown[] {
   return params.flatMap(segment => Object.values(segment))
 }
 
+/** Whether the route at `path` is active, whatever its query params. */
+function isActiveRoute(router: RouterService, path: string, activeOnSubPaths: boolean): boolean {
+  const rootURL = router.rootURL ?? '/'
+  const root = rootURL.endsWith('/') ? rootURL : `${rootURL}/`
+  let info: RouteInfo | null
+  try {
+    info = router.recognize(`${root}${path.slice(1)}`)
+  } catch {
+    return false
+  }
+  if (!info) return false
+  const name = activeOnSubPaths ? info.name.replace(/\.index$/, '') : info.name
+  return router.isActive(name, ...(dynamicSegments(info) as []))
+}
+
+/** Whether the current URL is at `path`, or below it with `activeOnSubPaths`. */
+function isActivePath(router: RouterService, path: string, activeOnSubPaths: boolean): boolean {
+  const current = router.currentURL?.split('?')[0]?.split('#')[0]
+  if (!current) return false
+  if (current === path) return true
+  return activeOnSubPaths && current.startsWith(path.endsWith('/') ? path : `${path}/`)
+}
+
+/** Whether the current query params are the link's: all of them for `true`, or those named. */
+function hasSameQuery(
+  router: RouterService,
+  linked: URLSearchParams,
+  include: true | string[],
+): boolean {
+  const current = router.currentRoute?.queryParams ?? {}
+  const names = new Set(include === true ? [...Object.keys(current), ...linked.keys()] : include)
+  for (const name of names) {
+    const value = current[name]
+    const now = value === undefined || value === null ? null : String(value)
+    if (linked.get(name) !== now) return false
+  }
+  return true
+}
+
 /**
  * Whether `href` is the current route. By default the path decides, query params aside:
  * `/forum/1` is active on `/forum/1` and `/forum/1?sort=new`. `includeQueryParams` makes query
@@ -95,38 +134,11 @@ export function isActiveLink(
   const path = withoutRoot(url.pathname, rootURL)
   if (path === undefined) return false
 
-  if (!includeQueryParams) {
-    const root = rootURL.endsWith('/') ? rootURL : `${rootURL}/`
-    let info: RouteInfo | null
-    try {
-      info = router.recognize(`${root}${path.slice(1)}`)
-    } catch {
-      return false
-    }
-    if (!info) return false
-    const name = activeOnSubPaths ? info.name.replace(/\.index$/, '') : info.name
-    return router.isActive(name, ...(dynamicSegments(info) as []))
-  }
-
-  const currentPath = router.currentURL?.split('?')[0]?.split('#')[0]
-  if (!currentPath) return false
-  const onPath = activeOnSubPaths
-    ? currentPath === path || currentPath.startsWith(path.endsWith('/') ? path : `${path}/`)
-    : currentPath === path
-  if (!onPath) return false
-
-  const current = router.currentRoute?.queryParams ?? {}
-  const linked = url.searchParams
-  const names =
-    includeQueryParams === true
-      ? new Set([...Object.keys(current), ...linked.keys()])
-      : new Set(includeQueryParams)
-  for (const name of names) {
-    const value = current[name]
-    const now = value === undefined || value === null ? null : String(value)
-    if (linked.get(name) !== now) return false
-  }
-  return true
+  if (!includeQueryParams) return isActiveRoute(router, path, activeOnSubPaths)
+  return (
+    isActivePath(router, path, activeOnSubPaths) &&
+    hasSameQuery(router, url.searchParams, includeQueryParams)
+  )
 }
 
 /**

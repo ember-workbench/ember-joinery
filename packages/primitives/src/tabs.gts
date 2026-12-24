@@ -274,6 +274,17 @@ export class TabsState {
     }
   }
 
+  /** Tells the roving focus what a tab's element is for now. */
+  #syncItem(element: HTMLElement, next: Omit<RovingFocusItemState, 'element'>): void {
+    const item = this.#items.get(element)
+    if (!item) return
+    const focusableChanged = item.focusable !== next.focusable
+    const idChanged = item.id !== next.id
+    Object.assign(item, next)
+    if (focusableChanged) this.roving.changed()
+    if (focusableChanged || idChanged) this.#changed()
+  }
+
   /**
    * What a tab puts on its element: Radix's `TabsTrigger`. A `role="tab"` with
    * `aria-selected`, `aria-controls` naming its panel, `data-state` (`active` or `inactive`),
@@ -294,14 +305,7 @@ export class TabsState {
     const selected = this.isSelected(value)
     const link = isLink(element)
     const button = element instanceof HTMLButtonElement
-    const item = this.#items.get(element)
-    if (item) {
-      const focusableChanged = item.focusable === disabled
-      const idChanged = item.id !== value
-      Object.assign(item, { id: value, focusable: !disabled, active: selected })
-      if (focusableChanged) this.roving.changed()
-      if (focusableChanged || idChanged) this.#changed()
-    }
+    this.#syncItem(element, { id: value, focusable: !disabled, active: selected })
     const roving = (handle: (item: RovingFocusItemState) => void) => {
       const current = this.#items.get(element)
       if (current) handle(current)

@@ -146,6 +146,58 @@ function equal(a: unknown, b: unknown, isEqual: (a: unknown, b: unknown) => bool
   return isEqual(a, b)
 }
 
+/** The first items that match: all of them for a `limit` of -1. */
+function takeItems(
+  items: Iterable<unknown>,
+  matches: (item: unknown) => boolean,
+  limit: number,
+): unknown[] {
+  const result: unknown[] = []
+  for (const item of items) {
+    if (limit > -1 && result.length >= limit) break
+    if (matches(item)) result.push(item)
+  }
+  return result
+}
+
+/** The groups with an item that matches, up to `limit` items in all. */
+function takeGroups(
+  items: readonly ComboboxItemGroup[],
+  matches: (item: unknown) => boolean,
+  limit: number,
+): ComboboxItemGroup[] {
+  const groups: ComboboxItemGroup[] = []
+  let count = 0
+  for (const group of items) {
+    if (limit > -1 && count >= limit) break
+    const candidates = group.items.filter(matches)
+    if (!candidates.length) continue
+    const taken = limit > -1 ? candidates.slice(0, limit - count) : candidates
+    groups.push({ ...group, items: taken })
+    count += taken.length
+  }
+  return groups
+}
+
+/**
+ * Where an arrow key takes the highlight, from `index` (-1 for none). With `loop` it goes round,
+ * and with `escape` it goes by the input (-1) on the way.
+ */
+function stepHighlight(
+  index: number,
+  count: number,
+  forward: boolean,
+  { loop, escape }: { loop: boolean; escape: boolean },
+): number {
+  const max = count - 1
+  if (forward) {
+    if (loop && index >= max) return escape && index !== count ? -1 : 0
+    return Math.min(max, index + 1)
+  }
+  if (loop && index <= 0) return escape && index !== -1 ? -1 : max
+  return Math.max(0, index - 1)
+}
+
 // ----- Arguments -----------------------------------------------------------------------------
 
 /** What a `<Combobox>` takes: Base UI's Combobox props, by Joinery's names. */
@@ -453,6 +505,13 @@ export interface ComboboxChipBlockParams {
   remove: PartModifier
 }
 
+/** Where an arrow key goes among the chips: 1 to the next, -1 to the previous, 0 for other keys. */
+function chipStep(key: string, rtl: boolean): -1 | 0 | 1 {
+  if (key === 'ArrowLeft') return rtl ? 1 : -1
+  if (key === 'ArrowRight') return rtl ? -1 : 1
+  return 0
+}
+
 /**
  * One chosen item, in a multiple combobox: Base UI's `Combobox.Chip`. The arrow keys move
  * between chips (from the input's start), and Backspace or Delete removes one.
@@ -477,42 +536,45 @@ export class ComboboxChip extends Component<ComboboxChipSignature> {
     if (combobox.isDisabled || combobox.isReadOnly) return
     let chips = combobox.chipItems
     const index = chips.indexOf(this)
-    const rtl = getDirection(this.element) === 'rtl'
-    const previous = rtl ? 'ArrowRight' : 'ArrowLeft'
-    const next = rtl ? 'ArrowLeft' : 'ArrowRight'
+    const step = chipStep(event.key, getDirection(this.element) === 'rtl')
     let target: number | undefined = index
-    if (event.key === previous) {
+    if (step !== 0) {
       event.preventDefault()
-      target = index > 0 ? index - 1 : undefined
-    } else if (event.key === next) {
-      event.preventDefault()
-      target = index < chips.length - 1 ? index + 1 : undefined
+      const to = index + step
+      target = to >= 0 && to < chips.length ? to : undefined
     } else if (event.key === 'Backspace' || event.key === 'Delete') {
-      const count = chips.length
-      const after = index >= count - 1 ? count - 2 : index
+      const after = index >= chips.length - 1 ? chips.length - 2 : index
       target = after >= 0 ? after : undefined
-      event.preventDefault()
-      event.stopPropagation()
-      combobox.highlight(null)
-      combobox.removeChip(this.args.value, 'none')
+      this.#removeByKey(event)
       // It stays on the page, and registered, until the next render: don't focus it.
       if (!combobox.isSelected(this.args.value)) chips = chips.filter(chip => chip !== this)
-    } else if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault()
-      event.stopPropagation()
-      target = undefined
-    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      event.preventDefault()
-      event.stopPropagation()
-      combobox.setOpen(true, 'list-navigation')
-      target = undefined
-    } else if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
-      // Typing goes back to the input.
+    } else if (this.#leaves(event)) {
       target = undefined
     }
     combobox.highlightedChip = target
     if (target === undefined) combobox.inputRef.current?.focus()
     else queueMicrotask(() => chips[target]?.element.focus())
+  }
+
+  #removeByKey(event: KeyboardEvent): void {
+    event.preventDefault()
+    event.stopPropagation()
+    this.combobox.highlight(null)
+    this.combobox.removeChip(this.args.value, 'none')
+  }
+
+  /** Whether a key takes focus back to the input; ArrowDown and ArrowUp open the list too. */
+  #leaves(event: KeyboardEvent): boolean {
+    const isPress = event.key === 'Enter' || event.key === ' '
+    const isVertical = event.key === 'ArrowDown' || event.key === 'ArrowUp'
+    if (isPress || isVertical) {
+      event.preventDefault()
+      event.stopPropagation()
+      if (isVertical) this.combobox.setOpen(true, 'list-navigation')
+      return true
+    }
+    // Typing goes back to the input.
+    return isTypeaheadKey(event)
   }
 
   part: PartModifier = part<HTMLElement>(() => ({
@@ -1178,25 +1240,9 @@ export class Combobox extends Component<ComboboxSignature> {
     const filter = this.filter
     const toLabel = args.itemToStringLabel
     const matches = (item: unknown) => query === '' || filter(item, query, toLabel)
-    if (this.isGrouped) {
-      const groups: ComboboxItemGroup[] = []
-      let count = 0
-      for (const group of items as readonly ComboboxItemGroup[]) {
-        if (limit > -1 && count >= limit) break
-        const candidates = group.items.filter(matches)
-        if (!candidates.length) continue
-        const taken = limit > -1 ? candidates.slice(0, limit - count) : candidates
-        groups.push({ ...group, items: taken })
-        count += taken.length
-      }
-      return groups
-    }
-    const result: unknown[] = []
-    for (const item of items) {
-      if (limit > -1 && result.length >= limit) break
-      if (matches(item)) result.push(item)
-    }
-    return result
+    return this.isGrouped
+      ? takeGroups(items as readonly ComboboxItemGroup[], matches, limit)
+      : takeItems(items, matches, limit)
   }
 
   get flatFilteredItems(): readonly unknown[] {
@@ -1280,16 +1326,21 @@ export class Combobox extends Component<ComboboxSignature> {
     const index = this.activeIndex
     if (index !== null && index >= available) this.activeIndex = null
     if (this.isOpen && this.activeIndex === null && count > 0) {
-      if (this.autoHighlight === 'always') this.activeIndex = 0
-      else if (this.#openKey !== null) {
-        // Opened from the keyboard: the chosen item, or the first (the last for ArrowUp).
-        this.activeIndex = this.selectedIndex ?? (this.#openKey === 'ArrowUp' ? count - 1 : 0)
-      } else if (!this.listMode.isQuerying && this.selectedIndex !== null) {
-        this.activeIndex = this.selectedIndex
-      }
+      const first = this.#firstHighlight(count)
+      if (first !== null) this.activeIndex = first
       this.#openKey = null
     }
     if (this.isMultiple && this.isEmpty && this.autoHighlight) this.activeIndex = null
+  }
+
+  /** What to highlight in a list that has just opened. */
+  #firstHighlight(count: number): number | null {
+    if (this.autoHighlight === 'always') return 0
+    if (this.#openKey !== null) {
+      // Opened from the keyboard: the chosen item, or the first (the last for ArrowUp).
+      return this.selectedIndex ?? (this.#openKey === 'ArrowUp' ? count - 1 : 0)
+    }
+    return this.listMode.isQuerying ? null : this.selectedIndex
   }
 
   // ----- Changes -------------------------------------------------------------------------------
@@ -1310,16 +1361,21 @@ export class Combobox extends Component<ComboboxSignature> {
     this.openState.set(next)
     // A controlled `@open` may refuse: what follows goes with the committed value only.
     if (this.isOpen !== next) return
-    if (next) {
-      const reopened = this.listMode.frozenQuery !== null
-      this.listMode.opened()
-      if (reopened && this.isMultiple && this.inputInsidePopup) {
-        this.listMode.browse()
-        if (this.inputValue !== '') this.setInputValue('', 'input-clear')
-      }
-      queueMicrotask(() => this.#settleHighlight())
-      return
+    if (next) this.#opened()
+    else this.#closed()
+  }
+
+  #opened(): void {
+    const reopened = this.listMode.frozenQuery !== null
+    this.listMode.opened()
+    if (reopened && this.isMultiple && this.inputInsidePopup) {
+      this.listMode.browse()
+      if (this.inputValue !== '') this.setInputValue('', 'input-clear')
     }
+    queueMicrotask(() => this.#settleHighlight())
+  }
+
+  #closed(): void {
     const wasQuerying = this.listMode.isQuerying
     this.listMode.closed(this.query)
     if (!wasQuerying) return
@@ -1386,15 +1442,14 @@ export class Combobox extends Component<ComboboxSignature> {
     if (this.isMultiple && input && input.value !== '' && !this.#hadInputClear) {
       this.setInputValue('', 'input-clear')
     }
-    if (this.isSingle) {
-      if (this.inputInsidePopup) {
-        if (this.inputValue !== '') this.setInputValue('', 'input-clear')
-      } else {
-        const label = labelOf(this.value, this.args.itemToStringLabel)
-        if (this.inputValue !== label)
-          this.setInputValue(label, label === '' ? 'input-clear' : 'none')
-      }
-    }
+    if (this.isSingle) this.#showValueAgain()
+  }
+
+  /** The input shows the chosen item's label again, or nothing where it is a search. */
+  #showValueAgain(): void {
+    const label = this.inputInsidePopup ? '' : this.selectedLabel
+    if (this.inputValue === label) return
+    this.setInputValue(label, label === '' ? 'input-clear' : 'none')
   }
 
   // ----- Keyboard --------------------------------------------------------------------------------
@@ -1409,17 +1464,9 @@ export class Combobox extends Component<ComboboxSignature> {
     }
     const count = this.items.length
     if (!count) return
-    const allowEscape = this.loopFocus && !this.autoHighlight
-    let index = this.activeIndex ?? -1
-    const max = count - 1
-    if (forward) {
-      if (this.loopFocus && index >= max) index = allowEscape && index !== count ? -1 : 0
-      else index = Math.min(max, index + 1)
-    } else if (this.loopFocus && index <= 0) {
-      index = allowEscape && index !== -1 ? -1 : max
-    } else {
-      index = Math.max(0, index - 1)
-    }
+    const loop = this.loopFocus
+    const escape = loop && !this.autoHighlight
+    const index = stepHighlight(this.activeIndex ?? -1, count, forward, { loop, escape })
     this.highlight(index === -1 ? null : index)
   }
 
@@ -1428,41 +1475,45 @@ export class Combobox extends Component<ComboboxSignature> {
     // While an input method composes, the keys are its own.
     if (event.isComposing || event.keyCode === 229) return
     if (event.ctrlKey || event.shiftKey || event.altKey || event.metaKey) return
-    const input = event.currentTarget as HTMLInputElement
+    this.#inputKey(event, event.currentTarget as HTMLInputElement)
+  }
+
+  #inputKey(event: KeyboardEvent, input: HTMLInputElement): void {
     if (event.key === 'Home' || event.key === 'End') {
       // They move the caret, not the highlight.
       event.preventDefault()
       event.stopPropagation()
-      const end = event.key === 'End'
-      const cursor = end ? input.value.length : 0
+      const cursor = event.key === 'End' ? input.value.length : 0
       input.setSelectionRange(cursor, cursor)
-      return
-    }
-    if (!this.isOpen && event.key === 'Escape') {
-      // Escape on the closed list clears the input and the value.
-      const wasClear = !this.hasValue
-      this.setInputValue('', 'escape-key')
-      this.setSelectedValue(this.isMultiple ? [] : null, 'escape-key')
-      if (!wasClear) event.stopPropagation()
-      return
-    }
-    if (this.chipsRef.current) {
-      if (this.#chipKeyDown(event, input)) return
-    }
-    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    } else if (!this.isOpen && event.key === 'Escape') {
+      this.#clearByKey(event)
+    } else if (this.chipsRef.current && this.#chipKeyDown(event, input)) {
+      // A chip took it.
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault()
       event.stopPropagation()
       this.navigate(event)
-      return
+    } else if (event.key === 'Enter' && this.isOpen) {
+      this.#chooseByKey(event)
     }
-    if (event.key === 'Enter' && this.isOpen) {
-      const item = this.activeItem
-      // With nothing highlighted, Enter closes it and submits the form.
-      if (!item) return this.setOpen(false, 'none')
-      event.preventDefault()
-      event.stopPropagation()
-      item.element.click()
-    }
+  }
+
+  /** Escape on the closed list clears the input and the value. */
+  #clearByKey(event: KeyboardEvent): void {
+    const wasClear = !this.hasValue
+    this.setInputValue('', 'escape-key')
+    this.setSelectedValue(this.isMultiple ? [] : null, 'escape-key')
+    if (!wasClear) event.stopPropagation()
+  }
+
+  /** Enter in the open list chooses the highlighted item. */
+  #chooseByKey(event: KeyboardEvent): void {
+    const item = this.activeItem
+    // With nothing highlighted, Enter closes it and submits the form.
+    if (!item) return this.setOpen(false, 'none')
+    event.preventDefault()
+    event.stopPropagation()
+    item.element.click()
   }
 
   /** The input's keys among chips: Backspace removes the last, the start arrow moves into them. */
@@ -1494,17 +1545,19 @@ export class Combobox extends Component<ComboboxSignature> {
     const input = event.currentTarget as HTMLInputElement
     const value = input.value
     this.setInputValue(value, 'input-change', event)
-    if (value === '' && !this.inputInsidePopup) {
-      if (this.isSingle) this.setSelectedValue(null, 'input-clear')
-      if (!(this.args.openOnInputClick ?? true)) this.setOpen(false, 'input-clear')
-    }
-    const trimmed = value.trim()
-    const typed = isTyped(event)
-    if (!this.isReadOnly && !this.isDisabled && trimmed && typed) {
+    if (value === '' && !this.inputInsidePopup) this.#emptied()
+    const canOpen = !this.isReadOnly && !this.isDisabled
+    if (canOpen && value.trim() && isTyped(event)) {
       this.setOpen(true, 'input-change')
       if (!this.autoHighlight) this.activeIndex = null
     }
     if (this.isOpen && this.activeIndex !== null && !this.autoHighlight) this.activeIndex = null
+  }
+
+  /** The user emptied the input: so is the value of a single combobox. */
+  #emptied(): void {
+    if (this.isSingle) this.setSelectedValue(null, 'input-clear')
+    if (!(this.args.openOnInputClick ?? true)) this.setOpen(false, 'input-clear')
   }
 
   /** A press on the input (or the chips) opens the list, as Base UI's `useClick` on mousedown. */
@@ -1596,24 +1649,7 @@ export class Combobox extends Component<ComboboxSignature> {
           this.setOpen(!this.isOpen, 'trigger-press')
         },
         keydown: event => {
-          if (this.isDisabled || this.isReadOnly) return
-          if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-            event.preventDefault()
-            event.stopPropagation()
-            this.#openKey = event.key
-            this.setOpen(true, 'list-navigation')
-            this.inputRef.current?.focus()
-            return
-          }
-          if (insidePopup && (event.key === 'Enter' || event.key === ' ')) {
-            event.preventDefault()
-            this.setOpen(!this.isOpen, 'trigger-press')
-            return
-          }
-          // Typing on the closed trigger of a popup combobox chooses, as a select's does.
-          if (!this.isOpen && this.isSingle && isTypeaheadKey(event)) {
-            this.#typeAhead(event.key)
-          }
+          if (!this.isDisabled && !this.isReadOnly) this.#triggerKeyDown(event, insidePopup)
         },
       },
       element: element => {
@@ -1622,6 +1658,22 @@ export class Combobox extends Component<ComboboxSignature> {
       },
     }
   })
+
+  #triggerKeyDown(event: KeyboardEvent, insidePopup: boolean): void {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      event.stopPropagation()
+      this.#openKey = event.key
+      this.setOpen(true, 'list-navigation')
+      this.inputRef.current?.focus()
+    } else if (insidePopup && (event.key === 'Enter' || event.key === ' ')) {
+      event.preventDefault()
+      this.setOpen(!this.isOpen, 'trigger-press')
+    } else if (!this.isOpen && this.isSingle && isTypeaheadKey(event)) {
+      // Typing on the closed trigger of a popup combobox chooses, as a select's does.
+      this.#typeAhead(event.key)
+    }
+  }
 
   #typeAhead(key: string): void {
     const items = this.args.items ? this.flatFilteredItems : []
