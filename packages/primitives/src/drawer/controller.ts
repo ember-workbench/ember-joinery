@@ -555,18 +555,23 @@ export class DrawerController extends DialogController {
     if (open) {
       this.#openTime = Date.now()
       this.#resetOnClose = false
-      if (root) {
-        this.#previousScrollBehavior = root.style.scrollBehavior
-        root.style.scrollBehavior = 'auto'
-      }
-    } else if (root && this.#previousScrollBehavior !== null) {
-      root.style.scrollBehavior = this.#previousScrollBehavior
-      this.#previousScrollBehavior = null
     }
+    if (root) this.#setScrollBehavior(root, open)
     this.args.parent?.onNestedOpenChange(open)
     if (!open) this.#machine.closed()
     else if (initial) this.#machine.startedOpen()
     else this.#machine.opened()
+  }
+
+  /** The page scrolls at once while it is open, as vaul makes it, and as before once closed. */
+  #setScrollBehavior(root: HTMLElement, open: boolean): void {
+    if (open) {
+      this.#previousScrollBehavior = root.style.scrollBehavior
+      root.style.scrollBehavior = 'auto'
+    } else if (this.#previousScrollBehavior !== null) {
+      root.style.scrollBehavior = this.#previousScrollBehavior
+      this.#previousScrollBehavior = null
+    }
   }
 
   /** It finished opening or closing; if it closed itself, it goes back to its first snap point. */
@@ -685,12 +690,7 @@ export class DrawerController extends DialogController {
 
     const snapPoints = this.snapPoints
     const wrapper = drawer.ownerDocument.querySelector(WRAPPER)
-    drawer.classList.add(DRAG_CLASS)
-    // Once it drags, it keeps dragging until let go.
-    this.#machine.move()
-    setStyles(drawer, { transition: 'none' })
-    setStyles(this.overlayElement, { transition: 'none' })
-
+    this.#startDragging(drawer)
     if (snapPoints) {
       this.#dragSnapPoints(draggedDistance)
     } else if (isOpening) {
@@ -705,6 +705,14 @@ export class DrawerController extends DialogController {
     if (!snapPoints) {
       setStyles(drawer, { transform: translate(side, Math.abs(draggedDistance) * sign) })
     }
+  }
+
+  /** Once it drags, it keeps dragging until let go, with no transition. */
+  #startDragging(drawer: HTMLElement): void {
+    drawer.classList.add(DRAG_CLASS)
+    this.#machine.move()
+    setStyles(drawer, { transition: 'none' })
+    setStyles(this.overlayElement, { transition: 'none' })
   }
 
   /** How far toward closed a drag has gone, where 1 is closed. */
@@ -804,14 +812,24 @@ export class DrawerController extends DialogController {
       // Moved toward open: nothing to do but put it back.
       this.resetDrawer()
       this.#released(pointerEvent, true)
-    } else if (
-      velocity > VELOCITY_THRESHOLD ||
-      Math.abs(swipeAmount) >= visibleSize(drawer, side) * this.closeThreshold
-    ) {
-      this.closeDrawer()
-      this.#released(pointerEvent, false)
     } else {
-      this.#released(pointerEvent, true)
+      this.#releaseTowardClosed(pointerEvent, drawer, velocity, Math.abs(swipeAmount))
+    }
+  }
+
+  /** Closes it when it went far or fast enough, or puts it back. */
+  #releaseTowardClosed(
+    event: PointerEvent,
+    drawer: HTMLElement,
+    velocity: number,
+    distance: number,
+  ): void {
+    const threshold = () => visibleSize(drawer, this.side) * this.closeThreshold
+    if (velocity > VELOCITY_THRESHOLD || distance >= threshold()) {
+      this.closeDrawer()
+      this.#released(event, false)
+    } else {
+      this.#released(event, true)
       this.resetDrawer()
     }
   }
@@ -936,15 +954,18 @@ export class DrawerController extends DialogController {
     if (!drawer || !this.repositionInputs) return
     const window = drawer.ownerDocument.defaultView ?? globalThis.window
     if (!isInput(drawer.ownerDocument.activeElement) && !this.#keyboardIsOpen) return
-    const viewportHeight = window.visualViewport?.height || 0
+    this.#resizeBesideKeyboard(drawer, window.visualViewport?.height || 0, window.innerHeight)
+  }
+
+  #resizeBesideKeyboard(drawer: HTMLElement, viewportHeight: number, windowHeight: number): void {
     const rect = drawer.getBoundingClientRect()
     if (!this.#initialDrawerHeight) this.#initialDrawerHeight = rect.height
     // How much of the window the keyboard hides.
-    const hidden = this.#hiddenHeight(window.innerHeight - viewportHeight)
+    const hidden = this.#hiddenHeight(windowHeight - viewportHeight)
     if (rect.height > viewportHeight || this.#keyboardIsOpen) {
       const height = this.args.fixed
         ? rect.height - hidden
-        : heightAbove(rect, viewportHeight, window.innerHeight)
+        : heightAbove(rect, viewportHeight, windowHeight)
       drawer.style.height = `${height}px`
     } else if (!isMobileFirefox()) {
       drawer.style.height = `${this.#initialDrawerHeight}px`
