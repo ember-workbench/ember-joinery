@@ -1,4 +1,5 @@
 import Component from '@glimmer/component'
+import type { TOC } from '@ember/component/template-only'
 import type { FieldLayoutSignature, FieldLayoutState } from '@ember-formwright/ember'
 import {
   asField,
@@ -11,6 +12,7 @@ import {
   type FieldOrientation,
 } from '@ember-joinery/ember'
 import { part, type PartModifier } from '@ember-joinery/primitives/part'
+import { trueWhen } from './-private/attributes.ts'
 
 /**
  * Makes a Formwright field's error region shadcn's FieldError: `jn-field-error`,
@@ -77,6 +79,13 @@ export interface JoineryFieldLayoutSignature {
   Blocks: FieldLayoutSignature['Blocks']
 }
 
+/** The field's errors, while it is invalid. */
+const Errors: TOC<{ Args: Pick<FieldLayoutSignature['Args'], 'field' | 'parts'> }> = <template>
+  {{#if @field.isInvalid}}
+    <@parts.Errors {{asFieldErrors}} />
+  {{/if}}
+</template>
+
 /**
  * A Formwright field layout in shadcn's Field anatomy: the field is a `Field` (`role="group"`,
  * `data-slot="field"`, `data-orientation`, `data-invalid`), its label a `FieldLabel`, its hint
@@ -127,24 +136,20 @@ export class JoineryFieldLayout extends Component<JoineryFieldLayoutSignature> {
     {{#if @field.isGroup}}
       <@parts.Group
         {{asFieldSet}}
-        data-invalid={{if @field.isInvalid "true"}}
-        data-disabled={{if @field.disabled "true"}}
+        data-invalid={{trueWhen @field.isInvalid}}
+        data-disabled={{trueWhen @field.disabled}}
       >
         <@parts.Label class={{@labelClass}} {{asFieldLegend variant=this.legend}} />
         <@parts.Hint {{asFieldDescription}} />
         <@parts.Control as |control|>{{yield control}}</@parts.Control>
-        {{#if @field.isInvalid}}
-          <@parts.Errors {{asFieldErrors}} />
-        {{/if}}
+        <Errors @field={{@field}} @parts={{@parts}} />
       </@parts.Group>
     {{else if this.isVertical}}
       <div {{asField orientation="vertical" invalid=@field.isInvalid disabled=@field.disabled}}>
         <@parts.Label class={{@labelClass}} {{asFieldLabel}} />
         <@parts.Control as |control|>{{yield control}}</@parts.Control>
         <@parts.Hint {{asFieldDescription}} />
-        {{#if @field.isInvalid}}
-          <@parts.Errors {{asFieldErrors}} />
-        {{/if}}
+        <Errors @field={{@field}} @parts={{@parts}} />
       </div>
     {{else}}
       <div
@@ -157,9 +162,7 @@ export class JoineryFieldLayout extends Component<JoineryFieldLayoutSignature> {
           <div {{asFieldContent}}>
             <@parts.Label class={{@labelClass}} {{asFieldLabel}} />
             <@parts.Hint {{asFieldDescription}} />
-            {{#if @field.isInvalid}}
-              <@parts.Errors {{asFieldErrors}} />
-            {{/if}}
+            <Errors @field={{@field}} @parts={{@parts}} />
           </div>
         {{else}}
           <@parts.Label class={{@labelClass}} {{asFieldLabel}} />
