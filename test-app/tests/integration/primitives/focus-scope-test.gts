@@ -362,4 +362,36 @@ module('Integration | primitives | focus-scope', function (hooks) {
     await fixture('start').isFocusedAt().should.be.true()
     await a11yAudit()
   })
+
+  test('only a plain Tab stops at the edges, and with nothing to focus it stays on the scope', async function () {
+    await render(
+      <template>
+        <div id="panel" data-test-panel tabindex="-1" role="group" aria-label="Panel">
+          <button id="only" data-test-only type="button">Only</button>
+        </div>
+        <div data-test-empty tabindex="-1" role="group" aria-label="Empty">Nothing</div>
+      </template>,
+    )
+    const keydown = (id: string, init: KeyboardEventInit) => {
+      const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init })
+      fixture(id).element.dispatchEvent(event)
+      return event.defaultPrevented
+    }
+    const scope = createFocusScope(fixture('panel').element, { trapped: true, loop: true })
+    await settled()
+    await the(keydown('only', { key: 'Tab' })).should.be.true()
+    await the(keydown('only', { key: 'Tab', shiftKey: true })).should.be.true()
+    for (const modifier of ['altKey', 'ctrlKey', 'metaKey']) {
+      await the(keydown('only', { key: 'Tab', [modifier]: true })).should.be.false()
+    }
+    await the(keydown('only', { key: 'a' })).should.be.false()
+    scope.destroy()
+
+    const empty = createFocusScope(fixture('empty').element, { trapped: true })
+    await settled()
+    await fixture('empty').isFocusedAt().should.be.true()
+    await the(keydown('empty', { key: 'Tab' })).should.be.true()
+    empty.destroy()
+    await a11yAudit()
+  })
 })
