@@ -46,3 +46,5 @@ docs-app/app/components/workbench-footer.gts
 # workflow that it writes from release-kit.json (node scripts/release-kit/release-kit.mjs).
 scripts/release-kit/
 .github/workflows/release.yml
+# The expected layout of the charts, a line for each case (scripts/chart-geometry.test.mjs).
+scripts/fixtures/chart-geometry.json
