@@ -1,7 +1,7 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
 import { rendering } from 'test-app/tests/helpers/rendering'
-import { render, settled } from '@ember/test-helpers'
+import { fillIn, render, settled } from '@ember/test-helpers'
 import { tracked } from '@glimmer/tracking'
 import { array } from '@ember/helper'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
@@ -837,6 +837,45 @@ module('Integration | formwright | controls', function (hooks) {
     await the(model.bio).should.equal('Hello')
     await page.textOf(page.slot('input-group')).should.equal('5/100')
     await a11yAudit()
+  })
+
+  test('a number field keeps the zeros of a decimal that is half typed', async function () {
+    const model = new Settings()
+    await render(
+      <template>
+        <Form @model={{model}} @name="settings" as |f|>
+          <f.Field @for="seats" @control="number" @label="Seats" @step="any" />
+        </Form>
+      </template>,
+    )
+    const form = new SettingsForm()
+    const input = form.seats.control as HTMLInputElement
+    for (const typed of ['1', '1.0', '1.05']) {
+      await fillIn(input, typed)
+      await the(input.value).should.equal(typed)
+      await the(model.seats).should.equal(Number(typed))
+    }
+    model.seats = 7
+    await settled()
+    await the(input.value).should.equal('7')
+    await fillIn(input, '')
+    await the(model.seats).should.equal(null)
+    await the(input.value).should.equal('')
+  })
+
+  test('a date-picker field shows an invalid date as no date', async function () {
+    const model = new Settings()
+    model.dob = new Date(Number.NaN)
+    await render(
+      <template>
+        <Form @model={{model}} @name="settings" as |f|>
+          <f.Field @for="dob" @control="date-picker" @label="Date of birth" />
+        </Form>
+      </template>,
+    )
+    const form = new SettingsForm()
+    await the(form.dob.isEmpty).should.be.true()
+    await the(form.dob.text).should.equal('Pick a date')
   })
 
   test("Glint checks a field against the args of Joinery's control of its name", async function () {
