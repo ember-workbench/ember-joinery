@@ -17,7 +17,7 @@ import { part, type PartModifier } from './part.ts'
 import { Presence } from './presence.gts'
 import { comboboxList } from './-private/combobox-list.ts'
 import { ignoreROError } from './resize-observer.ts'
-import { Typeahead, getNextMatch } from './typeahead.ts'
+import { Typeahead, getNextMatch, isTypeaheadKey } from './typeahead.ts'
 import {
   ElementRef,
   anchorContent,
@@ -1423,6 +1423,8 @@ export class Combobox extends Component<ComboboxSignature> {
 
   inputKeyDown = (event: KeyboardEvent): void => {
     if (this.isDisabled || this.isReadOnly) return
+    // While an input method composes, the keys are its own.
+    if (event.isComposing || event.keyCode === 229) return
     if (event.ctrlKey || event.shiftKey || event.altKey || event.metaKey) return
     const input = event.currentTarget as HTMLInputElement
     if (event.key === 'Home' || event.key === 'End') {
@@ -1470,7 +1472,7 @@ export class Combobox extends Component<ComboboxSignature> {
       this.highlight(null)
       const last = chips.at(-1)?.args.value ?? values.at(-1)
       this.setSelectedValue(
-        values.filter(value => value !== last),
+        values.filter(value => !equal(value, last, this.isEqual)),
         'none',
       )
       return true
@@ -1607,7 +1609,7 @@ export class Combobox extends Component<ComboboxSignature> {
             return
           }
           // Typing on the closed trigger of a popup combobox chooses, as a select's does.
-          if (!this.isOpen && this.isSingle && event.key.length === 1 && !event.ctrlKey) {
+          if (!this.isOpen && this.isSingle && isTypeaheadKey(event)) {
             this.#typeAhead(event.key)
           }
         },

@@ -643,4 +643,95 @@ module('Integration | primitives | combobox', function (hooks) {
     await combobox.pressThenFocusInput()
     await a11yAudit()
   })
+
+  /** Sends one key to an element. */
+  async function key(element: Element, init: Record<string, unknown>): Promise<boolean> {
+    const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init })
+    element.dispatchEvent(event)
+    await settled()
+    return event.defaultPrevented
+  }
+
+  test('while an input method composes, its keys choose nothing', async function () {
+    await render(
+      <template>
+        <Combobox @items={{frameworks}} @autoHighlight={{true}} as |c|>
+          <c.Input placeholder="Select a framework" />
+          <c.Content>
+            <c.List as |item|><c.Item @value={{item}}>{{item}}</c.Item></c.List>
+          </c.Content>
+        </Combobox>
+      </template>,
+    )
+    const combobox = new ComboboxHarness()
+    await combobox.type('s')
+    const input = combobox.input!
+    // Enter ends the composition; Safari sends it after the end, with the key code 229.
+    await the(await key(input, { key: 'Enter', isComposing: true })).should.be.false()
+    await the(await key(input, { key: 'Enter', keyCode: 229 })).should.be.false()
+    await the(await key(input, { key: 'ArrowDown', isComposing: true })).should.be.false()
+    await combobox.read('isOpen').should.be.true()
+    await combobox.read('highlighted').should.equal('Next.js')
+    await combobox.read('inputValue').should.equal('s')
+    await key(input, { key: 'Enter' })
+    await combobox.read('inputValue').should.equal('Next.js')
+    await a11yAudit()
+  })
+
+  test('Backspace takes the last chip off when its value is a copy', async function () {
+    const items = [{ id: 1 }, { id: 2 }]
+    const isSame = (a: unknown, b: unknown) => (a as { id: number }).id === (b as { id: number }).id
+    const toLabel = (item: unknown) => `Item ${(item as { id: number }).id}`
+    const copy = (item: unknown) => ({ ...(item as { id: number }) })
+    await render(
+      <template>
+        <Combobox
+          @items={{items}}
+          @multiple={{true}}
+          @defaultValue={{items}}
+          @isItemEqualToValue={{isSame}}
+          @itemToStringLabel={{toLabel}}
+          as |c|
+        >
+          <div {{c.chips}}>
+            <c.Value as |values|>
+              {{#each values as |item|}}
+                <c.Chip @value={{copy item}}>{{toLabel item}}</c.Chip>
+              {{/each}}
+              <c.Input aria-label="Items" />
+            </c.Value>
+          </div>
+        </Combobox>
+      </template>,
+    )
+    const combobox = new Combo()
+    await combobox.read('chips').should.eql(['Item 1', 'Item 2'])
+    await combobox.focus()
+    await pressKey('Backspace')
+    await combobox.read('chips').should.eql(['Item 1'])
+    await a11yAudit()
+  })
+
+  test('a shortcut on the closed trigger of a popup combobox chooses nothing', async function () {
+    await render(
+      <template>
+        <Combobox @items={{frameworks}} as |c|>
+          <button type="button" aria-label="Framework" {{c.trigger}}><c.Value /></button>
+          <c.Content>
+            <c.Input placeholder="Search" />
+            <c.List as |item|><c.Item @value={{item}}>{{item}}</c.Item></c.List>
+          </c.Content>
+        </Combobox>
+      </template>,
+    )
+    const combobox = new ComboboxHarness()
+    const trigger = combobox.trigger!
+    for (const modifier of ['metaKey', 'altKey', 'ctrlKey']) {
+      await key(trigger, { key: 'r', [modifier]: true })
+      await combobox.textOf(trigger).should.equal('')
+    }
+    await key(trigger, { key: 'r' })
+    await combobox.textOf(trigger).should.equal('Remix')
+    await a11yAudit()
+  })
 })
