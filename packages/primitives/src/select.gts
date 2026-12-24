@@ -253,6 +253,21 @@ function trackOpeningPress(select: Select, element: HTMLElement): () => void {
   }
 }
 
+/** Names the content by its trigger, and lets it take focus. Returns what puts it back. */
+function nameAndFocus(element: HTMLElement, select: Select): () => void {
+  // Focusable itself, as Radix's FocusScope makes it, for when no option has focus.
+  const ownTabindex = element.hasAttribute('tabindex')
+  if (!ownTabindex) element.setAttribute('tabindex', '-1')
+  // Named by its trigger, unless the caller named it.
+  const named = element.hasAttribute('aria-label') || element.hasAttribute('aria-labelledby')
+  const triggerId = select.triggerRef.current?.id
+  if (!named && triggerId) element.setAttribute('aria-labelledby', triggerId)
+  return () => {
+    if (!named) element.removeAttribute('aria-labelledby')
+    if (!ownTabindex) element.removeAttribute('tabindex')
+  }
+}
+
 /**
  * Everything the open content does that isn't anchoring or dismissal, as Radix's
  * `SelectContentImpl`: its inline layout, keyboard (arrows, Home, End, typeahead, no Tab), no
@@ -283,13 +298,7 @@ class ContentBehaviour extends Modifier<ContentBehaviourSignature> {
     // Its size follows the trigger's (`min-w-(--radix-select-trigger-width)`), which anchoring
     // sets from a resize observer: the browser's benign "ResizeObserver loop" message follows.
     ignoreROError()
-    // Focusable itself, as Radix's FocusScope makes it, for when no option has focus.
-    const ownTabindex = element.hasAttribute('tabindex')
-    if (!ownTabindex) element.setAttribute('tabindex', '-1')
-    // Named by its trigger, unless the caller named it.
-    const named = element.hasAttribute('aria-label') || element.hasAttribute('aria-labelledby')
-    const triggerId = select.triggerRef.current?.id
-    if (!named && triggerId) element.setAttribute('aria-labelledby', triggerId)
+    const restoreAttributes = nameAndFocus(element, select)
 
     const onKeyDown = (event: KeyboardEvent) => content.keyDown(event)
     const onContextMenu = (event: Event) => event.preventDefault()
@@ -324,8 +333,7 @@ class ContentBehaviour extends Modifier<ContentBehaviourSignature> {
       scope = undefined
       releaseGuards()
       state.typeahead.dispose()
-      if (!named) element.removeAttribute('aria-labelledby')
-      if (!ownTabindex) element.removeAttribute('tabindex')
+      restoreAttributes()
       restoreProperties()
       restoreStyles()
       if (state.content === element) state.content = null

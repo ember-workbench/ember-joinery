@@ -505,6 +505,10 @@ export interface ComboboxChipBlockParams {
   remove: PartModifier
 }
 
+/** A place in a list of `count`, or nothing past its ends. */
+const placeOf = (index: number, count: number): number | undefined =>
+  index >= 0 && index < count ? index : undefined
+
 /** Where an arrow key goes among the chips: 1 to the next, -1 to the previous, 0 for other keys. */
 function chipStep(key: string, rtl: boolean): -1 | 0 | 1 {
   if (key === 'ArrowLeft') return rtl ? 1 : -1
@@ -540,11 +544,9 @@ export class ComboboxChip extends Component<ComboboxChipSignature> {
     let target: number | undefined = index
     if (step !== 0) {
       event.preventDefault()
-      const to = index + step
-      target = to >= 0 && to < chips.length ? to : undefined
+      target = placeOf(index + step, chips.length)
     } else if (event.key === 'Backspace' || event.key === 'Delete') {
-      const after = index >= chips.length - 1 ? chips.length - 2 : index
-      target = after >= 0 ? after : undefined
+      target = placeOf(Math.min(index, chips.length - 2), chips.length)
       this.#removeByKey(event)
       // It stays on the page, and registered, until the next render: don't focus it.
       if (!combobox.isSelected(this.args.value)) chips = chips.filter(chip => chip !== this)
