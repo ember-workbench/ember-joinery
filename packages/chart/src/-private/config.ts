@@ -4,6 +4,13 @@
 import { isObject, isString } from '@sindresorhus/is'
 import type { ChartConfig, ChartConfigItem } from '../types.ts'
 
+/** The string at `key` in a record, if it has one. */
+function stringAt(record: unknown, key: string): string | undefined {
+  if (!isObject(record) || !(key in record)) return undefined
+  const value = (record as Record<string, unknown>)[key]
+  return isString(value) ? value : undefined
+}
+
 /**
  * shadcn's `getPayloadConfigFromPayload`: the config entry for a tooltip or legend item. The
  * entry is found by `key`, or by the string at `key` in the item or in its row (so
@@ -15,18 +22,9 @@ export function payloadConfig(
   key: string,
 ): ChartConfigItem | undefined {
   if (!config || !isObject(payload)) return undefined
-  const item = payload as Record<string, unknown>
-  const row =
-    'payload' in item && isObject(item['payload'])
-      ? (item['payload'] as Record<string, unknown>)
-      : undefined
-  let configLabelKey = key
-  if (key in item && isString(item[key])) {
-    configLabelKey = item[key]
-  } else if (row && key in row && isString(row[key])) {
-    configLabelKey = row[key]
-  }
-  return configLabelKey in config ? config[configLabelKey] : config[key]
+  const row = 'payload' in payload ? payload.payload : undefined
+  const label = stringAt(payload, key) ?? stringAt(row, key) ?? key
+  return label in config ? config[label] : config[key]
 }
 
 /**

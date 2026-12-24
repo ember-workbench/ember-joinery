@@ -12,17 +12,19 @@
  */
 import { isFunction, isString, isUndefined } from '@sindresorhus/is'
 import { scaleBand, scaleLinear, scalePoint } from 'd3-scale'
-import {
-  stack as d3Stack,
-  stackOffsetExpand,
-  stackOffsetNone,
-  stackOffsetSilhouette,
-  stackOffsetWiggle,
-  stackOrderNone,
-} from 'd3-shape'
 import { getNiceTickValues, getTickValuesFixedDomain } from './nice-ticks.ts'
 import { visibleTicks, type Orientation, type Tick, type TickInterval } from './tick-interval.ts'
 import type { TextStyle } from './text-size.ts'
+import {
+  barPositions,
+  groupStacks,
+  isStacked,
+  stackRows,
+  type BarPosition,
+  type StackOffset,
+} from './stacking.ts'
+
+export type { StackOffset }
 
 /** One row of a chart's `@data`. */
 export type Datum = Record<string, unknown>
@@ -56,7 +58,6 @@ export interface Box {
 
 export type Layout = 'horizontal' | 'vertical'
 export type ChartName = 'AreaChart' | 'BarChart' | 'LineChart' | 'ComposedChart'
-export type StackOffset = 'none' | 'expand' | 'sign' | 'positive' | 'silhouette' | 'wiggle'
 
 /** A domain bound: a number, `auto`, `dataMin`/`dataMax`, `dataMin - 10`, or a function. */
 export type DomainBound = number | string | ((value: number) => number)
@@ -260,32 +261,33 @@ function isNumber(value: unknown): value is number {
   return Number.isFinite(value)
 }
 
+type Side = 'top' | 'right' | 'bottom' | 'left'
+
+/** The room an axis takes on a side of the plot area. */
+const axisRoom = (axis: AxisSettings, side: Side, size: number): number =>
+  !axis.hide && !axis.mirror && axis.orientation === side ? size : 0
+
+/** The side a legend takes room on, or none for a legend over the plot area. */
+function legendSide(legend: NonNullable<CartesianInput['legend']>): Side | null {
+  const { align, verticalAlign, layout } = legend
+  const isBeside = layout === 'vertical' || verticalAlign === 'middle'
+  if (isBeside && align !== 'center') return align
+  return verticalAlign === 'middle' ? null : verticalAlign
+}
+
 /** recharts' plot area: the chart less its margins, its drawn axes and its legend. */
 export function plotArea(
   input: Pick<CartesianInput, 'width' | 'height' | 'margin' | 'xAxis' | 'yAxis' | 'legend'>,
 ): Box {
   const { margin, xAxis, yAxis, legend } = input
-  const shown = (axis: AxisSettings) => !axis.hide && !axis.mirror
   const offset = {
-    top: margin.top + (shown(xAxis) && xAxis.orientation === 'top' ? xAxis.height : 0),
-    bottom: margin.bottom + (shown(xAxis) && xAxis.orientation === 'bottom' ? xAxis.height : 0),
-    left: margin.left + (shown(yAxis) && yAxis.orientation === 'left' ? yAxis.width : 0),
-    right: margin.right + (shown(yAxis) && yAxis.orientation === 'right' ? yAxis.width : 0),
+    top: margin.top + axisRoom(xAxis, 'top', xAxis.height),
+    bottom: margin.bottom + axisRoom(xAxis, 'bottom', xAxis.height),
+    left: margin.left + axisRoom(yAxis, 'left', yAxis.width),
+    right: margin.right + axisRoom(yAxis, 'right', yAxis.width),
   }
-  if (legend) {
-    const { align, verticalAlign, layout } = legend
-    if (
-      (layout === 'vertical' || (layout === 'horizontal' && verticalAlign === 'middle')) &&
-      align !== 'center'
-    ) {
-      offset[align] += legend.width
-    } else if (
-      (layout === 'horizontal' || (layout === 'vertical' && align === 'center')) &&
-      verticalAlign !== 'middle'
-    ) {
-      offset[verticalAlign] += legend.height
-    }
-  }
+  const side = legend && legendSide(legend)
+  if (side) offset[side] += side === 'left' || side === 'right' ? legend.width : legend.height
   return {
     ...offset,
     width: Math.max(input.width - offset.left - offset.right, 0),
@@ -330,88 +332,22 @@ function rangeOf(axis: AxisSettings, offset: Box, layout: Layout): [number, numb
   return [offset.top + axis.padding.start, offset.top + offset.height - axis.padding.end]
 }
 
-const OFFSETS = {
-  none: stackOffsetNone,
-  expand: stackOffsetExpand,
-  silhouette: stackOffsetSilhouette,
-  wiggle: stackOffsetWiggle,
-}
-
-/** recharts' `sign` offset: positives stack up from 0, negatives down. */
-function offsetSign(series: number[][][], order: Iterable<number>): void {
-  const n = series[0]?.length ?? 0
-  for (let j = 0; j < n; ++j) {
-    let positive = 0
-    let negative = 0
-    for (const i of order) {
-      const point = series[i]![j]!
-      const value = Number.isNaN(point[1]!) ? point[0]! : point[1]!
-      if (value >= 0) {
-        point[0] = positive
-        point[1] = positive + value
-        positive = point[1]
-      } else {
-        point[0] = negative
-        point[1] = negative + value
-        negative = point[1]
-      }
-    }
-  }
-}
-
-/** recharts' `positive` offset: only positives stack; negatives count as 0. */
-function offsetPositive(series: number[][][], order: Iterable<number>): void {
-  const n = series[0]?.length ?? 0
-  for (let j = 0; j < n; ++j) {
-    let positive = 0
-    for (const i of order) {
-      const point = series[i]![j]!
-      const value = Number.isNaN(point[1]!) ? point[0]! : point[1]!
-      if (value >= 0) {
-        point[0] = positive
-        point[1] = positive + value
-        positive = point[1]
-      } else {
-        point[0] = 0
-        point[1] = 0
-      }
-    }
-  }
+/** A number for each value: 0 where it is none. */
+function stackValue(value: unknown): number {
+  const number = Number(value)
+  return Number.isFinite(number) ? number : 0
 }
 
 /** Each stacked series' `[bottom, top]` per row, by series id. */
 function stackGroups(input: CartesianInput): Map<string, [number, number][]> {
-  const groups = new Map<string, SeriesSettings[]>()
-  for (const series of input.series) {
-    if (series.hide || series.stackId === undefined || series.stackId === null) continue
-    // Bars and areas stack separately, as recharts keeps one group per kind and stack id.
-    const key = `${series.type}:${series.stackId}`
-    groups.set(key, [...(groups.get(key) ?? []), series])
-  }
-  const result = new Map<string, [number, number][]>()
-  for (const members of groups.values()) {
-    const offset =
-      input.stackOffset === 'sign'
-        ? offsetSign
-        : input.stackOffset === 'positive'
-          ? offsetPositive
-          : OFFSETS[input.stackOffset]
-    const stacked = d3Stack<unknown, number>()
-      .keys(members.map((_, i) => i))
-      .value((datum, i) => {
-        const value = Number(valueOf(datum, members[i]!.dataKey))
-        return Number.isFinite(value) ? value : 0
-      })
-      .order(stackOrderNone)
-      .offset(offset as never)(input.data as unknown[])
-    stacked.forEach((layer, i) => {
-      result.set(
-        members[i]!.id,
-        layer.map(point => [point[0], point[1]]),
-      )
-    })
-  }
-  return result
+  // Bars and areas stack separately, as recharts keeps one group per kind and stack id.
+  const groups = groupStacks(
+    input.series.filter(series => !series.hide),
+    series => `${series.type}:${series.stackId}`,
+  )
+  return stackRows(groups, input.data, input.stackOffset, (datum, series) =>
+    stackValue(valueOf(datum, series.dataKey)),
+  )
 }
 
 /** A domain bound the chart resolves from the data: `auto`, `dataMin - 5`, a function. */
@@ -424,12 +360,52 @@ function resolveBound(
   if (isFunction(bound)) return bound(data[which])
   if (bound === 'auto') return data[which]
   const match = /^data(Min|Max)\s*([+-])?\s*(\d+(?:\.\d+)?)?$/.exec(String(bound))
-  if (match) {
-    const base = match[1] === 'Min' ? data[0] : data[1]
-    const delta = match[3] ? Number(match[3]) : 0
-    return match[2] === '-' ? base - delta : base + delta
+  if (!match) return undefined
+  const base = match[1] === 'Min' ? data[0] : data[1]
+  const delta = Number(match[3] ?? 0)
+  return match[2] === '-' ? base - delta : base + delta
+}
+
+/** The numbers a row gives a series: its value, or each end of a range value. */
+function numbersOf(raw: unknown): number[] {
+  const values: unknown[] = Array.isArray(raw) ? raw : [raw]
+  return values
+    .filter(value => value !== null && value !== undefined && value !== '')
+    .map(Number)
+    .filter(Number.isFinite)
+}
+
+/** The least and the greatest number the shown series draw, `[0, 0]` for none. */
+function dataExtent(
+  input: CartesianInput,
+  stacks: Map<string, [number, number][]>,
+): [number, number] {
+  let min = Infinity
+  let max = -Infinity
+  const extend = (numbers: readonly number[]) => {
+    for (const number of numbers) {
+      min = Math.min(min, number)
+      max = Math.max(max, number)
+    }
   }
-  return undefined
+  for (const series of input.series) {
+    if (series.hide) continue
+    const stacked = stacks.get(series.id)
+    if (stacked) stacked.forEach(extend)
+    else for (const datum of input.data) extend(numbersOf(valueOf(datum, series.dataKey)))
+  }
+  return Number.isFinite(min) ? [min, max] : [0, 0]
+}
+
+/** The nice ticks of the value axis, or none where the caller gives its ticks. */
+function valueTicks(
+  axis: AxisSettings,
+  definition: readonly [DomainBound, DomainBound],
+  domain: [number, number],
+): number[] | undefined {
+  if (axis.ticks) return undefined
+  const ticksOf = definition.includes('auto') ? getNiceTickValues : getTickValuesFixedDomain
+  return ticksOf(domain, axis.tickCount, axis.allowDecimals)
 }
 
 /** The value axis's domain: the data's (stacked) extent, the user's `domain`, and nice ticks. */
@@ -438,51 +414,19 @@ function valueDomain(
   axis: AxisSettings,
   stacks: Map<string, [number, number][]>,
 ): { domain: [number, number]; niceTicks?: number[] } {
-  const definition = axis.domain ?? [0, 'auto']
   if (input.stackOffset === 'expand' && stacks.size) {
     const ticks = getNiceTickValues([0, 1], axis.tickCount, axis.allowDecimals)
     return { domain: [0, 1], niceTicks: ticks }
   }
-  let min = Infinity
-  let max = -Infinity
-  for (const series of input.series) {
-    if (series.hide) continue
-    const stacked = stacks.get(series.id)
-    if (stacked) {
-      for (const [bottom, top] of stacked) {
-        min = Math.min(min, bottom, top)
-        max = Math.max(max, bottom, top)
-      }
-      continue
-    }
-    for (const datum of input.data) {
-      const raw = valueOf(datum, series.dataKey)
-      const values = Array.isArray(raw) ? raw : [raw]
-      for (const value of values) {
-        const number = Number(value)
-        if (value === null || value === undefined || value === '' || !Number.isFinite(number))
-          continue
-        min = Math.min(min, number)
-        max = Math.max(max, number)
-      }
-    }
-  }
-  const data: [number, number] = Number.isFinite(min) ? [min, max] : [0, 0]
+  const definition = axis.domain ?? ([0, 'auto'] as const)
+  const data = dataExtent(input, stacks)
   let lower = resolveBound(definition[0], data, 0) ?? data[0]
   let upper = resolveBound(definition[1], data, 1) ?? data[1]
   if (!axis.allowDataOverflow) {
     lower = Math.min(lower, data[0])
     upper = Math.max(upper, data[1])
   }
-  const hasAuto = definition[0] === 'auto' || definition[1] === 'auto'
-  let niceTicks: number[] | undefined
-  if (axis.ticks) {
-    niceTicks = undefined
-  } else if (hasAuto) {
-    niceTicks = getNiceTickValues([lower, upper], axis.tickCount, axis.allowDecimals)
-  } else {
-    niceTicks = getTickValuesFixedDomain([lower, upper], axis.tickCount, axis.allowDecimals)
-  }
+  const niceTicks = valueTicks(axis, definition, [lower, upper])
   if (niceTicks?.length) {
     lower = Math.min(lower, niceTicks[0]!)
     upper = Math.max(upper, niceTicks[niceTicks.length - 1]!)
@@ -501,61 +445,20 @@ function baseValueOf(domain: [number, number], baseValue: SeriesSettings['baseVa
   return domainMax < 0 ? domainMax : Math.max(domainMin, 0)
 }
 
-interface BarPosition {
-  offset: number
-  size: number
-}
-
-/** recharts' `getBarPositions`: each bar slot's offset in the band and its width. */
-function barPositions(
-  bandSize: number,
-  slots: { barSize?: number }[],
-  barGap: number | string,
-  barCategoryGap: number | string,
-  maxBarSize?: number,
-): BarPosition[] {
-  const len = slots.length
-  if (len < 1) return []
-  let realBarGap = percentValue(barGap, bandSize)
-  if (isNumber(slots[0]!.barSize)) {
-    let useFull = false
-    let fullBarSize = bandSize / len
-    let sum = slots.reduce((total, slot) => total + (slot.barSize ?? 0), 0) + (len - 1) * realBarGap
-    if (sum >= bandSize) {
-      sum -= (len - 1) * realBarGap
-      realBarGap = 0
-    }
-    if (sum >= bandSize && fullBarSize > 0) {
-      useFull = true
-      fullBarSize *= 0.9
-      sum = len * fullBarSize
-    }
-    const offset = ((bandSize - sum) / 2) >> 0
-    let previous = { offset: offset - realBarGap, size: 0 }
-    return slots.map(slot => {
-      const position = {
-        offset: previous.offset + previous.size + realBarGap,
-        size: useFull ? fullBarSize : (slot.barSize ?? 0),
-      }
-      previous = position
-      return position
-    })
-  }
-  const offset = percentValue(barCategoryGap, bandSize)
-  if (bandSize - 2 * offset - (len - 1) * realBarGap <= 0) realBarGap = 0
-  let originalSize = (bandSize - 2 * offset - (len - 1) * realBarGap) / len
-  if (originalSize > 1) originalSize >>= 0
-  const size = isNumber(maxBarSize) ? Math.min(originalSize, maxBarSize) : originalSize
-  return slots.map((_, i) => ({
-    offset: offset + (originalSize + realBarGap) * i + (originalSize - size) / 2,
-    size,
-  }))
-}
-
 function formatTick(axis: AxisSettings, value: unknown, index: number): string {
   const formatted = axis.tickFormatter ? axis.tickFormatter(value as never, index) : value
   return `${formatted ?? ''}${axis.unit ?? ''}`
 }
+
+const isAcross = (axis: AxisSettings): boolean =>
+  axis.orientation === 'top' || axis.orientation === 'bottom'
+
+/**
+ * Whether an axis's line is at the far edge of its box: the edge that touches the plot area, of
+ * an axis at the top or the left, or the other one where the axis is mirrored.
+ */
+const isAtFarEdge = (axis: AxisSettings): boolean =>
+  (axis.orientation === 'top' || axis.orientation === 'left') !== Boolean(axis.mirror)
 
 /** recharts' `getTickLineCoord`: a tick's line and where its label is anchored. */
 function tickGeometry(
@@ -563,83 +466,379 @@ function tickGeometry(
   box: AxisGeometry['box'],
   axis: AxisSettings,
 ): Pick<AxisTick, 'line' | 'label'> {
-  const { x, y, width, height } = box
-  const sign = axis.mirror ? -1 : 1
-  const size = axis.tickSize
-  const margin = axis.tickMargin
-  const coord = isNumber(tick.tickCoord) ? tick.tickCoord : tick.coordinate
-  let x1: number, x2: number, y1: number, y2: number, tx: number, ty: number
-  switch (axis.orientation) {
-    case 'top':
-      x1 = x2 = tick.coordinate
-      y2 = y + Number(!axis.mirror) * height
-      y1 = y2 - sign * size
-      ty = y1 - sign * margin
-      tx = coord
-      break
-    case 'left':
-      y1 = y2 = tick.coordinate
-      x2 = x + Number(!axis.mirror) * width
-      x1 = x2 - sign * size
-      tx = x1 - sign * margin
-      ty = coord
-      break
-    case 'right':
-      y1 = y2 = tick.coordinate
-      x2 = x + Number(axis.mirror) * width
-      x1 = x2 + sign * size
-      tx = x1 + sign * margin
-      ty = coord
-      break
-    default:
-      x1 = x2 = tick.coordinate
-      y2 = y + Number(axis.mirror) * height
-      y1 = y2 + sign * size
-      ty = y1 + sign * margin
-      tx = coord
+  const at = tick.coordinate
+  const labelAt = isNumber(tick.tickCoord) ? tick.tickCoord : at
+  // The tick's line runs from the axis's line, away from the plot area; its label is past it.
+  const away = isAtFarEdge(axis) ? -1 : 1
+  const edge = Number(isAtFarEdge(axis))
+  if (isAcross(axis)) {
+    const y2 = box.y + edge * box.height
+    const y1 = y2 + away * axis.tickSize
+    return {
+      line: { x1: at, y1, x2: at, y2 },
+      label: { x: labelAt, y: y1 + away * axis.tickMargin },
+    }
   }
-  return { line: { x1, y1, x2, y2 }, label: { x: tx, y: ty } }
+  const x2 = box.x + edge * box.width
+  const x1 = x2 + away * axis.tickSize
+  return {
+    line: { x1, y1: at, x2, y2: at },
+    label: { x: x1 + away * axis.tickMargin, y: labelAt },
+  }
 }
 
 function axisLineOf(axis: AxisSettings, box: AxisGeometry['box']): AxisGeometry['line'] {
   const { x, y, width, height } = box
-  if (axis.orientation === 'top' || axis.orientation === 'bottom') {
-    const needHeight = Number(
-      (axis.orientation === 'top' && !axis.mirror) ||
-        (axis.orientation === 'bottom' && axis.mirror),
-    )
-    return { x1: x, y1: y + needHeight * height, x2: x + width, y2: y + needHeight * height }
+  const edge = Number(isAtFarEdge(axis))
+  if (isAcross(axis)) {
+    return { x1: x, y1: y + edge * height, x2: x + width, y2: y + edge * height }
   }
-  const needWidth = Number(
-    (axis.orientation === 'left' && !axis.mirror) || (axis.orientation === 'right' && axis.mirror),
-  )
-  return { x1: x + needWidth * width, y1: y, x2: x + needWidth * width, y2: y + height }
+  return { x1: x + edge * width, y1: y, x2: x + edge * width, y2: y + height }
+}
+
+/** Where an axis's box starts: outside the plot area at one of its ends, or mirrored, inside. */
+function boxStart(axis: AxisSettings, size: number, start: number, length: number): number {
+  const isAtStart = axis.orientation === 'top' || axis.orientation === 'left'
+  if (isAtStart) return axis.mirror ? start : start - size
+  return axis.mirror ? start + length - size : start + length
 }
 
 /** An axis's box, beside the plot area on its side. */
 function axisBox(axis: AxisSettings, offset: Box): AxisGeometry['box'] {
+  const { top, left, width, height } = offset
   if (axis.axis === 'x') {
-    const y = axis.orientation === 'top' ? offset.top - axis.height : offset.top + offset.height
+    const y = boxStart(axis, axis.height, top, height)
+    return { x: left, y, width, height: axis.height }
+  }
+  const x = boxStart(axis, axis.width, left, width)
+  return { x, y: top, width: axis.width, height }
+}
+
+/** Which end of a label is at its tick: labels run away from the plot area, or along the axis. */
+function textAnchorOf(axis: AxisSettings): AxisGeometry['textAnchor'] {
+  if (isAcross(axis)) return 'middle'
+  return isAtFarEdge(axis) ? 'end' : 'start'
+}
+
+/** The `dy` that sets a label's baseline against its tick. */
+function textDyOf(axis: AxisSettings): string {
+  if (!isAcross(axis)) return '0.355em'
+  return isAtFarEdge(axis) ? '0em' : '0.71em'
+}
+
+/** The ticks of an axis whose labels fit, their labels in the font of `style`. */
+function shownTicks(
+  input: CartesianInput,
+  axis: AxisSettings,
+  ticks: Tick[],
+  style: TextStyle,
+): Tick[] {
+  const { orientation, interval, minTickGap, tickFormatter, unit, tick, angle } = axis
+  return visibleTicks({
+    ticks,
+    viewBox: { x: 0, y: 0, width: input.width, height: input.height },
+    orientation,
+    interval,
+    minTickGap,
+    tickFormatter,
+    unit,
+    tick,
+    angle,
+    style,
+  })
+}
+
+function axisGeometry(
+  input: CartesianInput,
+  offset: Box,
+  axis: AxisSettings,
+  rawTicks: Tick[],
+): AxisGeometry {
+  const box = axisBox(axis, offset)
+  const { interval } = axis
+  const shown = input.measure
+    ? shownTicks(input, axis, rawTicks, input.tickStyle[axis.axis])
+    : rawTicks.filter((_, i) => isString(interval) || i % (interval + 1) === 0)
+  return {
+    settings: axis,
+    box,
+    line: axisLineOf(axis, box),
+    ticks: shown.map(tick => ({
+      value: tick.value,
+      index: tick.index,
+      coordinate: tick.coordinate,
+      ...tickGeometry(tick, box, axis),
+      text: formatTick(axis, tick.value, tick.index),
+    })),
+    textAnchor: textAnchorOf(axis),
+    dy: textDyOf(axis),
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// The category axis
+
+/** The category axis, laid out: where each row is, and the space it has. */
+interface CategoryLayout {
+  values: unknown[]
+  bandSize: number
+  /** From a row's place on the scale to the middle of its band. */
+  middle: number
+  /** Where the scale puts a row, or null for a row with no place. */
+  position: (index: number) => number | null
+}
+
+function axisRange(axis: AxisSettings, offset: Box, layout: Layout): [number, number] {
+  const [start, end] = rangeOf(axis, offset, layout)
+  return axis.reversed ? [end, start] : [start, end]
+}
+
+/** One slot per row, or the axis's own numbers for `type="number"`. */
+function categoryLayout(
+  input: CartesianInput,
+  axis: AxisSettings,
+  range: [number, number],
+): CategoryLayout {
+  const hasBar = input.series.some(series => series.type === 'bar' && !series.hide)
+  const values = input.data.map((datum, index) =>
+    axis.dataKey === undefined ? index : valueOf(datum, axis.dataKey),
+  )
+  const scaleType = scaleTypeOf(axis, input.chartName, hasBar)
+  if (scaleType === 'linear') {
+    return { values, bandSize: 0, middle: 0, position: numberPosition(values, range) }
+  }
+  const scale = (scaleType === 'band' ? scaleBand<number>() : scalePoint<number>())
+    .domain(values.map((_, index) => index))
+    .range(range)
+  const bandSize = scale.bandwidth()
+  return {
+    values,
+    bandSize,
+    middle: scaleType === 'band' ? bandSize / 2 : 0,
+    position: index => scale(index) ?? null,
+  }
+}
+
+/** Where a number axis puts each row's own number. */
+function numberPosition(
+  values: readonly unknown[],
+  range: [number, number],
+): CategoryLayout['position'] {
+  const numbers = values.map(Number).filter(Number.isFinite)
+  const extent: [number, number] = numbers.length
+    ? [Math.min(...numbers), Math.max(...numbers)]
+    : [0, 0]
+  const scale = scaleLinear().domain(extent).range(range)
+  return index => {
+    const value = Number(values[index])
+    return Number.isFinite(value) ? scale(value) : null
+  }
+}
+
+/** The category axis's ticks: every row's, or the caller's where a row has that value. */
+function categoryAxisTicks(
+  axis: AxisSettings,
+  { values, position, middle }: CategoryLayout,
+  rowTicks: readonly Tick[],
+): Tick[] {
+  const ticks = axis.ticks
+    ? axis.ticks.map((value, index) => ({
+        index,
+        value,
+        coordinate: (position(values.indexOf(value)) ?? NaN) + middle,
+      }))
+    : rowTicks.map(tick => ({ ...tick }))
+  return ticks.filter(tick => Number.isFinite(tick.coordinate))
+}
+
+// ---------------------------------------------------------------------------------------------
+// The series
+
+/** What every series of a chart is laid out with. */
+interface SeriesLayout {
+  input: CartesianInput
+  offset: Box
+  category: CategoryLayout
+  /** Where the value axis puts a number, and the domain it covers. */
+  valueScale: (value: number) => number
+  domain: [number, number]
+  stacks: Map<string, [number, number][]>
+  slots: { key: string; barSize?: number }[]
+}
+
+const slotKey = (series: SeriesSettings): string =>
+  isStacked(series) ? `stack:${series.stackId}` : `bar:${series.id}`
+
+/** One slot per stack of bars, and one per bar outside a stack. */
+function barSlots(input: CartesianInput): SeriesLayout['slots'] {
+  const slots: SeriesLayout['slots'] = []
+  for (const bar of input.series) {
+    if (bar.type !== 'bar' || bar.hide) continue
+    const key = slotKey(bar)
+    if (slots.some(slot => slot.key === key)) continue
+    slots.push({ key, barSize: bar.barSize ?? input.barSize })
+  }
+  return slots
+}
+
+/** Where a bar series goes in each band, or undefined for a hidden one. */
+function barPositionOf(layout: SeriesLayout, settings: SeriesSettings): BarPosition | undefined {
+  if (settings.hide) return undefined
+  const { input, slots } = layout
+  const { bandSize } = layout.category
+  return barPositions({
+    bandSize,
+    slots,
+    gap: percentValue(input.barGap, bandSize),
+    categoryGap: percentValue(input.barCategoryGap, bandSize),
+    maxBarSize: settings.maxBarSize ?? input.maxBarSize,
+  })[slots.findIndex(slot => slot.key === slotKey(settings))]
+}
+
+/** A bar's two ends on the value axis: a stacked bar's, a range value's, or from the base. */
+function barEnds(
+  raw: unknown,
+  base: number,
+  stacked: [number, number] | undefined,
+): [low: number, high: number] {
+  if (stacked) return stacked
+  return Array.isArray(raw) ? [Number(raw[0]), Number(raw[1])] : [base, Number(raw)]
+}
+
+/** One bar to draw: its row, and where it starts and ends, across its band and along its value. */
+interface BarItem {
+  payload: unknown
+  value: unknown
+  index: number
+  bandStart: number
+  size: number
+  valueStart: number
+  valueEnd: number
+}
+
+/** A bar's rectangle, with its band's for the tooltip's cursor. */
+function barRectangle(layout: Layout, offset: Box, bar: BarItem): BarRectangle {
+  const { payload, value, index, bandStart, size, valueStart, valueEnd } = bar
+  if (layout === 'horizontal') {
     return {
-      x: offset.left,
-      y: axis.mirror
-        ? axis.orientation === 'top'
-          ? offset.top
-          : offset.top + offset.height - axis.height
-        : y,
-      width: offset.width,
-      height: axis.height,
+      x: bandStart,
+      y: valueEnd,
+      width: size,
+      height: valueStart - valueEnd,
+      value,
+      payload,
+      index,
+      background: { x: bandStart, y: offset.top, width: size, height: offset.height },
     }
   }
-  const x =
-    axis.orientation === 'left'
-      ? axis.mirror
-        ? offset.left
-        : offset.left - axis.width
-      : axis.mirror
-        ? offset.left + offset.width - axis.width
-        : offset.left + offset.width
-  return { x, y: offset.top, width: axis.width, height: offset.height }
+  return {
+    x: valueStart,
+    y: bandStart,
+    width: valueEnd - valueStart,
+    height: size,
+    value,
+    payload,
+    index,
+    background: { x: offset.left, y: bandStart, width: offset.width, height: size },
+  }
+}
+
+function barSeries(layout: SeriesLayout, settings: SeriesSettings): SeriesGeometry {
+  const { input, valueScale } = layout
+  const seriesBase = baseValueOf(layout.domain, settings.baseValue)
+  const stacked = layout.stacks.get(settings.id)
+  const position = barPositionOf(layout, settings)
+  const base = valueScale(seriesBase)
+  if (!position) return { settings, points: [], base, bars: [] }
+  const { size } = position
+  const bars = input.data.flatMap((payload, index): BarRectangle[] => {
+    const start = layout.category.position(index)
+    if (start === null) return []
+    const value = valueOf(payload, settings.dataKey)
+    const [low, high] = barEnds(value, seriesBase, stacked?.[index])
+    if (!Number.isFinite(high) || !Number.isFinite(low)) return []
+    const valueStart = valueScale(low)
+    const valueEnd = valueScale(high)
+    // recharts leaves out a bar with no length (a zero), unless it has a shape of its own.
+    if ((valueStart === valueEnd || size === 0) && !settings.hasCustomShape) return []
+    const bandStart = start + position.offset
+    const bar: BarItem = { payload, value, index, bandStart, size, valueStart, valueEnd }
+    return [barRectangle(input.layout, layout.offset, bar)]
+  })
+  return { settings, points: [], base, bars }
+}
+
+/** The pixel of a point's value: the top of a stacked or range value, or null for a gap. */
+function pointTop(
+  raw: unknown,
+  stacked: [number, number] | undefined,
+  valueScale: SeriesLayout['valueScale'],
+): number | null {
+  if (stacked) return raw === null || raw === undefined ? null : valueScale(stacked[1])
+  const value: unknown = Array.isArray(raw) ? raw[1] : raw
+  if (!Array.isArray(raw) && (raw === null || raw === undefined || raw === '')) return null
+  const number = Number(value)
+  return Number.isFinite(number) ? valueScale(number) : null
+}
+
+/** A point of a series, from its row's middle and the pixel of its value. */
+function seriesPoint(layout: SeriesLayout, index: number, at: number | null, value: unknown) {
+  const { input, category } = layout
+  const start = category.position(index)
+  const center = start === null ? null : start + category.middle
+  const [x, y] = input.layout === 'horizontal' ? [center, at] : [at, center]
+  return { x, y, value, payload: input.data[index], index }
+}
+
+/** An area's base: the axis's, the series below it in its stack, or the low end of its ranges. */
+function areaBase(layout: SeriesLayout, settings: SeriesSettings): number | SeriesPoint[] {
+  const { input, valueScale } = layout
+  const seriesBase = baseValueOf(layout.domain, settings.baseValue)
+  const stacked = layout.stacks.get(settings.id)
+  const lowAt = (low: (datum: unknown, index: number) => number): SeriesPoint[] =>
+    input.data.map((datum, index) =>
+      seriesPoint(layout, index, valueScale(low(datum, index)), undefined),
+    )
+  if (stacked) return lowAt((_, index) => stacked[index]![0])
+  if (!input.data.some(datum => Array.isArray(valueOf(datum, settings.dataKey)))) {
+    return valueScale(seriesBase)
+  }
+  return lowAt(datum => {
+    const raw = valueOf(datum, settings.dataKey)
+    return Array.isArray(raw) ? Number(raw[0]) : seriesBase
+  })
+}
+
+function lineSeries(layout: SeriesLayout, settings: SeriesSettings): SeriesGeometry {
+  const { input, valueScale } = layout
+  const stacked = layout.stacks.get(settings.id)
+  const points = input.data.map((datum, index): SeriesPoint => {
+    const raw = valueOf(datum, settings.dataKey)
+    return seriesPoint(layout, index, pointTop(raw, stacked?.[index], valueScale), raw)
+  })
+  const base =
+    settings.type === 'area'
+      ? areaBase(layout, settings)
+      : valueScale(baseValueOf(layout.domain, settings.baseValue))
+  return { settings, points, base, bars: [] }
+}
+
+// ---------------------------------------------------------------------------------------------
+// The layout
+
+/** The grid's lines on an axis: its ticks, and the plot area's edges. */
+function gridLines(
+  input: CartesianInput,
+  axis: AxisSettings,
+  rawTicks: Tick[],
+  [min, max]: [number, number],
+): number[] {
+  // Measured in the page's own font, as recharts' grid measures them.
+  const shown = input.measure ? shownTicks(input, axis, rawTicks, {}) : rawTicks
+  const result = shown.map(tick => tick.coordinate)
+  if (!result.includes(min)) result.push(min)
+  if (!result.includes(max)) result.push(max)
+  return result
 }
 
 /**
@@ -649,283 +848,52 @@ function axisBox(axis: AxisSettings, offset: Box): AxisGeometry['box'] {
 export function cartesianGeometry(input: CartesianInput): CartesianGeometry {
   const { layout, data } = input
   const offset = plotArea(input)
-  const categoryKey = categoryAxisOf(layout)
-  const categoryAxis = categoryKey === 'x' ? input.xAxis : input.yAxis
-  const valueAxis = categoryKey === 'x' ? input.yAxis : input.xAxis
-  const hasBar = input.series.some(series => series.type === 'bar' && !series.hide)
+  const isCategoryX = categoryAxisOf(layout) === 'x'
+  const [categoryAxis, valueAxis] = isCategoryX
+    ? [input.xAxis, input.yAxis]
+    : [input.yAxis, input.xAxis]
 
-  // The category axis: one slot per row (or the axis's own numbers, for type="number").
-  const categoryValues = data.map((datum, index) =>
-    categoryAxis.dataKey === undefined ? index : valueOf(datum, categoryAxis.dataKey),
-  )
-  const categoryScaleType = scaleTypeOf(categoryAxis, input.chartName, hasBar)
-  let categoryRange = rangeOf(categoryAxis, offset, layout)
-  if (categoryAxis.reversed) categoryRange = [categoryRange[1], categoryRange[0]]
-  let bandSize = 0
-  let categoryPosition: (index: number) => number | null
-  if (categoryScaleType === 'band' || categoryScaleType === 'point') {
-    const indexes = data.map((_, index) => index)
-    const scale =
-      categoryScaleType === 'band'
-        ? scaleBand<number>().domain(indexes).range(categoryRange)
-        : scalePoint<number>().domain(indexes).range(categoryRange)
-    bandSize = scale.bandwidth()
-    categoryPosition = index => scale(index) ?? null
-  } else {
-    const numbers = categoryValues.map(Number).filter(Number.isFinite)
-    const extent: [number, number] = numbers.length
-      ? [Math.min(...numbers), Math.max(...numbers)]
-      : [0, 0]
-    const scale = scaleLinear().domain(extent).range(categoryRange)
-    categoryPosition = index => {
-      const value = Number(categoryValues[index])
-      return Number.isFinite(value) ? scale(value) : null
-    }
-  }
-  const categoryOffset = categoryScaleType === 'band' ? bandSize / 2 : 0
+  const category = categoryLayout(input, categoryAxis, axisRange(categoryAxis, offset, layout))
   const categoryTicks = data.map((_, index) => ({
     index,
-    coordinate: (categoryPosition(index) ?? 0) + categoryOffset,
-    value: categoryValues[index],
+    coordinate: (category.position(index) ?? 0) + category.middle,
+    value: category.values[index],
   }))
 
   // The value axis: the data's extent, stacked, made nice.
   const stacks = stackGroups(input)
   const { domain, niceTicks } = valueDomain(input, valueAxis, stacks)
-  let valueRange = rangeOf(valueAxis, offset, layout)
-  if (valueAxis.reversed) valueRange = [valueRange[1], valueRange[0]]
-  const valueScale = scaleLinear().domain(domain).range(valueRange)
-
-  // Ticks: every category, or the value axis's nice ticks.
-  const valueTickValues =
-    (valueAxis.ticks as number[] | undefined) ?? niceTicks ?? valueScale.ticks(valueAxis.tickCount)
-  const rawCategoryTicks: Tick[] = (
-    categoryAxis.ticks
-      ? categoryAxis.ticks.map((value, index) => ({
-          index,
-          value,
-          coordinate: (categoryPosition(categoryValues.indexOf(value)) ?? NaN) + categoryOffset,
-        }))
-      : categoryTicks.map(tick => ({ ...tick }))
-  ).filter(tick => Number.isFinite(tick.coordinate))
-  const rawValueTicks: Tick[] = valueTickValues
-    .map((value, index) => ({ index, value, coordinate: valueScale(value) }))
+  const valueScale = scaleLinear()
+    .domain(domain)
+    .range(axisRange(valueAxis, offset, layout))
+  const valueAxisTicks = (
+    (valueAxis.ticks as number[] | undefined) ??
+    niceTicks ??
+    valueScale.ticks(valueAxis.tickCount)
+  )
+    .map((value, index): Tick => ({ index, value, coordinate: valueScale(value) }))
     .filter(tick => Number.isFinite(tick.coordinate))
 
-  const viewBox = { x: 0, y: 0, width: input.width, height: input.height }
-  const axisGeometry = (axis: AxisSettings, rawTicks: Tick[]): AxisGeometry => {
-    const box = axisBox(axis, offset)
-    const style = axis.axis === 'x' ? input.tickStyle.x : input.tickStyle.y
-    const shown = input.measure
-      ? visibleTicks({
-          ticks: rawTicks,
-          viewBox,
-          orientation: axis.orientation,
-          interval: axis.interval,
-          minTickGap: axis.minTickGap,
-          tickFormatter: axis.tickFormatter,
-          unit: axis.unit,
-          tick: axis.tick,
-          angle: axis.angle,
-          style,
-        })
-      : rawTicks.filter((_, i) => isString(axis.interval) || i % (axis.interval + 1) === 0)
-    const vertical = axis.orientation === 'left' || axis.orientation === 'right'
-    return {
-      settings: axis,
-      box,
-      line: axisLineOf(axis, box),
-      ticks: shown.map(tick => ({
-        value: tick.value,
-        index: tick.index,
-        coordinate: tick.coordinate,
-        ...tickGeometry(tick, box, axis),
-        text: formatTick(axis, tick.value, tick.index),
-      })),
-      textAnchor:
-        axis.orientation === 'left'
-          ? axis.mirror
-            ? 'start'
-            : 'end'
-          : axis.orientation === 'right'
-            ? axis.mirror
-              ? 'end'
-              : 'start'
-            : 'middle',
-      dy: vertical ? '0.355em' : (axis.orientation === 'top') !== axis.mirror ? '0em' : '0.71em',
-    }
-  }
-  const xTicks = categoryKey === 'x' ? rawCategoryTicks : rawValueTicks
-  const yTicks = categoryKey === 'x' ? rawValueTicks : rawCategoryTicks
-  const xAxis = axisGeometry(input.xAxis, xTicks)
-  const yAxis = axisGeometry(input.yAxis, yTicks)
-
-  // The grid: the ticks each axis would draw (measured in the page's own font, as recharts'
-  // grid measures them), plus the plot area's edges.
-  const gridTicks = (axis: AxisSettings, rawTicks: Tick[]) => {
-    const shown = input.measure
-      ? visibleTicks({
-          ticks: rawTicks,
-          viewBox,
-          orientation: axis.orientation,
-          interval: axis.interval,
-          minTickGap: axis.minTickGap,
-          tickFormatter: axis.tickFormatter,
-          unit: axis.unit,
-          tick: axis.tick,
-          angle: axis.angle,
-          style: {},
-        })
-      : rawTicks
-    return shown.map(tick => tick.coordinate)
-  }
-  const withEdges = (coordinates: number[], min: number, max: number) => {
-    const result = coordinates.slice()
-    if (!result.includes(min)) result.push(min)
-    if (!result.includes(max)) result.push(max)
-    return result
-  }
-  // The grid of a band axis sits on the band's middle, like its ticks; a point axis's on the points.
-  const grid = {
-    horizontal: withEdges(gridTicks(input.yAxis, yTicks), offset.top, offset.top + offset.height),
-    vertical: withEdges(gridTicks(input.xAxis, xTicks), offset.left, offset.left + offset.width),
-  }
-
-  // The series.
-  const toPixel = (
-    category: number | null,
-    value: number | null,
-  ): { x: number | null; y: number | null } =>
-    layout === 'horizontal' ? { x: category, y: value } : { x: value, y: category }
-  const visibleBars = input.series.filter(series => series.type === 'bar' && !series.hide)
-  const slots: { key: string; barSize?: number }[] = []
-  for (const bar of visibleBars) {
-    const key =
-      bar.stackId !== undefined && bar.stackId !== null ? `stack:${bar.stackId}` : `bar:${bar.id}`
-    if (!slots.some(slot => slot.key === key))
-      slots.push({ key, barSize: bar.barSize ?? input.barSize })
-  }
-  const series = input.series.map((settings): SeriesGeometry => {
-    const stacked = stacks.get(settings.id)
-    const seriesBase = baseValueOf(domain, settings.baseValue)
-    if (settings.type === 'bar') {
-      const key =
-        settings.stackId !== undefined && settings.stackId !== null
-          ? `stack:${settings.stackId}`
-          : `bar:${settings.id}`
-      const positions = barPositions(
-        bandSize,
-        slots,
-        input.barGap,
-        input.barCategoryGap,
-        settings.maxBarSize ?? input.maxBarSize,
-      )
-      const position = positions[slots.findIndex(slot => slot.key === key)]
-      const bars: BarRectangle[] = []
-      if (!settings.hide && position) {
-        data.forEach((datum, index) => {
-          const start = categoryPosition(index)
-          if (start === null) return
-          const raw = valueOf(datum, settings.dataKey)
-          let low: number
-          let high: number
-          if (stacked) {
-            ;[low, high] = stacked[index]!
-          } else if (Array.isArray(raw)) {
-            ;[low, high] = [Number(raw[0]), Number(raw[1])]
-          } else {
-            low = seriesBase
-            high = Number(raw)
-          }
-          if (!Number.isFinite(high) || !Number.isFinite(low)) return
-          const valueStart = valueScale(low)
-          const valueEnd = valueScale(high)
-          // recharts leaves out a bar with no length (a zero), unless it has a shape of its own.
-          if ((valueStart === valueEnd || position.size === 0) && !settings.hasCustomShape) return
-          const bandStart = start + position.offset
-          const background =
-            layout === 'horizontal'
-              ? { x: bandStart, y: offset.top, width: position.size, height: offset.height }
-              : { x: offset.left, y: bandStart, width: offset.width, height: position.size }
-          bars.push(
-            layout === 'horizontal'
-              ? {
-                  x: bandStart,
-                  y: valueEnd,
-                  width: position.size,
-                  height: valueStart - valueEnd,
-                  value: raw,
-                  payload: datum,
-                  index,
-                  background,
-                }
-              : {
-                  x: valueStart,
-                  y: bandStart,
-                  width: valueEnd - valueStart,
-                  height: position.size,
-                  value: raw,
-                  payload: datum,
-                  index,
-                  background,
-                },
-          )
-        })
-      }
-      return { settings, points: [], base: valueScale(seriesBase), bars }
-    }
-    const points: SeriesPoint[] = data.map((datum, index) => {
-      const category = categoryPosition(index)
-      const center = category === null ? null : category + categoryOffset
-      const raw = valueOf(datum, settings.dataKey)
-      let top: number | null
-      if (stacked) {
-        top = raw === null || raw === undefined ? null : valueScale(stacked[index]![1])
-      } else if (Array.isArray(raw)) {
-        top = Number.isFinite(Number(raw[1])) ? valueScale(Number(raw[1])) : null
-      } else {
-        const number = Number(raw)
-        top =
-          raw === null || raw === undefined || raw === '' || !Number.isFinite(number)
-            ? null
-            : valueScale(number)
-      }
-      return { ...toPixel(center, top), value: raw, payload: datum, index }
-    })
-    let areaBase: number | SeriesPoint[] = valueScale(seriesBase)
-    if (settings.type === 'area') {
-      if (stacked) {
-        areaBase = data.map((datum, index) => {
-          const category = categoryPosition(index)
-          const center = category === null ? null : category + categoryOffset
-          return {
-            ...toPixel(center, valueScale(stacked[index]![0])),
-            value: undefined,
-            payload: datum,
-            index,
-          }
-        })
-      } else if (data.some(datum => Array.isArray(valueOf(datum, settings.dataKey)))) {
-        areaBase = data.map((datum, index) => {
-          const category = categoryPosition(index)
-          const center = category === null ? null : category + categoryOffset
-          const raw = valueOf(datum, settings.dataKey)
-          const low = Array.isArray(raw) ? Number(raw[0]) : seriesBase
-          return { ...toPixel(center, valueScale(low)), value: undefined, payload: datum, index }
-        })
-      }
-    }
-    return { settings, points, base: areaBase, bars: [] }
-  })
-
+  const ownTicks = categoryAxisTicks(categoryAxis, category, categoryTicks)
+  const [xTicks, yTicks] = isCategoryX ? [ownTicks, valueAxisTicks] : [valueAxisTicks, ownTicks]
+  const { top, left, width, height } = offset
+  const slots = barSlots(input)
+  const series: SeriesLayout = { input, offset, category, valueScale, domain, stacks, slots }
   return {
     offset,
-    xAxis,
-    yAxis,
+    xAxis: axisGeometry(input, offset, input.xAxis, xTicks),
+    yAxis: axisGeometry(input, offset, input.yAxis, yTicks),
     categoryTicks,
-    bandSize,
-    grid,
-    series,
+    bandSize: category.bandSize,
+    // The grid of a band axis sits on the band's middle, like its ticks; a point axis's on the
+    // points.
+    grid: {
+      horizontal: gridLines(input, input.yAxis, yTicks, [top, top + height]),
+      vertical: gridLines(input, input.xAxis, xTicks, [left, left + width]),
+    },
+    series: input.series.map(settings =>
+      settings.type === 'bar' ? barSeries(series, settings) : lineSeries(series, settings),
+    ),
     valueDomain: domain,
   }
 }

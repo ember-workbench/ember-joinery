@@ -17,6 +17,8 @@ const RECHARTS_PORTS = [
   'polar-chart.gts',
   'polar-geometry.ts',
   'polar.ts',
+  'sector-path.ts',
+  'stacking.ts',
   'text-size.ts',
   'tick-interval.ts',
 ].map(file => fileURLToPath(new URL(`./src/-private/${file}`, import.meta.url)))

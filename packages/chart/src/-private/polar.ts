@@ -10,26 +10,17 @@
  */
 import { isFunction, isNumber, isString } from '@sindresorhus/is'
 import { valueOf, type DataKey } from './cartesian.ts'
-
-export const RADIAN = Math.PI / 180
-
-export interface Point {
-  x: number
-  y: number
-}
-
-/** A point at `radius` and `angle` (degrees, counter-clockwise from 3 o'clock) from the centre. */
-export function polarToCartesian(cx: number, cy: number, radius: number, angle: number): Point {
-  return {
-    x: cx + Math.cos(-RADIAN * angle) * radius,
-    y: cy + Math.sin(-RADIAN * angle) * radius,
-  }
-}
-
-export function mathSign(value: number): number {
-  if (value === 0) return 0
-  return value > 0 ? 1 : -1
-}
+import {
+  mathSign,
+  pointOnRing,
+  polarLabelOf,
+  polarToCartesian,
+  ringPath,
+  round4,
+  type CirclePoint as Point,
+  type PolarLabelAttrs,
+  type Ring,
+} from './sector-path.ts'
 
 /**
  * recharts' `getPercentValue`: a percentage of `total` (`'80%'`), or a number as is. With
@@ -53,186 +44,15 @@ export function percentOf(
   return result
 }
 
-/** recharts' `round`: four decimals, and never `-0`. */
-export function round(value: number, precision = 4): number {
-  const factor = 10 ** precision
-  const rounded = Math.round(value * factor) / factor
-  return Object.is(rounded, -0) ? 0 : rounded
-}
-
-/** A path from a template, each number rounded as recharts' `roundTemplateLiteral` rounds it. */
-function path(strings: TemplateStringsArray, ...values: (number | string)[]): string {
-  return strings.reduce((result, string, i) => {
-    const value = values[i - 1]
-    if (isString(value)) return result + value + string
-    if (value !== undefined) return result + round(value) + string
-    return result + string
-  }, '')
-}
-
 // ---------------------------------------------------------------------------------------------
 // Sectors
 
-function sectorDeltaAngle(startAngle: number, endAngle: number): number {
-  const sign = mathSign(endAngle - startAngle)
-  const deltaAngle = Math.min(Math.abs(endAngle - startAngle), 359.999)
-  return sign * deltaAngle
-}
-
 /** The geometry a sector is drawn from. */
-export interface SectorGeometry {
-  cx: number
-  cy: number
-  innerRadius: number
-  outerRadius: number
-  startAngle: number
-  endAngle: number
+export interface SectorGeometry extends Ring {
   /** Rounds the corners: a number, or a percentage of the ring's width. */
   cornerRadius?: number | string
   forceCornerRadius?: boolean
   cornerIsExternal?: boolean
-}
-
-function sectorPath({
-  cx,
-  cy,
-  innerRadius,
-  outerRadius,
-  startAngle,
-  endAngle,
-}: Omit<SectorGeometry, 'cornerRadius'>): string {
-  const angle = sectorDeltaAngle(startAngle, endAngle)
-  // When the angle is 360, the start and end points coincide.
-  const tempEndAngle = startAngle + angle
-  const outerStart = polarToCartesian(cx, cy, outerRadius, startAngle)
-  const outerEnd = polarToCartesian(cx, cy, outerRadius, tempEndAngle)
-  let d = path`M ${outerStart.x},${outerStart.y}
-    A ${outerRadius},${outerRadius},0,
-    ${+(Math.abs(angle) > 180)},${+(startAngle > tempEndAngle)},
-    ${outerEnd.x},${outerEnd.y}
-  `
-  if (innerRadius > 0) {
-    const innerStart = polarToCartesian(cx, cy, innerRadius, startAngle)
-    const innerEnd = polarToCartesian(cx, cy, innerRadius, tempEndAngle)
-    d += path`L ${innerEnd.x},${innerEnd.y}
-            A ${innerRadius},${innerRadius},0,
-            ${+(Math.abs(angle) > 180)},${+(startAngle <= tempEndAngle)},
-            ${innerStart.x},${innerStart.y} Z`
-  } else {
-    d += path`L ${cx},${cy} Z`
-  }
-  return d
-}
-
-function tangentCircle(options: {
-  cx: number
-  cy: number
-  radius: number
-  angle: number
-  sign: number
-  isExternal?: boolean
-  cornerRadius: number
-  cornerIsExternal?: boolean
-}) {
-  const { cx, cy, radius, angle, sign, isExternal, cornerRadius, cornerIsExternal } = options
-  const centerRadius = cornerRadius * (isExternal ? 1 : -1) + radius
-  const theta = Math.asin(cornerRadius / centerRadius) / RADIAN
-  const centerAngle = cornerIsExternal ? angle : angle + sign * theta
-  // The point where the corner's circle touches the arc, and where it touches the radius line.
-  const circleTangency = polarToCartesian(cx, cy, radius, centerAngle)
-  const lineTangencyAngle = cornerIsExternal ? angle - sign * theta : angle
-  const lineTangency = polarToCartesian(
-    cx,
-    cy,
-    centerRadius * Math.cos(theta * RADIAN),
-    lineTangencyAngle,
-  )
-  return { circleTangency, lineTangency, theta }
-}
-
-function sectorWithCorner(
-  options: Required<Omit<SectorGeometry, 'cornerRadius'>> & { cornerRadius: number },
-): string {
-  const {
-    cx,
-    cy,
-    innerRadius,
-    outerRadius,
-    cornerRadius,
-    forceCornerRadius,
-    cornerIsExternal,
-    startAngle,
-    endAngle,
-  } = options
-  const sign = mathSign(endAngle - startAngle)
-  const start = tangentCircle({
-    cx,
-    cy,
-    radius: outerRadius,
-    angle: startAngle,
-    sign,
-    cornerRadius,
-    cornerIsExternal,
-  })
-  const end = tangentCircle({
-    cx,
-    cy,
-    radius: outerRadius,
-    angle: endAngle,
-    sign: -sign,
-    cornerRadius,
-    cornerIsExternal,
-  })
-  const outerArcAngle = cornerIsExternal
-    ? Math.abs(startAngle - endAngle)
-    : Math.abs(startAngle - endAngle) - start.theta - end.theta
-  if (outerArcAngle < 0) {
-    if (forceCornerRadius) {
-      return path`M ${start.lineTangency.x},${start.lineTangency.y}
-        a${cornerRadius},${cornerRadius},0,0,1,${cornerRadius * 2},0
-        a${cornerRadius},${cornerRadius},0,0,1,${-cornerRadius * 2},0
-      `
-    }
-    return sectorPath({ cx, cy, innerRadius, outerRadius, startAngle, endAngle })
-  }
-  let d = path`M ${start.lineTangency.x},${start.lineTangency.y}
-    A${cornerRadius},${cornerRadius},0,0,${+(sign < 0)},${start.circleTangency.x},${start.circleTangency.y}
-    A${outerRadius},${outerRadius},0,${+(outerArcAngle > 180)},${+(sign < 0)},${end.circleTangency.x},${end.circleTangency.y}
-    A${cornerRadius},${cornerRadius},0,0,${+(sign < 0)},${end.lineTangency.x},${end.lineTangency.y}
-  `
-  if (innerRadius > 0) {
-    const innerStart = tangentCircle({
-      cx,
-      cy,
-      radius: innerRadius,
-      angle: startAngle,
-      sign,
-      isExternal: true,
-      cornerRadius,
-      cornerIsExternal,
-    })
-    const innerEnd = tangentCircle({
-      cx,
-      cy,
-      radius: innerRadius,
-      angle: endAngle,
-      sign: -sign,
-      isExternal: true,
-      cornerRadius,
-      cornerIsExternal,
-    })
-    const innerArcAngle = cornerIsExternal
-      ? Math.abs(startAngle - endAngle)
-      : Math.abs(startAngle - endAngle) - innerStart.theta - innerEnd.theta
-    if (innerArcAngle < 0 && cornerRadius === 0) return `${d}L${cx},${cy}Z`
-    d += path`L${innerEnd.lineTangency.x},${innerEnd.lineTangency.y}
-      A${cornerRadius},${cornerRadius},0,0,${+(sign < 0)},${innerEnd.circleTangency.x},${innerEnd.circleTangency.y}
-      A${innerRadius},${innerRadius},0,${+(innerArcAngle > 180)},${+(sign > 0)},${innerStart.circleTangency.x},${innerStart.circleTangency.y}
-      A${cornerRadius},${cornerRadius},0,0,${+(sign < 0)},${innerStart.lineTangency.x},${innerStart.lineTangency.y}Z`
-  } else {
-    d += path`L${cx},${cy}Z`
-  }
-  return d
 }
 
 /**
@@ -240,24 +60,7 @@ function sectorWithCorner(
  * radius inside the inner one, or no angle).
  */
 export function sectorD(sector: SectorGeometry): string | null {
-  const { innerRadius, outerRadius, startAngle, endAngle } = sector
-  if (outerRadius < innerRadius || startAngle === endAngle) return null
-  const deltaRadius = outerRadius - innerRadius
-  const cornerRadius = percentOf(sector.cornerRadius ?? 0, deltaRadius, 0, true)
-  if (cornerRadius > 0 && Math.abs(startAngle - endAngle) < 360) {
-    return sectorWithCorner({
-      cx: sector.cx,
-      cy: sector.cy,
-      innerRadius,
-      outerRadius,
-      cornerRadius: Math.min(cornerRadius, deltaRadius / 2),
-      forceCornerRadius: sector.forceCornerRadius ?? false,
-      cornerIsExternal: sector.cornerIsExternal ?? false,
-      startAngle,
-      endAngle,
-    })
-  }
-  return sectorPath(sector)
+  return ringPath(sector, width => percentOf(sector.cornerRadius ?? 0, width, 0, true))
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -359,6 +162,46 @@ function pieCoordinate(settings: PieSettings, offset: Offset, datum: unknown) {
   }
 }
 
+/** The angles a pie shares between its rows. */
+interface PieAngles {
+  /** 1 counter-clockwise, -1 clockwise. */
+  sign: number
+  /** What each row with a value gets first, and what is left to share. */
+  minAngle: number
+  shared: number
+  paddingAngle: number
+}
+
+function pieAngles(settings: PieSettings, rowCount: number, filledCount: number): PieAngles {
+  const minAngle = Math.abs(settings.minAngle)
+  const delta = deltaAngle(settings.startAngle, settings.endAngle)
+  const absDeltaAngle = Math.abs(delta)
+  const paddingAngle = rowCount <= 1 ? 0 : (settings.paddingAngle ?? 0)
+  const gaps = absDeltaAngle >= 360 ? filledCount : filledCount - 1
+  return {
+    sign: mathSign(delta),
+    minAngle,
+    shared: absDeltaAngle - filledCount * minAngle - gaps * paddingAngle,
+    paddingAngle,
+  }
+}
+
+/** Where a row's sector starts and ends: after the one before it, by its share of the total. */
+function sectorAngles(
+  angles: PieAngles,
+  start: number,
+  previous: PieSector | undefined,
+  row: { raw: unknown; percent: number },
+): { startAngle: number; endAngle: number } {
+  const { sign, minAngle, shared, paddingAngle } = angles
+  const isFilled = row.raw !== 0
+  const startAngle = previous ? previous.endAngle + sign * paddingAngle * (isFilled ? 1 : 0) : start
+  const endAngle = startAngle + sign * ((isFilled ? minAngle : 0) + row.percent * shared)
+  return { startAngle, endAngle }
+}
+
+const numberOf = (value: unknown): number => (isNumber(value) ? value : 0)
+
 /**
  * recharts' `computePieSectors`: each row's sector, its angle its share of the total. A `Cell`
  * at a row's index lays its attributes (its `fill`) over the row. Undefined when the rows sum
@@ -370,47 +213,40 @@ export function pieSectors(
   cells: readonly Record<string, unknown>[],
   offset: Offset,
 ): PieSector[] | undefined {
-  const { startAngle, endAngle, dataKey, nameKey, cornerRadius } = settings
-  const minAngle = Math.abs(settings.minAngle)
-  const delta = deltaAngle(startAngle, endAngle)
-  const absDeltaAngle = Math.abs(delta)
-  const paddingAngle = data.length <= 1 ? 0 : (settings.paddingAngle ?? 0)
-  const notZeroItemCount = data.filter(entry => valueAt(entry, dataKey, 0) !== 0).length
-  const totalPaddingAngle =
-    (absDeltaAngle >= 360 ? notZeroItemCount : notZeroItemCount - 1) * paddingAngle
-  const realTotalAngle = absDeltaAngle - notZeroItemCount * minAngle - totalPaddingAngle
-  const sum = data.reduce<number>((result, entry) => {
-    const value = valueAt(entry, dataKey, 0)
-    return result + (isNumber(value) ? value : 0)
-  }, 0)
+  const { dataKey, nameKey, cornerRadius } = settings
+  const filledCount = data.filter(entry => valueAt(entry, dataKey, 0) !== 0).length
+  const angles = pieAngles(settings, data.length, filledCount)
+  const sum = data.reduce<number>(
+    (result, entry) => result + numberOf(valueAt(entry, dataKey, 0)),
+    0,
+  )
   if (!(sum > 0)) return undefined
   let previous: PieSector | undefined
   return data.map((entry, i) => {
     const raw = valueAt(entry, dataKey, 0)
-    const value = isNumber(raw) ? raw : 0
+    const value = numberOf(raw)
     const name = valueAt(entry, nameKey, i)
     const coordinate = pieCoordinate(settings, offset, entry)
     const percent = value / sum
     const payload = { ...(entry as Record<string, unknown>), ...cells[i] }
     const fill = isString(payload['fill']) ? payload['fill'] : settings.fill
-    const sectorStart = i
-      ? previous!.endAngle + mathSign(delta) * paddingAngle * (raw !== 0 ? 1 : 0)
-      : startAngle
-    const sectorEnd =
-      sectorStart + mathSign(delta) * ((raw !== 0 ? minAngle : 0) + percent * realTotalAngle)
-    const midAngle = (sectorStart + sectorEnd) / 2
+    const { startAngle, endAngle } = sectorAngles(angles, settings.startAngle, previous, {
+      raw,
+      percent,
+    })
+    const midAngle = (startAngle + endAngle) / 2
     const middleRadius = (coordinate.innerRadius + coordinate.outerRadius) / 2
     previous = {
       index: i,
       ...coordinate,
-      startAngle: sectorStart,
-      endAngle: sectorEnd,
+      startAngle,
+      endAngle,
       midAngle,
       middleRadius,
-      paddingAngle: mathSign(delta) * paddingAngle,
+      paddingAngle: angles.sign * angles.paddingAngle,
       percent,
       cornerRadius,
-      value: (isNumber(raw) ? raw : 0) as number,
+      value,
       name,
       payload,
       fill,
@@ -432,7 +268,7 @@ export function drawnSectorAngles(
   let current = sectors[0]?.startAngle ?? 0
   return sectors.map((sector, index) => {
     const padding = index > 0 ? sector.paddingAngle : 0
-    const angle = round(0 + 1 * (sector.endAngle - sector.startAngle))
+    const angle = round4(0 + 1 * (sector.endAngle - sector.startAngle))
     const startAngle = current + padding
     const endAngle = current + angle + padding
     current = endAngle
@@ -442,9 +278,6 @@ export function drawnSectorAngles(
 
 // ---------------------------------------------------------------------------------------------
 // Labels
-
-/** A text's `dy` for its vertical anchor, on one line, as recharts' `Text` works it out. */
-export const TEXT_DY = { start: '0.71em', middle: '0.355em', end: '0em' } as const
 
 export interface PieLabelPlacement {
   /** Where the text goes, and which end of it is there. */
@@ -475,13 +308,7 @@ export function pieLabelPlacement(sector: PieSector, offsetRadius = 20): PieLabe
 export type PolarLabelPosition = 'outside' | 'center' | 'centerTop' | 'centerBottom' | 'middle'
 
 /** A sector, or the chart's whole ring, as a polar label reads it: recharts' polar view box. */
-export interface PolarViewBox {
-  cx: number
-  cy: number
-  innerRadius: number
-  outerRadius: number
-  startAngle: number
-  endAngle: number
+export interface PolarViewBox extends Ring {
   clockWise: boolean
 }
 
@@ -490,48 +317,14 @@ export function polarLabelPlacement(
   viewBox: Omit<PolarViewBox, 'clockWise'>,
   offset: number,
   position: PolarLabelPosition | undefined,
-): { x: number; y: number; textAnchor: 'start' | 'middle' | 'end'; dy: string } {
-  const { cx, cy, innerRadius, outerRadius, startAngle, endAngle } = viewBox
-  const midAngle = (startAngle + endAngle) / 2
-  if (position === 'outside') {
-    const { x, y } = polarToCartesian(cx, cy, outerRadius + offset, midAngle)
-    return { x, y, textAnchor: x >= cx ? 'start' : 'end', dy: TEXT_DY.middle }
-  }
-  if (position === 'center') return { x: cx, y: cy, textAnchor: 'middle', dy: TEXT_DY.middle }
-  if (position === 'centerTop') return { x: cx, y: cy, textAnchor: 'middle', dy: TEXT_DY.start }
-  if (position === 'centerBottom') return { x: cx, y: cy, textAnchor: 'middle', dy: TEXT_DY.end }
-  const r = (innerRadius + outerRadius) / 2
-  const { x, y } = polarToCartesian(cx, cy, r, midAngle)
-  return { x, y, textAnchor: 'middle', dy: TEXT_DY.middle }
+): PolarLabelAttrs {
+  return polarLabelOf(viewBox, offset, position)
 }
 
 // ---------------------------------------------------------------------------------------------
 // Hit testing
 
-function angleOfPoint(point: Point, center: { cx: number; cy: number }) {
-  const radius = Math.sqrt((point.x - center.cx) ** 2 + (point.y - center.cy) ** 2)
-  if (radius <= 0) return { radius, angle: 0 }
-  let angleInRadian = Math.acos((point.x - center.cx) / radius)
-  if (point.y > center.cy) angleInRadian = 2 * Math.PI - angleInRadian
-  return { radius, angle: angleInRadian / RADIAN }
-}
-
 /** recharts' `inRangeOfSector`: whether a point is inside a sector's ring and angles. */
 export function inSector(point: Point, sector: Omit<SectorGeometry, 'cornerRadius'>): boolean {
-  const { radius, angle } = angleOfPoint(point, sector)
-  if (radius === 0 || radius < sector.innerRadius || radius > sector.outerRadius) return false
-  const startCount = Math.floor(sector.startAngle / 360)
-  const endCount = Math.floor(sector.endAngle / 360)
-  const min = Math.min(startCount, endCount)
-  const startAngle = sector.startAngle - min * 360
-  const endAngle = sector.endAngle - min * 360
-  let formatted = angle
-  if (startAngle <= endAngle) {
-    while (formatted > endAngle) formatted -= 360
-    while (formatted < startAngle) formatted += 360
-    return formatted >= startAngle && formatted <= endAngle
-  }
-  while (formatted > startAngle) formatted -= 360
-  while (formatted < endAngle) formatted += 360
-  return formatted >= endAngle && formatted <= startAngle
+  return pointOnRing(point, sector) !== null
 }
