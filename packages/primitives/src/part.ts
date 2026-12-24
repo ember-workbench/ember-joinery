@@ -248,10 +248,11 @@ export function part<
       })
     }
 
-    #applyAttributes(
+    /** The attributes that the element is to have. A function merges with the element's own. */
+    #resolve(
       element: E,
       attributes: Readonly<Record<string, AttributeValue | AttributeMerge>>,
-    ): void {
+    ): Map<string, string> {
       const wanted = new Map<string, string>()
       const merges = new Map<string, AttributeMerge>()
       for (const [name, value] of Object.entries(attributes)) {
@@ -269,7 +270,14 @@ export function part<
         if (normalized !== null) wanted.set(name, normalized)
       }
       this.#merges = merges
+      return wanted
+    }
 
+    #applyAttributes(
+      element: E,
+      attributes: Readonly<Record<string, AttributeValue | AttributeMerge>>,
+    ): void {
+      const wanted = this.#resolve(element, attributes)
       for (const [name, original] of this.#originals) {
         if (wanted.has(name)) continue
         restore(element, name, original)

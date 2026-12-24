@@ -630,22 +630,21 @@ export class MessageScrollerState {
     // moves scrollTop up; growth must not release following.
     const scrolledUp = scrollTop < this.#lastScrollTop - SCROLL_POSITION_EPSILON
     this.#lastScrollTop = scrollTop
-    if (
+    if (!scrollable.end) {
+      if (this.#canFollow) this.#mode = 'following-bottom'
+    } else if (this.#mode === 'following-bottom' && scrolledUp && !this.#autoscrolling) {
+      this.#mode = 'free-scrolling'
+    }
+  }
+
+  /** Whether being at the end starts following it: no jump is under way, and no turn is held. */
+  get #canFollow(): boolean {
+    return (
       this.#autoScroll &&
-      !scrollable.end &&
       this.#spacerHeight === 0 &&
       this.#mode !== 'settling-jump' &&
       this.#mode !== 'anchored-to-message'
-    ) {
-      this.#mode = 'following-bottom'
-    } else if (
-      this.#mode === 'following-bottom' &&
-      scrollable.end &&
-      scrolledUp &&
-      !this.#autoscrolling
-    ) {
-      this.#mode = 'free-scrolling'
-    }
+    )
   }
 
   #commitScrollState(): void {
@@ -810,33 +809,30 @@ export class MessageScrollerState {
     const position = this.#defaultScrollPosition
     if (this.#defaultScrollPositionApplied || this.#itemCount === 0) return false
     let handled: boolean
-    if (position === 'last-anchor') {
-      const content = this.content
-      const viewport = this.viewport
-      const anchor =
-        content && viewport
-          ? getLastScrollAnchor(getMessageScrollerItems(content, this.spacer))
-          : null
-      if (!content || !viewport || !anchor) {
-        handled = this.scrollToEnd({ behavior: 'auto' })
-      } else {
-        const anchorTop = getElementTop(anchor, viewport)
-        const contentBottom = getContentBottom({ content, spacer: this.spacer, viewport })
-        // A short last turn fits below its anchor, so the end shows all of it with no gap.
-        const lastTurnFits = contentBottom - anchorTop <= viewport.clientHeight
-        handled = lastTurnFits
-          ? this.scrollToEnd({ behavior: 'auto' })
-          : this.#scrollToElement(anchor, { align: 'start' }, { keepPreviousPeek: true })
-      }
-    } else {
-      handled =
-        position === 'end'
-          ? this.scrollToEnd({ behavior: 'auto' })
-          : this.scrollToStart({ behavior: 'auto' })
-    }
+    if (position === 'last-anchor') handled = this.#scrollToLastTurn()
+    else if (position === 'end') handled = this.scrollToEnd({ behavior: 'auto' })
+    else handled = this.scrollToStart({ behavior: 'auto' })
     if (!handled) return false
     this.#markDefaultScrollPositionApplied()
     return true
+  }
+
+  /** Opens at the last anchored turn, or at the end when there is none or it fits there. */
+  #scrollToLastTurn(): boolean {
+    const content = this.content
+    const viewport = this.viewport
+    const anchor =
+      content && viewport
+        ? getLastScrollAnchor(getMessageScrollerItems(content, this.spacer))
+        : null
+    if (!content || !viewport || !anchor) return this.scrollToEnd({ behavior: 'auto' })
+    const anchorTop = getElementTop(anchor, viewport)
+    const contentBottom = getContentBottom({ content, spacer: this.spacer, viewport })
+    // A short last turn fits below its anchor, so the end shows all of it with no gap.
+    const lastTurnFits = contentBottom - anchorTop <= viewport.clientHeight
+    return lastTurnFits
+      ? this.scrollToEnd({ behavior: 'auto' })
+      : this.#scrollToElement(anchor, { align: 'start' }, { keepPreviousPeek: true })
   }
 
   // The order of the branches matters: first rows, prepended, appended, updated in place.
@@ -850,8 +846,7 @@ export class MessageScrollerState {
     if (previousItemCount === 0) {
       if (this.#applyDefaultScrollPosition()) return
       if (items.length > 0 && this.#autoScroll && this.scrollToEnd({ behavior: 'auto' })) return
-      this.#commitScrollState()
-      this.#scheduleVisibilitySync()
+      this.#commitWithVisibility()
       return
     }
 
@@ -863,43 +858,41 @@ export class MessageScrollerState {
       return
     }
 
-    if (items.length > previousItemCount) {
-      const anchor = getNewScrollAnchor(items, previousItemCount)
-      if (anchor) {
-        // While following the end, a batch of several anchored turns arriving at once keeps
-        // following, rather than pulling back to the first of them. One new anchor moves to the
-        // top as usual.
-        if (
-          this.#autoScroll &&
-          this.#mode === 'following-bottom' &&
-          hasMultipleNewScrollAnchors(items, previousItemCount)
-        ) {
-          this.scrollToEnd({ behavior: 'auto' })
-          return
-        }
-        this.#scrollToElement(anchor, { align: 'start' }, { keepPreviousPeek: true })
-        this.#handledScrollAnchors.add(anchor)
-        return
-      }
-    }
-
-    if (items.length === previousItemCount) {
-      const anchor = getUnanchoredScrollAnchor(items, this.#handledScrollAnchors)
-      if (anchor) {
-        this.#scrollToElement(anchor, { align: 'start' }, { keepPreviousPeek: true })
-        this.#handledScrollAnchors.add(anchor)
-        return
-      }
-    }
-
     // Appends with no new anchor, and updates in place: keep following the end if it still
     // is, else just commit the state.
-    if (this.#mode === 'following-bottom' && this.#autoScroll) {
-      this.scrollToEnd({ behavior: 'auto' })
-    } else {
-      this.#commitScrollState()
-      this.#scheduleVisibilitySync()
+    if (this.#placeNewAnchor(items, previousItemCount)) return
+    if (this.#isFollowing) this.scrollToEnd({ behavior: 'auto' })
+    else this.#commitWithVisibility()
+  }
+
+  get #isFollowing(): boolean {
+    return this.#mode === 'following-bottom' && this.#autoScroll
+  }
+
+  #commitWithVisibility(): void {
+    this.#commitScrollState()
+    this.#scheduleVisibilitySync()
+  }
+
+  /** Moves an anchored turn that came, or a row that became an anchor, to the top. */
+  #placeNewAnchor(items: HTMLElement[], previousItemCount: number): boolean {
+    let anchor: HTMLElement | null = null
+    if (items.length > previousItemCount) {
+      anchor = getNewScrollAnchor(items, previousItemCount)
+      // While following the end, a batch of several anchored turns arriving at once keeps
+      // following, rather than pulling back to the first of them. One new anchor moves to the
+      // top as usual.
+      if (anchor && this.#isFollowing && hasMultipleNewScrollAnchors(items, previousItemCount)) {
+        this.scrollToEnd({ behavior: 'auto' })
+        return true
+      }
+    } else if (items.length === previousItemCount) {
+      anchor = getUnanchoredScrollAnchor(items, this.#handledScrollAnchors)
     }
+    if (!anchor) return false
+    this.#scrollToElement(anchor, { align: 'start' }, { keepPreviousPeek: true })
+    this.#handledScrollAnchors.add(anchor)
+    return true
   }
 
   #restorePrependedAnchor(): boolean {
@@ -939,16 +932,7 @@ export class MessageScrollerState {
    * alone during a programmatic scroll, and while the reader is above it.
    */
   #drainReleasedSpacer(): boolean {
-    if (
-      !this.#autoScroll ||
-      this.#spacerHeight <= 0 ||
-      this.#mode === 'following-bottom' ||
-      this.#mode === 'anchored-to-message' ||
-      this.#mode === 'settling-jump' ||
-      this.#autoscrolling
-    ) {
-      return false
-    }
+    if (!this.#hasReleasedSpacer) return false
     const viewport = this.viewport
     const content = this.content
     if (!viewport || !content) return false
@@ -966,6 +950,18 @@ export class MessageScrollerState {
     return false
   }
 
+  /** Whether there is a spacer that no anchored turn, jump or following needs now. */
+  get #hasReleasedSpacer(): boolean {
+    return (
+      this.#autoScroll &&
+      this.#spacerHeight > 0 &&
+      this.#mode !== 'following-bottom' &&
+      this.#mode !== 'anchored-to-message' &&
+      this.#mode !== 'settling-jump' &&
+      !this.#autoscrolling
+    )
+  }
+
   // ----- Lifecycle ----------------------------------------------------------------------------
 
   /**
@@ -977,23 +973,23 @@ export class MessageScrollerState {
     this.#mountScheduled = true
     this.#afterRender(() => {
       this.#mountScheduled = false
-      if (!this.content || !this.viewport) return
-      // The content's rows first, as upstream's content does in its own layout effect, which
-      // runs before the provider's.
-      if (this.#contentRendered) {
-        this.#contentRendered = false
-        const applied = this.#defaultScrollPositionApplied
-        this.handleContentChange()
-        if (!applied && this.#defaultScrollPositionApplied) return
-      }
-      if (this.#applyDefaultScrollPosition()) return
-      if (this.#itemCount === 0) this.#clearPendingDefaultScroll()
-      if (this.#autoScroll && this.#mode === 'following-bottom' && this.#itemCount > 0) {
-        this.scrollToEnd({ behavior: 'auto' })
-        return
-      }
-      this.#commitScrollState()
+      if (this.content && this.viewport) this.#mount()
     })
+  }
+
+  #mount(): void {
+    // The content's rows first, as upstream's content does in its own layout effect, which
+    // runs before the provider's.
+    if (this.#contentRendered) {
+      this.#contentRendered = false
+      const applied = this.#defaultScrollPositionApplied
+      this.handleContentChange()
+      if (!applied && this.#defaultScrollPositionApplied) return
+    }
+    if (this.#applyDefaultScrollPosition()) return
+    if (this.#itemCount === 0) this.#clearPendingDefaultScroll()
+    if (this.#isFollowing && this.#itemCount > 0) this.scrollToEnd({ behavior: 'auto' })
+    else this.#commitScrollState()
   }
 
   /**

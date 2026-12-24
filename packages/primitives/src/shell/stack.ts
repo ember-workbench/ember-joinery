@@ -137,19 +137,23 @@ export class ShellStackState implements ShellStackLike {
     // The render that follows says the same. Focus needs it now: an inert page takes no focus.
     if (top) top.element.inert = false
     if (next.length > was.length) {
-      if (!top || was.includes(top)) return
-      // What was pressed, where a press gives no focus to a button (Safari), else what has focus.
-      const pressed = provided(root, ShellHost)?.shell?.origin
-      const opener = pressed && root.contains(pressed) ? pressed : root.ownerDocument.activeElement
-      if (opener instanceof HTMLElement && root.contains(opener)) top.returnTo = opener
-      top.element.setAttribute('data-motion', 'push')
-      focus(headingOf(top))
+      if (top && !was.includes(top)) this.#push(root, top)
       return
     }
     const gone = was.at(-1)
     if (gone && !next.includes(gone)) this.#leave(root, gone)
     const opener = was[next.length]?.returnTo
     focus(opener?.isConnected ? opener : headingOf(top))
+  }
+
+  /** A page came on top: it moves in, and takes focus. */
+  #push(root: HTMLElement, top: Entry): void {
+    // What was pressed, where a press gives no focus to a button (Safari), else what has focus.
+    const pressed = provided(root, ShellHost)?.shell?.origin
+    const opener = pressed && root.contains(pressed) ? pressed : root.ownerDocument.activeElement
+    if (opener instanceof HTMLElement && root.contains(opener)) top.returnTo = opener
+    top.element.setAttribute('data-motion', 'push')
+    focus(headingOf(top))
   }
 
   /**

@@ -565,8 +565,8 @@ export class ShellHost {
     for (const child of this.surfaces?.parentElement?.children ?? []) {
       if (child === this.surfaces || !(child instanceof HTMLElement)) continue
       if (child.matches('[data-jn-shell-mirror], [data-jn-shell-overlay]')) continue
-      if (child.matches('[data-jn-shell-toolbar]') && !floating) continue
-      child.inert = any
+      // The rail in the strip shows the set of the top.
+      if (floating || !child.matches('[data-jn-shell-toolbar]')) child.inert = any
     }
     if (this.lead) this.lead.inert = any && this.leadFloats
   }
@@ -640,45 +640,16 @@ export class shellRoot extends Modifier<ShellRootSignature> {
     const machine = host.machine
     if (host.shell !== host || !machine) return
     const posture = host.posture
-    const chrome = host.layout
-    const rail = chrome === 'rail'
-    const backdrop = host.railBackdrop
-
-    const attribute = (name: string, value: string | false) =>
-      value === false ? root.removeAttribute(name) : root.setAttribute(name, value)
-    attribute('data-chrome', chrome)
-    attribute('data-posture', posture.posture)
-    attribute('data-strip-side', rail ? posture.stripSide : 'none')
-    attribute('data-rail-backdrop', backdrop)
-    attribute('data-motion', host.reducedMotion && host.motion)
-    // What is open: the surface on top, and a context menu over it.
-    attribute('data-surface', machine.stack.at(-1) ?? false)
-    attribute('data-overlay', machine.contextGroup !== undefined && 'contextMenu')
+    const rail = host.layout === 'rail'
     // With the rail in the strip the document must not scroll: the content scrolls in its box.
-    attribute('data-fullscreen', (fullscreen || rail) && '')
-
-    // Through the CSSOM, which a strict Content Security Policy allows.
-    const left = rail && posture.stripSide === 'left'
-    const sizes = {
-      strip: rail ? `${posture.strip}px` : '0px',
-      'page-width': rail ? `${posture.pageWidth}px` : '100%',
-      'page-left': left ? `${posture.strip}px` : '0px',
-      // Installed, 100dvh is not the true height in each posture.
-      height: posture.host === 'installed' ? `${posture.height}px` : '100dvh',
-      island: `${machine.islandRoom}px`,
-    }
-    for (const [name, value] of Object.entries(sizes)) {
-      root.style.setProperty(`--jn-shell-${name}`, value)
-    }
-    root.style.setProperty('--jn-rail-top', `${machine.railTop}px`)
-    root.style.setProperty('--jn-rail-bottom', `${posture.railBottom}px`)
-    root.style.setProperty('--jn-rail-centre-line', `${RAIL_CENTRE_LINE}px`)
+    writeAttributes(root, host, machine, fullscreen || rail)
+    writeSizes(root, posture, machine, rail)
 
     if (posture !== this.#measured) {
       this.#measured = posture
       if (machine.posture !== posture) afterRender(() => machine.measured(posture))
       // The home of the document: the strip, when the strip is on the left.
-      if (rail) root.ownerDocument.defaultView?.scrollTo(left ? posture.strip : 0, 0)
+      if (rail) root.ownerDocument.defaultView?.scrollTo(homeOf(posture), 0)
     }
     if (ready) afterRender(() => host.ready())
     if (!this.#listening) {
@@ -686,20 +657,21 @@ export class shellRoot extends Modifier<ShellRootSignature> {
       registerDestructor(this, listen(root.ownerDocument, host))
       registerDestructor(this, () => this.#mirror?.())
     }
+    this.#syncMirror(root, host, mirrorSource)
+  }
 
-    // The mirror shows what is on top: the surface on top, else the page of the stack that
-    // shows, else the content of the page.
-    const content =
-      host.topElement?.querySelector<HTMLElement>('[data-jn-shell-surface-inner]') ??
-      host.stack?.top ??
-      root.querySelector<HTMLElement>(':scope > [data-jn-app-shell-main]')
+  /** Makes the mirror of what is on top, or takes it away. */
+  #syncMirror(root: HTMLElement, host: ShellHost, mirrorSource?: Element | string): void {
+    const content = contentOnTop(root, host)
     // A selector stays a selector: its element can come into the content later (a camera).
     const source = host.railBackdropSource ?? mirrorSource
-    const of = rail && backdrop === 'mirror' && content ? ([content, source] as const) : undefined
+    const shows = host.layout === 'rail' && host.railBackdrop === 'mirror'
+    const of = shows && content ? ([content, source] as const) : undefined
     // A mirror that takes the place of another comes with a surface or a page that moves: its
     // copy waits until the shell is at rest.
     const atRest = this.#mirror !== undefined
-    if (this.#mirror && (of?.[0] !== this.#mirrorOf?.[0] || of?.[1] !== this.#mirrorOf?.[1])) {
+    const was = this.#mirrorOf
+    if (this.#mirror && (of?.[0] !== was?.[0] || of?.[1] !== was?.[1])) {
       this.#mirror()
       this.#mirror = undefined
     }
@@ -711,6 +683,78 @@ export class shellRoot extends Modifier<ShellRootSignature> {
     }
     this.#mirrorOf = of
   }
+}
+
+/**
+ * What the mirror shows: the surface on top, else the page of the stack that shows, else the
+ * content of the page.
+ */
+function contentOnTop(root: HTMLElement, host: ShellHost): HTMLElement | null {
+  return (
+    host.topElement?.querySelector<HTMLElement>('[data-jn-shell-surface-inner]') ??
+    host.stack?.top ??
+    root.querySelector<HTMLElement>(':scope > [data-jn-app-shell-main]')
+  )
+}
+
+/** Where the document scrolls to and stays: past a strip on the left. */
+const homeOf = ({ strip, stripSide }: DevicePosture): number => (stripSide === 'left' ? strip : 0)
+
+function writeAttributes(
+  root: HTMLElement,
+  host: ShellHost,
+  machine: ShellMachine,
+  fullscreen: boolean,
+): void {
+  const { posture, layout } = host
+  const attribute = (name: string, value: string | false) =>
+    value === false ? root.removeAttribute(name) : root.setAttribute(name, value)
+  attribute('data-chrome', layout)
+  attribute('data-posture', posture.posture)
+  attribute('data-strip-side', layout === 'rail' ? posture.stripSide : 'none')
+  attribute('data-rail-backdrop', host.railBackdrop)
+  attribute('data-motion', host.reducedMotion && host.motion)
+  // What is open: the surface on top, and a context menu over it.
+  attribute('data-surface', machine.stack.at(-1) ?? false)
+  attribute('data-overlay', machine.contextGroup !== undefined && 'contextMenu')
+  attribute('data-fullscreen', fullscreen && '')
+}
+
+/** Writes the sizes through the CSSOM, which a strict Content Security Policy allows. */
+function writeSizes(
+  root: HTMLElement,
+  posture: DevicePosture,
+  machine: ShellMachine,
+  rail: boolean,
+): void {
+  const sizes = {
+    strip: rail ? `${posture.strip}px` : '0px',
+    'page-width': rail ? `${posture.pageWidth}px` : '100%',
+    'page-left': rail && posture.stripSide === 'left' ? `${posture.strip}px` : '0px',
+    // Installed, 100dvh is not the true height in each posture.
+    height: posture.host === 'installed' ? `${posture.height}px` : '100dvh',
+    island: `${machine.islandRoom}px`,
+  }
+  for (const [name, value] of Object.entries(sizes)) {
+    root.style.setProperty(`--jn-shell-${name}`, value)
+  }
+  root.style.setProperty('--jn-rail-top', `${machine.railTop}px`)
+  root.style.setProperty('--jn-rail-bottom', `${posture.railBottom}px`)
+  root.style.setProperty('--jn-rail-centre-line', `${RAIL_CENTRE_LINE}px`)
+}
+
+/**
+ * A touch in the strip has <html> as its target, so the browser sends the control no mouse event
+ * and no click. The shell sends those of a tap: a tab is chosen on `mousedown`.
+ */
+function clickAt(control: HTMLElement, event: PointerEvent, view: Window | null): void {
+  const { clientX, clientY } = event
+  for (const type of ['mousedown', 'mouseup']) {
+    control.dispatchEvent(
+      new MouseEvent(type, { bubbles: true, cancelable: true, clientX, clientY, view }),
+    )
+  }
+  control.click()
 }
 
 /** The listeners of the shell on its document. Returns what removes them. */
@@ -759,34 +803,21 @@ function listen(document: Document, host: ShellHost): () => void {
   const up = (event: PointerEvent) => {
     const from = start
     start = undefined
-    const tap =
-      from !== undefined && Math.hypot(event.clientX - from.x, event.clientY - from.y) <= TAP_SLOP
+    const { clientX: x, clientY: y } = event
+    const tap = from !== undefined && Math.hypot(x - from.x, y - from.y) <= TAP_SLOP
     // A tap outside an open context menu closes it, and does no more. A touch in the strip
     // sends no click, so the menu's own dismiss layer does not see it.
     const machine = host.machine
     const menu = host.overlay?.querySelector('[data-jn-rail-menu]')
-    const onMenu = menu && inside(menu.getBoundingClientRect(), event.clientX, event.clientY)
+    const onMenu = menu && inside(menu.getBoundingClientRect(), x, y)
     const outside = tap && from.menu && !onMenu
     release(tap && !outside)
-    if (!tap) return
     if (outside) {
       if (machine?.contextGroup !== undefined) machine.close()
       return
     }
-    const found = host.controlFor(event)
-    if (!found) return
-    const { control, inStrip } = found
-    // A touch in the strip has <html> as its target, so the browser sends the control no mouse
-    // event and no click. The shell sends those of a tap: a tab is chosen on `mousedown`.
-    if (inStrip) {
-      const { clientX, clientY } = event
-      for (const type of ['mousedown', 'mouseup']) {
-        control.dispatchEvent(
-          new MouseEvent(type, { bubbles: true, cancelable: true, clientX, clientY, view }),
-        )
-      }
-      control.click()
-    }
+    const found = tap ? host.controlFor(event) : undefined
+    if (found?.inStrip) clickAt(found.control, event, view)
   }
   const cancel = () => release()
   const click = (event: MouseEvent) => {
@@ -806,8 +837,7 @@ function listen(document: Document, host: ShellHost): () => void {
   // The document must not move: if a drag moves it, it goes back at once.
   const scroll = () => {
     if (host.layout !== 'rail' || !view) return
-    const { strip, stripSide } = host.posture
-    const home = stripSide === 'left' ? strip : 0
+    const home = homeOf(host.posture)
     if (view.scrollX !== home || view.scrollY !== 0) view.scrollTo(home, 0)
   }
   document.addEventListener('pointerdown', down, true)
@@ -857,6 +887,12 @@ export function mirrorCrop(input: MirrorCropInput): [number, number, number, num
 /** The canvas has half the pixels of the strip each way: the rail blurs it. */
 const MIRROR_RESOLUTION = 0.5
 
+/** The size of the picture in a video or an image. */
+const mediaSize = (source: HTMLVideoElement | HTMLImageElement): [width: number, height: number] =>
+  source instanceof HTMLVideoElement
+    ? [source.videoWidth, source.videoHeight]
+    : [source.naturalWidth, source.naturalHeight]
+
 /**
  * Draws the edge of a live `<video>` (30 times a second at most) or of an `<img>` (once, when it
  * loads) into a `<canvas>` in the mirror `box`, turned over. The frame loop runs only while the
@@ -883,8 +919,7 @@ export function mirrorMedia(
   let timer: ReturnType<typeof setTimeout> | undefined
 
   const draw = (): boolean => {
-    const mediaWidth = video ? video.videoWidth : (source as HTMLImageElement).naturalWidth
-    const mediaHeight = video ? video.videoHeight : (source as HTMLImageElement).naturalHeight
+    const [mediaWidth, mediaHeight] = mediaSize(source)
     const strip = box.clientWidth
     const context = canvas.getContext('2d')
     if (!mediaWidth || !mediaHeight || !strip || !context) return false
@@ -1008,6 +1043,17 @@ function styleMotions(root: HTMLElement): Animation[] {
 const MIRROR_REMOVES = ['tabindex', 'autofocus', 'name', 'contenteditable']
 const TIMELINE = '--jn-shell-scroll'
 
+/** Takes off a copied element what must be on the content only. */
+function cleanCopy(node: Element): void {
+  for (const name of MIRROR_REMOVES) node.removeAttribute(name)
+  // The harnesses and the hit test of the rail must find the content, not its copy.
+  for (const { name } of Array.from(node.attributes)) {
+    if (name.startsWith('data-test-jn') || name.startsWith('data-jn-rail')) {
+      node.removeAttribute(name)
+    }
+  }
+}
+
 /**
  * The mirror rail: a copy of the content in a box in the strip, turned over at the page's edge.
  * Only real content of the document paints in the strip (not a fixed element, and not
@@ -1072,15 +1118,7 @@ export function mirrorContent(
     copy.style.setProperty('padding', source ? '0' : getComputedStyle(content).padding)
     const nodes = source ? [source] : Array.from(content.children)
     copy.replaceChildren(...nodes.map(node => node.cloneNode(true)))
-    for (const node of copy.querySelectorAll('*')) {
-      for (const name of MIRROR_REMOVES) node.removeAttribute(name)
-      // The harnesses and the hit test of the rail must find the content, not its copy.
-      for (const { name } of Array.from(node.attributes)) {
-        if (name.startsWith('data-test-jn') || name.startsWith('data-jn-rail')) {
-          node.removeAttribute(name)
-        }
-      }
-    }
+    for (const node of copy.querySelectorAll('*')) cleanCopy(node)
     follow()
   }
   // With no scroll timeline the script moves the copy: it is its own layer only while it moves.
@@ -1176,6 +1214,44 @@ const middle = (control: Element) => {
   return [box.left + box.width / 2, box.top + box.height / 2] as const
 }
 
+/** The controls of a set, in order: a button of a group is a part of its group. */
+const controlsOf = (rail: HTMLElement, set: string) =>
+  Array.from(
+    rail.querySelectorAll<HTMLElement>(`[data-jn-rail-set="${set}"] :is(${RAIL_CONTROLS})`),
+  ).filter(control => !control.parentElement?.closest('[data-jn-rail-group], [data-jn-rail-tabs]'))
+
+/** Marks each control that is the same thing in the same place in two sets. */
+function keepSame(rail: HTMLElement, was: string, set: string): void {
+  // Each read before the first write: one layout for the two sets, and no more.
+  const places = (name: string) =>
+    controlsOf(rail, name).map(control => [control, keyOf(control), ...middle(control)] as const)
+  const next = places(set)
+  for (const [a, key, ax, ay] of places(was)) {
+    for (const [b, other, bx, by] of next) {
+      if (key !== other || Math.abs(ax - bx) >= 2 || Math.abs(ay - by) >= 2) continue
+      a.setAttribute('data-keep', '')
+      b.setAttribute('data-keep', '')
+    }
+  }
+}
+
+/**
+ * A control that came in this render has no style yet. `data-enter` gives it a start
+ * (`@starting-style`), so it comes in with no layout between two writes. A control that comes
+ * later into a set that shows has no `data-enter`, and does not move.
+ */
+function enter(rail: HTMLElement, controls: readonly HTMLElement[]): void {
+  for (const control of controls) control.setAttribute('data-enter', '')
+  // It has done its work after the first frame. A control that shows again later (Back and
+  // the menu button change places) must not grow.
+  const view = rail.ownerDocument.defaultView
+  view?.requestAnimationFrame(() =>
+    view.requestAnimationFrame(() => {
+      for (const control of controls) control.removeAttribute('data-enter')
+    }),
+  )
+}
+
 /**
  * Shows one set of the rail: `{{railSets "main"}}` on the rail. On a change, a control that is
  * the same thing in the same place in both sets keeps its place (`data-keep`), so only the
@@ -1187,39 +1263,10 @@ export class railSets extends Modifier<{ Element: HTMLElement; Args: { Positiona
   override modify(rail: HTMLElement, [set]: [string]): void {
     const was = this.#was
     this.#was = set
-    // The controls of a set, in order: a button of a group is a part of its group.
-    const controls = (name: string) =>
-      Array.from(
-        rail.querySelectorAll<HTMLElement>(`[data-jn-rail-set="${name}"] :is(${RAIL_CONTROLS})`),
-      ).filter(
-        control => !control.parentElement?.closest('[data-jn-rail-group], [data-jn-rail-tabs]'),
-      )
     if (was !== undefined && was !== set) {
       for (const kept of rail.querySelectorAll('[data-keep]')) kept.removeAttribute('data-keep')
-      // Each read before the first write: one layout for the two sets, and no more.
-      const places = (name: string) =>
-        controls(name).map(control => [control, keyOf(control), ...middle(control)] as const)
-      const next = places(set)
-      for (const [a, key, ax, ay] of places(was)) {
-        for (const [b, other, bx, by] of next) {
-          if (key !== other || Math.abs(ax - bx) >= 2 || Math.abs(ay - by) >= 2) continue
-          a.setAttribute('data-keep', '')
-          b.setAttribute('data-keep', '')
-        }
-      }
-      // A control that came in this render has no style yet. `data-enter` gives it a start
-      // (`@starting-style`), so it comes in with no layout between two writes. A control that
-      // comes later into a set that shows has no `data-enter`, and does not move.
-      const entering = controls(set)
-      for (const control of entering) control.setAttribute('data-enter', '')
-      // It has done its work after the first frame. A control that shows again later (Back and
-      // the menu button change places) must not grow.
-      const view = rail.ownerDocument.defaultView
-      view?.requestAnimationFrame(() =>
-        view.requestAnimationFrame(() => {
-          for (const control of entering) control.removeAttribute('data-enter')
-        }),
-      )
+      keepSame(rail, was, set)
+      enter(rail, controlsOf(rail, set))
     }
     for (const element of rail.querySelectorAll('[data-jn-rail-set]')) {
       element.toggleAttribute('data-on', element.getAttribute('data-jn-rail-set') === set)
@@ -1304,6 +1351,30 @@ const MENU_OVER = 48
 const MENU_GROUP_BACK = 150
 
 /**
+ * The box of a group in the holder of its menu, and the room there, in the numbers of the
+ * layout: a rectangle of the screen is not in them when an ancestor has a scale (the test
+ * container has one).
+ */
+function measureGroup(menu: HTMLElement, group: HTMLElement) {
+  const holder = menu.offsetParent
+  const view = menu.ownerDocument.defaultView
+  const base =
+    holder?.getBoundingClientRect() ?? new DOMRect(0, 0, view?.innerWidth, view?.innerHeight)
+  const scale =
+    holder instanceof HTMLElement && holder.offsetWidth ? base.width / holder.offsetWidth : 1
+  const box = group.getBoundingClientRect()
+  return {
+    from: {
+      left: (box.left - base.left) / scale,
+      top: (box.top - base.top) / scale,
+      width: box.width / scale,
+      height: box.height / scale,
+    },
+    room: { width: base.width / scale, height: base.height / scale },
+  }
+}
+
+/**
  * Puts a context menu in the place of its group: `{{shellContextMenu host group open}}` on the
  * menu. The menu has its final box, and its glass starts as the group (its box and its round
  * corners) and grows on the spring into the shape of the menu, with `clip-path`. It keeps the
@@ -1325,25 +1396,11 @@ export class shellContextMenu extends Modifier<ShellContextMenuSignature> {
     this.#group = group
     registerDestructor(this, () => group.style.removeProperty('visibility'))
 
-    // The numbers of the layout: a rectangle of the screen is not in them when an ancestor has
-    // a scale (the test container has one).
-    const holder = menu.offsetParent
-    const view = menu.ownerDocument.defaultView
-    const base =
-      holder?.getBoundingClientRect() ?? new DOMRect(0, 0, view?.innerWidth, view?.innerHeight)
-    const scale =
-      holder instanceof HTMLElement && holder.offsetWidth ? base.width / holder.offsetWidth : 1
-    const box = group.getBoundingClientRect()
-    const from = {
-      left: (box.left - base.left) / scale,
-      top: (box.top - base.top) / scale,
-      width: box.width / scale,
-      height: box.height / scale,
-    }
+    const { from, room } = measureGroup(menu, group)
     const rail = host?.layout === 'rail'
     // The page starts after the strip when the strip is at the left.
     const pageLeft = rail && host.posture.stripSide === 'left' ? host.posture.strip : 0
-    const pageWidth = rail ? host.posture.pageWidth : base.width / scale
+    const pageWidth = rail ? host.posture.pageWidth : room.width
     // The rows have the width of the open menu from the start, so they give its size now.
     const rows = menu.firstElementChild as HTMLElement
     const width = rows.offsetWidth
@@ -1352,10 +1409,7 @@ export class shellContextMenu extends Modifier<ShellContextMenuSignature> {
     const left = atRight
       ? Math.max(pageLeft + MENU_MARGIN, from.left + from.width - width)
       : from.left
-    const top = Math.max(
-      MENU_MARGIN,
-      Math.min(from.top, base.height / scale - height - MENU_MARGIN),
-    )
+    const top = Math.max(MENU_MARGIN, Math.min(from.top, room.height - height - MENU_MARGIN))
     const put = (name: string, value: number) => menu.style.setProperty(name, `${value}px`)
     // The menu has its final box from the start. Its glass is larger by `MENU_OVER` on each
     // side and is cut to the box of the group (`clip-path: inset()`), so its edge can go past

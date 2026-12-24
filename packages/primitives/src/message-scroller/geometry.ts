@@ -96,6 +96,10 @@ export function getMessageScrollerVisibilityState({
   // down to yet, so it counts as neither visible nor current.
   const lineTop = viewportRect.top + (scrollMargin + scrollPreviousItemPeek) * scale
   const trackByLayout = isUndefined(globalThis.IntersectionObserver)
+  const isInView = (rect: DOMRect | null, messageId: string) =>
+    trackByLayout && rect
+      ? rect.bottom > lineTop && rect.top < viewportRect.bottom
+      : visibleMessageIds.has(messageId)
   const visible: string[] = []
   let currentAnchorId: string | null = null
 
@@ -103,19 +107,15 @@ export function getMessageScrollerVisibilityState({
   for (const item of getMessageScrollerItems(content, spacer)) {
     const messageId = item.dataset['messageId']
     if (!messageId) continue
-    const isAnchor = item.dataset['scrollAnchor'] === 'true'
+    const anchor = isAnchor(item)
     // Anchors need a rect to place the current line; the others lean on the observer's set
     // (or a rect, where there is no observer).
-    const rect = isAnchor || trackByLayout ? item.getBoundingClientRect() : null
-    const isVisible =
-      trackByLayout && rect
-        ? rect.bottom > lineTop && rect.top < viewportRect.bottom
-        : visibleMessageIds.has(messageId)
-    if (isVisible) visible.push(messageId)
+    const rect = anchor || trackByLayout ? item.getBoundingClientRect() : null
+    if (isInView(rect, messageId)) visible.push(messageId)
     // Current is the last anchor to have reached the reading line: the turn you scrolled to
     // wins over newer turns lower down, the previous turn peeking above the line has been
     // passed, and it stays current after its header scrolls out of the viewport.
-    if (isAnchor && rect && rect.top <= lineTop + SCROLL_POSITION_EPSILON * scale) {
+    if (anchor && rect && rect.top <= lineTop + SCROLL_POSITION_EPSILON * scale) {
       currentAnchorId = messageId
     }
   }
