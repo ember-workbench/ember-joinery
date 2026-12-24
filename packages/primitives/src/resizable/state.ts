@@ -801,7 +801,8 @@ export class ResizableGroup {
   }
 
   #onPointerDown(handle: HandleMember, event: PointerEvent): void {
-    if (event.defaultPrevented || event.button !== 0 || this.#drag || !this.#canMove(handle)) return
+    if (event.defaultPrevented || event.button !== 0) return
+    if (this.#drag || !this.#canMove(handle)) return
     const panels = this.#panels()
     const pivot = this.#pivot(handle, panels)
     if (!pivot) return
@@ -858,12 +859,15 @@ export class ResizableGroup {
         document.removeEventListener('pointerup', end)
         document.removeEventListener('pointercancel', end)
         releasePointer(handle.element, event.pointerId)
-        if (!this.#options.disableCursor?.()) showCursor(document, null)
+        this.#showCursor(document, null)
       },
     }
-    if (!this.#options.disableCursor?.())
-      showCursor(document, horizontal ? 'col-resize' : 'row-resize')
+    this.#showCursor(document, horizontal ? 'col-resize' : 'row-resize')
     this.#styleHandle(handle)
+  }
+
+  #showCursor(document: Document, cursor: string | null): void {
+    if (!this.#options.disableCursor?.()) showCursor(document, cursor)
   }
 
   #endDrag(): void {

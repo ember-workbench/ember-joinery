@@ -671,7 +671,8 @@ export class shellRoot extends Modifier<ShellRootSignature> {
     // copy waits until the shell is at rest.
     const atRest = this.#mirror !== undefined
     const was = this.#mirrorOf
-    if (this.#mirror && (of?.[0] !== was?.[0] || of?.[1] !== was?.[1])) {
+    const isSame = of?.[0] === was?.[0] && of?.[1] === was?.[1]
+    if (this.#mirror && !isSame) {
       this.#mirror()
       this.#mirror = undefined
     }
@@ -1087,6 +1088,21 @@ function alters({ type, target, attributeName, oldValue }: MutationRecord): bool
   return !MIRROR_IGNORES.has(name) && (target as Element).getAttribute(name) !== oldValue
 }
 
+/** Calls `changed` when what a mirror shows of `from` changes. */
+function watchContent(from: Element, changed: () => void): MutationObserver {
+  const observer = new MutationObserver(mutations => {
+    if (mutations.some(alters)) changed()
+  })
+  observer.observe(from, {
+    childList: true,
+    subtree: true,
+    characterData: true,
+    attributes: true,
+    attributeOldValue: true,
+  })
+  return observer
+}
+
 /**
  * The mirror rail: a copy of the content in a box in the strip, turned over at the page's edge.
  * Only real content of the document paints in the strip (not a fixed element, and not
@@ -1153,17 +1169,9 @@ export function mirrorContent(
     if (shellMoves(root)) timer = setTimeout(cloneAtRest, MIRROR_DELAY)
     else clone()
   }
-  const observer = new MutationObserver(mutations => {
-    if (!mutations.some(alters)) return
+  const observer = watchContent(from, () => {
     clearTimeout(timer)
     timer = setTimeout(cloneAtRest, MIRROR_DELAY)
-  })
-  observer.observe(from, {
-    childList: true,
-    subtree: true,
-    characterData: true,
-    attributes: true,
-    attributeOldValue: true,
   })
   const resized = new ResizeObserver(follow)
   resized.observe(content)

@@ -251,6 +251,15 @@ function isComponentClass(value: unknown): boolean {
 /** Tests wait for a change to reach the Toasters (see `Toasts.toasts`). */
 const publishing = buildWaiter('@ember-joinery/primitives:toast-state')
 
+function warnNoToastId(given: unknown): void {
+  warn(
+    `Joinery: toast.dismiss() was given ${String(given)}, which is not a toast's id, so ` +
+      'it closed nothing. Give it the id toast() returned (or what toast.promise() returned).',
+    false,
+    { id: 'joinery.toast.dismiss-id' },
+  )
+}
+
 /**
  * The toasts of one app (one owner): what is shown, what has been, and sonner's `toast` methods
  * to make and close them. Each app instance has one, through `service`, so tests don't share
@@ -433,20 +442,11 @@ export class Toasts {
    * `onDismiss` is called. It takes what `toast.promise()` returns as well as an id.
    */
   dismiss = (toastOrId?: ToastId | PromiseToast<unknown>): ToastId | undefined => {
-    let id: ToastId | undefined
-    if (isPromiseToast(toastOrId)) {
-      // A promise toast made without `loading` shows nothing until it settles, and has no id.
-      if (toastOrId.id === undefined) return undefined
-      id = toastOrId.id
-    } else if (toastOrId === undefined || isNumber(toastOrId) || isString(toastOrId)) {
-      id = toastOrId
-    } else {
-      warn(
-        `Joinery: toast.dismiss() was given ${String(toastOrId)}, which is not a toast's id, so ` +
-          'it closed nothing. Give it the id toast() returned (or what toast.promise() returned).',
-        false,
-        { id: 'joinery.toast.dismiss-id' },
-      )
+    // A promise toast made without `loading` shows nothing until it settles, and has no id.
+    const id = isPromiseToast(toastOrId) ? toastOrId.id : toastOrId
+    if (id === undefined && toastOrId !== undefined) return undefined
+    if (id !== undefined && !isNumber(id) && !isString(id)) {
+      warnNoToastId(id)
       return undefined
     }
     if (this.#destroyed) return id
