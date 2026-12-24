@@ -509,48 +509,52 @@ export class QuestionnaireState {
     const target = event.target
     if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return
     if (!item || !(target instanceof Element)) return
-
-    if (
-      event.key === 'Enter' &&
-      (event.metaKey || event.ctrlKey) &&
-      !event.altKey &&
-      !event.shiftKey
-    ) {
+    if (isConfirmKey(event)) {
       event.preventDefault()
       if (!event.repeat) this.confirm()
       return
     }
     if (event.metaKey || event.ctrlKey || event.altKey) return
+    this.#handlePlainKey(event, item, target)
+  }
 
-    if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
-      if (item.moveAnswerFocus(target, event.key === 'ArrowDown' ? 'next' : 'previous')) {
+  /** A key with no modifier but Shift: an arrow, Enter, or a shortcut of an answer. */
+  #handlePlainKey(event: KeyboardEvent, item: QuestionnaireItemState, target: Element): void {
+    const { key } = event
+    if (key === 'ArrowUp' || key === 'ArrowDown') {
+      if (item.moveAnswerFocus(target, key === 'ArrowDown' ? 'next' : 'previous')) {
         event.preventDefault()
         return
       }
     }
-
-    if (
-      (event.key === 'ArrowLeft' || event.key === 'ArrowRight') &&
-      !isTextEntryTarget(target) &&
-      !isRadioTarget(target)
-    ) {
-      event.preventDefault()
-      if (event.repeat) return
-      // The arrow that points back goes back: left, or right to left, right.
-      const back = getDirection(target) === 'rtl' ? 'ArrowRight' : 'ArrowLeft'
-      if (event.key === back) this.goPrevious()
-      else if (item.status !== 'unanswered') this.goNext()
-      return
+    if (key === 'ArrowLeft' || key === 'ArrowRight') {
+      if (!isTextEntryTarget(target) && !isRadioTarget(target)) {
+        this.#goByArrow(event, item, target)
+        return
+      }
     }
+    if (key === 'Enter') this.#confirmAnswer(event, item, target)
+    else this.#pickByShortcut(event, item, target)
+  }
 
-    if (event.key === 'Enter') {
-      const answer = item.answerByElement(target)
-      if (!answer) return
-      event.preventDefault()
-      if (!event.repeat && answer.isAnswerFilled) this.confirm()
-      return
-    }
+  #goByArrow(event: KeyboardEvent, item: QuestionnaireItemState, target: Element): void {
+    event.preventDefault()
+    if (event.repeat) return
+    // The arrow that points back goes back: left, or right to left, right.
+    const back = getDirection(target) === 'rtl' ? 'ArrowRight' : 'ArrowLeft'
+    if (event.key === back) this.goPrevious()
+    else if (item.status !== 'unanswered') this.goNext()
+  }
 
+  /** Enter on an answer goes on, when the answer is filled. */
+  #confirmAnswer(event: KeyboardEvent, item: QuestionnaireItemState, target: Element): void {
+    const answer = item.answerByElement(target)
+    if (!answer) return
+    event.preventDefault()
+    if (!event.repeat && answer.isAnswerFilled) this.confirm()
+  }
+
+  #pickByShortcut(event: KeyboardEvent, item: QuestionnaireItemState, target: Element): void {
     const shortcuts = this.shortcuts
     if (!shortcuts || isTextEntryTarget(target)) return
     const shortcut = shortcutFromKey(event.key, shortcuts)
@@ -636,6 +640,12 @@ export class QuestionnaireState {
     }
   }
 
+  /** Where a navigation button goes. */
+  #navigationOf(kind: 'previous' | 'skip' | 'next' | 'submit'): () => void {
+    if (kind === 'previous') return this.goPrevious
+    return kind === 'skip' ? this.skipCurrent : this.goNext
+  }
+
   /** What a navigation button renders: shown or hidden (and inert), and its click. */
   navigationSpec(
     kind: 'previous' | 'skip' | 'next' | 'submit',
@@ -644,8 +654,7 @@ export class QuestionnaireState {
     const visible = this.isVisible(kind)
     const confirms = kind === 'next' || kind === 'submit'
     const shortcut = visible && !disabled && confirms ? 'Enter' : null
-    const click =
-      kind === 'previous' ? this.goPrevious : kind === 'skip' ? this.skipCurrent : this.goNext
+    const click = this.#navigationOf(kind)
     return {
       attributes: {
         type: kind === 'submit' ? 'submit' : 'button',
@@ -665,6 +674,22 @@ export class QuestionnaireState {
       on: kind === 'submit' ? {} : { click: () => click() },
     }
   }
+}
+
+/** Ctrl+Enter or ⌘Enter, which goes on from anywhere in the form. */
+function isConfirmKey(event: KeyboardEvent): boolean {
+  return (
+    event.key === 'Enter' && (event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey
+  )
+}
+
+const TEXT_TYPES = ['email', 'password', 'search', 'tel', 'text', 'url']
+
+/** Whether an answer is a freeform one with no text, where the arrows are not the caret's. */
+function isEmptyTextInput(answer: QuestionnaireAnswerState | undefined): boolean {
+  if (!(answer instanceof QuestionnaireInputState)) return false
+  const { element } = answer
+  return TEXT_TYPES.includes(element?.type ?? '') && !hasInputValue(element?.value)
 }
 
 /** Where a `QuestionnaireItemState` reads its settings. */
@@ -983,18 +1008,8 @@ export class QuestionnaireItemState {
   moveAnswerFocus(element: Element, direction: 'next' | 'previous'): boolean {
     const answers = this.answers
     const index = answers.findIndex(answer => answer.element === element)
-    const current = index < 0 ? null : answers[index]!
-    const emptyInput =
-      current instanceof QuestionnaireInputState &&
-      ['email', 'password', 'search', 'tel', 'text', 'url'].includes(current.element?.type ?? '') &&
-      !hasInputValue(current.element?.value)
-    if (
-      !answers.length ||
-      (isTextEntryTarget(element) && !emptyInput) ||
-      (index < 0 && element !== this.element)
-    ) {
-      return false
-    }
+    if (!answers.length || (index < 0 && element !== this.element)) return false
+    if (isTextEntryTarget(element) && !isEmptyTextInput(answers[index])) return false
     const next =
       index < 0
         ? (answers.find(answer => answer.isAnswerFilled) ??

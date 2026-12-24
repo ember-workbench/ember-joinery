@@ -10,56 +10,54 @@ export interface DrawOptions {
   withoutMarks?: boolean
 }
 
+type MarkOf<K extends ImageMark['kind']> = Extract<ImageMark, { kind: K }>
+
+function drawLine(context: CanvasRenderingContext2D, mark: MarkOf<'draw'>): void {
+  const [first, ...rest] = mark.points
+  if (!first) return
+  context.lineWidth = mark.width
+  context.beginPath()
+  context.moveTo(first[0], first[1])
+  // One point is a dot: a line to itself, which the round cap draws.
+  for (const [x, y] of rest.length ? rest : [first]) context.lineTo(x, y)
+  context.stroke()
+}
+
+function drawArrow(context: CanvasRenderingContext2D, mark: MarkOf<'arrow'>): void {
+  const [x1, y1] = mark.from
+  const [x2, y2] = mark.to
+  const angle = Math.atan2(y2 - y1, x2 - x1)
+  const head = mark.width * 4
+  context.lineWidth = mark.width
+  context.beginPath()
+  context.moveTo(x1, y1)
+  context.lineTo(x2, y2)
+  context.stroke()
+  context.beginPath()
+  context.moveTo(x2, y2)
+  for (const side of [angle - Math.PI / 6, angle + Math.PI / 6]) {
+    context.lineTo(x2 - head * Math.cos(side), y2 - head * Math.sin(side))
+  }
+  context.closePath()
+  context.fill()
+}
+
+function drawText(context: CanvasRenderingContext2D, mark: MarkOf<'text'>): void {
+  context.font = `600 ${mark.size}px ui-sans-serif, system-ui, sans-serif`
+  context.textAlign = 'center'
+  context.textBaseline = 'middle'
+  context.fillText(mark.text, mark.at[0], mark.at[1])
+}
+
 function drawMark(context: CanvasRenderingContext2D, mark: ImageMark): void {
   context.save()
   context.strokeStyle = mark.color
   context.fillStyle = mark.color
   context.lineCap = 'round'
   context.lineJoin = 'round'
-  switch (mark.kind) {
-    case 'draw': {
-      const [first, ...rest] = mark.points
-      if (!first) break
-      context.lineWidth = mark.width
-      context.beginPath()
-      context.moveTo(first[0], first[1])
-      // One point is a dot: a line to itself, which the round cap draws.
-      for (const [x, y] of rest.length ? rest : [first]) context.lineTo(x, y)
-      context.stroke()
-      break
-    }
-    case 'arrow': {
-      const [x1, y1] = mark.from
-      const [x2, y2] = mark.to
-      const angle = Math.atan2(y2 - y1, x2 - x1)
-      const head = mark.width * 4
-      context.lineWidth = mark.width
-      context.beginPath()
-      context.moveTo(x1, y1)
-      context.lineTo(x2, y2)
-      context.stroke()
-      context.beginPath()
-      context.moveTo(x2, y2)
-      context.lineTo(
-        x2 - head * Math.cos(angle - Math.PI / 6),
-        y2 - head * Math.sin(angle - Math.PI / 6),
-      )
-      context.lineTo(
-        x2 - head * Math.cos(angle + Math.PI / 6),
-        y2 - head * Math.sin(angle + Math.PI / 6),
-      )
-      context.closePath()
-      context.fill()
-      break
-    }
-    case 'text': {
-      context.font = `600 ${mark.size}px ui-sans-serif, system-ui, sans-serif`
-      context.textAlign = 'center'
-      context.textBaseline = 'middle'
-      context.fillText(mark.text, mark.at[0], mark.at[1])
-      break
-    }
-  }
+  if (mark.kind === 'draw') drawLine(context, mark)
+  else if (mark.kind === 'arrow') drawArrow(context, mark)
+  else drawText(context, mark)
   context.restore()
 }
 
