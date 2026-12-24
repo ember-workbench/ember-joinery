@@ -498,3 +498,26 @@ test('unifiedDiff puts changes that are far apart in hunks of their own', () => 
       '@@ -16,5 +17,4 @@\n 15\n 16\n 17\n-18\n 19\n',
   )
 })
+
+test('the skip report counts the files: one file, two files', async () => {
+  const cwd = app()
+  await cli(cwd, ['add', 'dialog'])
+  writeFileSync(target(cwd, 'components/button.gts'), 'mine\n')
+  assert.match((await cli(cwd, ['add', 'dialog'])).output, /Skipped 1 changed file \(/)
+  writeFileSync(target(cwd, 'components/icon.gts'), 'mine\n')
+  assert.match((await cli(cwd, ['add', 'dialog'])).output, /Skipped 2 changed files \(/)
+})
+
+test('add records a copy that is the same as this version’s but has no record', async () => {
+  const cwd = app()
+  await cli(cwd, ['add', 'button'])
+  const record = readFileSync(join(cwd, 'joinery.json'), 'utf8')
+  rmSync(join(cwd, 'joinery.json'))
+  await cli(cwd, ['add', 'button'])
+  assert.equal(readFileSync(join(cwd, 'joinery.json'), 'utf8'), record)
+})
+
+test('--view of one file does not count the others', async () => {
+  const { output } = await cli(app(), ['add', '--all', '--view', 'dialog.gts'])
+  assert.doesNotMatch(output, /more files/)
+})
