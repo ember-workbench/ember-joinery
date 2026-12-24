@@ -391,6 +391,48 @@ module('Integration | primitives | message-scroller', function (hooks) {
       await a11yAudit()
     })
 
+    test('with @autoScroll, an anchored turn stays put as its reply grows, then its end is followed', async function () {
+      const transcript = new Transcript([...turn(1, 400)])
+      transcript.autoScroll = true
+      await renderTranscript(transcript)
+      const chat = new MessageScrollerHarness('chat')
+      await chat.settle()
+      transcript.append(...turn(2, 40))
+      await chat.settle()
+      await the(Math.round(chat.itemTop('u2'))).should.equal(PEEK)
+      transcript.row('a2').height = 120
+      await chat.settle()
+      await the(Math.round(chat.itemTop('u2'))).should.equal(PEEK)
+      // The reply fills the viewport: from here on it is followed.
+      transcript.row('a2').height = 600
+      await chat.settle()
+      await chat.read('isAtEnd').should.be.true()
+      transcript.row('a2').height = 700
+      await chat.settle()
+      await chat.read('isAtEnd').should.be.true()
+      await a11yAudit()
+    })
+
+    test('with @autoScroll, the room below an anchored turn goes as the reader scrolls away', async function () {
+      const transcript = new Transcript([...turn(1, 400)])
+      transcript.autoScroll = true
+      await renderTranscript(transcript)
+      const chat = new MessageScrollerHarness('chat')
+      await chat.settle()
+      transcript.append(...turn(2, 40))
+      await chat.settle()
+      const room = () => {
+        const last = chat.item('a2')
+        return chat.viewport.scrollHeight - last.offsetTop - last.offsetHeight
+      }
+      await the(room() > 50).should.be.true()
+      await chat.scrollBy(-30)
+      await chat.settle()
+      await the(room()).should.equal(0)
+      await chat.read('isAtEnd').should.be.true()
+      await a11yAudit()
+    })
+
     test('history prepended keeps the reader in place, with the browser not helping', async function () {
       const transcript = new Transcript(plain('m3', 'm4', 'm5', 'm6'))
       await renderTranscript(transcript)
