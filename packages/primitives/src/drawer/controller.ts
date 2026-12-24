@@ -459,9 +459,13 @@ export class DrawerController extends DialogController {
     if (isOverlaySnapPoint && !isDraggingDown) return 1
     if (!this.shouldFade && !isOverlaySnapPoint) return null
     const target = isOverlaySnapPoint ? activeIndex + 1 : activeIndex - 1
+    // Below the first snap point there is only closed: vaul has no offset there, and gives NaN.
+    const side = this.side
+    const size = isVertical(side) ? this.#viewport.height : this.#viewport.width
+    const closed = side === 'bottom' || side === 'right' ? size : -size
     const distance = isOverlaySnapPoint
-      ? offsets[target]! - offsets[target - 1]!
-      : offsets[target + 1]! - offsets[target]!
+      ? offsets[target]! - (offsets[target - 1] ?? closed)
+      : offsets[target + 1]! - (offsets[target] ?? closed)
     const percentageDragged = absDraggedDistance / Math.abs(distance)
     return isOverlaySnapPoint ? 1 - percentageDragged : percentageDragged
   }

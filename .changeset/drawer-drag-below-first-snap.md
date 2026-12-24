@@ -1,0 +1,5 @@
+---
+'@ember-joinery/primitives': patch
+---
+
+A `Drawer` that is dragged down from its first snap point now gives `@onDrag` how far toward closed it is, and fades its overlay and its scaled background to match. Before, `@onDrag` got `NaN`.
