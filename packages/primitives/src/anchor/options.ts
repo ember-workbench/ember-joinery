@@ -159,6 +159,17 @@ function resolveCollisions(options: AnchorOptions): Pick<ResolvedOptions, Collis
   }
 }
 
+type Parts = 'hide' | 'hideOptions' | 'arrow' | 'arrowPadding'
+
+function resolveParts(options: AnchorOptions): Pick<ResolvedOptions, Parts> {
+  return {
+    hide: options.hideWhenDetached ?? true,
+    hideOptions: options.hideOptions ?? {},
+    arrow: options.arrow ?? null,
+    arrowPadding: options.arrowPadding ?? 0,
+  }
+}
+
 export function resolve(options: AnchorOptions): ResolvedOptions {
   const [placedSide, placedAlign] = sideAndAlign(options.placement ?? 'bottom')
   const align = options.align ?? placedAlign
@@ -173,10 +184,7 @@ export function resolve(options: AnchorOptions): ResolvedOptions {
     offsetAxes,
     strategy: options.strategy ?? 'fixed',
     ...resolveCollisions(options),
-    hide: options.hideWhenDetached ?? true,
-    hideOptions: options.hideOptions ?? {},
-    arrow: options.arrow ?? null,
-    arrowPadding: options.arrowPadding ?? 0,
+    ...resolveParts(options),
     middleware: options.middleware ?? [],
     offset: isFunction(given) ? given : undefined,
     setData: options.setData,

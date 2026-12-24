@@ -601,6 +601,15 @@ export class ToastItem extends Component<ToastItemSignature> {
     this.#pointerStart = { x: event.clientX, y: event.clientY }
   }
 
+  /** The swipe went far or fast enough: the toast goes out the way it went. */
+  #swipedOut(horizontal: boolean, amount: number): void {
+    this.offsetBeforeRemove = this.offset
+    this.toast.onDismiss?.(this.toast)
+    const [back, forward] = horizontal ? (['left', 'right'] as const) : (['up', 'down'] as const)
+    this.swipeOutDirection = amount > 0 ? forward : back
+    this.chart.swipeOut()
+  }
+
   onPointerUp = (): void => {
     if (this.swipeOut || !this.dismissible) return
     this.#pointerStart = null
@@ -612,11 +621,7 @@ export class ToastItem extends Component<ToastItemSignature> {
     const velocity = Math.abs(amount) / timeTaken
 
     if (Math.abs(amount) >= SWIPE_THRESHOLD || velocity > 0.11) {
-      this.offsetBeforeRemove = this.offset
-      this.toast.onDismiss?.(this.toast)
-      const [back, forward] = horizontal ? (['left', 'right'] as const) : (['up', 'down'] as const)
-      this.swipeOutDirection = amount > 0 ? forward : back
-      this.chart.swipeOut()
+      this.#swipedOut(horizontal, amount)
       return
     }
     style?.setProperty('--swipe-amount-x', '0px')

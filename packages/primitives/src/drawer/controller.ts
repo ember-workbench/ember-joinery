@@ -676,6 +676,10 @@ export class DrawerController extends DialogController {
     return true
   }
 
+  #mayDrag(event: PointerEvent, isOpening: boolean): boolean {
+    return this.#machine.isMoving || this.#shouldDrag(event.target as Element, isOpening)
+  }
+
   /** The pointer moved while pressed: the drawer follows it. */
   onDrag(event: PointerEvent): void {
     const drawer = this.contentElement
@@ -686,7 +690,7 @@ export class DrawerController extends DialogController {
     const isOpening = draggedDistance > 0
     const percentageDragged = this.#percentageDragged(Math.abs(draggedDistance), isOpening)
     if (!isOpening && this.#isHeldOpen(percentageDragged)) return
-    if (!this.#machine.isMoving && !this.#shouldDrag(event.target as Element, isOpening)) return
+    if (!this.#mayDrag(event, isOpening)) return
 
     const snapPoints = this.snapPoints
     const wrapper = drawer.ownerDocument.querySelector(WRAPPER)

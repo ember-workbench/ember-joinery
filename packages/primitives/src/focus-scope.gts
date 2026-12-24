@@ -258,14 +258,15 @@ class Scope implements FocusScopeHandle {
     if (!isTab(event) || !focused) return
 
     const tabbable = focusable.findAll({ container: this.#container })
-    const first = tabbable[0]
-    const last = tabbable.at(-1)
-    if (!first || !last) {
-      if (focused === this.#container) event.preventDefault()
-      return
-    }
+    if (tabbable.length) this.#tabAtEdge(event, tabbable, Boolean(loop))
+    else if (focused === this.#container) event.preventDefault()
+  }
+
+  /** Stops Tab on the last element and Shift+Tab on the first, and goes round with `loop`. */
+  #tabAtEdge(event: KeyboardEvent, tabbable: HTMLElement[], loop: boolean): void {
+    const [first, last] = [tabbable[0], tabbable.at(-1)]
     const [edge, next] = event.shiftKey ? [first, last] : [last, first]
-    if (focused !== edge) return
+    if (document.activeElement !== edge) return
     event.preventDefault()
     if (loop) focusInScope(next)
   }
