@@ -431,8 +431,9 @@ export default class Inspector extends Component<InspectorSignature> {
     this.#save()
   }
 
-  /** A drag on the resize handle. */
+  /** A drag on the resize handle, with a touch, a pen or the main button of a mouse. */
   onSeparatorPointerDown = (event: PointerEvent): void => {
+    if (event.button !== 0) return
     const handle = event.currentTarget as HTMLElement
     const from = this.#pane?.offsetWidth ?? this.minWidth
     const sign = this.#isRtl(handle) ? 1 : -1

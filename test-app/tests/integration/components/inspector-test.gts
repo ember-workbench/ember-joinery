@@ -1,7 +1,7 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
 import { unlocalized } from 'test-app/tests/helpers/pseudo'
-import { render, settled } from '@ember/test-helpers'
+import { render, settled, triggerEvent } from '@ember/test-helpers'
 import { tracked } from '@glimmer/tracking'
 import { fn } from '@ember/helper'
 import { on } from '@ember/modifier'
@@ -250,6 +250,34 @@ module('Integration | components | inspector', function (hooks) {
     // Home goes to its minimum
     await inspector.read('width').should.equal(200)
     await a11yAudit()
+  })
+
+  test('a drag of the main button moves the separator, and another button does not', async function () {
+    await render(
+      <template>
+        <div style="width: 1000px; height: 300px">
+          <Inspector @resizable={{true}} @cookieName={{false}} as |inspector|>
+            <inspector.Content>Report</inspector.Content>
+            <inspector.Pane>Options</inspector.Pane>
+          </Inspector>
+        </div>
+      </template>,
+    )
+    const inspector = new InspectorHarness()
+    const separator = inspector.separator!
+    // The browser can't capture the pointer of an event that a test makes.
+    separator.setPointerCapture = () => {}
+    await triggerEvent(separator, 'pointerdown', { button: 2, clientX: 700 })
+    await triggerEvent(separator, 'pointermove', { clientX: 650 })
+    await inspector.read('width').should.equal(288)
+    await triggerEvent(separator, 'pointerup', { clientX: 650 })
+
+    await triggerEvent(separator, 'pointerdown', { button: 0, clientX: 700 })
+    await triggerEvent(separator, 'pointermove', { clientX: 650 })
+    await inspector.read('width').should.equal(338)
+    await triggerEvent(separator, 'pointerup', { clientX: 650 })
+    await triggerEvent(separator, 'pointermove', { clientX: 600 })
+    await inspector.read('width').should.equal(338)
   })
 
   test('compact: a narrow inspector shows the pane in a sheet, closed at the start', async function () {
