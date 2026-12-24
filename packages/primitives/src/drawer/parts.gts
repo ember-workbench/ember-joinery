@@ -38,15 +38,13 @@ export class DrawerContentEffects extends Modifier<DrawerEffectsSignature> {
     // its CSS slides it in from off screen).
     const previous = this.#snapPoint
     this.#snapPoint = { index, offset: index === null ? undefined : offsets[index] }
-    if (
-      previous &&
-      index !== null &&
-      index !== -1 &&
-      (previous.index !== index || previous.offset !== offsets[index])
-    ) {
-      drawer.applySnapPoint(index)
-    }
+    const moved = previous?.index !== index || previous?.offset !== offsets[index!]
+    if (previous && moved && index !== null && index !== -1) drawer.applySnapPoint(index)
+    this.#scaleBackground(element, drawer)
+  }
 
+  /** Scales the page behind while it is open, if it is asked to. */
+  #scaleBackground(element: HTMLElement, drawer: DrawerController): void {
     const scale = drawer.isOpen && Boolean(drawer.args.shouldScaleBackground)
     if (scale && !this.#unscale) this.#unscale = drawer.scaleBackground(element) ?? (() => {})
     else if (!scale && this.#unscale) this.#release()

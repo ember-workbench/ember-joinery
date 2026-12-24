@@ -86,6 +86,7 @@ const SCROLL_LOCK_TIMEOUT = 100
 const BORDER_RADIUS = 8
 const NESTED_DISPLACEMENT = 16
 const WINDOW_TOP_OFFSET = 26
+const BACKGROUND_OFFSET = 'calc(env(safe-area-inset-top) + 14px)'
 
 /** The class a drawer has while it is dragged. */
 export const DRAG_CLASS = 'vaul-dragging'
@@ -162,6 +163,62 @@ function dampen(value: number): number {
 function translate(direction: DrawerDirection, value: number | string): string {
   const amount = isNumber(value) ? `${value}px` : value
   return isVertical(direction) ? `translate3d(0, ${amount}, 0)` : `translate3d(${amount}, 0, 0)`
+}
+
+/** `1` where closing moves it down or right (`bottom`, `right`), and `-1` where up or left. */
+function closingSign(side: DrawerDirection): 1 | -1 {
+  return side === 'bottom' || side === 'right' ? 1 : -1
+}
+
+/** The offset nearest to a position; the first of two as near. */
+function nearest(offsets: readonly number[], position: number): number {
+  return offsets.reduce((previous, current) =>
+    Math.abs(current - position) < Math.abs(previous - position) ? current : previous,
+  )
+}
+
+/** Whether `time` (if there is one) is less than `timeout` before `now`. */
+function isWithin(time: number | null, timeout: number, now: number): boolean {
+  return Boolean(time && now - time < timeout)
+}
+
+/** Whether nothing that starts on `element` drags the drawer. */
+function refusesDrag(element: Element): boolean {
+  return element.tagName === 'SELECT' || element.closest('[data-vaul-no-drag]') !== null
+}
+
+/**
+ * Whether `element`, or one it is in, has scrolled, so a drag scrolls it back first. vaul climbs
+ * to the document, past its portal; this drawer stays where it is rendered (in the top layer),
+ * so the climb stops at the drawer, and a scrolled page or app container doesn't stop a drag.
+ */
+function hasScrolled(element: Element, drawer: HTMLElement | null): boolean {
+  let current: Node | null = element
+  while (current instanceof Element) {
+    if (current.scrollHeight > current.clientHeight) {
+      if (current.scrollTop !== 0) return true
+      if (current.getAttribute('role') === 'dialog') return false
+    }
+    if (current === drawer) return false
+    current = current.parentNode
+  }
+  return false
+}
+
+/** The height that keeps a drawer in the part of the window above the keyboard. */
+function heightAbove(rect: DOMRect, viewportHeight: number, windowHeight: number): number {
+  const top = rect.height > windowHeight * 0.8 ? rect.top : WINDOW_TOP_OFFSET
+  const height = rect.height > viewportHeight ? viewportHeight - top : rect.height
+  return Math.max(height, viewportHeight - rect.top)
+}
+
+/** How much of the drawer the window shows, along its axis. */
+function visibleSize(drawer: HTMLElement, side: DrawerDirection): number {
+  const window = drawer.ownerDocument.defaultView ?? globalThis.window
+  const rect = drawer.getBoundingClientRect()
+  return isVertical(side)
+    ? Math.min(rect.height, window.innerHeight)
+    : Math.min(rect.width, window.innerWidth)
 }
 
 /**
@@ -378,96 +435,85 @@ export class DrawerController extends DialogController {
     })
   }
 
+  /** Lets go of a drag at a snap point, or closes it: `draggedDistance` is toward open. */
   #releaseSnapPoints(draggedDistance: number, velocity: number): void {
     const fadeFrom = this.fadeFromIndex
     const offsets = this.snapPointsOffset
     if (fadeFrom === undefined || offsets.length === 0) return
-    const side = this.side
-    const snapPoints = this.snapPoints ?? []
-    const activeOffset = this.activeSnapPointOffset ?? 0
-    const activeIndex = this.activeSnapPointIndex
-    const currentPosition =
-      side === 'bottom' || side === 'right'
-        ? activeOffset - draggedDistance
-        : activeOffset + draggedDistance
-    const isOverlaySnapPoint = activeIndex === fadeFrom - 1
-    const isFirst = activeIndex === 0
-    const hasDraggedUp = draggedDistance > 0
-
-    if (isOverlaySnapPoint) setStyles(this.overlayElement, { transition: opacityTransition })
-
-    if (!this.args.snapToSequentialPoint && velocity > 2 && !hasDraggedUp) {
-      if (this.dismissible) this.closeDrawer()
-      else this.snapToPoint(offsets[0])
-      return
-    }
-    if (!this.args.snapToSequentialPoint && velocity > 2 && hasDraggedUp) {
-      this.snapToPoint(offsets[snapPoints.length - 1])
-      return
+    const position = (this.activeSnapPointOffset ?? 0) - draggedDistance * closingSign(this.side)
+    if (this.activeSnapPointIndex === fadeFrom - 1) {
+      setStyles(this.overlayElement, { transition: opacityTransition })
     }
 
-    // The snap point nearest to where it was let go.
-    const closest = offsets.reduce((previous, current) =>
-      Math.abs(current - currentPosition) < Math.abs(previous - currentPosition)
-        ? current
-        : previous,
-    )
-    const { width, height } = this.#viewport
-    const dimension = isVertical(side) ? height : width
-    if (velocity > VELOCITY_THRESHOLD && Math.abs(draggedDistance) < dimension * 0.4) {
-      const dragDirection = hasDraggedUp ? 1 : -1
-      // Swiped open at the last snap point: stay there.
-      if (dragDirection > 0 && this.isLastSnapPoint) {
-        this.snapToPoint(offsets[snapPoints.length - 1])
-        return
-      }
-      if (isFirst && dragDirection < 0 && this.dismissible) this.closeDrawer()
-      if (activeIndex === null) return
-      this.snapToPoint(offsets[activeIndex + dragDirection])
+    const isOpening = draggedDistance > 0
+    if (!this.args.snapToSequentialPoint && velocity > 2) {
+      this.#fling(isOpening, offsets)
+    } else if (
+      velocity > VELOCITY_THRESHOLD &&
+      Math.abs(draggedDistance) < this.#windowSize * 0.4
+    ) {
+      this.#swipe(isOpening, offsets)
+    } else {
+      this.snapToPoint(nearest(offsets, position))
+    }
+  }
+
+  /** A very fast drag: all the way open, or closed. */
+  #fling(isOpening: boolean, offsets: readonly number[]): void {
+    if (isOpening) this.snapToPoint(offsets.at(-1))
+    else if (this.dismissible) this.closeDrawer()
+    else this.snapToPoint(offsets[0])
+  }
+
+  /** A fast, short drag: one snap point on, or closed from the first. */
+  #swipe(isOpening: boolean, offsets: readonly number[]): void {
+    const index = this.activeSnapPointIndex
+    // Swiped open at the last snap point: stay there.
+    if (isOpening && this.isLastSnapPoint) {
+      this.snapToPoint(offsets.at(-1))
       return
     }
-    this.snapToPoint(closest)
+    if (index === 0 && !isOpening && this.dismissible) this.closeDrawer()
+    if (index === null) return
+    this.snapToPoint(offsets[index + (isOpening ? 1 : -1)])
   }
 
   #dragSnapPoints(draggedDistance: number): void {
     const activeOffset = this.activeSnapPointOffset
     if (activeOffset === null) return
     const side = this.side
-    const offsets = this.snapPointsOffset
-    const last = offsets[offsets.length - 1]!
-    const value =
-      side === 'bottom' || side === 'right'
-        ? activeOffset - draggedDistance
-        : activeOffset + draggedDistance
+    const sign = closingSign(side)
+    const value = activeOffset - draggedDistance * sign
     // Not past the last (largest) snap point.
-    if ((side === 'bottom' || side === 'right') && value < last) return
-    if ((side === 'top' || side === 'left') && value > last) return
+    if (value * sign < this.snapPointsOffset.at(-1)! * sign) return
     setStyles(this.contentElement, { transform: translate(side, value) })
   }
 
-  #snapPointsPercentageDragged(absDraggedDistance: number, isDraggingDown: boolean): number | null {
-    const snapPoints = this.snapPoints
+  /** The window's size along the drawer's axis. */
+  get #windowSize(): number {
+    const { width, height } = this.#viewport
+    return isVertical(this.side) ? height : width
+  }
+
+  /** How far the snap point at `index` is from the one below it, or from closed for the first. */
+  #distanceBelow(index: number): number {
+    const offsets = this.snapPointsOffset
+    // vaul has no offset below the first snap point, and gives NaN.
+    const below = offsets[index - 1] ?? this.#windowSize * closingSign(this.side)
+    return Math.abs(offsets[index]! - below)
+  }
+
+  #snapPointsPercentageDragged(absDraggedDistance: number, isOpening: boolean): number | null {
     const activeIndex = this.activeSnapPointIndex
     const fadeFrom = this.fadeFromIndex
-    const offsets = this.snapPointsOffset
-    if (!snapPoints || !isNumber(activeIndex) || fadeFrom === undefined) return null
+    if (activeIndex === null || fadeFrom === undefined) return null
     // Dragging to a snap point that is supposed to have an overlay.
-    const isOverlaySnapPoint = activeIndex === fadeFrom - 1
-    const isOverlaySnapPointOrHigher = activeIndex >= fadeFrom
-    if (isOverlaySnapPointOrHigher && isDraggingDown) return 0
-    // Don't animate, but still use this one when dragging away from the overlay snap point.
-    if (isOverlaySnapPoint && !isDraggingDown) return 1
-    if (!this.shouldFade && !isOverlaySnapPoint) return null
-    const target = isOverlaySnapPoint ? activeIndex + 1 : activeIndex - 1
-    // Below the first snap point there is only closed: vaul has no offset there, and gives NaN.
-    const side = this.side
-    const size = isVertical(side) ? this.#viewport.height : this.#viewport.width
-    const closed = side === 'bottom' || side === 'right' ? size : -size
-    const distance = isOverlaySnapPoint
-      ? offsets[target]! - (offsets[target - 1] ?? closed)
-      : offsets[target + 1]! - (offsets[target] ?? closed)
-    const percentageDragged = absDraggedDistance / Math.abs(distance)
-    return isOverlaySnapPoint ? 1 - percentageDragged : percentageDragged
+    if (activeIndex === fadeFrom - 1) {
+      // Don't animate, but still use this one when dragging away from the overlay snap point.
+      return isOpening ? 1 - absDraggedDistance / this.#distanceBelow(fadeFrom) : 1
+    }
+    if (activeIndex >= fadeFrom && isOpening) return 0
+    return this.shouldFade ? absDraggedDistance / this.#distanceBelow(activeIndex) : null
   }
 
   // ----- Opening and closing -------------------------------------------------------------------
@@ -594,57 +640,33 @@ export class DrawerController extends DialogController {
     } catch {
       // Nothing to capture.
     }
-    this.#pointerStart = isVertical(this.side) ? event.pageY : event.pageX
+    this.#pointerStart = this.#along(event)
+  }
+
+  /** Where a pointer is along the drawer's axis. */
+  #along(event: MouseEvent): number {
+    return isVertical(this.side) ? event.pageY : event.pageX
   }
 
   /** Whether a drag that started on `element` moves the drawer, rather than scrolling. */
-  #shouldDrag(element: Element, isDraggingInDirection: boolean): boolean {
-    const drawer = this.contentElement
+  #shouldDrag(element: Element, isOpening: boolean): boolean {
+    if (refusesDrag(element)) return false
     const side = this.side
-    const highlightedText = element.ownerDocument.getSelection()?.toString()
-    const swipeAmount = drawer ? getTranslate(drawer, side) : null
+    if (!isVertical(side)) return true
     const now = Date.now()
-
-    if (element.tagName === 'SELECT') return false
-    if (element.hasAttribute('data-vaul-no-drag') || element.closest('[data-vaul-no-drag]')) {
-      return false
-    }
-    if (side === 'right' || side === 'left') return true
     // Still opening: let it scroll.
-    if (this.#openTime && now - this.#openTime < 500) return false
-    if (swipeAmount !== null && (side === 'bottom' ? swipeAmount > 0 : swipeAmount < 0)) {
-      return true
-    }
+    if (isWithin(this.#openTime, 500, now)) return false
+    const drawer = this.contentElement
+    const swipeAmount = getTranslate(drawer, side)
+    if (swipeAmount !== null && swipeAmount * closingSign(side) > 0) return true
     // Text is selected.
-    if (highlightedText && highlightedText.length > 0) return false
-    // It scrolled a moment ago.
-    if (
-      this.#lastTimeDragPrevented &&
-      now - this.#lastTimeDragPrevented < this.scrollLockTimeout &&
-      swipeAmount === 0
-    ) {
-      this.#lastTimeDragPrevented = now
-      return false
-    }
+    if (element.ownerDocument.getSelection()?.toString()) return false
+    const scrolledLately =
+      swipeAmount === 0 && isWithin(this.#lastTimeDragPrevented, this.scrollLockTimeout, now)
     // Dragging it open: scroll instead.
-    if (isDraggingInDirection) {
+    if (scrolledLately || isOpening || hasScrolled(element, drawer)) {
       this.#lastTimeDragPrevented = now
       return false
-    }
-    // Up through its ancestors: a scrolled one scrolls rather than drags. vaul climbs to the
-    // document, past its portal; this drawer stays where it is rendered (in the top layer), so
-    // the climb stops at the drawer, and a scrolled page or app container doesn't stop a drag.
-    let current: Node | null = element
-    while (current instanceof Element) {
-      if (current.scrollHeight > current.clientHeight) {
-        if (current.scrollTop !== 0) {
-          this.#lastTimeDragPrevented = Date.now()
-          return false
-        }
-        if (current.getAttribute('role') === 'dialog') return true
-      }
-      if (current === drawer) break
-      current = current.parentNode
     }
     return true
   }
@@ -654,73 +676,70 @@ export class DrawerController extends DialogController {
     const drawer = this.contentElement
     if (!drawer || !this.isDragging) return
     const side = this.side
-    const multiplier = side === 'bottom' || side === 'right' ? 1 : -1
-    const draggedDistance =
-      (this.#pointerStart - (isVertical(side) ? event.pageY : event.pageX)) * multiplier
-    const isDraggingInDirection = draggedDistance > 0
+    const sign = closingSign(side)
+    const draggedDistance = (this.#pointerStart - this.#along(event)) * sign
+    const isOpening = draggedDistance > 0
+    const percentageDragged = this.#percentageDragged(Math.abs(draggedDistance), isOpening)
+    if (!isOpening && this.#isHeldOpen(percentageDragged)) return
+    if (!this.#machine.isMoving && !this.#shouldDrag(event.target as Element, isOpening)) return
+
     const snapPoints = this.snapPoints
-    const activeIndex = this.activeSnapPointIndex
-    const fadeFrom = this.fadeFromIndex
-
-    // A drawer that can't be dismissed can't be dragged closed past its first snap point.
-    const noCloseSnapPoints = Boolean(snapPoints && !this.dismissible && !isDraggingInDirection)
-    if (noCloseSnapPoints && activeIndex === 0) return
-
-    const absDraggedDistance = Math.abs(draggedDistance)
     const wrapper = drawer.ownerDocument.querySelector(WRAPPER)
-    const dimension = isVertical(side) ? this.#drawerHeight : this.#drawerWidth
-    // How far toward closed, where 1 is closed.
-    let percentageDragged = absDraggedDistance / dimension
-    const snapPercentage = this.#snapPointsPercentageDragged(
-      absDraggedDistance,
-      isDraggingInDirection,
-    )
-    if (snapPercentage !== null) percentageDragged = snapPercentage
-    if (noCloseSnapPoints && percentageDragged >= 1) return
-    if (
-      !this.#machine.isMoving &&
-      !this.#shouldDrag(event.target as Element, isDraggingInDirection)
-    )
-      return
-
     drawer.classList.add(DRAG_CLASS)
     // Once it drags, it keeps dragging until let go.
     this.#machine.move()
     setStyles(drawer, { transition: 'none' })
     setStyles(this.overlayElement, { transition: 'none' })
 
-    if (snapPoints) this.#dragSnapPoints(draggedDistance)
-
-    // Past fully open, without snap points: a rubber band.
-    if (isDraggingInDirection && !snapPoints) {
-      const value = Math.min(dampen(draggedDistance) * -1, 0) * multiplier
+    if (snapPoints) {
+      this.#dragSnapPoints(draggedDistance)
+    } else if (isOpening) {
+      // Past fully open, without snap points: a rubber band.
+      const value = Math.min(dampen(draggedDistance) * -1, 0) * sign
       setStyles(drawer, { transform: translate(side, value) })
       return
     }
 
-    const opacity = 1 - percentageDragged
-    if (this.shouldFade || (fadeFrom && activeIndex === fadeFrom - 1)) {
-      this.args.onDrag?.(event, percentageDragged)
-      this.args.parent?.onNestedDrag(percentageDragged)
-      setStyles(this.overlayElement, { opacity: `${opacity}`, transition: 'none' })
-    }
-
-    if (wrapper && this.overlayElement && this.args.shouldScaleBackground) {
-      const scale = Math.min(this.#scale() + percentageDragged * (1 - this.#scale()), 1)
-      const radius = 8 - percentageDragged * 8
-      const offset = Math.max(0, 14 - percentageDragged * 14)
-      setStyles(wrapper, {
-        'border-radius': `${radius}px`,
-        transform: isVertical(side)
-          ? `scale(${scale}) translate3d(0, ${offset}px, 0)`
-          : `scale(${scale}) translate3d(${offset}px, 0, 0)`,
-        transition: 'none',
-      })
-    }
-
+    this.#fadeOverlay(event, percentageDragged)
+    this.#scaleWrapper(wrapper, percentageDragged)
     if (!snapPoints) {
-      setStyles(drawer, { transform: translate(side, absDraggedDistance * multiplier) })
+      setStyles(drawer, { transform: translate(side, Math.abs(draggedDistance) * sign) })
     }
+  }
+
+  /** How far toward closed a drag has gone, where 1 is closed. */
+  #percentageDragged(absDraggedDistance: number, isOpening: boolean): number {
+    const size = isVertical(this.side) ? this.#drawerHeight : this.#drawerWidth
+    return (
+      this.#snapPointsPercentageDragged(absDraggedDistance, isOpening) ?? absDraggedDistance / size
+    )
+  }
+
+  /** A drawer that can't be dismissed can't be dragged closed past its first snap point. */
+  #isHeldOpen(percentageDragged: number): boolean {
+    if (!this.snapPoints || this.dismissible) return false
+    return this.activeSnapPointIndex === 0 || percentageDragged >= 1
+  }
+
+  /** Fades the overlay as the drawer is dragged, and tells the callback and its parent. */
+  #fadeOverlay(event: PointerEvent, percentageDragged: number): void {
+    const fadeFrom = this.fadeFromIndex
+    if (!this.shouldFade && !(fadeFrom && this.activeSnapPointIndex === fadeFrom - 1)) return
+    this.args.onDrag?.(event, percentageDragged)
+    this.args.parent?.onNestedDrag(percentageDragged)
+    setStyles(this.overlayElement, { opacity: `${1 - percentageDragged}`, transition: 'none' })
+  }
+
+  /** Brings the page behind forward as the drawer is dragged. */
+  #scaleWrapper(wrapper: Element | null, percentageDragged: number): void {
+    if (!wrapper || !this.overlayElement || !this.args.shouldScaleBackground) return
+    const scale = Math.min(this.#scale() + percentageDragged * (1 - this.#scale()), 1)
+    const offset = Math.max(0, 14 - percentageDragged * 14)
+    setStyles(wrapper, {
+      'border-radius': `${8 - percentageDragged * 8}px`,
+      transform: `scale(${scale}) ${translate(this.side, offset)}`,
+      transition: 'none',
+    })
   }
 
   /** The scale of the page behind, while the drawer is open over it. */
@@ -751,15 +770,8 @@ export class DrawerController extends DialogController {
       setStyles(wrapper, {
         'border-radius': `${BORDER_RADIUS}px`,
         overflow: 'hidden',
-        ...(isVertical(side)
-          ? {
-              transform: `scale(${this.#scale()}) translate3d(0, calc(env(safe-area-inset-top) + 14px), 0)`,
-              'transform-origin': 'top',
-            }
-          : {
-              transform: `scale(${this.#scale()}) translate3d(calc(env(safe-area-inset-top) + 14px), 0, 0)`,
-              'transform-origin': 'left',
-            }),
+        transform: `scale(${this.#scale()}) ${translate(side, BACKGROUND_OFFSET)}`,
+        'transform-origin': isVertical(side) ? 'top' : 'left',
         'transition-property': 'transform, border-radius',
         'transition-duration': `${DURATION}s`,
         'transition-timing-function': EASE,
@@ -776,52 +788,32 @@ export class DrawerController extends DialogController {
     const dragEndTime = Date.now()
     const side = this.side
     const swipeAmount = getTranslate(drawer, side)
-    if (
-      !event ||
-      !(event.target instanceof Element) ||
-      !this.#shouldDrag(event.target, false) ||
-      !swipeAmount ||
-      Number.isNaN(swipeAmount)
-    )
-      return
-    if (this.#dragStartTime === null) return
+    const isDrag = event?.target instanceof Element && this.#shouldDrag(event.target, false)
+    if (!event || !isDrag || !swipeAmount || this.#dragStartTime === null) return
 
     const timeTaken = dragEndTime - this.#dragStartTime
-    const distMoved = this.#pointerStart - (isVertical(side) ? event.pageY : event.pageX)
-    const velocity = Math.abs(distMoved) / Math.max(timeTaken, 1)
+    const draggedDistance = (this.#pointerStart - this.#along(event)) * closingSign(side)
+    const velocity = Math.abs(draggedDistance) / Math.max(timeTaken, 1)
     const pointerEvent = event as PointerEvent
 
     if (this.snapPoints) {
-      const multiplier = side === 'bottom' || side === 'right' ? 1 : -1
-      this.#releaseSnapPoints(distMoved * multiplier, velocity)
+      this.#releaseSnapPoints(draggedDistance, velocity)
       // A fast drag may have closed it (vaul says that it stays open all the same).
       this.#released(pointerEvent, this.isOpen)
-      return
-    }
-
-    // Moved toward open: nothing to do but put it back.
-    if (side === 'bottom' || side === 'right' ? distMoved > 0 : distMoved < 0) {
+    } else if (draggedDistance > 0) {
+      // Moved toward open: nothing to do but put it back.
       this.resetDrawer()
       this.#released(pointerEvent, true)
-      return
-    }
-    if (velocity > VELOCITY_THRESHOLD) {
+    } else if (
+      velocity > VELOCITY_THRESHOLD ||
+      Math.abs(swipeAmount) >= visibleSize(drawer, side) * this.closeThreshold
+    ) {
       this.closeDrawer()
       this.#released(pointerEvent, false)
-      return
+    } else {
+      this.#released(pointerEvent, true)
+      this.resetDrawer()
     }
-    const window = drawer.ownerDocument.defaultView ?? globalThis.window
-    const rect = drawer.getBoundingClientRect()
-    const visibleHeight = Math.min(rect.height, window.innerHeight)
-    const visibleWidth = Math.min(rect.width, window.innerWidth)
-    const visible = side === 'left' || side === 'right' ? visibleWidth : visibleHeight
-    if (Math.abs(swipeAmount) >= visible * this.closeThreshold) {
-      this.closeDrawer()
-      this.#released(pointerEvent, false)
-      return
-    }
-    this.#released(pointerEvent, true)
-    this.resetDrawer()
   }
 
   #released(event: PointerEvent, open: boolean): void {
@@ -903,9 +895,7 @@ export class DrawerController extends DialogController {
     const restoreWrapper = assignStyles(wrapper, {
       'border-radius': `${BORDER_RADIUS}px`,
       overflow: 'hidden',
-      transform: vertical
-        ? `scale(${this.#scale()}) translate3d(0, calc(env(safe-area-inset-top) + 14px), 0)`
-        : `scale(${this.#scale()}) translate3d(calc(env(safe-area-inset-top) + 14px), 0, 0)`,
+      transform: `scale(${this.#scale()}) ${translate(this.side, BACKGROUND_OFFSET)}`,
     })
     return () => {
       restoreWrapper()
@@ -946,43 +936,36 @@ export class DrawerController extends DialogController {
     if (!drawer || !this.repositionInputs) return
     const window = drawer.ownerDocument.defaultView ?? globalThis.window
     if (!isInput(drawer.ownerDocument.activeElement) && !this.#keyboardIsOpen) return
-    const visualViewportHeight = window.visualViewport?.height || 0
-    const totalHeight = window.innerHeight
-    // The keyboard's height.
-    let diffFromInitial = totalHeight - visualViewportHeight
-    const drawerHeight = drawer.getBoundingClientRect().height || 0
-    const isTallEnough = drawerHeight > totalHeight * 0.8
-    if (!this.#initialDrawerHeight) this.#initialDrawerHeight = drawerHeight
-    const offsetFromTop = drawer.getBoundingClientRect().top
-    // A change of 60px or more means the keyboard really opened or closed.
-    if (Math.abs(this.#previousDiffFromInitial - diffFromInitial) > 60) {
-      this.#keyboardIsOpen = !this.#keyboardIsOpen
-    }
-    const snapPoints = this.snapPoints
-    const activeIndex = this.activeSnapPointIndex
-    if (snapPoints && snapPoints.length > 0 && activeIndex) {
-      diffFromInitial += this.snapPointsOffset[activeIndex] || 0
-    }
-    this.#previousDiffFromInitial = diffFromInitial
-    if (drawerHeight > visualViewportHeight || this.#keyboardIsOpen) {
-      const height = drawer.getBoundingClientRect().height
-      let newDrawerHeight = height
-      if (height > visualViewportHeight) {
-        newDrawerHeight = visualViewportHeight - (isTallEnough ? offsetFromTop : WINDOW_TOP_OFFSET)
-      }
-      if (this.args.fixed) {
-        drawer.style.height = `${height - Math.max(diffFromInitial, 0)}px`
-      } else {
-        drawer.style.height = `${Math.max(newDrawerHeight, visualViewportHeight - offsetFromTop)}px`
-      }
+    const viewportHeight = window.visualViewport?.height || 0
+    const rect = drawer.getBoundingClientRect()
+    if (!this.#initialDrawerHeight) this.#initialDrawerHeight = rect.height
+    // How much of the window the keyboard hides.
+    const hidden = this.#hiddenHeight(window.innerHeight - viewportHeight)
+    if (rect.height > viewportHeight || this.#keyboardIsOpen) {
+      const height = this.args.fixed
+        ? rect.height - hidden
+        : heightAbove(rect, viewportHeight, window.innerHeight)
+      drawer.style.height = `${height}px`
     } else if (!isMobileFirefox()) {
       drawer.style.height = `${this.#initialDrawerHeight}px`
     }
-    if (snapPoints && snapPoints.length > 0 && !this.#keyboardIsOpen) {
-      drawer.style.bottom = '0px'
-    } else {
-      drawer.style.bottom = `${Math.max(diffFromInitial, 0)}px`
+    const isAtSnapPoint = this.hasSnapPoints && !this.#keyboardIsOpen
+    drawer.style.bottom = isAtSnapPoint ? '0px' : `${hidden}px`
+  }
+
+  /**
+   * How much of the drawer is out of view: what the keyboard hides, and what its snap point
+   * does. It also keeps whether the keyboard is open.
+   */
+  #hiddenHeight(keyboard: number): number {
+    // A change of 60px or more means the keyboard really opened or closed.
+    if (Math.abs(this.#previousDiffFromInitial - keyboard) > 60) {
+      this.#keyboardIsOpen = !this.#keyboardIsOpen
     }
+    const index = this.activeSnapPointIndex
+    const atSnapPoint = this.hasSnapPoints && index ? this.snapPointsOffset[index] || 0 : 0
+    this.#previousDiffFromInitial = keyboard + atSnapPoint
+    return Math.max(this.#previousDiffFromInitial, 0)
   }
 
   // ----- The content's pointer (vaul's Content) ----------------------------------------------
@@ -991,16 +974,11 @@ export class DrawerController extends DialogController {
   #isDeltaInDirection(delta: { x: number; y: number }, threshold: number): boolean {
     if (this.#wasBeyondThePoint) return true
     const side = this.side
-    const deltaY = Math.abs(delta.y)
-    const deltaX = Math.abs(delta.x)
-    const isDeltaX = deltaX > deltaY
-    const factor = side === 'bottom' || side === 'right' ? 1 : -1
-    if (side === 'left' || side === 'right') {
-      const isReverseDirection = delta.x * factor < 0
-      if (!isReverseDirection && deltaX >= 0 && deltaX <= threshold) return isDeltaX
-    } else {
-      const isReverseDirection = delta.y * factor < 0
-      if (!isReverseDirection && deltaY >= 0 && deltaY <= threshold) return !isDeltaX
+    const vertical = isVertical(side)
+    const along = vertical ? delta.y : delta.x
+    if (along * closingSign(side) >= 0 && Math.abs(along) <= threshold) {
+      const isDeltaX = Math.abs(delta.x) > Math.abs(delta.y)
+      return isDeltaX !== vertical
     }
     this.#wasBeyondThePoint = true
     return true
@@ -1081,15 +1059,13 @@ export class DrawerController extends DialogController {
   /** A tap on the handle: the next snap point, or closed after the last. */
   #cycleSnapPoints(isLongPress: boolean): void {
     // A tap while dragging, or a long press, isn't a tap.
-    if (this.isDragging || this.#preventCycle || isLongPress) {
-      this.#cancelHandleInteraction()
-      return
-    }
+    const isTap = !this.isDragging && !this.#preventCycle && !isLongPress
     this.#cancelHandleInteraction()
+    if (!isTap) return
     const snapPoints = this.snapPoints
     // Without snap points there is nothing to cycle. (vaul 1.1.2 closes a drawer that isn't
     // dismissible here, which its own `dismissible` contradicts; Joinery doesn't.)
-    if (!snapPoints || snapPoints.length === 0) return
+    if (!snapPoints?.length) return
     if (this.isLastSnapPoint && this.dismissible) {
       this.closeDrawer()
       return
