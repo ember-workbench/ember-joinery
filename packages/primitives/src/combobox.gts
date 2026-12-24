@@ -475,7 +475,7 @@ export class ComboboxChip extends Component<ComboboxChipSignature> {
   keyDown = (event: KeyboardEvent): void => {
     const combobox = this.combobox
     if (combobox.isDisabled || combobox.isReadOnly) return
-    const chips = combobox.chipItems
+    let chips = combobox.chipItems
     const index = chips.indexOf(this)
     const rtl = getDirection(this.element) === 'rtl'
     const previous = rtl ? 'ArrowRight' : 'ArrowLeft'
@@ -495,6 +495,8 @@ export class ComboboxChip extends Component<ComboboxChipSignature> {
       event.stopPropagation()
       combobox.highlight(null)
       combobox.removeChip(this.args.value, 'none')
+      // It stays on the page, and registered, until the next render: don't focus it.
+      if (!combobox.isSelected(this.args.value)) chips = chips.filter(chip => chip !== this)
     } else if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault()
       event.stopPropagation()
@@ -510,7 +512,7 @@ export class ComboboxChip extends Component<ComboboxChipSignature> {
     }
     combobox.highlightedChip = target
     if (target === undefined) combobox.inputRef.current?.focus()
-    else queueMicrotask(() => combobox.chipItems[target]?.element.focus())
+    else queueMicrotask(() => chips[target]?.element.focus())
   }
 
   part: PartModifier = part<HTMLElement>(() => ({

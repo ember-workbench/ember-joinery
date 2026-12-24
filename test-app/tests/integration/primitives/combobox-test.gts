@@ -734,4 +734,40 @@ module('Integration | primitives | combobox', function (hooks) {
     await combobox.textOf(trigger).should.equal('Remix')
     await a11yAudit()
   })
+
+  test('Backspace on a chip moves focus to the chip that takes its place', async function () {
+    await render(
+      <template>
+        <Combobox
+          @items={{frameworks}}
+          @multiple={{true}}
+          @defaultValue={{array "Next.js" "Remix" "Astro"}}
+          as |c|
+        >
+          <div {{c.chips}}>
+            <c.Value as |values|>
+              {{#each values as |value|}}
+                <c.Chip @value={{value}}>{{value}}</c.Chip>
+              {{/each}}
+              <c.Input aria-label="Frameworks" />
+            </c.Value>
+          </div>
+        </Combobox>
+      </template>,
+    )
+    const combobox = new Combo()
+    const chip = (index: number) =>
+      document.querySelectorAll<HTMLElement>('[data-test-jn-part="chip"]')[index]!
+    chip(0).focus()
+    await key(chip(0), { key: 'Backspace' })
+    await combobox.read('chips').should.eql(['Remix', 'Astro'])
+    await the(document.activeElement).should.equal(chip(0))
+    await key(chip(0), { key: 'Delete' })
+    await combobox.read('chips').should.eql(['Astro'])
+    await the(document.activeElement).should.equal(chip(0))
+    await key(chip(0), { key: 'Backspace' })
+    // none is left
+    await combobox.isFocusedAt('input').should.be.true()
+    await a11yAudit()
+  })
 })
