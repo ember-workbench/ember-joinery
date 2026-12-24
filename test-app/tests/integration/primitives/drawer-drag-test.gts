@@ -1,6 +1,6 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
-import { render, settled } from '@ember/test-helpers'
+import { render, settled, waitUntil } from '@ember/test-helpers'
 import type { TOC } from '@ember/component/template-only'
 import { modifier } from 'ember-modifier'
 import { Drawer, type DrawerDirection, type SnapPoint } from '@ember-joinery/primitives/drawer'
@@ -151,6 +151,17 @@ const DRAGGED: Record<string, string[]> = {
   'snap, closed at a swipe': ['at 0.85', 'released false closed'],
   'snap, flung open': ['at 0.65', 'released true open 1'],
   'snap, flung closed': ['0.20', 'at 0.10 fade 0.8', 'released false closed'],
+  'snap, not flung, at less than 2px a millisecond': [
+    '0.40',
+    'at 0.20 fade 0.6',
+    'released true open 0.5',
+  ],
+  'snap, flung, at more than 2px a millisecond': [
+    '0.50',
+    'at 0.25 fade 0.5',
+    'released false closed',
+  ],
+  'snap, not dismissible, swiped at the first': ['at 0.75', 'released true open 0.25'],
   'snap, sequential': ['0.20', 'at 0.10 fade 0.8', 'released true open 0.5'],
   'snap, sequential, up': ['at 0.65', 'released true open 0.5'],
   'snap, not dismissible, flung': ['0.20', 'at 0.10 fade 0.8', 'released true open 0.25'],
@@ -420,6 +431,13 @@ module('Integration | primitives | drawer | a drag, step by step', function (hoo
     'snap, closed at a swipe': [{ ...SNAP, active: 0.25 }, [0.1], 100],
     'snap, flung open': [{ ...SNAP, active: 0.25 }, [-0.1], 10],
     'snap, flung closed': [{ ...SNAP, active: 1 }, [0.1], 10],
+    'snap, not flung, at less than 2px a millisecond': [{ ...SNAP, active: 1 }, [0.2], 150],
+    'snap, flung, at more than 2px a millisecond': [{ ...SNAP, active: 1 }, [0.25], 90],
+    'snap, not dismissible, swiped at the first': [
+      { ...SNAP, active: 0.25, dismissible: false },
+      [0.1],
+      100,
+    ],
     'snap, sequential': [{ ...SNAP, active: 1, sequential: true }, [0.1], 10],
     'snap, sequential, up': [{ ...SNAP, active: 0.25, sequential: true }, [-0.1], 10],
     'snap, not dismissible, flung': [{ ...SNAP, active: 1, dismissible: false }, [0.1], 10],
@@ -588,12 +606,19 @@ module('Integration | primitives | drawer | a drag, step by step', function (hoo
           </template>,
         )
         const drawer = new DrawerHarness()
+        // A frame after it renders, it slides to its first snap point.
+        if (snapPoints) {
+          await waitUntil(
+            () => drawer.content!.getAttribute('data-vaul-delayed-snap-points') === 'true',
+          )
+        }
         drawer.finishAnimations()
         const field = document.querySelector<HTMLElement>('[data-test-name]')!
         seen[name] = []
         const resize = (part: number) => {
           Object.defineProperty(viewport, 'height', { configurable: true, value: full * part })
           viewport.dispatchEvent(new Event('resize'))
+          drawer.finishAnimations()
           const { height: h, bottom } = drawer.content!.style
           const of = (value: string) =>
             value.endsWith('px') ? (parseFloat(value) / full).toFixed(2) : 'own'
