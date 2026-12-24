@@ -794,7 +794,8 @@ export class DrawerController extends DialogController {
     if (this.snapPoints) {
       const multiplier = side === 'bottom' || side === 'right' ? 1 : -1
       this.#releaseSnapPoints(distMoved * multiplier, velocity)
-      this.#released(pointerEvent, true)
+      // A fast drag may have closed it (vaul says that it stays open all the same).
+      this.#released(pointerEvent, this.isOpen)
       return
     }
 

@@ -141,4 +141,12 @@ module('Integration | primitives | drawer | a drag, step by step', function (hoo
     const top = await drag({ ...options, direction: 'top' }, [0.1], 5000)
     await the(top.slice(0, 2)).should.deep.equal(['0.20', 'at -0.60 fade 0.8'])
   })
+
+  test('a drag that closes a drawer with snap points tells @onRelease that it closed', async function () {
+    const options = { snapPoints: [0.25, 1] }
+    const swiped = await drag({ ...options, active: 0.25 }, [0.1], 100)
+    await the(swiped.at(-1)).should.equal('released false closed')
+    const flung = await drag({ ...options, active: 1 }, [0.1], 10)
+    await the(flung.at(-1)).should.equal('released false closed')
+  })
 })
