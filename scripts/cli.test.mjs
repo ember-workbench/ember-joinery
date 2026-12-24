@@ -393,3 +393,28 @@ test('an app without @ember-joinery/ember is told it needs it for the CSS', asyn
   const withEmber = app({ '@ember-joinery/ember': '^1.2.0', typescript: '^5.0.0' })
   assert.doesNotMatch((await cli(withEmber, ['add', 'badge'])).output, /@ember-joinery\/ember/)
 })
+
+test('a name that every object has is an unknown component, not an option or an item', async () => {
+  for (const name of ['constructor', 'toString', '__proto__']) {
+    const { code, output } = await cli(app(), ['add', name])
+    assert.equal(code, 1, name)
+    assert.ok(output.includes(`Unknown component "${name}"`), output.slice(0, 80))
+  }
+})
+
+test('a folder of the app whose name starts with two dots is inside the app', async () => {
+  const cwd = app()
+  const { code } = await cli(cwd, ['add', 'badge', '--path', '..ui'])
+  assert.equal(code, 0)
+  assert.ok(existsSync(join(cwd, '..ui/components/badge.gts')))
+  assert.equal((await cli(app(), ['add', 'badge', '--path', '..'])).code, 1)
+})
+
+test('a joinery.json with no path takes the path of the command', async () => {
+  const cwd = app()
+  writeFileSync(join(cwd, 'joinery.json'), '{}')
+  const { code } = await cli(cwd, ['add', 'badge', '--path', 'app/ui'])
+  assert.equal(code, 0)
+  assert.ok(existsSync(join(cwd, 'app/ui/components/badge.gts')))
+  assert.equal(JSON.parse(readFileSync(join(cwd, 'joinery.json'), 'utf8')).path, 'app/ui')
+})

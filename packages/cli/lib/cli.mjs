@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createInterface } from 'node:readline/promises'
-import { basename, dirname, isAbsolute, join, posix, relative, resolve } from 'node:path'
+import { basename, dirname, isAbsolute, join, posix, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const REGISTRY = join(dirname(fileURLToPath(import.meta.url)), '../registry')
@@ -52,8 +52,8 @@ function parse(argv) {
   const options = { names: [] }
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]
-    if (FLAGS[arg]) options[FLAGS[arg]] = true
-    else if (VALUES[arg]) {
+    if (Object.hasOwn(FLAGS, arg)) options[FLAGS[arg]] = true
+    else if (Object.hasOwn(VALUES, arg)) {
       if (argv[i + 1] === undefined) throw new Error(`${arg} needs a value`)
       options[VALUES[arg]] = argv[++i]
     } else if (arg === '--diff' || arg === '--view') {
@@ -238,7 +238,7 @@ export async function run(argv, io = {}) {
     return 1
   }
   for (const name of options.names) {
-    if (manifest.items[name]) continue
+    if (Object.hasOwn(manifest.items, name)) continue
     const near = names.filter(n => distance(n, name) <= 2 || n.includes(name)).slice(0, 5)
     stderr(
       `Unknown component "${name}".${near.length ? ` Did you mean: ${near.join(', ')}?` : ''}\n`,
@@ -259,7 +259,11 @@ export async function run(argv, io = {}) {
 
   const configFile = join(cwd, CONFIG)
   const config = existsSync(configFile) ? JSON.parse(readFileSync(configFile, 'utf8')) : null
-  if (config && options.path && posix.normalize(options.path) !== posix.normalize(config.path)) {
+  if (
+    config?.path != null &&
+    options.path &&
+    posix.normalize(options.path) !== posix.normalize(config.path)
+  ) {
     stderr(
       `joinery.json keeps the copies in ${config.path}. To move them, move the files and edit its "path".\n`,
     )
@@ -267,7 +271,7 @@ export async function run(argv, io = {}) {
   }
   const path = options.path ?? config?.path ?? DEFAULT_PATH
   const recorded = config?.files ?? {}
-  if (isAbsolute(path) || relative(cwd, resolve(cwd, path)).startsWith('..')) {
+  if (isAbsolute(path) || relative(cwd, resolve(cwd, path)).split(sep)[0] === '..') {
     stderr(`The copies' path must be inside the app, relative to it: "${path}" isn't.\n`)
     return 1
   }
