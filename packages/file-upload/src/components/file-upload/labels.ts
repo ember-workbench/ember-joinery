@@ -38,12 +38,15 @@ const IMAGES = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'svg', 'hei
 const VIDEOS = new Set(['mp4', 'mov', 'webm', 'mkv', 'avi', 'm4v'])
 const AUDIO = new Set(['mp3', 'wav', 'ogg', 'flac', 'm4a', 'aac'])
 
-/** The lucide icon for a file, from its MIME type when it has one, else its extension. */
+/** The lucide icon for a file: from the type of an image, a video or audio, else its extension. */
 export function fileIcon(name: string, type = ''): IconNode {
   const extension = name.includes('.') ? name.split('.').pop()!.toLowerCase() : ''
-  if (type.startsWith('image/') || IMAGES.has(extension)) return FileImage
-  if (type.startsWith('video/') || VIDEOS.has(extension)) return FileVideo
-  if (type.startsWith('audio/') || AUDIO.has(extension)) return FileAudio
+  if (type.startsWith('image/')) return FileImage
+  if (type.startsWith('video/')) return FileVideo
+  if (type.startsWith('audio/')) return FileAudio
+  if (IMAGES.has(extension)) return FileImage
+  if (VIDEOS.has(extension)) return FileVideo
+  if (AUDIO.has(extension)) return FileAudio
   if (ARCHIVES.has(extension)) return FileArchive
   if (SHEETS.has(extension) || type === 'text/csv') return FileSpreadsheet
   if (TEXTS.has(extension) || type.startsWith('text/') || type === 'application/pdf')

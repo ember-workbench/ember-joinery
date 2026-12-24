@@ -28,6 +28,11 @@ export class UploadParts extends FileUploadHarness {
     return this.file(name).media.querySelector('img')
   }
 
+  /** The icon of the file with this name. */
+  iconOf(name: string): SVGElement {
+    return this.file(name).media.querySelector('svg')!
+  }
+
   /** Gives the input files as a script does, which a picker without `multiple` cannot. */
   async change(...files: File[]): Promise<void> {
     await triggerEvent(this.input, 'change', { files })

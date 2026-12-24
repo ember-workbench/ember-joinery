@@ -1,13 +1,23 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
 import { clearRender, getRootElement, render, rerender, settled } from '@ember/test-helpers'
-import { fn } from '@ember/helper'
+import { fn, get } from '@ember/helper'
 import { on } from '@ember/modifier'
 import { tracked } from '@glimmer/tracking'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { Queue, type UploadFile } from 'ember-file-upload'
+import {
+  File as FileIcon,
+  FileArchive,
+  FileAudio,
+  FileImage,
+  FileSpreadsheet,
+  FileText,
+  FileVideo,
+} from 'lucide'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
 import { FieldDescription, FieldLabel, Field } from '@ember-joinery/ember'
+import Icon, { type IconNode } from '@ember-joinery/ember/components/icon'
 import { IconHarness, tab, tabOrder, the } from '@ember-joinery/test-support'
 import { FixtureHarness } from 'test-app/tests/helpers/fixture'
 import { FileUpload, acceptsFile, fileKind, formatFileSize } from '@ember-joinery/file-upload'
@@ -40,6 +50,8 @@ async function loads(url: string): Promise<boolean> {
 async function transitioned(element: Element): Promise<void> {
   await Promise.all(element.getAnimations().map(animation => animation.finished))
 }
+
+const noPreview = () => undefined
 
 const file = (name: string, bytes: number, type: string) =>
   new File([new Uint8Array(bytes)], name, { type })
@@ -160,6 +172,54 @@ module('Integration | components | file-upload', function (hooks) {
     await render(<template><FileUpload @accept="image/*, application/pdf" /></template>)
     await the(new UploadParts().accept).should.equal('image/*, application/pdf')
     await a11yAudit()
+  })
+
+  test('acceptsFile: a list with no pattern takes every file, and so does */*', async function () {
+    const pdf = file('cv.pdf', 1, 'application/pdf')
+    await the(acceptsFile(pdf, ' , ')).should.be.true()
+    await the(acceptsFile(pdf, '*/*')).should.be.true()
+    await the(acceptsFile(file('README', 1, ''), '*/*')).should.be.true()
+    await the(acceptsFile(pdf, '.png, ')).should.be.false()
+  })
+
+  test('formatFileSize: a size that rounds to 1,000 goes to the next unit', async function () {
+    await the(formatFileSize(999_999)).should.equal('1 MB')
+    await the(formatFileSize(999_949)).should.equal('999.9 kB')
+    await the(formatFileSize(999)).should.equal('999 bytes')
+    await the(formatFileSize(5e15)).should.equal('5,000 TB')
+  })
+
+  test('each kind of file has its icon: from its image, video or audio type, else its extension', async function () {
+    const icons: [name: string, type: string, icon: IconNode][] = [
+      ['voice.mp4', 'audio/mp4', FileAudio],
+      ['shot', 'image/x-raw', FileImage],
+      ['shot.heic', '', FileImage],
+      ['clip', 'video/mp4', FileVideo],
+      ['clip.mov', '', FileVideo],
+      ['song.mp3', '', FileAudio],
+      ['logs.TGZ', '', FileArchive],
+      ['sums.xlsx', '', FileSpreadsheet],
+      ['sums', 'text/csv', FileSpreadsheet],
+      ['notes.md', '', FileText],
+      ['notes', 'text/plain', FileText],
+      ['cv', 'application/pdf', FileText],
+      ['data.bin', 'application/octet-stream', FileIcon],
+      ['zip', '', FileIcon],
+    ]
+    const values = icons.map(([name, type]) => file(name, 1, type))
+    await render(
+      <template>
+        <FileUpload @multiple={{true}} @defaultValue={{values}} @previewOf={{noPreview}} />
+        <div data-test-icons>{{#each icons as |entry|}}<Icon
+              @icon={{get entry "2"}}
+            />{{/each}}</div>
+      </template>,
+    )
+    const upload = new UploadParts()
+    const expected = [...fixture('icons').element.querySelectorAll('svg')]
+    for (const [index, [name]] of icons.entries()) {
+      await the(upload.iconOf(name).innerHTML).should.equal(expected[index]!.innerHTML)
+    }
   })
 
   test('one file: a choice is listed as an Item, and the next replaces it', async function () {
