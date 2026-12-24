@@ -7,6 +7,7 @@ import { registerDestructor } from '@ember/destroyable'
 import type Owner from '@ember/owner'
 import { Mic, MicOff, PhoneOff, Video, VideoOff } from 'lucide'
 import { listDevices } from '@ember-joinery/primitives/capture'
+import { afterRenderOf } from '@ember-joinery/primitives/image-edit'
 import { t, translate } from '@ember-joinery/primitives/i18n'
 import Button from './button.gts'
 import Icon from './icon.gts'
@@ -65,7 +66,6 @@ export default class CallControls extends Component<CallControlsSignature> {
 
   constructor(owner: Owner, args: CallControlsSignature['Args']) {
     super(owner, args)
-    void this.loadDevices()
     const devices = mediaDevices()
     if (devices?.addEventListener) {
       const changed = () => void this.loadDevices()
@@ -73,6 +73,12 @@ export default class CallControls extends Component<CallControlsSignature> {
       registerDestructor(this, () => devices.removeEventListener('devicechange', changed))
     }
   }
+
+  /**
+   * Lists the devices, and lists them again for each new stream: the browser hides their ids and
+   * labels until the user allows a device.
+   */
+  refreshDevices = (): void => void this.loadDevices()
 
   async loadDevices(): Promise<void> {
     const devices = await listDevices(mediaDevices())
@@ -156,6 +162,7 @@ export default class CallControls extends Component<CallControlsSignature> {
       data-test-jn="call-controls"
       data-test-jn-name={{@name}}
       ...attributes
+      {{afterRenderOf this.refreshDevices @stream}}
     >
       <Toolbar
         class="jn-call-controls-bar"
