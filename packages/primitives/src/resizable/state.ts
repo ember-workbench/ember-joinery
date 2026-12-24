@@ -714,12 +714,12 @@ export class ResizableGroup {
     const constraints = this.#constraints(panels)
     const current = this.#sizes.get(panel) ?? 0
     const target = toPercent(size, this.#axis, panel.element)
-    const last = index === panels.length - 1
-    const pivot: [number, number] = last ? [index - 1, index] : [index, index + 1]
     const c = constraints[index]!
-    if (c.collapsible && same(target, c.collapsedSize) && !same(current, target))
-      panel.expandedSize = current
-    this.#move(panels, pivot, {
+    const collapses = c.collapsible && same(target, c.collapsedSize)
+    if (collapses && !same(current, target)) panel.expandedSize = current
+    // The last panel has a boundary before it only.
+    const last = index === panels.length - 1
+    this.#move(panels, last ? [index - 1, index] : [index, index + 1], {
       delta: last ? current - target : target - current,
       trigger: 'imperative',
       complete: true,

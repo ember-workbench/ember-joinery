@@ -247,11 +247,9 @@ export class ColorScheme {
     element.style.colorScheme = scheme
     resume?.()
 
-    const previous = this.#applied
     this.#applied = scheme
-    if (previous !== undefined && previous !== scheme) {
-      for (const listener of this.#listeners) listener(scheme, this.preference)
-    }
+    if (!changed) return
+    for (const listener of this.#listeners) listener(scheme, this.preference)
   }
 
   /** What the element has of its own, for `#restore`. */

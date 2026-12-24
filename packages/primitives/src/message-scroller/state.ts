@@ -143,6 +143,11 @@ const sameVisibility = (a: MessageScrollerVisibilityState, b: MessageScrollerVis
   a.visibleMessageIds.length === b.visibleMessageIds.length &&
   a.visibleMessageIds.every((id, index) => id === b.visibleMessageIds[index])
 
+function waitForScroll(viewport: HTMLElement, top: number): void {
+  const token = waiter.beginAsync()
+  void scrollEnd(viewport, { top }).then(() => waiter.endAsync(token))
+}
+
 /**
  * One message scroller's state and behaviour: the provider makes one, and its parts register
  * their elements with it. It decides when to scroll (the opening position, following the end,
@@ -729,11 +734,8 @@ export class MessageScrollerState {
     // Upstream marks the scroll before it starts; after, an instant scroll's state is already
     // where it lands, so the button doesn't flash in for the frame before it.
     if (autoscrolling) this.#setAutoScrolling(true)
-    if (behavior === 'smooth') {
-      // A smooth scroll takes a while to start and to end: tests wait for both.
-      const token = waiter.beginAsync()
-      void scrollEnd(viewport, { top: next }).then(() => waiter.endAsync(token))
-    }
+    // A smooth scroll takes a while to start and to end: tests wait for both.
+    if (behavior === 'smooth') waitForScroll(viewport, next)
     this.#scheduleStateCommit()
   }
 
@@ -752,7 +754,7 @@ export class MessageScrollerState {
     const scrollTop = getElementScrollTop({
       align,
       element,
-      scrollMargin: keepPreviousPeek ? scrollMargin + this.#scrollPreviousItemPeek : scrollMargin,
+      scrollMargin: scrollMargin + (keepPreviousPeek ? this.#scrollPreviousItemPeek : 0),
       spacer: this.spacer,
       viewport,
     })
@@ -763,11 +765,16 @@ export class MessageScrollerState {
     // settles still keeps it in place; once it settles, the scroll handler re-captures the
     // first visible row.
     this.#prependRestore = { element, viewportTop: getElementViewportTop(element, viewport) }
-    this.#mode = keepPreviousPeek ? 'anchored-to-message' : 'settling-jump'
-    this.#streamingTurn = keepPreviousPeek ? element : null
+    this.#hold(keepPreviousPeek ? element : null)
     this.#scrollToPosition(scrollTop, { behavior })
     this.#scheduleVisibilitySync()
     return true
+  }
+
+  /** Holds an anchored turn in place while its reply grows, or lets a jump settle. */
+  #hold(turn: HTMLElement | null): void {
+    this.#mode = turn ? 'anchored-to-message' : 'settling-jump'
+    this.#streamingTurn = turn
   }
 
   #reanchorToAnchoredMessage(): boolean {

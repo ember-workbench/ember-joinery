@@ -1054,6 +1054,39 @@ function cleanCopy(node: Element): void {
   }
 }
 
+function mirrorPart(name: string): HTMLElement {
+  const element = document.createElement('div')
+  element.setAttribute(`data-jn-shell-mirror${name}`, '')
+  return element
+}
+
+/** The box of a mirror in the shell, with the part in it that turns the picture over. */
+function mirrorBox(root: HTMLElement): { box: HTMLElement; flip: HTMLElement } {
+  const box = mirrorPart('')
+  const flip = mirrorPart('-flip')
+  box.setAttribute('aria-hidden', 'true')
+  box.inert = true
+  box.append(flip)
+  // After the content in the document: a lookup by id finds the content first.
+  root.append(box)
+  return { box, flip }
+}
+
+/** Moves the copy with the content, or tells its scroll timeline how far the content can go. */
+function followScroll(copy: HTMLElement, content: HTMLElement, timeline: boolean): void {
+  if (timeline) {
+    const travel = String(content.scrollHeight - content.clientHeight)
+    copy.style.setProperty('--jn-shell-mirror-travel', travel)
+  } else copy.style.setProperty('transform', `translateY(${-content.scrollTop}px)`)
+}
+
+/** Whether a change of the content shows in its mirror. */
+function alters({ type, target, attributeName, oldValue }: MutationRecord): boolean {
+  if (type !== 'attributes') return true
+  const name = attributeName ?? ''
+  return !MIRROR_IGNORES.has(name) && (target as Element).getAttribute(name) !== oldValue
+}
+
 /**
  * The mirror rail: a copy of the content in a box in the strip, turned over at the page's edge.
  * Only real content of the document paints in the strip (not a fixed element, and not
@@ -1079,19 +1112,7 @@ export function mirrorContent(
   source?: Element,
   { atRest = false }: MirrorOptions = {},
 ): () => void {
-  const make = (tag: 'div', name: string) => {
-    const element = document.createElement(tag)
-    element.setAttribute(`data-jn-shell-mirror${name}`, '')
-    return element
-  }
-  const box = make('div', '')
-  const flip = make('div', '-flip')
-  box.setAttribute('aria-hidden', 'true')
-  box.inert = true
-  box.append(flip)
-  // After the content in the document: a lookup by id finds the content first.
-  root.append(box)
-
+  const { box, flip } = mirrorBox(root)
   if (source instanceof HTMLVideoElement || source instanceof HTMLImageElement) {
     const stop = mirrorMedia(root, box, source)
     return () => {
@@ -1100,19 +1121,11 @@ export function mirrorContent(
     }
   }
 
-  const copy = make('div', '-copy')
+  const copy = mirrorPart('-copy')
   flip.append(copy)
   const from = source ?? content
   const timeline = globalThis.CSS?.supports('animation-timeline: scroll()') ?? false
-  const follow = () => {
-    // How far the content can scroll: the scroll timeline moves the copy that far.
-    if (timeline) {
-      copy.style.setProperty(
-        '--jn-shell-mirror-travel',
-        String(content.scrollHeight - content.clientHeight),
-      )
-    } else copy.style.setProperty('transform', `translateY(${-content.scrollTop}px)`)
-  }
+  const follow = () => followScroll(copy, content, timeline)
   const clone = () => {
     // The copy has the padding of the scroll box, so each child is where the content has it.
     copy.style.setProperty('padding', source ? '0' : getComputedStyle(content).padding)
@@ -1140,10 +1153,6 @@ export function mirrorContent(
     if (shellMoves(root)) timer = setTimeout(cloneAtRest, MIRROR_DELAY)
     else clone()
   }
-  const alters = (mutation: MutationRecord) =>
-    mutation.type !== 'attributes' ||
-    (!MIRROR_IGNORES.has(mutation.attributeName ?? '') &&
-      (mutation.target as Element).getAttribute(mutation.attributeName ?? '') !== mutation.oldValue)
   const observer = new MutationObserver(mutations => {
     if (!mutations.some(alters)) return
     clearTimeout(timer)

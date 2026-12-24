@@ -100,6 +100,8 @@ export function getMessageScrollerVisibilityState({
     trackByLayout && rect
       ? rect.bottom > lineTop && rect.top < viewportRect.bottom
       : visibleMessageIds.has(messageId)
+  const hasReachedLine = (rect: DOMRect | null) =>
+    rect !== null && rect.top <= lineTop + SCROLL_POSITION_EPSILON * scale
   const visible: string[] = []
   let currentAnchorId: string | null = null
 
@@ -115,9 +117,7 @@ export function getMessageScrollerVisibilityState({
     // Current is the last anchor to have reached the reading line: the turn you scrolled to
     // wins over newer turns lower down, the previous turn peeking above the line has been
     // passed, and it stays current after its header scrolls out of the viewport.
-    if (anchor && rect && rect.top <= lineTop + SCROLL_POSITION_EPSILON * scale) {
-      currentAnchorId = messageId
-    }
+    if (anchor && hasReachedLine(rect)) currentAnchorId = messageId
   }
 
   if (visible.length === 0 && currentAnchorId === null) return EMPTY_VISIBILITY
