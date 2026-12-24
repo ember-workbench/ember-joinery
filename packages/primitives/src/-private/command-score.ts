@@ -51,89 +51,80 @@ const COUNT_GAPS_REGEXP = /[\\/_+.#"@[({&]/g
 const IS_SPACE_REGEXP = /[\s-]/
 const COUNT_SPACE_REGEXP = /[\s-]/g
 
-function commandScoreInner(
-  string: string,
-  abbreviation: string,
-  lowerString: string,
-  lowerAbbreviation: string,
-  stringIndex: number,
-  abbreviationIndex: number,
-  memoizedResults: Record<string, number>,
-): number {
+/** The two texts, as given and in lower case, and the scores worked out so far. */
+interface Match {
+  string: string
+  abbreviation: string
+  lowerString: string
+  lowerAbbreviation: string
+  memoized: Record<string, number>
+}
+
+/** Takes off for each break that a jump from `from` to `index` skips. */
+function skipBreaks(score: number, skipped: string, breaks: RegExp, from: number): number {
+  const count = skipped.match(breaks)
+  return count && from > 0 ? score * Math.pow(PENALTY_SKIPPED, count.length) : score
+}
+
+/** The score of what follows, once the search has jumped from `from` to a character at `index`. */
+function afterJump(score: number, string: string, from: number, index: number): number {
+  if (index === from) return score * SCORE_CONTINUE_MATCH
+  const before = string.charAt(index - 1)
+  const skipped = string.slice(from, index - 1)
+  if (IS_GAP_REGEXP.test(before)) {
+    return skipBreaks(score * SCORE_NON_SPACE_WORD_JUMP, skipped, COUNT_GAPS_REGEXP, from)
+  }
+  if (IS_SPACE_REGEXP.test(before)) {
+    return skipBreaks(score * SCORE_SPACE_WORD_JUMP, skipped, COUNT_SPACE_REGEXP, from)
+  }
+  const jumped = score * SCORE_CHARACTER_JUMP
+  return from > 0 ? jumped * Math.pow(PENALTY_SKIPPED, index - from) : jumped
+}
+
+/** Whether two characters of the search may be swapped at `index`, so the swap is scored too. */
+function maySwap(match: Match, score: number, index: number, abbreviationIndex: number): boolean {
+  const { abbreviation, lowerString, lowerAbbreviation } = match
+  // Not past the end of the search, which has fewer characters than it has in lower case (İ).
+  if (abbreviationIndex + 1 >= abbreviation.length) return false
+  const before = lowerString.charAt(index - 1)
+  const char = lowerAbbreviation.charAt(abbreviationIndex)
+  const next = lowerAbbreviation.charAt(abbreviationIndex + 1)
+  return (score < SCORE_TRANSPOSITION && before === next) || (next === char && before !== char)
+}
+
+function commandScoreInner(match: Match, stringIndex: number, abbreviationIndex: number): number {
+  const { string, abbreviation, lowerString, lowerAbbreviation, memoized } = match
   if (abbreviationIndex === abbreviation.length) {
     if (stringIndex === string.length) return SCORE_CONTINUE_MATCH
     return PENALTY_NOT_COMPLETE
   }
 
   const memoizeKey = `${stringIndex},${abbreviationIndex}`
-  const memoized = memoizedResults[memoizeKey]
-  if (memoized !== undefined) return memoized
+  const known = memoized[memoizeKey]
+  if (known !== undefined) return known
 
   const abbreviationChar = lowerAbbreviation.charAt(abbreviationIndex)
   let index = lowerString.indexOf(abbreviationChar, stringIndex)
   let highScore = 0
 
   while (index >= 0) {
-    let score = commandScoreInner(
-      string,
-      abbreviation,
-      lowerString,
-      lowerAbbreviation,
-      index + 1,
-      abbreviationIndex + 1,
-      memoizedResults,
-    )
+    let score = commandScoreInner(match, index + 1, abbreviationIndex + 1)
     if (score > highScore) {
-      if (index === stringIndex) {
-        score *= SCORE_CONTINUE_MATCH
-      } else if (IS_GAP_REGEXP.test(string.charAt(index - 1))) {
-        score *= SCORE_NON_SPACE_WORD_JUMP
-        const wordBreaks = string.slice(stringIndex, index - 1).match(COUNT_GAPS_REGEXP)
-        if (wordBreaks && stringIndex > 0) score *= Math.pow(PENALTY_SKIPPED, wordBreaks.length)
-      } else if (IS_SPACE_REGEXP.test(string.charAt(index - 1))) {
-        score *= SCORE_SPACE_WORD_JUMP
-        const spaceBreaks = string.slice(stringIndex, index - 1).match(COUNT_SPACE_REGEXP)
-        if (spaceBreaks && stringIndex > 0) score *= Math.pow(PENALTY_SKIPPED, spaceBreaks.length)
-      } else {
-        score *= SCORE_CHARACTER_JUMP
-        if (stringIndex > 0) score *= Math.pow(PENALTY_SKIPPED, index - stringIndex)
-      }
-
+      score = afterJump(score, string, stringIndex, index)
       if (string.charAt(index) !== abbreviation.charAt(abbreviationIndex)) {
         score *= PENALTY_CASE_MISMATCH
       }
     }
-
-    // Not past the end of the search, which has fewer characters than it has in lower case (İ).
-    const hasNext = abbreviationIndex + 1 < abbreviation.length
-    if (
-      hasNext &&
-      ((score < SCORE_TRANSPOSITION &&
-        lowerString.charAt(index - 1) === lowerAbbreviation.charAt(abbreviationIndex + 1)) ||
-        (lowerAbbreviation.charAt(abbreviationIndex + 1) ===
-          lowerAbbreviation.charAt(abbreviationIndex) &&
-          lowerString.charAt(index - 1) !== lowerAbbreviation.charAt(abbreviationIndex)))
-    ) {
-      const transposedScore = commandScoreInner(
-        string,
-        abbreviation,
-        lowerString,
-        lowerAbbreviation,
-        index + 1,
-        abbreviationIndex + 2,
-        memoizedResults,
-      )
-      if (transposedScore * SCORE_TRANSPOSITION > score) {
-        score = transposedScore * SCORE_TRANSPOSITION
-      }
+    if (maySwap(match, score, index, abbreviationIndex)) {
+      const swapped = commandScoreInner(match, index + 1, abbreviationIndex + 2)
+      score = Math.max(score, swapped * SCORE_TRANSPOSITION)
     }
-
-    if (score > highScore) highScore = score
+    highScore = Math.max(highScore, score)
 
     index = lowerString.indexOf(abbreviationChar, index + 1)
   }
 
-  memoizedResults[memoizeKey] = highScore
+  memoized[memoizeKey] = highScore
   return highScore
 }
 
@@ -153,13 +144,12 @@ export function commandScore(
   aliases?: readonly string[],
 ): number {
   const text = aliases && aliases.length > 0 ? `${string} ${aliases.join(' ')}` : string
-  return commandScoreInner(
-    text,
+  const match: Match = {
+    string: text,
     abbreviation,
-    formatInput(text),
-    formatInput(abbreviation),
-    0,
-    0,
-    {},
-  )
+    lowerString: formatInput(text),
+    lowerAbbreviation: formatInput(abbreviation),
+    memoized: {},
+  }
+  return commandScoreInner(match, 0, 0)
 }
