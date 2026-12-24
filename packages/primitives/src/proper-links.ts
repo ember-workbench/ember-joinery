@@ -48,7 +48,7 @@ export function shouldHandle(
 ): boolean {
   if (!anchor?.href) return false
   if (anchor.target) return false
-  if (anchor.rel === 'external') return false
+  if (/(?:^|\s)external(?:\s|$)/i.test(anchor.rel)) return false
   if (anchor.hasAttribute('download')) return false
   if (event.button !== 0) return false
   if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return false
@@ -85,8 +85,9 @@ export function handleLink(
   const rootURL = router.rootURL ?? '/'
   const root = rootURL.endsWith('/') ? rootURL : `${rootURL}/`
   // A path outside the app (served from the same origin by something else) is the browser's.
-  if (fullPath !== root.slice(0, -1) && !fullPath.startsWith(root)) return false
-  const appPath = fullPath.slice(root.length)
+  const isRoot = url.pathname === root.slice(0, -1)
+  if (!isRoot && !fullPath.startsWith(root)) return false
+  const appPath = fullPath.slice(isRoot ? url.pathname.length : root.length)
 
   let routed: unknown
   try {

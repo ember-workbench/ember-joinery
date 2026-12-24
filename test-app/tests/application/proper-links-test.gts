@@ -3,9 +3,11 @@ import { setupApplicationTest } from 'test-app/tests/helpers'
 import { currentURL, visit } from '@ember/test-helpers'
 import EmberRouter from '@ember/routing/router'
 import Route from '@ember/routing/route'
+import type RouterService from '@ember/routing/router-service'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import {
   getAnchor,
+  handleLink,
   properLinks,
   setupProperLinks,
   shouldHandle,
@@ -204,6 +206,42 @@ module('Application | primitives | proper-links', function (hooks) {
     check(false, '/foo', 'https://elsewhere.example/foo')
     assert.false(shouldHandle('https://example.com/', undefined, new MouseEvent('click')))
     await a11yAudit()
+  })
+
+  test('shouldHandle: rel="external" beside other words is the browser’s too', function (assert) {
+    const anchor = document.createElement('a')
+    anchor.href = '/bar'
+    const click = new MouseEvent('click')
+    for (const rel of ['external', 'external noopener', 'nofollow External']) {
+      anchor.rel = rel
+      assert.false(shouldHandle(location.href, anchor, click), rel)
+    }
+    anchor.rel = 'noopener'
+    assert.true(shouldHandle(location.href, anchor, click), 'another word is not external')
+  })
+
+  test('handleLink: each path at and below the rootURL is the app’s', function (assert) {
+    const seen: string[] = []
+    const router = {
+      rootURL: '/app/',
+      recognize: (path: string) => seen.push(`recognize ${path}`),
+      transitionTo: (path: string) => seen.push(`go ${path}`),
+    } as unknown as RouterService
+    const follow = (href: string) => {
+      const anchor = document.createElement('a')
+      anchor.href = href
+      seen.length = 0
+      const handled = handleLink(router, anchor, new MouseEvent('click', { cancelable: true }))
+      return `${handled} ${seen.join(', ')}`.trim()
+    }
+    assert.deepEqual(['/app', '/app?tab=1', '/app/', '/app/a?b=1#c', '/apple', '/'].map(follow), [
+      'true recognize /app/, go /',
+      'true recognize /app/?tab=1, go /?tab=1',
+      'true recognize /app/, go /',
+      'true recognize /app/a?b=1#c, go /a?b=1#c',
+      'false',
+      'false',
+    ])
   })
 
   test('getAnchor finds the link around what was clicked', async function (assert) {
