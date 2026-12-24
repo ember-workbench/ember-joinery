@@ -13,8 +13,8 @@ const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})/
 
 /**
  * The calendar day a value stands for, as a local `Date` at midnight: from a `Date`, or from a
- * string starting with `YYYY-MM-DD` (the time, if any, is ignored). Anything else is
- * `undefined`.
+ * string starting with `YYYY-MM-DD` (the time, if any, is ignored). Anything else, and a day
+ * the calendar doesn't have (`2026-02-31`), is `undefined`.
  */
 export function toDate(value: unknown): Date | undefined {
   if (value instanceof Date) {
@@ -24,9 +24,17 @@ export function toDate(value: unknown): Date | undefined {
   }
   if (isString(value)) {
     const match = ISO_DATE.exec(value)
-    if (match) return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+    if (match) return existingDay(Number(match[1]), Number(match[2]), Number(match[3]))
   }
   return undefined
+}
+
+/** The day, or `undefined` for one the calendar doesn't have (February 31). */
+function existingDay(year: number, month: number, day: number): Date | undefined {
+  const date = new Date(year, month - 1, day)
+  const exists =
+    date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day
+  return exists ? date : undefined
 }
 
 /** A local `Date` as `YYYY-MM-DD`, the form the harnesses and `data-test-jn-value` use. */
