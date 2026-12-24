@@ -104,12 +104,15 @@ function commandScoreInner(
       }
     }
 
+    // Not past the end of the search, which has fewer characters than it has in lower case (İ).
+    const hasNext = abbreviationIndex + 1 < abbreviation.length
     if (
-      (score < SCORE_TRANSPOSITION &&
+      hasNext &&
+      ((score < SCORE_TRANSPOSITION &&
         lowerString.charAt(index - 1) === lowerAbbreviation.charAt(abbreviationIndex + 1)) ||
-      (lowerAbbreviation.charAt(abbreviationIndex + 1) ===
-        lowerAbbreviation.charAt(abbreviationIndex) &&
-        lowerString.charAt(index - 1) !== lowerAbbreviation.charAt(abbreviationIndex))
+        (lowerAbbreviation.charAt(abbreviationIndex + 1) ===
+          lowerAbbreviation.charAt(abbreviationIndex) &&
+          lowerString.charAt(index - 1) !== lowerAbbreviation.charAt(abbreviationIndex)))
     ) {
       const transposedScore = commandScoreInner(
         string,
