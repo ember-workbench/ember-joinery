@@ -105,6 +105,10 @@ const CARTESIAN = {
     series: [series('bar', 'a'), series('bar', 'b')],
   },
   'bars with a greatest size': { maxBarSize: 12 },
+  "a bar's own greatest size": {
+    maxBarSize: 12,
+    series: [series('bar', 'a', { maxBarSize: 6 }), series('bar', 'b')],
+  },
   'thin bars': { width: 80, series: [series('bar', 'a'), series('bar', 'b')] },
   'stacked bars': { series: stacked },
   'stacked bars, by sign': { series: stacked, stackOffset: 'sign' },

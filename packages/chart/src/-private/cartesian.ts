@@ -805,14 +805,6 @@ export function cartesianGeometry(input: CartesianInput): CartesianGeometry {
     if (!slots.some(slot => slot.key === key))
       slots.push({ key, barSize: bar.barSize ?? input.barSize })
   }
-  const positions = barPositions(
-    bandSize,
-    slots,
-    input.barGap,
-    input.barCategoryGap,
-    input.maxBarSize,
-  )
-
   const series = input.series.map((settings): SeriesGeometry => {
     const stacked = stacks.get(settings.id)
     const seriesBase = baseValueOf(domain, settings.baseValue)
@@ -821,6 +813,13 @@ export function cartesianGeometry(input: CartesianInput): CartesianGeometry {
         settings.stackId !== undefined && settings.stackId !== null
           ? `stack:${settings.stackId}`
           : `bar:${settings.id}`
+      const positions = barPositions(
+        bandSize,
+        slots,
+        input.barGap,
+        input.barCategoryGap,
+        settings.maxBarSize ?? input.maxBarSize,
+      )
       const position = positions[slots.findIndex(slot => slot.key === key)]
       const bars: BarRectangle[] = []
       if (!settings.hide && position) {
@@ -942,6 +941,15 @@ export function activeIndexAt(
     if (Math.abs(tick.coordinate - position) < Math.abs(best.coordinate - position)) best = tick
   }
   return best.index
+}
+
+/**
+ * The row an arrow key moves to from `current`, or null where there is none. From a row that is
+ * gone, as the chart has fewer rows than before, it is the last row.
+ */
+export function steppedIndex(current: number, step: number, count: number): number | null {
+  const next = current < count ? current + step : count - 1
+  return next >= 0 && next < count ? next : null
 }
 
 /** recharts' `getTooltipTranslateXY`: where the tooltip box goes on one axis. */

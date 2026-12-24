@@ -24,6 +24,7 @@ import { PartRegistry } from '@ember-joinery/primitives/part-registry'
 import {
   cartesianGeometry,
   defaultAxis,
+  steppedIndex,
   tooltipTranslate,
   tooltipTransition,
   valueOf,
@@ -1674,9 +1675,9 @@ export default class CartesianChart
     // 'left-to-right'), so its ArrowRight goes up to the previous row; Joinery's goes down to
     // the next, as in a horizontal chart. The guide's Keyboard interactions section says so.
     const direction = categoryAxis?.reversed ? -1 : 1
-    const next = current + (key === 'ArrowRight' ? 1 : -1) * direction
-    const count = geometry?.categoryTicks.length ?? 0
-    if (next < 0 || next >= count) return
+    const step = (key === 'ArrowRight' ? 1 : -1) * direction
+    const next = steppedIndex(current, step, geometry?.categoryTicks.length ?? 0)
+    if (next === null) return
     this.pointer = null
     this.keyboardIndex = next
     this.keyboardActive = true

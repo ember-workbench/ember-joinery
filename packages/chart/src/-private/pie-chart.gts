@@ -18,7 +18,7 @@ import { modifier } from 'ember-modifier'
 import type { ComponentLike, WithBoundArgs } from '@glint/template'
 import { idFor } from '@ember-joinery/primitives/id'
 import { PartRegistry } from '@ember-joinery/primitives/part-registry'
-import { defaultAxis, plotArea, valueOf, type Box, type Margin } from './cartesian.ts'
+import { defaultAxis, plotArea, steppedIndex, valueOf, type Box, type Margin } from './cartesian.ts'
 import { legendStyleFor, observeSize, tooltipStyleFor } from './cartesian-chart.gts'
 import { linePath } from './paths.ts'
 import {
@@ -962,8 +962,8 @@ export default class PieChart extends Component<PieChartSignature> implements Ch
       this.keyboardActive = !this.keyboardActive
       return
     }
-    const next = current + (key === 'ArrowRight' ? 1 : -1)
-    if (next < 0 || next >= this.items.length) return
+    const next = steppedIndex(current, key === 'ArrowRight' ? 1 : -1, this.items.length)
+    if (next === null) return
     this.pointerItem = null
     this.keyboardIndex = next
     this.keyboardActive = true

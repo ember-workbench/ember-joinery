@@ -20,6 +20,7 @@ import { idFor } from '@ember-joinery/primitives/id'
 import { resizeObserver } from '@ember-joinery/primitives/resize-observer'
 import { PartRegistry } from '@ember-joinery/primitives/part-registry'
 import {
+  steppedIndex,
   tooltipTranslate,
   tooltipTransition,
   valueOf,
@@ -762,11 +763,21 @@ const Surface: TOC<SurfaceSignature> = <template>
     {{#if @chart.legendPart}}
       <div class="recharts-legend-wrapper" style={{@chart.legendStyle}} {{@chart.measureLegend}}>
         {{#let @chart.legendContent as |Content|}}
-          <Content
-            @payload={{@chart.legendPayload}}
-            @verticalAlign={{@chart.legendVerticalAlign}}
-            @config={{@chart.args.config}}
-          />
+          {{! The legend's @class goes to its content only when given (see the cartesian chart). }}
+          {{#if @chart.legendPart.args.class}}
+            <Content
+              @payload={{@chart.legendPayload}}
+              @verticalAlign={{@chart.legendVerticalAlign}}
+              @config={{@chart.args.config}}
+              @class={{@chart.legendPart.args.class}}
+            />
+          {{else}}
+            <Content
+              @payload={{@chart.legendPayload}}
+              @verticalAlign={{@chart.legendVerticalAlign}}
+              @config={{@chart.args.config}}
+            />
+          {{/if}}
         {{/let}}
       </div>
     {{/if}}
@@ -1796,9 +1807,9 @@ export default class PolarChart extends Component<PolarChartSignature> implement
     }
     // ArrowRight moves to the next row and ArrowLeft to the previous one, as recharts 3 does
     // in a polar chart (its direction there is always left to right).
-    const next = current + (key === 'ArrowRight' ? 1 : -1)
     const count = this.geometry?.tooltipTicks.length ?? 0
-    if (next < 0 || next >= count) return
+    const next = steppedIndex(current, key === 'ArrowRight' ? 1 : -1, count)
+    if (next === null) return
     this.pointer = null
     this.keyboardIndex = next
     this.keyboardActive = true
