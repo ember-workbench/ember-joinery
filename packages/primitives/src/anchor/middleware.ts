@@ -76,18 +76,13 @@ export function originFor(
   const width = hidden ? 0 : arrowSize.width
   const height = hidden ? 0 : arrowSize.height
   const noArrow = { start: '0%', center: '50%', end: '100%' }[align] ?? '50%'
-  const arrowX = `${(arrow?.x ?? 0) + width / 2}px`
-  const arrowY = `${(arrow?.y ?? 0) + height / 2}px`
-  switch (side) {
-    case 'top':
-      return { x: hidden ? noArrow : arrowX, y: `${floatingSize.height + height}px` }
-    case 'right':
-      return { x: `${-height}px`, y: hidden ? noArrow : arrowY }
-    case 'left':
-      return { x: `${floatingSize.width + height}px`, y: hidden ? noArrow : arrowY }
-    default:
-      return { x: hidden ? noArrow : arrowX, y: `${-height}px` }
-  }
+  const vertical = side !== 'right' && side !== 'left'
+  const tip = vertical ? (arrow?.x ?? 0) + width / 2 : (arrow?.y ?? 0) + height / 2
+  const along = hidden ? noArrow : `${tip}px`
+  let away = -height
+  if (side === 'top') away = floatingSize.height + height
+  else if (side === 'left') away = floatingSize.width + height
+  return vertical ? { x: along, y: `${away}px` } : { x: `${away}px`, y: along }
 }
 
 /**

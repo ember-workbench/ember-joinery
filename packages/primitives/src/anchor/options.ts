@@ -121,43 +121,58 @@ export function isVertical(side: Side): boolean {
   return side === 'top' || side === 'bottom'
 }
 
-export function resolve(options: AnchorOptions): ResolvedOptions {
-  const [placedSide, placedAlign] = sideAndAlign(options.placement ?? 'bottom')
-  const side = options.side ?? placedSide
-  const align = options.align ?? placedAlign
-
-  let mainAxis = options.sideOffset ?? 0
-  let rawCrossAxis = 0
-  let alignmentAxis: number | null = options.alignOffset ?? null
+/** The offset as Floating UI's `offset()` takes it: the options', over Radix's arguments. */
+function offsetAxesOf(options: AnchorOptions): ResolvedOptions['offsetAxes'] {
+  const mainAxis = options.sideOffset ?? 0
+  const alignmentAxis = options.alignOffset ?? null
   const given = options.offsetOptions
-  if (isNumber(given)) {
-    mainAxis = given
-  } else if (given && isObject(given) && !isFunction(given)) {
-    mainAxis = given.mainAxis ?? mainAxis
-    rawCrossAxis = given.crossAxis ?? 0
-    alignmentAxis = given.alignmentAxis ?? alignmentAxis
+  if (isNumber(given)) return { mainAxis: given, crossAxis: 0, alignmentAxis }
+  if (!given || !isObject(given) || isFunction(given)) {
+    return { mainAxis, crossAxis: 0, alignmentAxis }
   }
-  // Floating UI's rule: for start and end, alignmentAxis replaces crossAxis, and counts from
-  // the aligned edge, so it is negated for end.
-  const crossAxis =
-    align !== 'center' && isNumber(alignmentAxis)
-      ? align === 'end'
-        ? -alignmentAxis
-        : alignmentAxis
-      : rawCrossAxis
-
   return {
-    side,
-    align,
-    mainAxis,
-    crossAxis,
-    offsetAxes: { mainAxis, crossAxis: rawCrossAxis, alignmentAxis },
-    strategy: options.strategy ?? 'fixed',
+    mainAxis: given.mainAxis ?? mainAxis,
+    crossAxis: given.crossAxis ?? 0,
+    alignmentAxis: given.alignmentAxis ?? alignmentAxis,
+  }
+}
+
+/**
+ * Floating UI's rule: for start and end, alignmentAxis replaces crossAxis, and counts from the
+ * aligned edge, so it is negated for end.
+ */
+function crossAxisFor(align: Align, axes: ResolvedOptions['offsetAxes']): number {
+  const { crossAxis, alignmentAxis } = axes
+  if (align === 'center' || !isNumber(alignmentAxis)) return crossAxis
+  return align === 'end' ? -alignmentAxis : alignmentAxis
+}
+
+type Collisions = 'avoidCollisions' | 'padding' | 'flipOptions' | 'shiftOptions' | 'sticky'
+
+function resolveCollisions(options: AnchorOptions): Pick<ResolvedOptions, Collisions> {
+  return {
     avoidCollisions: options.avoidCollisions ?? true,
     padding: options.collisionPadding ?? 0,
     flipOptions: options.flipOptions ?? {},
     shiftOptions: options.shiftOptions ?? {},
     sticky: options.sticky ?? 'always',
+  }
+}
+
+export function resolve(options: AnchorOptions): ResolvedOptions {
+  const [placedSide, placedAlign] = sideAndAlign(options.placement ?? 'bottom')
+  const align = options.align ?? placedAlign
+  const offsetAxes = offsetAxesOf(options)
+  const given = options.offsetOptions
+
+  return {
+    side: options.side ?? placedSide,
+    align,
+    mainAxis: offsetAxes.mainAxis,
+    crossAxis: crossAxisFor(align, offsetAxes),
+    offsetAxes,
+    strategy: options.strategy ?? 'fixed',
+    ...resolveCollisions(options),
     hide: options.hideWhenDetached ?? true,
     hideOptions: options.hideOptions ?? {},
     arrow: options.arrow ?? null,
@@ -174,28 +189,27 @@ function hasPadding(padding: Padding | undefined): boolean {
   return Object.values(padding).some(value => isNumber(value) && value !== 0)
 }
 
+/** The `flipOptions` that `position-try-fallbacks` can say. */
+const CSS_FLIP_OPTIONS = ['mainAxis', 'crossAxis', 'flipAlignment']
+
+/** Whether Floating UI's options have a padding, or anything but the names in `known`. */
+function hasMoreThan(options: { padding?: unknown }, known: readonly string[]): boolean {
+  if (hasPadding(options.padding as Padding | undefined)) return true
+  return Object.keys(options).some(name => name !== 'padding' && !known.includes(name))
+}
+
 /** The Floating UI settings CSS anchor positioning has no equivalent for. */
 function needsFloatingUI(reference: Element | VirtualElement, resolved: ResolvedOptions): boolean {
   if (!(reference instanceof Element)) return true
   if (resolved.middleware.length || resolved.offset) return true
   // CSS centres the margin box, so a cross-axis shift of a centred element can't be a margin.
   if (resolved.align === 'center' && resolved.crossAxis !== 0) return true
-  if (hasPadding(resolved.padding)) return true
-  const {
-    padding: flipPadding,
-    mainAxis,
-    crossAxis,
-    flipAlignment,
-    ...flipRest
-  } = resolved.flipOptions
-  void mainAxis
-  void crossAxis
-  void flipAlignment
-  if (hasPadding(flipPadding as Padding | undefined) || Object.keys(flipRest).length) return true
-  const { padding: shiftPadding, ...shiftRest } = resolved.shiftOptions
-  if (hasPadding(shiftPadding as Padding | undefined) || Object.keys(shiftRest).length) return true
-  if (Object.keys(resolved.hideOptions).length) return true
-  return false
+  return (
+    hasPadding(resolved.padding) ||
+    hasMoreThan(resolved.flipOptions, CSS_FLIP_OPTIONS) ||
+    hasMoreThan(resolved.shiftOptions, []) ||
+    Object.keys(resolved.hideOptions).length > 0
+  )
 }
 
 declare global {
