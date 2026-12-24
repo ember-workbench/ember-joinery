@@ -317,12 +317,14 @@ function measurePlacement(
   let align: Align = resolved.align
   if (align !== 'center') {
     // The edge it lines up with: a fallback may have flipped the alignment.
+    // An offset along the side counts from that edge, inward, before and after a flip.
+    const inward = align === 'end' ? -resolved.crossAxis : resolved.crossAxis
     const nearStart = vertical
-      ? Math.abs(floating.left - reference.left)
-      : Math.abs(floating.top - reference.top)
+      ? Math.abs(floating.left - reference.left - inward)
+      : Math.abs(floating.top - reference.top - inward)
     const nearEnd = vertical
-      ? Math.abs(floating.right - reference.right)
-      : Math.abs(floating.bottom - reference.bottom)
+      ? Math.abs(floating.right - reference.right + inward)
+      : Math.abs(floating.bottom - reference.bottom + inward)
     if (nearStart !== nearEnd) {
       // For top and bottom, the physical start (left) is the logical end in RTL.
       const physicalStart = nearStart < nearEnd
