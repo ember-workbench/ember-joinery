@@ -16,6 +16,7 @@ import Button from './button.gts'
 import Icon, { type IconNode } from './icon.gts'
 import Sheet from './sheet.gts'
 import { messages } from '../messages.ts'
+import { savedInCookie } from '../-private/cookie.ts'
 import { Provide } from '@ember-joinery/primitives/dom-context'
 import {
   ShellToolbarHost,
@@ -76,20 +77,8 @@ export function inspectorStateFromCookie(
   cookieName: string = INSPECTOR_COOKIE_NAME,
   doc: Document | undefined = isUndefined(globalThis.document) ? undefined : document,
 ): InspectorState {
-  const prefix = `${cookieName}=`
-  const entry = doc?.cookie
-    .split(';')
-    .map(cookie => cookie.trim())
-    .find(cookie => cookie.startsWith(prefix))
-  if (entry === undefined) return {}
-  let saved: Record<string, unknown>
-  try {
-    saved = JSON.parse(decodeURIComponent(entry.slice(prefix.length))) as Record<string, unknown>
-  } catch {
-    return {}
-  }
   const state: InspectorState = {}
-  const { open, width } = saved ?? {}
+  const { open, width } = savedInCookie(cookieName, doc)
   if (isBoolean(open)) state.open = open
   if (isNumber(width) && Number.isFinite(width) && width > 0) state.width = width
   return state
@@ -423,16 +412,20 @@ export default class Inspector extends Component<InspectorSignature> {
     return getComputedStyle(element).direction === 'rtl'
   }
 
+  /** The width a key on the resize handle asks for, or `undefined` for another key. */
+  #widthFor(key: string, from: number, wider: string): number | undefined {
+    if (key === 'Home') return this.minWidth
+    if (key === 'End') return this.maxWidth
+    if (key !== 'ArrowLeft' && key !== 'ArrowRight') return undefined
+    return from + (key === wider ? STEP : -STEP)
+  }
+
   /** The arrow keys, Home and End on the resize handle. The pane is at the inline end. */
   onSeparatorKeyDown = (event: KeyboardEvent): void => {
     const from = this.paneWidth ?? this.#pane?.offsetWidth ?? this.minWidth
     const wider = this.#isRtl(event.currentTarget as Element) ? 'ArrowRight' : 'ArrowLeft'
-    let width: number
-    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-      width = from + (event.key === wider ? STEP : -STEP)
-    } else if (event.key === 'Home') width = this.minWidth
-    else if (event.key === 'End') width = this.maxWidth
-    else return
+    const width = this.#widthFor(event.key, from, wider)
+    if (width === undefined) return
     event.preventDefault()
     this.width = this.#clamp(width)
     this.#save()
