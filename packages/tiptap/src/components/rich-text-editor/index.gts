@@ -126,6 +126,9 @@ function isEmptyDoc(state: EditorState): boolean {
 
 const isEmptyParagraph = (node: JSONContent) => node.type === 'paragraph' && !node.content?.length
 
+/** The value of an ARIA attribute that is `true`, or not there. */
+const trueWhen = (on: boolean | undefined): 'true' | undefined => (on ? 'true' : undefined)
+
 const isBlank = (value: unknown) => value === null || value === undefined || value === ''
 
 /**
@@ -340,7 +343,7 @@ export default class RichTextEditor extends Component<RichTextEditorSignature> {
     <div
       class="jn-rich-text-editor jn-input-group group/input-group"
       data-slot="rich-text-editor"
-      data-disabled={{if @disabled "true"}}
+      data-disabled={{trueWhen @disabled}}
       data-test-jn="rich-text-editor"
       data-test-jn-name={{@name}}
       ...attributes
@@ -391,10 +394,10 @@ export default class RichTextEditor extends Component<RichTextEditorSignature> {
           aria-label={{@label}}
           aria-labelledby={{@labelledBy}}
           aria-describedby={{@describedBy}}
-          aria-invalid={{if @invalid "true"}}
-          aria-required={{if @required "true"}}
-          aria-readonly={{if @readonly "true"}}
-          aria-disabled={{if @disabled "true"}}
+          aria-invalid={{trueWhen @invalid}}
+          aria-required={{trueWhen @required}}
+          aria-readonly={{trueWhen @readonly}}
+          aria-disabled={{trueWhen @disabled}}
           aria-placeholder={{@placeholder}}
           data-placeholder={{@placeholder}}
           data-slot="input-group-control"

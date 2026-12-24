@@ -295,6 +295,24 @@ const ToolbarSeparator: TOC<{ Element: HTMLElement }> = <template>
   />
 </template>
 
+/** The tools of `@toolbar` in their groups, with a Separator between two groups. */
+const DefaultTools: TOC<{ Args: { toolbar: RichTextToolbar } }> = <template>
+  {{#each @toolbar.groups as |group index|}}
+    {{#if index}}
+      <ToolbarSeparator />
+    {{/if}}
+    {{#if group.tools}}
+      <ToolbarGroup>
+        {{#each group.tools as |name|}}
+          <Tool @toolbar={{@toolbar}} @name={{name}} />
+        {{/each}}
+      </ToolbarGroup>
+    {{else}}
+      <BlockTypeTool @toolbar={{@toolbar}} />
+    {{/if}}
+  {{/each}}
+</template>
+
 /** One tool, bound to its toolbar. */
 export type RichTextToolPart = WithBoundArgs<typeof Tool, 'toolbar' | 'name'>
 
@@ -442,20 +460,7 @@ export default class RichTextToolbar extends Component<RichTextToolbarSignature>
             )
           }}
         {{else}}
-          {{#each this.groups as |group index|}}
-            {{#if index}}
-              <ToolbarSeparator />
-            {{/if}}
-            {{#if group.tools}}
-              <ToolbarGroup>
-                {{#each group.tools as |name|}}
-                  <Tool @toolbar={{this}} @name={{name}} />
-                {{/each}}
-              </ToolbarGroup>
-            {{else}}
-              <BlockTypeTool @toolbar={{this}} />
-            {{/if}}
-          {{/each}}
+          <DefaultTools @toolbar={{this}} />
         {{/if}}
       </div>
     {{/if}}
