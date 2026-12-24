@@ -27,6 +27,7 @@ import {
   TEXT_DY,
   mathSign,
   path,
+  percentIn,
   pointOnRing,
   polarLabelOf,
   polarToCartesian,
@@ -43,27 +44,14 @@ function isNumber(value: unknown): value is number {
   return Number.isFinite(value)
 }
 
-/**
- * recharts' `getPercentValue`: a percentage of `total` (`'80%'`), or a number as is. With
- * `validate`, never more than `total`. It multiplies before it divides, as recharts does, so the
- * radii come out as recharts' do to the last digit.
- */
+/** recharts' `getPercentValue`; what is no finite number or text is the fallback. */
 export function percentValue(
   value: number | string | undefined | null,
   total: number,
   fallback = 0,
   validate = false,
 ): number {
-  if (!isString(value) && !isNumber(value)) return fallback
-  let result: number
-  if (isString(value) && value.includes('%')) {
-    result = (total * parseFloat(value.slice(0, value.indexOf('%')))) / 100
-  } else {
-    result = +value
-  }
-  if (Number.isNaN(result)) result = fallback
-  if (validate && result > total) result = total
-  return result
+  return isString(value) || isNumber(value) ? percentIn(value, total, fallback, validate) : fallback
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -960,6 +948,19 @@ function polygonSegmentPath(points: readonly PolarPoint[]): string {
   )
 }
 
+/** The runs of points that are numbers; the last one is empty where the last point is not one. */
+function unbrokenSegments(
+  points: readonly { x: number | null; y: number | null }[],
+): PolarPoint[][] {
+  const segments: PolarPoint[][] = [[]]
+  for (const point of points) {
+    const last = segments[segments.length - 1]!
+    if (isPoint(point)) last.push(point)
+    else if (last.length) segments.push([])
+  }
+  return segments
+}
+
 /**
  * recharts' `Polygon` path through `points`, back to the first and closed. A point that isn't a
  * number breaks the outline, unless `connectNulls` joins over it.
@@ -970,12 +971,7 @@ export function polygonPath(
 ): string | null {
   const [first] = points
   if (!first) return null
-  const segments: PolarPoint[][] = [[]]
-  for (const point of points) {
-    const last = segments[segments.length - 1]!
-    if (isPoint(point)) last.push(point)
-    else if (last.length) segments.push([])
-  }
+  const segments = unbrokenSegments(points)
   if (isPoint(first)) segments[segments.length - 1]!.push(first)
   if (!segments[segments.length - 1]!.length) segments.pop()
   const drawn = connectNulls ? [segments.flat()] : segments

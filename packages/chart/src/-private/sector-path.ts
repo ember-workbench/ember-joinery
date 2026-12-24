@@ -242,3 +242,25 @@ function angleBetween(angle: number, start: number, end: number): number | null 
   while (turned < low) turned += 360
   return turned >= low && turned <= high ? turned : null
 }
+
+/** The number a value stands for: a percentage of `total`, or itself. */
+function numberIn(value: number | string, total: number): number {
+  if (!isString(value) || !value.includes('%')) return +value
+  return (total * parseFloat(value.slice(0, value.indexOf('%')))) / 100
+}
+
+/**
+ * recharts' `getPercentValue`: a percentage of `total` (`'80%'`), or a number as is. With
+ * `validate`, never more than `total`. It multiplies before it divides, as recharts does, so the
+ * radii come out as recharts' do to the last digit.
+ */
+export function percentIn(
+  value: number | string,
+  total: number,
+  fallback: number,
+  validate: boolean,
+): number {
+  const number = numberIn(value, total)
+  const result = Number.isNaN(number) ? fallback : number
+  return validate && result > total ? total : result
+}

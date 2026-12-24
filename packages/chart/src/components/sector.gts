@@ -1,5 +1,6 @@
 import Component from '@glimmer/component'
 import { sectorD } from '../-private/polar.ts'
+import { withDefaults } from '../-private/chart-shared.ts'
 import type { SectorProps } from '../-private/parts.gts'
 
 export interface SectorSignature {
@@ -24,6 +25,16 @@ export interface SectorSignature {
   Element: Element
 }
 
+const NO_SECTOR = {
+  cx: 0,
+  cy: 0,
+  innerRadius: 0,
+  outerRadius: 0,
+  startAngle: 0,
+  endAngle: 0,
+  cornerRadius: 0 as number | string,
+}
+
 /**
  * A pie's sector: recharts' `Sector`. A pie draws each of its sectors with one; draw one
  * yourself in a pie's `@shape`, given the props it is handed, and override any of them:
@@ -36,16 +47,7 @@ export interface SectorSignature {
  */
 export default class Sector extends Component<SectorSignature> {
   get geometry() {
-    const props = this.args.props ?? {}
-    return {
-      cx: this.args.cx ?? props.cx ?? 0,
-      cy: this.args.cy ?? props.cy ?? 0,
-      innerRadius: this.args.innerRadius ?? props.innerRadius ?? 0,
-      outerRadius: this.args.outerRadius ?? props.outerRadius ?? 0,
-      startAngle: this.args.startAngle ?? props.startAngle ?? 0,
-      endAngle: this.args.endAngle ?? props.endAngle ?? 0,
-      cornerRadius: this.args.cornerRadius ?? props.cornerRadius ?? 0,
-    }
+    return withDefaults(this.args, withDefaults(this.args.props ?? {}, NO_SECTOR))
   }
 
   get d(): string | null {

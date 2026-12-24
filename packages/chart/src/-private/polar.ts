@@ -12,6 +12,7 @@ import { isFunction, isNumber, isString } from '@sindresorhus/is'
 import { valueOf, type DataKey } from './cartesian.ts'
 import {
   mathSign,
+  percentIn,
   pointOnRing,
   polarLabelOf,
   polarToCartesian,
@@ -22,26 +23,14 @@ import {
   type Ring,
 } from './sector-path.ts'
 
-/**
- * recharts' `getPercentValue`: a percentage of `total` (`'80%'`), or a number as is. With
- * `validate`, a value over the total is the total.
- */
+/** recharts' `getPercentValue`; what is no number or text is the fallback. */
 export function percentOf(
   value: number | string | undefined | null,
   total: number,
   fallback = 0,
   validate = false,
 ): number {
-  if (!isNumber(value) && !isString(value)) return fallback
-  let result: number
-  if (isString(value) && value.includes('%')) {
-    result = (total * parseFloat(value.slice(0, value.indexOf('%')))) / 100
-  } else {
-    result = +value
-  }
-  if (Number.isNaN(result)) result = fallback
-  if (validate && result > total) result = total
-  return result
+  return isString(value) || isNumber(value) ? percentIn(value, total, fallback, validate) : fallback
 }
 
 // ---------------------------------------------------------------------------------------------

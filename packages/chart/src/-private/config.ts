@@ -1,8 +1,10 @@
 /*
  * Reading a chart's config, as shadcn's chart.tsx reads it.
  */
-import { isObject, isString } from '@sindresorhus/is'
-import type { ChartConfig, ChartConfigItem } from '../types.ts'
+import { isFunction, isObject, isString } from '@sindresorhus/is'
+import type { ComponentLike } from '@glint/template'
+import type { IconNode } from '@ember-joinery/ember/components/icon'
+import type { ChartConfig, ChartConfigItem, ChartIcon, DataKey } from '../types.ts'
 
 /** The string at `key` in a record, if it has one. */
 function stringAt(record: unknown, key: string): string | undefined {
@@ -35,4 +37,21 @@ export function cssValue(value: unknown): string | undefined {
   if (value === undefined || value === null) return undefined
   const text = String(value)
   return /[;{}<>"\\]/.test(text) ? undefined : text
+}
+
+/** An item's data key, unless it is a function, which names nothing. */
+export function dataKeyOf(item: { dataKey?: DataKey } | undefined): string | number | undefined {
+  const dataKey = item?.dataKey
+  return isFunction(dataKey) ? undefined : dataKey
+}
+
+/** A config's icon, as what draws it: an `Icon` its node, or the caller's component. */
+export function iconParts(icon: ChartIcon | undefined): {
+  iconNode?: IconNode
+  iconComponent?: ComponentLike<{ Element: Element }>
+} {
+  if (!icon) return {}
+  return Array.isArray(icon)
+    ? { iconNode: icon as IconNode }
+    : { iconComponent: icon as ComponentLike<{ Element: Element }> }
 }
