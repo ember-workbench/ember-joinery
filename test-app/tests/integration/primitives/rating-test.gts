@@ -1,6 +1,6 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
-import { render, rerender } from '@ember/test-helpers'
+import { fillIn, render, rerender } from '@ember/test-helpers'
 import { tracked } from '@glimmer/tracking'
 import { on } from '@ember/modifier'
 import type { TOC } from '@ember/component/template-only'
@@ -164,6 +164,40 @@ module('Integration | primitives | rating', function (hooks) {
     await rating.read('value').should.equal(4)
     // the icon component
     await rating.textOf(rating.iconOf(2)).should.equal('2')
+    await a11yAudit()
+  })
+
+  test('the range input goes back to the shown value when the value does not change', async function () {
+    await render(
+      <template>
+        <Rating @name="controlled" @value={{2}} as |r|>
+          <legend>Controlled</legend>
+          <r.Range aria-label="Controlled rating" />
+        </Rating>
+        <Rating @name="readonly" @defaultValue={{2}} @readonly={{true}} as |r|>
+          <legend>Readonly</legend>
+          <r.Range aria-label="Readonly rating" />
+        </Rating>
+      </template>,
+    )
+    for (const name of ['controlled', 'readonly']) {
+      const range = document.querySelector<HTMLInputElement>(
+        `[data-test-jn-name="${name}"] [data-test-jn-part="range"]`,
+      )!
+      await fillIn(range, '4')
+      await the(range.value).should.equal('2')
+      await new RatingHarness(name).read('value').should.equal(2)
+    }
+    await a11yAudit()
+  })
+
+  test('the default summary counts up to @max, whatever the step', async function () {
+    await render(
+      <template>
+        <Rating @name="halves" @value={{2.5}} @step={{0.5}} @interactive={{false}} />
+      </template>,
+    )
+    await new RatingHarness('halves').read('summary').should.equal('Rated 2.5 out of 5')
     await a11yAudit()
   })
 

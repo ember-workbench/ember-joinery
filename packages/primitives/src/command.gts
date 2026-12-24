@@ -67,6 +67,8 @@ const cmdk = modifier((element: Element, [name]: [string]) => {
  * modifiers are `meta`, `ctrl`, `alt` and `shift`, and each one not named must be up.
  */
 export function matchesHotkey(event: KeyboardEvent, hotkey: string): boolean {
+  // Chrome's autofill sends a plain `keydown` Event, with no `key`.
+  if (typeof event.key !== 'string') return false
   const parts = hotkey
     .toLowerCase()
     .split('+')

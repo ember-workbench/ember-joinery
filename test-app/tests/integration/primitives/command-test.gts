@@ -726,6 +726,29 @@ module('Integration | primitives | command', function (hooks) {
     await a11yAudit()
   })
 
+  test('@hotkey ignores a keydown that has no key, as autofill sends', async function () {
+    class State {
+      opened = 0
+      open = () => this.opened++
+    }
+    const state = new State()
+    await render(
+      <template>
+        <Command @hotkey="mod+k" @onOpen={{state.open}} as |c|>
+          <c.Input aria-label="Search" />
+          <c.List><c.Item>Apple</c.Item></c.List>
+        </Command>
+      </template>,
+    )
+    // Chrome's autofill sends a plain Event, with no `key`
+    const keyless = new Event('keydown', { bubbles: true }) as KeyboardEvent
+    await the(matchesHotkey(keyless, 'mod+k')).should.be.false()
+    document.body.dispatchEvent(new Event('keydown', { bubbles: true }))
+    await settled()
+    await the(state.opened).should.equal(0)
+    await a11yAudit()
+  })
+
   test('an item that is a link: Enter clicks it, and a modified click leaves the command be', async function () {
     const choices = new Choices()
     const stay = (event: Event) => event.preventDefault()
