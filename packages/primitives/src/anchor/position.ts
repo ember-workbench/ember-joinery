@@ -263,16 +263,14 @@ function positionArea(side: Side, align: Align, rtl: boolean): string {
 /** The fallbacks Floating UI's flip tries, in its order, as `position-try-fallbacks`. */
 function tryFallbacks(resolved: ResolvedOptions): string {
   if (!resolved.avoidCollisions) return 'none'
-  const { mainAxis = true, crossAxis = true, flipAlignment = true } = resolved.flipOptions
+  const { mainAxis, crossAxis, flipAlignment = true } = resolved.flipOptions
   const vertical = isVertical(resolved.side)
   const flipSide = vertical ? 'flip-block' : 'flip-inline'
   const flipAlign = vertical ? 'flip-inline' : 'flip-block'
   const tries: string[] = []
-  const aligned = resolved.align !== 'center' && flipAlignment && crossAxis !== false
-  if (aligned) tries.push(flipAlign)
-  if (mainAxis !== false) tries.push(flipSide)
-  if (aligned && mainAxis !== false) tries.push(`${flipSide} ${flipAlign}`)
-  return tries.length ? tries.join(', ') : 'none'
+  if (resolved.align !== 'center' && flipAlignment && crossAxis !== false) tries.push(flipAlign)
+  if (mainAxis !== false) tries.push(flipSide, ...tries.map(each => `${flipSide} ${each}`))
+  return tries.join(', ') || 'none'
 }
 
 let anchorNames = 0

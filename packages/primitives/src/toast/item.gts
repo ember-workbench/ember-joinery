@@ -5,6 +5,7 @@ import { on } from '@ember/modifier'
 import { isDestroyed, isDestroying, registerDestructor } from '@ember/destroyable'
 import { buildWaiter } from '@ember/test-waiters'
 import { modifier } from 'ember-modifier'
+import type { TOC } from '@ember/component/template-only'
 import type Owner from '@ember/owner'
 import type { ComponentLike } from '@glint/template'
 import { CloseIcon, Loader, iconFor } from './icons.gts'
@@ -112,6 +113,24 @@ function defaultSwipeDirections(position: ToastPosition): SwipeDirection[] {
   return directions
 }
 
+/** The axis that a pointer moves along, once it has moved more than a pixel. */
+function directionOf(xDelta: number, yDelta: number): 'x' | 'y' | null {
+  if (Math.abs(xDelta) <= 1 && Math.abs(yDelta) <= 1) return null
+  return Math.abs(xDelta) > Math.abs(yDelta) ? 'x' : 'y'
+}
+
+/** Against an allowed direction, the toast follows the pointer less and less. */
+function dampened(delta: number): number {
+  const value = delta * (1 / (1.5 + Math.abs(delta) / 20))
+  return Math.abs(value) < Math.abs(delta) ? value : delta
+}
+
+/** How far a toast goes on one axis, where it may go `back` (left, top) or `forward`, or neither. */
+function swipeAmount(delta: number, back: boolean, forward: boolean): number {
+  if (!back && !forward) return 0
+  return (back && delta < 0) || (forward && delta > 0) ? delta : dampened(delta)
+}
+
 /** Runs `callback` once the render is over: a render can't change state it has read. */
 function afterRender(owner: object, callback: () => void): void {
   const token = waiter.beginAsync()
@@ -144,6 +163,107 @@ const text = (content: ToastContent | undefined): string | undefined =>
 
 const component = (content: ToastContent | undefined): ComponentLike | undefined =>
   content === undefined || isString(content) ? undefined : content
+
+/** The parts of a toast, which read it from its component. */
+interface ToastPartSignature {
+  Args: { item: ToastItem }
+}
+
+/** Its close button. */
+const ToastCloseButton: TOC<ToastPartSignature> = <template>
+  {{#if @item.showCloseButton}}
+    <button
+      type="button"
+      aria-label={{if
+        @item.args.closeButtonAriaLabel
+        @item.args.closeButtonAriaLabel
+        (t messages.toastClose)
+      }}
+      data-disabled={{bool @item.disabled}}
+      data-close-button="true"
+      class={{@item.part "closeButton"}}
+      data-test-jn-part="close"
+      {{on "click" @item.onClose}}
+    ><@item.CloseIcon /></button>
+  {{/if}}
+</template>
+
+/** Its icon: the loading spinner, and what comes after it. */
+const ToastIcon: TOC<ToastPartSignature> = <template>
+  {{#if @item.showIcon}}
+    <div data-icon="" class={{@item.part "icon"}} data-test-jn-part="icon">
+      {{#if @item.showLoader}}
+        {{#if @item.toast.icon}}
+          <@item.toast.icon />
+        {{else if @item.LoadingIcon}}
+          <div
+            class={{@item.part "loader" "sonner-loader"}}
+            data-visible={{bool @item.loaderVisible}}
+          ><@item.LoadingIcon /></div>
+        {{else}}
+          <Loader @class={{@item.loaderClass}} @visible={{@item.loaderVisible}} />
+        {{/if}}
+      {{/if}}
+      {{#if (notLoading @item.type)}}
+        {{#if @item.Icon}}<@item.Icon />{{/if}}
+      {{/if}}
+    </div>
+  {{/if}}
+</template>
+
+/** Its title and its description. */
+const ToastText: TOC<ToastPartSignature> = <template>
+  <div data-content="" class={{@item.part "content"}}>
+    <div data-title="" class={{@item.part "title"}} data-test-jn-part="title">
+      {{#if @item.toast.component}}
+        <@item.toast.component @id={{@item.toast.id}} @dismiss={{@item.deleteToast}} />
+      {{else if @item.Title}}
+        <@item.Title />
+      {{else}}
+        {{@item.titleText}}
+      {{/if}}
+    </div>
+    {{#if @item.toast.description}}
+      <div data-description="" class={{@item.descriptionClass}} data-test-jn-part="description">
+        {{#if @item.Description}}<@item.Description />{{else}}{{@item.descriptionText}}{{/if}}
+      </div>
+    {{/if}}
+  </div>
+</template>
+
+/** Its cancel button, or your own component. */
+const ToastCancel: TOC<ToastPartSignature> = <template>
+  {{#if @item.Cancel}}
+    <@item.Cancel />
+  {{else if @item.cancel}}
+    <button
+      type="button"
+      data-button="true"
+      data-cancel="true"
+      class={{@item.part "cancelButton"}}
+      data-test-jn-part="cancel"
+      {{styles @item.cancelStyle}}
+      {{on "click" (fn @item.onCancel @item.cancel)}}
+    >{{@item.cancel.label}}</button>
+  {{/if}}
+</template>
+
+/** Its action button, or your own component. */
+const ToastActionButton: TOC<ToastPartSignature> = <template>
+  {{#if @item.Action}}
+    <@item.Action />
+  {{else if @item.action}}
+    <button
+      type="button"
+      data-button="true"
+      data-action="true"
+      class={{@item.part "actionButton"}}
+      data-test-jn-part="action"
+      {{styles @item.actionStyle}}
+      {{on "click" (fn @item.onAction @item.action)}}
+    >{{@item.action.label}}</button>
+  {{/if}}
+</template>
 
 export class ToastItem extends Component<ToastItemSignature> {
   @tracked swipeOutDirection: SwipeOut | null = null
@@ -484,18 +604,18 @@ export class ToastItem extends Component<ToastItemSignature> {
   onPointerUp = (): void => {
     if (this.swipeOut || !this.dismissible) return
     this.#pointerStart = null
-    const style = this.#element?.style
-    const amountX = Number(style?.getPropertyValue('--swipe-amount-x').replace('px', '') || 0)
-    const amountY = Number(style?.getPropertyValue('--swipe-amount-y').replace('px', '') || 0)
     const timeTaken = this.#dragStart === null ? NaN : Date.now() - this.#dragStart
-    const amount = this.#swipeDirection === 'x' ? amountX : amountY
+    const horizontal = this.#swipeDirection === 'x'
+    const style = this.#element?.style
+    const swiped = style?.getPropertyValue(`--swipe-amount-${horizontal ? 'x' : 'y'}`)
+    const amount = Number(swiped?.replace('px', '') || 0)
     const velocity = Math.abs(amount) / timeTaken
 
     if (Math.abs(amount) >= SWIPE_THRESHOLD || velocity > 0.11) {
       this.offsetBeforeRemove = this.offset
       this.toast.onDismiss?.(this.toast)
-      if (this.#swipeDirection === 'x') this.swipeOutDirection = amountX > 0 ? 'right' : 'left'
-      else this.swipeOutDirection = amountY > 0 ? 'down' : 'up'
+      const [back, forward] = horizontal ? (['left', 'right'] as const) : (['up', 'down'] as const)
+      this.swipeOutDirection = amount > 0 ? forward : back
       this.chart.swipeOut()
       return
     }
@@ -511,37 +631,16 @@ export class ToastItem extends Component<ToastItemSignature> {
     if ((window.getSelection()?.toString().length ?? 0) > 0) return // selecting text
     const yDelta = event.clientY - start.y
     const xDelta = event.clientX - start.x
+    this.#swipeDirection ??= directionOf(xDelta, yDelta)
     const directions = this.args.swipeDirections ?? defaultSwipeDirections(this.args.position)
-
-    if (!this.#swipeDirection && (Math.abs(xDelta) > 1 || Math.abs(yDelta) > 1)) {
-      this.#swipeDirection = Math.abs(xDelta) > Math.abs(yDelta) ? 'x' : 'y'
-    }
-    const amount = { x: 0, y: 0 }
-    // Against an allowed direction, the toast follows the pointer less and less.
-    const dampened = (delta: number) => {
-      const value = delta * (1 / (1.5 + Math.abs(delta) / 20))
-      return Math.abs(value) < Math.abs(delta) ? value : delta
-    }
-    if (this.#swipeDirection === 'y') {
-      if (directions.includes('top') || directions.includes('bottom')) {
-        amount.y =
-          (directions.includes('top') && yDelta < 0) ||
-          (directions.includes('bottom') && yDelta > 0)
-            ? yDelta
-            : dampened(yDelta)
-      }
-    } else if (this.#swipeDirection === 'x') {
-      if (directions.includes('left') || directions.includes('right')) {
-        amount.x =
-          (directions.includes('left') && xDelta < 0) ||
-          (directions.includes('right') && xDelta > 0)
-            ? xDelta
-            : dampened(xDelta)
-      }
-    }
-    if (Math.abs(amount.x) > 0 || Math.abs(amount.y) > 0) this.chart.drag()
-    this.#element?.style.setProperty('--swipe-amount-x', `${amount.x}px`)
-    this.#element?.style.setProperty('--swipe-amount-y', `${amount.y}px`)
+    const allows = (direction: SwipeDirection) => directions.includes(direction)
+    let x = 0
+    let y = 0
+    if (this.#swipeDirection === 'y') y = swipeAmount(yDelta, allows('top'), allows('bottom'))
+    else if (this.#swipeDirection === 'x') x = swipeAmount(xDelta, allows('left'), allows('right'))
+    if (Math.abs(x) > 0 || Math.abs(y) > 0) this.chart.drag()
+    this.#element?.style.setProperty('--swipe-amount-x', `${x}px`)
+    this.#element?.style.setProperty('--swipe-amount-y', `${y}px`)
   }
 
   onDragEnd = (): void => {
@@ -610,78 +709,11 @@ export class ToastItem extends Component<ToastItemSignature> {
       {{on "pointermove" this.onPointerMove}}
       {{on "dragend" this.onDragEnd}}
     >
-      {{#if this.showCloseButton}}
-        <button
-          type="button"
-          aria-label={{if @closeButtonAriaLabel @closeButtonAriaLabel (t messages.toastClose)}}
-          data-disabled={{bool this.disabled}}
-          data-close-button="true"
-          class={{this.part "closeButton"}}
-          data-test-jn-part="close"
-          {{on "click" this.onClose}}
-        ><this.CloseIcon /></button>
-      {{/if}}
-      {{#if this.showIcon}}
-        <div data-icon="" class={{this.part "icon"}} data-test-jn-part="icon">
-          {{#if this.showLoader}}
-            {{#if this.toast.icon}}
-              <this.toast.icon />
-            {{else if this.LoadingIcon}}
-              <div
-                class={{this.part "loader" "sonner-loader"}}
-                data-visible={{bool this.loaderVisible}}
-              ><this.LoadingIcon /></div>
-            {{else}}
-              <Loader @class={{this.loaderClass}} @visible={{this.loaderVisible}} />
-            {{/if}}
-          {{/if}}
-          {{#if (notLoading this.type)}}
-            {{#if this.Icon}}<this.Icon />{{/if}}
-          {{/if}}
-        </div>
-      {{/if}}
-      <div data-content="" class={{this.part "content"}}>
-        <div data-title="" class={{this.part "title"}} data-test-jn-part="title">
-          {{#if this.toast.component}}
-            <this.toast.component @id={{this.toast.id}} @dismiss={{this.deleteToast}} />
-          {{else if this.Title}}
-            <this.Title />
-          {{else}}
-            {{this.titleText}}
-          {{/if}}
-        </div>
-        {{#if this.toast.description}}
-          <div data-description="" class={{this.descriptionClass}} data-test-jn-part="description">
-            {{#if this.Description}}<this.Description />{{else}}{{this.descriptionText}}{{/if}}
-          </div>
-        {{/if}}
-      </div>
-      {{#if this.Cancel}}
-        <this.Cancel />
-      {{else if this.cancel}}
-        <button
-          type="button"
-          data-button="true"
-          data-cancel="true"
-          class={{this.part "cancelButton"}}
-          data-test-jn-part="cancel"
-          {{styles this.cancelStyle}}
-          {{on "click" (fn this.onCancel this.cancel)}}
-        >{{this.cancel.label}}</button>
-      {{/if}}
-      {{#if this.Action}}
-        <this.Action />
-      {{else if this.action}}
-        <button
-          type="button"
-          data-button="true"
-          data-action="true"
-          class={{this.part "actionButton"}}
-          data-test-jn-part="action"
-          {{styles this.actionStyle}}
-          {{on "click" (fn this.onAction this.action)}}
-        >{{this.action.label}}</button>
-      {{/if}}
+      <ToastCloseButton @item={{this}} />
+      <ToastIcon @item={{this}} />
+      <ToastText @item={{this}} />
+      <ToastCancel @item={{this}} />
+      <ToastActionButton @item={{this}} />
     </li>
   </template>
 }

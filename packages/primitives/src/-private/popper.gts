@@ -129,6 +129,16 @@ export const POPPER_ARGS = [
   'strategy',
 ] as const satisfies ReadonlyArray<keyof PopperContentArgs>
 
+/** The anchor options that are given in `args`. */
+function given(args: PopperContentArgs): AnchorOptions {
+  const options: Record<string, unknown> = {}
+  for (const name of POPPER_ARGS) {
+    const value = args[name]
+    if (value !== undefined) options[name] = value
+  }
+  return options
+}
+
 /**
  * The anchor options for a floating part: its own arguments, then `inherited` ones (a
  * Popover's, which takes ember-primitives' arguments at its root), then `defaults`, with
@@ -140,12 +150,12 @@ export function popperOptions(
   defaults: PopperContentArgs,
   extra: Pick<AnchorOptions, 'arrow' | 'setData'>,
 ): AnchorOptions {
-  const options: AnchorOptions = { sticky: 'partial', hideWhenDetached: false }
-  for (const source of [defaults, inherited, own]) {
-    for (const name of POPPER_ARGS) {
-      const value = source[name]
-      if (value !== undefined) (options as Record<string, unknown>)[name] = value
-    }
+  const options: AnchorOptions = {
+    sticky: 'partial',
+    hideWhenDetached: false,
+    ...given(defaults),
+    ...given(inherited),
+    ...given(own),
   }
   // A placement given after a default side or alignment still decides them.
   const placement = own.placement ?? inherited.placement
@@ -391,28 +401,27 @@ function turnsBack(r: Point, q: Point, p: Point): boolean {
   return (q.x - r.x) * (p.y - r.y) >= (q.y - r.y) * (p.x - r.x)
 }
 
+/** One side of the hull of sorted points, without its last point, which starts the other side. */
+function hullChain(points: readonly Point[]): Point[] {
+  const chain: Point[] = []
+  for (const p of points) {
+    while (chain.length >= 2 && turnsBack(chain.at(-2)!, chain.at(-1)!, p)) chain.pop()
+    chain.push(p)
+  }
+  chain.pop()
+  return chain
+}
+
 /** The convex hull of the points (Andrew's monotone chain), as Radix's `getHull`. */
 export function convexHull(points: Point[]): Point[] {
   const sorted = [...points].sort((a, b) => a.x - b.x || a.y - b.y)
   if (sorted.length <= 1) return sorted
-  const upper: Point[] = []
-  for (const p of sorted) {
-    while (upper.length >= 2 && turnsBack(upper.at(-2)!, upper.at(-1)!, p)) upper.pop()
-    upper.push(p)
-  }
-  upper.pop()
-  const lower: Point[] = []
-  for (const p of [...sorted].reverse()) {
-    while (lower.length >= 2 && turnsBack(lower.at(-2)!, lower.at(-1)!, p)) lower.pop()
-    lower.push(p)
-  }
-  lower.pop()
-  const [onlyUpper] = upper
-  const [onlyLower] = lower
-  if (upper.length === 1 && lower.length === 1 && onlyUpper!.x === onlyLower!.x) {
-    if (onlyUpper!.y === onlyLower!.y) return upper
-  }
-  return [...upper, ...lower]
+  const upper = hullChain(sorted)
+  const lower = hullChain([...sorted].reverse())
+  const [a] = upper
+  const [b] = lower
+  const isOnePoint = upper.length === 1 && lower.length === 1 && a!.x === b!.x && a!.y === b!.y
+  return isOnePoint ? upper : [...upper, ...lower]
 }
 
 /**
