@@ -92,6 +92,22 @@ function getInputValue(
   }
 }
 
+/** What a field gives: a select and an input by their type, and each other one its text. */
+function convert(
+  form: HTMLFormElement,
+  field: Element,
+  name: string,
+  text: NativeFormData[string],
+): NativeFormData[string] {
+  if (field instanceof HTMLSelectElement) return getSelectValue(field)
+  if (!(field instanceof HTMLInputElement)) return text
+  const related = [...form.elements].filter(
+    (element): element is HTMLInputElement =>
+      element instanceof HTMLInputElement && element.name === name,
+  )
+  return getInputValue(field, related, text)
+}
+
 /**
  * The data of the form that is `event.currentTarget`: each named field's value, converted as
  * form-data-utils converts it (numbers, dates, checkboxes, radios, selects and files), with a
@@ -120,15 +136,7 @@ export function dataFrom(event: {
     // Not `in`, which finds the names every object inherits, such as `constructor`.
     if (!Object.hasOwn(data, name)) data[name] = null
 
-    if (field instanceof HTMLSelectElement) {
-      data[name] = getSelectValue(field)
-    } else if (field instanceof HTMLInputElement) {
-      const related = [...form.elements].filter(
-        (element): element is HTMLInputElement =>
-          element instanceof HTMLInputElement && element.name === name,
-      )
-      data[name] = getInputValue(field, related, data[name])
-    }
+    data[name] = convert(form, field, name, data[name])
   }
   return data
 }

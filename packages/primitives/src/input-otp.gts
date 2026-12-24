@@ -186,6 +186,22 @@ interface CharacterSelection {
   direction: SelectionDirection | undefined
 }
 
+/** ArrowLeft or ArrowRight, with no modifier, that nothing has handled yet. */
+function isPlainArrow(event: KeyboardEvent): boolean {
+  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return false
+  if (event.defaultPrevented || event.isComposing) return false
+  return !event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey
+}
+
+/** Where an arrow takes the caret: one place on, or to the edge of what is selected. */
+function caretBeside(input: HTMLInputElement, forward: boolean): number {
+  const length = input.value.length
+  const start = input.selectionStart ?? length
+  const end = input.selectionEnd ?? start
+  const at = forward ? end : start
+  return start === end ? Math.min(length, Math.max(0, at + (forward ? 1 : -1))) : at
+}
+
 /**
  * The character that a caret inside the code selects, or `undefined` where the caret stays: in
  * an empty code, and after the last character of one that has room. Moving back, it is the
@@ -422,19 +438,11 @@ export class InputOTP extends Component<InputOTPSignature> {
    * the last either way, as the browser's do.
    */
   handleKeyDown = (event: KeyboardEvent): void => {
-    const { key } = event
-    if (key !== 'ArrowLeft' && key !== 'ArrowRight') return
-    if (event.defaultPrevented || event.isComposing) return
-    if (event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return
+    if (!isPlainArrow(event)) return
     const input = event.currentTarget as HTMLInputElement
     if (slotDirection(input) !== 'rtl') return
     event.preventDefault()
-    const forward = key === 'ArrowLeft'
-    const length = input.value.length
-    const start = input.selectionStart ?? length
-    const end = input.selectionEnd ?? start
-    const at = forward ? end : start
-    const caret = start === end ? Math.min(length, Math.max(0, at + (forward ? 1 : -1))) : at
+    const caret = caretBeside(input, event.key === 'ArrowLeft')
     input.setSelectionRange(caret, caret)
     this.syncSelection(input)
   }

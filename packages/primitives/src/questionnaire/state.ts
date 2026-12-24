@@ -1000,6 +1000,15 @@ export class QuestionnaireItemState {
     )
   }
 
+  /** The answer after or before the one at `index`, round the list; for -1, the filled one. */
+  #answerBeside(index: number, direction: 'next' | 'previous') {
+    const answers = this.answers
+    const forward = direction === 'next'
+    if (index >= 0) return answers[(index + (forward ? 1 : -1) + answers.length) % answers.length]
+    const filled = answers.find(answer => answer.isAnswerFilled)
+    return filled ?? (forward ? answers[0] : answers[answers.length - 1])
+  }
+
   /**
    * Moves focus from `element` to the next or previous answer, wrapping, as the up and down
    * arrows do. A radio picks itself as it is focused. Between two radios the browser moves, so
@@ -1010,11 +1019,7 @@ export class QuestionnaireItemState {
     const index = answers.findIndex(answer => answer.element === element)
     if (!answers.length || (index < 0 && element !== this.element)) return false
     if (isTextEntryTarget(element) && !isEmptyTextInput(answers[index])) return false
-    const next =
-      index < 0
-        ? (answers.find(answer => answer.isAnswerFilled) ??
-          (direction === 'next' ? answers[0] : answers[answers.length - 1]))
-        : answers[(index + (direction === 'next' ? 1 : -1) + answers.length) % answers.length]
+    const next = this.#answerBeside(index, direction)
     if (!next?.element || next.element === element) return false
     if (index >= 0 && isRadioTarget(element) && isRadioTarget(next.element)) return false
     next.element.focus()

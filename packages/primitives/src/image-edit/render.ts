@@ -61,6 +61,28 @@ function drawMark(context: CanvasRenderingContext2D, mark: ImageMark): void {
   context.restore()
 }
 
+/** Sets a size only when it changes: setting it clears the canvas. */
+function resize(canvas: HTMLCanvasElement, { width, height }: { width: number; height: number }) {
+  if (canvas.width !== width) canvas.width = width
+  if (canvas.height !== height) canvas.height = height
+}
+
+/** Draws the picture, turned, flipped and filtered. */
+function drawPicture(
+  context: CanvasRenderingContext2D,
+  image: CanvasImageSource,
+  edit: ImageEdit,
+): void {
+  const { width, height } = orientedSize(edit)
+  context.save()
+  context.filter = filterOf(edit)
+  context.translate(width / 2, height / 2)
+  context.rotate((edit.rotation * Math.PI) / 180)
+  if (edit.flipped) context.scale(-1, 1)
+  context.drawImage(image, -edit.width / 2, -edit.height / 2, edit.width, edit.height)
+  context.restore()
+}
+
 /**
  * Draws `image` with its edits on `canvas`, and sizes the canvas to fit: the oriented image
  * with its filters, then the marks (which the filters leave alone). With `crop`, only the
@@ -74,21 +96,14 @@ export function drawImageEdit(
 ): void {
   const { width, height } = orientedSize(edit)
   const box = crop ? edit.crop : { x: 0, y: 0, width, height }
-  if (canvas.width !== box.width) canvas.width = box.width
-  if (canvas.height !== box.height) canvas.height = box.height
+  resize(canvas, box)
   const context = canvas.getContext('2d')
   if (!context) return
   context.setTransform(1, 0, 0, 1, 0, 0)
   context.clearRect(0, 0, box.width, box.height)
   context.translate(-box.x, -box.y)
 
-  context.save()
-  context.filter = filterOf(edit)
-  context.translate(width / 2, height / 2)
-  context.rotate((edit.rotation * Math.PI) / 180)
-  if (edit.flipped) context.scale(-1, 1)
-  context.drawImage(image, -edit.width / 2, -edit.height / 2, edit.width, edit.height)
-  context.restore()
+  drawPicture(context, image, edit)
 
   if (!withoutMarks) for (const mark of edit.marks) drawMark(context, mark)
 }
