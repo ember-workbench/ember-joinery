@@ -31,25 +31,35 @@ export interface FileUploadLabels {
   progressLabel: (name: string) => string
 }
 
-const ARCHIVES = new Set(['zip', 'gz', 'tgz', 'tar', 'rar', '7z', 'bz2', 'xz'])
-const SHEETS = new Set(['csv', 'tsv', 'xls', 'xlsx', 'ods', 'numbers'])
-const TEXTS = new Set(['pdf', 'txt', 'md', 'doc', 'docx', 'odt', 'rtf', 'pages'])
-const IMAGES = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'svg', 'heic', 'bmp', 'tiff'])
-const VIDEOS = new Set(['mp4', 'mov', 'webm', 'mkv', 'avi', 'm4v'])
-const AUDIO = new Set(['mp3', 'wav', 'ogg', 'flac', 'm4a', 'aac'])
+const extensionIcons = (icon: IconNode, ...extensions: string[]): [string, IconNode][] =>
+  extensions.map(extension => [extension, icon])
+
+/** The icon of each extension that says what a file is. */
+const ICONS = new Map<string, IconNode>([
+  ...extensionIcons(FileText, 'pdf', 'txt', 'md', 'doc', 'docx', 'odt', 'rtf', 'pages'),
+  ...extensionIcons(FileSpreadsheet, 'csv', 'tsv', 'xls', 'xlsx', 'ods', 'numbers'),
+  ...extensionIcons(FileArchive, 'zip', 'gz', 'tgz', 'tar', 'rar', '7z', 'bz2', 'xz'),
+  ...extensionIcons(FileAudio, 'mp3', 'wav', 'ogg', 'flac', 'm4a', 'aac'),
+  ...extensionIcons(FileVideo, 'mp4', 'mov', 'webm', 'mkv', 'avi', 'm4v'),
+  ...extensionIcons(FileImage, 'png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'svg', 'heic'),
+  ...extensionIcons(FileImage, 'bmp', 'tiff'),
+])
+
+/** The icon of an image, a video or audio, from the MIME type. */
+function mediaIcon(type: string): IconNode | undefined {
+  if (type.startsWith('image/')) return FileImage
+  if (type.startsWith('video/')) return FileVideo
+  if (type.startsWith('audio/')) return FileAudio
+  return undefined
+}
+
+const isText = (type: string): boolean => type.startsWith('text/') || type === 'application/pdf'
 
 /** The lucide icon for a file: from the type of an image, a video or audio, else its extension. */
 export function fileIcon(name: string, type = ''): IconNode {
   const extension = name.includes('.') ? name.split('.').pop()!.toLowerCase() : ''
-  if (type.startsWith('image/')) return FileImage
-  if (type.startsWith('video/')) return FileVideo
-  if (type.startsWith('audio/')) return FileAudio
-  if (IMAGES.has(extension)) return FileImage
-  if (VIDEOS.has(extension)) return FileVideo
-  if (AUDIO.has(extension)) return FileAudio
-  if (ARCHIVES.has(extension)) return FileArchive
-  if (SHEETS.has(extension) || type === 'text/csv') return FileSpreadsheet
-  if (TEXTS.has(extension) || type.startsWith('text/') || type === 'application/pdf')
-    return FileText
-  return FileIcon
+  const icon = mediaIcon(type) ?? ICONS.get(extension)
+  // The type of a CSV file says more than the extension of a text.
+  if (type === 'text/csv' && (!icon || icon === FileText)) return FileSpreadsheet
+  return icon ?? (isText(type) ? FileText : FileIcon)
 }

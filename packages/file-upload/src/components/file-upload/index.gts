@@ -17,7 +17,7 @@ import {
   type UploadFn,
 } from './state.ts'
 import type { FileUploadContext } from './context.ts'
-import { translate, translator } from '@ember-joinery/primitives/i18n'
+import { translate, translator, type Message } from '@ember-joinery/primitives/i18n'
 import { messages } from '../../messages.ts'
 
 export type { FileEntry, FileState, FileUploadLabels, Upload, UploadFn }
@@ -197,24 +197,30 @@ export default class FileUpload<T = File> extends Component<FileUploadSignature<
     })
   }
 
-  get labels(): FileUploadLabels {
-    const multiple = this.state.multiple
+  /** The strings of the drop zone. */
+  get #zoneLabels() {
+    const { prompt, hint, dropLabel, description } = this.args
+    const { promptMultiple, prompt: promptOne } = messages
     return {
-      prompt:
-        this.args.prompt ?? translate(this, multiple ? messages.promptMultiple : messages.prompt),
-      hint: this.args.hint ?? translate(this, messages.hint),
-      dropLabel: this.args.dropLabel ?? translate(this, messages.dropLabel),
-      description: this.args.description,
-      rejectedLabel:
-        this.args.rejectedLabel ??
-        (names => translate(this, messages.rejected, { names: names.join(', ') })),
-      leftOutLabel:
-        this.args.leftOutLabel ??
-        (names => translate(this, messages.leftOut, { names: names.join(', ') })),
-      removeLabel: this.args.removeLabel ?? (name => translate(this, messages.remove, { name })),
-      retryLabel: this.args.retryLabel ?? (name => translate(this, messages.retry, { name })),
-      progressLabel:
-        this.args.progressLabel ?? (name => translate(this, messages.progress, { name })),
+      prompt: prompt ?? translate(this, this.state.multiple ? promptMultiple : promptOne),
+      hint: hint ?? translate(this, messages.hint),
+      dropLabel: dropLabel ?? translate(this, messages.dropLabel),
+      description,
+    }
+  }
+
+  get labels(): FileUploadLabels {
+    const listed = (message: Message) => (names: string[]) =>
+      translate(this, message, { names: names.join(', ') })
+    const named = (message: Message) => (name: string) => translate(this, message, { name })
+    const { rejectedLabel, leftOutLabel, removeLabel, retryLabel, progressLabel } = this.args
+    return {
+      ...this.#zoneLabels,
+      rejectedLabel: rejectedLabel ?? listed(messages.rejected),
+      leftOutLabel: leftOutLabel ?? listed(messages.leftOut),
+      removeLabel: removeLabel ?? named(messages.remove),
+      retryLabel: retryLabel ?? named(messages.retry),
+      progressLabel: progressLabel ?? named(messages.progress),
     }
   }
 
