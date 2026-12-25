@@ -773,22 +773,26 @@ export class DrawerController extends DialogController {
     const drawer = this.contentElement
     if (!drawer) return
     const side = this.side
-    const wrapper = drawer.ownerDocument.querySelector(WRAPPER)
     const swipeAmount = getTranslate(drawer, side)
     setStyles(drawer, { transform: 'translate3d(0, 0, 0)', transition: transformTransition })
     setStyles(this.overlayElement, { transition: opacityTransition, opacity: '1' })
     // Swiped open: the background stays as it is.
-    if (this.args.shouldScaleBackground && swipeAmount && swipeAmount > 0 && this.isOpen) {
-      setStyles(wrapper, {
-        'border-radius': `${BORDER_RADIUS}px`,
-        overflow: 'hidden',
-        transform: `scale(${this.#scale()}) ${translate(side, BACKGROUND_OFFSET)}`,
-        'transform-origin': isVertical(side) ? 'top' : 'left',
-        'transition-property': 'transform, border-radius',
-        'transition-duration': `${DURATION}s`,
-        'transition-timing-function': EASE,
-      })
-    }
+    if (swipeAmount && swipeAmount > 0) this.#resetWrapper(drawer)
+  }
+
+  /** Scales the page behind as it was before the drag, while the drawer is open. */
+  #resetWrapper(drawer: HTMLElement): void {
+    if (!this.args.shouldScaleBackground || !this.isOpen) return
+    const side = this.side
+    setStyles(drawer.ownerDocument.querySelector(WRAPPER), {
+      'border-radius': `${BORDER_RADIUS}px`,
+      overflow: 'hidden',
+      transform: `scale(${this.#scale()}) ${translate(side, BACKGROUND_OFFSET)}`,
+      'transform-origin': isVertical(side) ? 'top' : 'left',
+      'transition-property': 'transform, border-radius',
+      'transition-duration': `${DURATION}s`,
+      'transition-timing-function': EASE,
+    })
   }
 
   /** The pointer let go: close it, snap it, or put it back. */
@@ -810,6 +814,7 @@ export class DrawerController extends DialogController {
 
     if (this.snapPoints) {
       this.#releaseSnapPoints(draggedDistance, velocity)
+      this.#resetWrapper(drawer)
       // A fast drag may have closed it (vaul says that it stays open all the same).
       this.#released(pointerEvent, this.isOpen)
     } else if (draggedDistance > 0) {

@@ -367,7 +367,7 @@ module('Integration | primitives | drawer | a drag, step by step', function (hoo
       )
     }
     clock.time += ms
-    send('pointerup', moves.at(-1)!)
+    send('pointerup', moves.at(-1) ?? 0)
     await settled()
     steps.push(
       `released ${released} ${drawer.isOpen ? `open ${drawer.activeSnapPoint ?? ''}` : 'closed'}`,
@@ -389,6 +389,28 @@ module('Integration | primitives | drawer | a drag, step by step', function (hoo
     await the(right.slice(0, 2)).should.deep.equal(['0.20', 'at 0.60 fade 0.8'])
     const top = await drag({ ...options, direction: 'top' }, [0.1], 5000)
     await the(top.slice(0, 2)).should.deep.equal(['0.20', 'at -0.60 fade 0.8'])
+  })
+
+  test('let go at a snap point, the page behind goes back to its scale', async function () {
+    const wrapper = () => document.querySelector<HTMLElement>('[data-test-wrapper]')!
+    const first: Case = { snapPoints: [0.5, 1], active: 0.5, fadeFromIndex: 0, scale: true }
+    const cases: Case[] = [
+      first,
+      { ...first, active: 1 },
+      { ...first, direction: 'left' },
+      { snapPoints: [0.5, 1], active: 1, scale: true },
+    ]
+    for (const options of cases) {
+      await drag(options, [], SLOW)
+      const { transform, borderRadius } = wrapper().style
+      const steps = await drag(options, [0.1], SLOW)
+      await the(steps.at(-1)).should.equal(`released true open ${options.active}`)
+      await the(wrapper().style.transform).should.equal(transform)
+      await the(wrapper().style.borderRadius).should.equal(borderRadius)
+      await the(wrapper().style.transitionProperty).should.equal('transform, border-radius')
+    }
+    await drag(first, [0.1], 100)
+    await the(wrapper().style.transform).should.equal('')
   })
 
   test('a drag that closes a drawer with snap points tells @onRelease that it closed', async function () {
