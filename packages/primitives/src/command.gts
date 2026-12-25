@@ -1,4 +1,5 @@
 import Component from '@glimmer/component'
+import { isString } from '@sindresorhus/is'
 import { cached, tracked } from '@glimmer/tracking'
 import { hash } from '@ember/helper'
 import { isDestroyed, isDestroying, registerDestructor } from '@ember/destroyable'
@@ -67,6 +68,8 @@ const cmdk = modifier((element: Element, [name]: [string]) => {
  * modifiers are `meta`, `ctrl`, `alt` and `shift`, and each one not named must be up.
  */
 export function matchesHotkey(event: KeyboardEvent, hotkey: string): boolean {
+  // Chrome's autofill sends a plain `keydown` Event, with no `key`.
+  if (!isString(event.key)) return false
   const parts = hotkey
     .toLowerCase()
     .split('+')

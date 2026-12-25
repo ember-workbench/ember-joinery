@@ -368,8 +368,11 @@ export class Rating extends Component<RatingSignature> {
 
   get summary(): string {
     const { summary } = this.args
-    const { value, total } = this.state
-    return summary ? summary(this.state) : translate(this, messages.ratingSummary, { value, total })
+    // The default text counts up to `max`: with half steps, `total` is twice that.
+    const { value } = this.state
+    return summary
+      ? summary(this.state)
+      : translate(this, messages.ratingSummary, { value, total: this.max })
   }
 
   /** @internal Picks `value`, or clears the rating when it is the one already picked. */
@@ -418,10 +421,14 @@ export class Rating extends Component<RatingSignature> {
   handleChange = (event: Event): void => {
     const target = event.target
     if (!(target instanceof HTMLInputElement)) return
-    if (!this.isChangeable) return
-    const value = parseFloat(target.value)
-    if (Number.isNaN(value) || value === this.value) return
-    this.selection.set(value)
+    if (this.isChangeable) {
+      const value = parseFloat(target.value)
+      if (!Number.isNaN(value) && value !== this.value) this.selection.set(value)
+    }
+    // Readonly, or controlled with no new value from the caller, nothing renders again: put the
+    // native input back on the shown value, as ember-primitives' slider does.
+    const shown = String(this.value)
+    if (target.value !== shown) target.value = shown
   }
 
   <template>

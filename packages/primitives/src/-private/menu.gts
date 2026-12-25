@@ -568,7 +568,11 @@ export function itemSpec(
     },
     on: {
       ...hoverListeners(disabled),
-      click: event => select(root, event.currentTarget as HTMLElement, options, onSelect),
+      click: event => {
+        // A disabled link item follows no link: this listener runs before the link's own.
+        if (disabled) return event.preventDefault()
+        select(root, event.currentTarget as HTMLElement, options, onSelect)
+      },
       pointerdown: event => void pressed.add(event.currentTarget as HTMLElement),
       // Pressed elsewhere (on the trigger) and let go here: select it, as Radix's menus do.
       pointerup: event => {

@@ -3,14 +3,14 @@
   "shadcn-ui": {
     "repo": "shadcn-ui/ui",
     "branch": "main",
-    "commit": "8ab27715521cbd4f87ae6886cd989cbb678f6de7",
-    "date": "2026-11-08"
+    "commit": "b37b8de86abf8da35698ac8a0249118959330ed6",
+    "date": "2026-12-18"
   },
   "ember-primitives": {
     "repo": "universal-ember/ember-primitives",
     "branch": "main",
-    "commit": "9584c783bae34e6f0b628ec09a1e1f3cbdb4107e",
-    "date": "2026-11-06",
-    "version": "0.64.2"
+    "commit": "b054fa972b132f53963888b326a84d11ec270081",
+    "date": "2026-12-23",
+    "version": "0.71.0"
   }
 }
