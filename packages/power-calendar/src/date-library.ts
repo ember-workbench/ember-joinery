@@ -190,10 +190,12 @@ function endOfWeek(day: Date, start: number): Date {
 }
 
 /**
- * The time a date's own clock shows, in milliseconds. A day is 24 hours of it, also when the
- * clocks go forward or back, so a `@minRange` of two days is met by two days.
+ * The day of a date on its own calendar, in milliseconds of days that all have 24 hours. So a
+ * `@minRange` of two days is met by two days, also when the clocks go forward or back. The time of
+ * day is not in it: where the clocks go forward at midnight, a day of the grid can start at 1:00.
  */
-const clockTime = (date: Date): number => +date - date.getTimezoneOffset() * 60_000
+const calendarTime = (date: Date): number =>
+  Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())
 
 export const nativeDateLibrary: DateLibrary = {
   add,
@@ -209,7 +211,7 @@ export const nativeDateLibrary: DateLibrary = {
   isBefore: (a, b) => +a < +b,
   isSame,
   isBetween: (date, start, end) => +start <= +date && +date <= +end,
-  diff: (a, b) => clockTime(a) - clockTime(b),
+  diff: (a, b) => calendarTime(a) - calendarTime(b),
   normalizeDate: date => (date instanceof Date ? date : undefined),
   normalizeRangeActionValue: value => ({ date: value.date }),
   normalizeMultipleActionValue: value => ({ date: value.date }),

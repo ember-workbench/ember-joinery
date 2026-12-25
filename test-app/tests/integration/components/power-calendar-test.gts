@@ -758,18 +758,46 @@ module('Integration | components | power-calendar', function (hooks) {
     await the(iso(parseDate('2026-03-04'))).should.equal('2026-03-04')
   })
 
+  /** The date of an instant as a browser in `timeZone` has it. */
+  function inZone(instant: string, timeZone: string): Date {
+    const date = new Date(instant)
+    const fields = { year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric' } as const
+    const parts = new Intl.DateTimeFormat('en-US', {
+      ...fields,
+      hourCycle: 'h23',
+      timeZone,
+    }).formatToParts(date)
+    const part = (type: string) => Number(parts.find(p => p.type === type)?.value)
+    const [year, month, day] = [part('year'), part('month') - 1, part('day')]
+    date.getFullYear = () => year
+    date.getMonth = () => month
+    date.getDate = () => day
+    date.getTimezoneOffset = () => (+date - Date.UTC(year, month, day, part('hour'))) / 60_000
+    return date
+  }
+
   test('the clocks going forward or back do not change how many days are between two dates', async function () {
-    /** Midnight at the start of a day of March 2026, that many minutes behind UTC. */
-    const midnight = (day: number, offset: number) => {
-      const date = new Date(Date.UTC(2026, 2, day) + offset * 60_000)
-      date.getTimezoneOffset = () => offset
-      return date
-    }
     const DAY = 86_400_000
-    // New York: 5 hours behind UTC to March 8, then 4.
-    await the(nativeDateLibrary.diff(midnight(9, 240), midnight(8, 300))).should.equal(DAY)
-    await the(nativeDateLibrary.diff(midnight(8, 300), midnight(9, 240))).should.equal(-DAY)
-    await the(nativeDateLibrary.diff(midnight(9, 240), midnight(9, 240))).should.equal(0)
+    // New York: the clocks go forward at 2:00 on March 8.
+    const march8 = inZone('2026-03-08T05:00:00Z', 'America/New_York')
+    const march9 = inZone('2026-03-09T04:00:00Z', 'America/New_York')
+    await the(nativeDateLibrary.diff(march9, march8)).should.equal(DAY)
+    await the(nativeDateLibrary.diff(march8, march9)).should.equal(-DAY)
+    await the(nativeDateLibrary.diff(march9, march9)).should.equal(0)
+  })
+
+  test('a day with no midnight does not change how many days are between two dates', async function () {
+    // Where the clocks go forward at midnight, that day starts at 1:00, and so does each later day
+    // that the calendar makes from it.
+    for (const [timeZone, midnight, after] of [
+      ['America/Santiago', '2026-08-30T04:00:00Z', '2026-09-13T04:00:00Z'],
+      ['Africa/Cairo', '2026-04-09T22:00:00Z', '2026-04-23T22:00:00Z'],
+    ] as const) {
+      const start = inZone(midnight, timeZone)
+      const end = inZone(after, timeZone)
+      await the(nativeDateLibrary.diff(end, start) / 86_400_000).should.equal(14)
+      await the(nativeDateLibrary.diff(start, end) / 86_400_000).should.equal(-14)
+    }
   })
 
   test('Home and End pass over days that cannot be chosen, and other keys do nothing', async function () {
