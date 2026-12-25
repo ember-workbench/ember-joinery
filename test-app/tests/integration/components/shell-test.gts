@@ -1213,9 +1213,29 @@ module('Integration | components | shell | a desktop', function (hooks) {
     const modal = new ShellSurfaceHarness('camera')
     // its set is in it
     await the(modal.element.contains(new RailButtonHarness('back').element)).should.be.true()
+    // in a row of the surface, which does not float
+    const row = modal.element.querySelector('[data-jn-shell-surface-bar]')!
+    await the(row.hasAttribute('data-jn-shell-toolbar')).should.be.false()
     await a11yAudit()
     await escape()
     await the(state.modal).should.be.false()
+  })
+})
+
+module('Integration | components | shell | an installed phone with no strip', function (hooks) {
+  setupRenderingTest(hooks)
+  setupDevicePosture(hooks, P.phoneInstalled)
+
+  test('the set of a modal floats in the modal', async function () {
+    const state = new State()
+    await render(<template><Studio @state={{state}} /></template>)
+    await the(new ShellPage('app').chrome).should.equal('floating')
+    await new RailActionHarness('camera').press()
+    const row = new ShellSurfaceHarness('camera').element.querySelector(
+      '[data-jn-shell-surface-bar]',
+    )!
+    await the(row.getAttribute('data-chrome')).should.equal('floating')
+    await the(row.contains(new RailButtonHarness('back').element)).should.be.true()
   })
 })
 

@@ -61,6 +61,13 @@ function depthOf(name: string | null | undefined, root: string | undefined): num
   return route.startsWith(`${root}.`) ? route.slice(root.length + 1).split('.').length : 0
 }
 
+/** Whether the browser has view transitions and the user takes motion. */
+function canAnimate(): boolean {
+  // A test's settled() cannot wait for the browser to start a view transition: none in a test.
+  if (isTesting() || !('startViewTransition' in document)) return false
+  return !matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
 /** Whether the app runs as an installed app: a standalone PWA, or an Electron or Tauri window. */
 function isStandalone(): boolean {
   if (isUndefined(globalThis.matchMedia)) return false // A render on a server.
@@ -213,19 +220,16 @@ export default class NavigationStack extends Component<NavigationStackSignature>
     this.router?.transitionTo(route.includes('.') ? route.replace(/\.[^.]*$/, '') : 'application')
   }
 
+  /** Whether a transition goes between two depths of the stack, which the routes set. */
+  #changesDepth({ from, to }: Transition): boolean {
+    const { root, animated, depth } = this.args
+    if (animated === false || depth !== undefined || !from || !to) return false
+    return depthOf(from.name, root) !== depthOf(to.name, root)
+  }
+
   /** Runs a change of depth between two routes of the stack inside a view transition. */
   #animate = (transition: Transition): void => {
-    const { root, animated, depth } = this.args
-    const { from, to } = transition
-    // A test's settled() cannot wait for the browser to start a view transition: none in a test.
-    if (running || isTesting() || animated === false || depth !== undefined || !from || !to) return
-    if (depthOf(from.name, root) === depthOf(to.name, root)) return
-    if (
-      !('startViewTransition' in document) ||
-      matchMedia('(prefers-reduced-motion: reduce)').matches
-    ) {
-      return
-    }
+    if (running || !this.#changesDepth(transition) || !canAnimate()) return
     running = true
     // The CSS gives the content its view transition name, and the slide, only with this.
     const element = this.#root
