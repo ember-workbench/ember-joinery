@@ -749,6 +749,12 @@ module('Integration | components | power-calendar', function (hooks) {
     await the(toDate('2026-13-01')).should.equal(undefined)
     await the(toDate('0050-01-01')).should.equal(undefined)
     await the(parseDate('2026-02-31')).should.equal(undefined)
+    const missing = ['2/31/2026', '2/29/2026', '4/31/2026', 'February 30, 2026', '2026-2-31']
+    for (const text of missing) await the(parseDate(text)).should.equal(undefined)
+    await the(iso(parseDate('2/29/2028'))).should.equal('2028-02-29')
+    await the(iso(parseDate('5/1/2025 10:31'))).should.equal('2025-05-01')
+    await the(iso(parseDate('2025-05-01T10:31:31.31'))).should.equal('2025-05-01')
+    await the(iso(parseDate('December 31, 2026'))).should.equal('2026-12-31')
     await the(iso(parseDate('2026-03-04'))).should.equal('2026-03-04')
   })
 

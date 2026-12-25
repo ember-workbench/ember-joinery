@@ -95,7 +95,8 @@ export function formatDateRange(
  * The day typed text names, or `undefined` when it names none: `YYYY-MM-DD`, or whatever the
  * browser's `Date` reads ("June 01, 2025", "6/1/2025" in English), as upstream's
  * date-picker-input reads it, as long as it has a four-digit year (so a half-typed "6" isn't
- * read as 2001). The time of day, if any, is dropped.
+ * read as 2001). The time of day, if any, is dropped. A day the calendar doesn't have
+ * ("2/31/2026") is `undefined`.
  */
 export function parseDate(text: string): Date | undefined {
   const trimmed = text.trim()
@@ -103,5 +104,16 @@ export function parseDate(text: string): Date | undefined {
   const iso = ISO_DATE.exec(trimmed)
   if (iso && trimmed.length === 10) return toDate(trimmed)
   const parsed = new Date(trimmed)
-  return toDate(parsed)
+  return isMovedOn(trimmed, parsed) ? undefined : toDate(parsed)
+}
+
+/**
+ * Whether the browser read a day that its month doesn't have as a day of the next month: March 3
+ * for "2/31/2026". Then the text, without its time, has the day counted from the month before.
+ */
+function isMovedOn(text: string, date: Date): boolean {
+  const lengthBefore = new Date(date.getFullYear(), date.getMonth(), 0).getDate()
+  const day = text.replace(/\d+(?::\d+)+(?:\.\d+)?/g, ' ')
+  const numbers = day.match(/(?<!\d)\d{1,2}(?!\d)/g) ?? []
+  return numbers.some(number => Number(number) === lengthBefore + date.getDate())
 }
