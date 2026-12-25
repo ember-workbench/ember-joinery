@@ -308,18 +308,22 @@ export default class CameraControls extends Component<CameraControlsSignature> {
     if (this.#key(event.key, event.shiftKey)) event.preventDefault()
   }
 
+  /** Turns or pans the camera for an arrow key. Whether `key` is one. */
+  #arrow(key: string, shift: boolean): boolean {
+    const arrows = new Map<string, [orbit: () => void, pan: () => void]>([
+      ['ArrowLeft', [this.orbitLeft, this.panLeft]],
+      ['ArrowRight', [this.orbitRight, this.panRight]],
+      ['ArrowUp', [this.orbitUp, this.panUp]],
+      ['ArrowDown', [this.orbitDown, this.panDown]],
+    ])
+    const arrow = arrows.get(key)
+    if (!arrow) return false
+    arrow[shift ? 1 : 0]()
+    return true
+  }
+
   #key(key: string, shift: boolean): boolean {
-    const arrows: Record<string, [() => void, () => void]> = {
-      ArrowLeft: [this.orbitLeft, this.panLeft],
-      ArrowRight: [this.orbitRight, this.panRight],
-      ArrowUp: [this.orbitUp, this.panUp],
-      ArrowDown: [this.orbitDown, this.panDown],
-    }
-    const arrow = arrows[key]
-    if (arrow) {
-      arrow[shift ? 1 : 0]()
-      return true
-    }
+    if (this.#arrow(key, shift)) return true
     switch (key) {
       case '+':
       case '=':
@@ -471,6 +475,147 @@ interface ToolbarSignature {
   Element: HTMLDivElement
 }
 
+interface ButtonsSignature {
+  Args: {
+    controls: CameraControls
+    /** The toolbar's roving-focus modifier. */
+    item: ToolbarParts['item']
+  }
+}
+
+/** Turns the camera in four directions. */
+const OrbitButtons: TOC<ButtonsSignature> = <template>
+  <ToolButton
+    @item={{@item}}
+    @owner={{@controls.rootId}}
+    @icon={{ArrowLeft}}
+    @label={{t messages.cameraControlsOrbitLeft}}
+    @action={{@controls.orbitLeft}}
+    @part="orbit-left"
+    @disabled={{@controls.args.disabled}}
+  />
+  <ToolButton
+    @item={{@item}}
+    @owner={{@controls.rootId}}
+    @icon={{ArrowUp}}
+    @label={{t messages.cameraControlsOrbitUp}}
+    @action={{@controls.orbitUp}}
+    @part="orbit-up"
+    @disabled={{@controls.args.disabled}}
+    @unavailable={{not @controls.canOrbitUp}}
+  />
+  <ToolButton
+    @item={{@item}}
+    @owner={{@controls.rootId}}
+    @icon={{ArrowDown}}
+    @label={{t messages.cameraControlsOrbitDown}}
+    @action={{@controls.orbitDown}}
+    @part="orbit-down"
+    @disabled={{@controls.args.disabled}}
+    @unavailable={{not @controls.canOrbitDown}}
+  />
+  <ToolButton
+    @item={{@item}}
+    @owner={{@controls.rootId}}
+    @icon={{ArrowRight}}
+    @label={{t messages.cameraControlsOrbitRight}}
+    @action={{@controls.orbitRight}}
+    @part="orbit-right"
+    @disabled={{@controls.args.disabled}}
+  />
+</template>
+
+/** Pans the camera in four directions. */
+const PanButtons: TOC<ButtonsSignature> = <template>
+  <ToolButton
+    @item={{@item}}
+    @owner={{@controls.rootId}}
+    @icon={{ChevronLeft}}
+    @label={{t messages.cameraControlsPanLeft}}
+    @action={{@controls.panLeft}}
+    @part="pan-left"
+    @disabled={{@controls.args.disabled}}
+  />
+  <ToolButton
+    @item={{@item}}
+    @owner={{@controls.rootId}}
+    @icon={{ChevronUp}}
+    @label={{t messages.cameraControlsPanUp}}
+    @action={{@controls.panUp}}
+    @part="pan-up"
+    @disabled={{@controls.args.disabled}}
+  />
+  <ToolButton
+    @item={{@item}}
+    @owner={{@controls.rootId}}
+    @icon={{ChevronDown}}
+    @label={{t messages.cameraControlsPanDown}}
+    @action={{@controls.panDown}}
+    @part="pan-down"
+    @disabled={{@controls.args.disabled}}
+  />
+  <ToolButton
+    @item={{@item}}
+    @owner={{@controls.rootId}}
+    @icon={{ChevronRight}}
+    @label={{t messages.cameraControlsPanRight}}
+    @action={{@controls.panRight}}
+    @part="pan-right"
+    @disabled={{@controls.args.disabled}}
+  />
+</template>
+
+/** Zooms the camera out and in. */
+const ZoomButtons: TOC<ButtonsSignature> = <template>
+  <ToolButton
+    @item={{@item}}
+    @owner={{@controls.rootId}}
+    @icon={{ZoomOut}}
+    @label={{t messages.cameraControlsZoomOut}}
+    @action={{@controls.zoomOut}}
+    @part="zoom-out"
+    @disabled={{@controls.args.disabled}}
+    @unavailable={{not @controls.canZoomOut}}
+  />
+  <ToolButton
+    @item={{@item}}
+    @owner={{@controls.rootId}}
+    @icon={{ZoomIn}}
+    @label={{t messages.cameraControlsZoomIn}}
+    @action={{@controls.zoomIn}}
+    @part="zoom-in"
+    @disabled={{@controls.args.disabled}}
+    @unavailable={{not @controls.canZoomIn}}
+  />
+</template>
+
+/** The views, where there are any. */
+const PresetButtons: TOC<ButtonsSignature> = <template>
+  {{#if @controls.presets.length}}
+    <span class="jn-camera-controls-separator" aria-hidden="true"></span>
+    <div
+      class="jn-camera-controls-presets"
+      data-slot="camera-controls-presets"
+      role="group"
+      aria-label={{t messages.cameraControlsPresets}}
+    >
+      {{#each @controls.presets as |preset|}}
+        <Button
+          @variant="outline"
+          @size="sm"
+          type="button"
+          {{@item}}
+          disabled={{@controls.args.disabled}}
+          data-test-jn-part="preset"
+          data-test-jn-owner={{@controls.rootId}}
+          data-test-jn-value={{preset.name}}
+          {{on "click" (goTo @controls preset.name)}}
+        >{{preset.label}}</Button>
+      {{/each}}
+    </div>
+  {{/if}}
+</template>
+
 /**
  * The camera's buttons: turn in four directions, pan in four directions, zoom, the views and
  * reset. Its own block goes after them, for more buttons.
@@ -484,125 +629,12 @@ const Toolbar: TOC<ToolbarSignature> = <template>
     ...attributes
     as |bar|
   >
-    <ToolButton
-      @item={{bar.item}}
-      @owner={{@controls.rootId}}
-      @icon={{ArrowLeft}}
-      @label={{t messages.cameraControlsOrbitLeft}}
-      @action={{@controls.orbitLeft}}
-      @part="orbit-left"
-      @disabled={{@controls.args.disabled}}
-    />
-    <ToolButton
-      @item={{bar.item}}
-      @owner={{@controls.rootId}}
-      @icon={{ArrowUp}}
-      @label={{t messages.cameraControlsOrbitUp}}
-      @action={{@controls.orbitUp}}
-      @part="orbit-up"
-      @disabled={{@controls.args.disabled}}
-      @unavailable={{not @controls.canOrbitUp}}
-    />
-    <ToolButton
-      @item={{bar.item}}
-      @owner={{@controls.rootId}}
-      @icon={{ArrowDown}}
-      @label={{t messages.cameraControlsOrbitDown}}
-      @action={{@controls.orbitDown}}
-      @part="orbit-down"
-      @disabled={{@controls.args.disabled}}
-      @unavailable={{not @controls.canOrbitDown}}
-    />
-    <ToolButton
-      @item={{bar.item}}
-      @owner={{@controls.rootId}}
-      @icon={{ArrowRight}}
-      @label={{t messages.cameraControlsOrbitRight}}
-      @action={{@controls.orbitRight}}
-      @part="orbit-right"
-      @disabled={{@controls.args.disabled}}
-    />
+    <OrbitButtons @controls={{@controls}} @item={{bar.item}} />
     <span class="jn-camera-controls-separator" aria-hidden="true"></span>
-    <ToolButton
-      @item={{bar.item}}
-      @owner={{@controls.rootId}}
-      @icon={{ChevronLeft}}
-      @label={{t messages.cameraControlsPanLeft}}
-      @action={{@controls.panLeft}}
-      @part="pan-left"
-      @disabled={{@controls.args.disabled}}
-    />
-    <ToolButton
-      @item={{bar.item}}
-      @owner={{@controls.rootId}}
-      @icon={{ChevronUp}}
-      @label={{t messages.cameraControlsPanUp}}
-      @action={{@controls.panUp}}
-      @part="pan-up"
-      @disabled={{@controls.args.disabled}}
-    />
-    <ToolButton
-      @item={{bar.item}}
-      @owner={{@controls.rootId}}
-      @icon={{ChevronDown}}
-      @label={{t messages.cameraControlsPanDown}}
-      @action={{@controls.panDown}}
-      @part="pan-down"
-      @disabled={{@controls.args.disabled}}
-    />
-    <ToolButton
-      @item={{bar.item}}
-      @owner={{@controls.rootId}}
-      @icon={{ChevronRight}}
-      @label={{t messages.cameraControlsPanRight}}
-      @action={{@controls.panRight}}
-      @part="pan-right"
-      @disabled={{@controls.args.disabled}}
-    />
+    <PanButtons @controls={{@controls}} @item={{bar.item}} />
     <span class="jn-camera-controls-separator" aria-hidden="true"></span>
-    <ToolButton
-      @item={{bar.item}}
-      @owner={{@controls.rootId}}
-      @icon={{ZoomOut}}
-      @label={{t messages.cameraControlsZoomOut}}
-      @action={{@controls.zoomOut}}
-      @part="zoom-out"
-      @disabled={{@controls.args.disabled}}
-      @unavailable={{not @controls.canZoomOut}}
-    />
-    <ToolButton
-      @item={{bar.item}}
-      @owner={{@controls.rootId}}
-      @icon={{ZoomIn}}
-      @label={{t messages.cameraControlsZoomIn}}
-      @action={{@controls.zoomIn}}
-      @part="zoom-in"
-      @disabled={{@controls.args.disabled}}
-      @unavailable={{not @controls.canZoomIn}}
-    />
-    {{#if @controls.presets.length}}
-      <span class="jn-camera-controls-separator" aria-hidden="true"></span>
-      <div
-        class="jn-camera-controls-presets"
-        data-slot="camera-controls-presets"
-        role="group"
-        aria-label={{t messages.cameraControlsPresets}}
-      >
-        {{#each @controls.presets as |preset|}}
-          <Button
-            @variant="outline"
-            @size="sm"
-            type="button"
-            {{bar.item}}
-            disabled={{@controls.args.disabled}}
-            data-test-jn-part="preset"
-            data-test-jn-owner={{@controls.rootId}}
-            data-test-jn-value={{preset.name}}
-            {{on "click" (goTo @controls preset.name)}}
-          >{{preset.label}}</Button>
-        {{/each}}
-      </div>
-    {{/if}}
+    <ZoomButtons @controls={{@controls}} @item={{bar.item}} />
+    <PresetButtons @controls={{@controls}} @item={{bar.item}} />
     <ToolButton
       @item={{bar.item}}
       @owner={{@controls.rootId}}

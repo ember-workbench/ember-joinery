@@ -235,38 +235,26 @@ export default class PanZoom extends Component<PanZoomSignature> {
   @action
   keydown(event: KeyboardEvent): void {
     if (this.args.disabled || event.altKey || event.ctrlKey || event.metaKey) return
-    const handled = this.#key(event.key)
-    if (handled) event.preventDefault()
+    const act = this.#actionOf(event.key)
+    if (!act) return
+    act()
+    event.preventDefault()
   }
 
-  #key(key: string): boolean {
-    switch (key) {
-      case 'ArrowLeft':
-        this.panLeft()
-        return true
-      case 'ArrowRight':
-        this.panRight()
-        return true
-      case 'ArrowUp':
-        this.panUp()
-        return true
-      case 'ArrowDown':
-        this.panDown()
-        return true
-      case '+':
-      case '=':
-        this.zoomIn()
-        return true
-      case '-':
-      case '_':
-        this.zoomOut()
-        return true
-      case '0':
-        this.reset()
-        return true
-      default:
-        return false
-    }
+  /** What a key does, or `undefined` for a key that is not the view's. */
+  #actionOf(key: string): (() => void) | undefined {
+    const actions = new Map([
+      ['ArrowLeft', this.panLeft],
+      ['ArrowRight', this.panRight],
+      ['ArrowUp', this.panUp],
+      ['ArrowDown', this.panDown],
+      ['+', this.zoomIn],
+      ['=', this.zoomIn],
+      ['-', this.zoomOut],
+      ['_', this.zoomOut],
+      ['0', this.reset],
+    ])
+    return actions.get(key)
   }
 
   <template>

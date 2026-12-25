@@ -351,6 +351,30 @@ module('Integration | components | image-editor', function (hooks) {
     await a11yAudit()
   })
 
+  test('a drag keeps each point, follows the pointer back, and takes a mark by its box', async function (assert) {
+    const photo = await picture()
+    await render(<template><ImageEditor @src={{photo}} /></template>)
+    const editor = new ImageEditorHarness()
+    await editor.waitForImage()
+
+    await editor.chooseTool('draw')
+    await editor.dragOnImage([100, 200], [200, 60], [120, 210])
+    assert.deepEqual(editor.markPosition, [100, 60], 'the line goes over its middle point')
+    await editor.dragMark(20, 30)
+    assert.deepEqual(editor.markNames, ['Drawing 1'], 'on its box, the draw tool moves the mark')
+    assert.deepEqual(editor.markPosition, [120, 90])
+    assert.true(editor.announcement.includes('Drawing 1'), editor.announcement)
+    assert.true(editor.announcement.includes('120'), editor.announcement)
+
+    await editor.chooseTool('arrow')
+    await editor.dragOnImage([300, 250], [260, 250], [299, 250])
+    assert.deepEqual(editor.markPosition, [299, 250], 'back at its start, a drag is still a drag')
+
+    await editor.clickAt([120, 230])
+    assert.strictEqual(editor.selectedMark, 'Drawing 1', 'a press on another mark selects it')
+    assert.deepEqual(editor.markNames, ['Drawing 1', 'Arrow 1'])
+  })
+
   test('filters: brightness and contrast are sliders', async function (assert) {
     const photo = await picture()
     await render(<template><ImageEditor @src={{photo}} /></template>)
