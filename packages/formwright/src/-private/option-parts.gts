@@ -6,7 +6,7 @@
  */
 import type { TOC } from '@ember/component/template-only'
 import type { ComponentLike } from '@glint/template'
-import { FieldLabel, FieldTitle, type FieldDescription } from '@ember-joinery/ember'
+import { FieldContent, FieldDescription, FieldLabel, FieldTitle } from '@ember-joinery/ember'
 
 /** `option.Title` of a card: the card's title, which names its radio (`aria-labelledby`). */
 export const CardTitle: TOC<{
@@ -33,3 +33,24 @@ export interface ChoiceOptionParts {
   /** The option's description, under its label. */
   Description: typeof FieldDescription
 }
+
+interface ChoiceTextSignature {
+  Args: {
+    /** The id of the radio or checkbox that the label names. */
+    control: string
+    label: string
+    description: string | undefined
+  }
+}
+
+/** A choice with no block: its label, or its label and description in a `FieldContent`. */
+export const ChoiceText: TOC<ChoiceTextSignature> = <template>
+  {{#if @description}}
+    <FieldContent>
+      <FieldLabel for={{@control}}>{{@label}}</FieldLabel>
+      <FieldDescription>{{@description}}</FieldDescription>
+    </FieldContent>
+  {{else}}
+    <FieldLabel for={{@control}} class="jn-formwright-option-label">{{@label}}</FieldLabel>
+  {{/if}}
+</template>

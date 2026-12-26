@@ -562,6 +562,17 @@ interface ContentSignature {
   Element: HTMLDivElement
 }
 
+/** Which way a content moves between the triggers at two places; -1 is no trigger. */
+function motionBetween(from: number, to: number, isSelected: boolean): string | null {
+  if (from === to) return null
+  if (isSelected) {
+    if (from === -1) return null
+    return to > from ? 'from-end' : 'from-start'
+  }
+  if (to === -1) return null
+  return to > from ? 'to-start' : 'to-end'
+}
+
 /**
  * An item's content: in the Viewport when the menu has one (sliding in from the side of the
  * trigger it replaces, `data-motion`), and otherwise below its trigger, in its item.
@@ -603,12 +614,7 @@ class NavigationMenuContent extends Component<ContentSignature> {
     const isSelected = this.item.value === value
     const wasSelected = prevIndex === values.indexOf(this.item.value)
     if (!isSelected && !wasSelected) return this.#motion.keep(undefined)
-    let attribute: string | null = null
-    if (index !== prevIndex) {
-      if (isSelected && prevIndex !== -1) attribute = index > prevIndex ? 'from-end' : 'from-start'
-      else if (wasSelected && index !== -1) attribute = index > prevIndex ? 'to-start' : 'to-end'
-    }
-    return this.#motion.keep(attribute)
+    return this.#motion.keep(motionBetween(prevIndex, index, isSelected))
   }
 
   get isInViewport(): boolean {

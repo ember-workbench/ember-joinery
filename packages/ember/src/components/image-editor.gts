@@ -701,35 +701,36 @@ export default class ImageEditor extends Component<ImageEditorSignature> {
     return box?.width ? this.size.width / box.width : 1
   }
 
+  /**
+   * What a press at `point` does, or `undefined` where the press pans the view. A press on a mark
+   * selects it.
+   */
+  #pressAt(
+    edit: ImageEdit,
+    point: EditPoint,
+    target: Element,
+  ): Pick<Press, 'kind' | 'handle' | 'id'> | undefined {
+    if (this.isCropping) {
+      // Off the crop box, the press pans the view.
+      const handle = target.closest('[data-handle]')?.getAttribute('data-handle')
+      return handle ? { kind: 'crop', handle: handle as CropHandle } : undefined
+    }
+    if (target.closest('[data-mark-box]') !== null && this.selectedId !== undefined) {
+      return { kind: 'mark', id: this.selectedId }
+    }
+    if (this.tool === 'draw') return { kind: 'draw' }
+    const hit = markAt(edit, point, HIT_SLOP * this.#scale)
+    if (!hit) return { kind: this.tool as 'arrow' | 'text' }
+    this.selectedId = hit.id
+    return { kind: 'mark', id: hit.id }
+  }
+
   pointerDown = (event: PointerEvent): void => {
     const edit = this.history?.present
     if (!edit || this.#press || (event.pointerType === 'mouse' && event.button !== 0)) return
-    const target = event.target as Element
     const point = this.#pointOf(event)
-    const handle = target.closest('[data-handle]')?.getAttribute('data-handle') as
-      CropHandle | null | undefined
-    const onMarkBox = target.closest('[data-mark-box]') !== null
-    let kind: Press['kind']
-    let id: number | undefined
-    if (this.isCropping) {
-      // Off the crop box, the press pans the view.
-      if (!handle) return
-      kind = 'crop'
-    } else if (onMarkBox && this.selectedId !== undefined) {
-      kind = 'mark'
-      id = this.selectedId
-    } else if (this.tool === 'draw') {
-      kind = 'draw'
-    } else {
-      const hit = markAt(edit, point, HIT_SLOP * this.#scale)
-      if (hit) {
-        this.selectedId = hit.id
-        kind = 'mark'
-        id = hit.id
-      } else {
-        kind = this.tool as 'arrow' | 'text'
-      }
-    }
+    const press = this.#pressAt(edit, point, event.target as Element)
+    if (!press) return
     // The press is the editor's: the view must not pan.
     event.stopPropagation()
     try {
@@ -738,9 +739,7 @@ export default class ImageEditor extends Component<ImageEditorSignature> {
       // A pointer the browser does not know (a synthetic event) can't be captured.
     }
     this.#press = {
-      kind,
-      handle: handle ?? undefined,
-      id,
+      ...press,
       start: edit,
       from: point,
       clientX: event.clientX,
@@ -750,55 +749,53 @@ export default class ImageEditor extends Component<ImageEditorSignature> {
     }
   }
 
+  /** Whether a pointer is far enough from its press to drag, now or before. */
+  #isDrag(press: Press, event: PointerEvent): boolean {
+    return (
+      press.moved ||
+      !(Math.hypot(event.clientX - press.clientX, event.clientY - press.clientY) <= DRAG_THRESHOLD)
+    )
+  }
+
+  /** The line a drag draws, with `point` at its end. */
+  #drawTo({ start, from }: Press, point: EditPoint): ImageEdit {
+    const id = start.nextId
+    const current = this.draft ? markOf(this.draft, id) : undefined
+    if (current?.kind === 'draw') {
+      return updateMark(this.draft!, id, { points: [...current.points, point] })
+    }
+    const { line: width } = markSizes(start)
+    return addMark(start, { kind: 'draw', points: [from, point], color: this.color, width })
+  }
+
   pointerMove = (event: PointerEvent): void => {
     const press = this.#press
-    if (!press || press.pointerId !== event.pointerId) return
-    if (
-      !press.moved &&
-      Math.hypot(event.clientX - press.clientX, event.clientY - press.clientY) <= DRAG_THRESHOLD
-    ) {
-      return
-    }
+    if (!press || press.pointerId !== event.pointerId || !this.#isDrag(press, event)) return
     press.moved = true
     const point = this.#pointOf(event)
-    const dx = point[0] - press.from[0]
-    const dy = point[1] - press.from[1]
-    const start = press.start
-    const sizes = markSizes(start)
-    switch (press.kind) {
-      case 'crop':
-        this.draft = resizeCrop(start, press.handle!, dx, dy)
-        break
-      case 'mark':
-        this.draft = moveMark(start, press.id!, dx, dy)
-        break
-      case 'draw': {
-        const id = start.nextId
-        const current = this.draft ? markOf(this.draft, id) : undefined
-        this.draft =
-          current?.kind === 'draw'
-            ? updateMark(this.draft!, id, { points: [...current.points, point] })
-            : addMark(start, {
-                kind: 'draw',
-                points: [press.from, point],
-                color: this.color,
-                width: sizes.line,
-              })
-        this.selectedId = id
-        break
-      }
-      case 'arrow':
-        this.draft = addMark(start, {
-          kind: 'arrow',
-          from: press.from,
-          to: point,
-          color: this.color,
-          width: sizes.line,
-        })
-        this.selectedId = start.nextId
-        break
-      case 'text':
-        break
+    const { start, from } = press
+    const dx = point[0] - from[0]
+    const dy = point[1] - from[1]
+    if (press.kind === 'crop') {
+      this.draft = resizeCrop(start, press.handle!, dx, dy)
+    } else if (press.kind === 'mark') {
+      this.draft = moveMark(start, press.id!, dx, dy)
+    } else if (press.kind === 'draw') {
+      this.draft = this.#drawTo(press, point)
+      this.selectedId = start.nextId
+    } else if (press.kind === 'arrow') {
+      const { line: width } = markSizes(start)
+      this.draft = addMark(start, { kind: 'arrow', from, to: point, color: this.color, width })
+      this.selectedId = start.nextId
+    }
+  }
+
+  /** Says what a drag did. */
+  #announceDrag(press: Press, edit: ImageEdit): void {
+    if (press.kind === 'crop') this.announceCrop(edit)
+    else if (press.kind === 'mark') this.#announceMoved(edit, press.id!)
+    else if (press.kind !== 'text') {
+      this.#announceMark(messages.imageEditorMarkAdded, press.start.nextId)
     }
   }
 
@@ -806,17 +803,11 @@ export default class ImageEditor extends Component<ImageEditorSignature> {
     const press = this.#press
     if (!press || press.pointerId !== event.pointerId) return
     this.#press = undefined
-    if (press.moved) {
-      const draft = this.draft
-      if (draft) {
-        this.commit(draft)
-        if (press.kind === 'crop') this.announceCrop(draft)
-        else if (press.kind === 'mark') this.#announceMoved(draft, press.id!)
-        else if (press.kind !== 'text') {
-          this.#announceMark(messages.imageEditorMarkAdded, press.start.nextId)
-        }
-        return
-      }
+    const draft = this.draft
+    if (press.moved && draft) {
+      this.commit(draft)
+      this.#announceDrag(press, draft)
+      return
     }
     // A click, with no drag: the single-pointer way to add a mark.
     this.draft = undefined
@@ -871,376 +862,17 @@ export default class ImageEditor extends Component<ImageEditorSignature> {
       {{on "keydown" this.keydown}}
     >
       {{#if this.isReady}}
-        <Toolbar
-          class="jn-image-editor-toolbar"
-          aria-label={{t messages.imageEditorToolbar}}
-          data-test-jn-part="toolbar"
-          data-test-jn-owner={{this.id}}
-          as |bar|
-        >
-          <bar.Group aria-label={{t messages.imageEditorTools}}>
-            {{#each this.tools as |tool|}}
-              <Toggle
-                {{bar.item}}
-                @size="sm"
-                @pressed={{tool.pressed}}
-                @onPressedChange={{fn this.chooseTool tool.tool}}
-                aria-label={{tool.label}}
-                data-test-jn-part="tool"
-                data-test-jn-value={{tool.tool}}
-                data-test-jn-owner={{this.id}}
-              ><Icon @icon={{tool.icon}} /></Toggle>
-            {{/each}}
-          </bar.Group>
-          <bar.Separator />
-          <bar.Group aria-label={{t messages.imageEditorTransform}}>
-            <ActionButton
-              @item={{bar.item}}
-              @owner={{this.id}}
-              @part="rotate-left"
-              @icon={{RotateCcw}}
-              @label={{t messages.imageEditorRotateLeft}}
-              @action={{this.rotateLeft}}
-            />
-            <ActionButton
-              @item={{bar.item}}
-              @owner={{this.id}}
-              @part="rotate-right"
-              @icon={{RotateCw}}
-              @label={{t messages.imageEditorRotateRight}}
-              @action={{this.rotateRight}}
-            />
-            <ActionButton
-              @item={{bar.item}}
-              @owner={{this.id}}
-              @part="flip-horizontal"
-              @icon={{FlipHorizontal2}}
-              @label={{t messages.imageEditorFlipHorizontal}}
-              @action={{this.flipHorizontal}}
-            />
-            <ActionButton
-              @item={{bar.item}}
-              @owner={{this.id}}
-              @part="flip-vertical"
-              @icon={{FlipVertical2}}
-              @label={{t messages.imageEditorFlipVertical}}
-              @action={{this.flipVertical}}
-            />
-          </bar.Group>
-          <bar.Separator />
-          <bar.Group aria-label={{t messages.imageEditorHistory}}>
-            <ActionButton
-              @item={{bar.item}}
-              @owner={{this.id}}
-              @part="undo"
-              @icon={{Undo2}}
-              @label={{t messages.imageEditorUndo}}
-              @action={{this.undo}}
-              @disabled={{if this.canUndo false true}}
-            />
-            <ActionButton
-              @item={{bar.item}}
-              @owner={{this.id}}
-              @part="redo"
-              @icon={{Redo2}}
-              @label={{t messages.imageEditorRedo}}
-              @action={{this.redo}}
-              @disabled={{if this.canRedo false true}}
-            />
-            <ActionButton
-              @item={{bar.item}}
-              @owner={{this.id}}
-              @part="reset"
-              @icon={{ListRestart}}
-              @label={{t messages.imageEditorReset}}
-              @action={{this.reset}}
-              @disabled={{if this.canReset false true}}
-            />
-          </bar.Group>
-          <bar.Spacer />
-          <Button
-            {{bar.item}}
-            @size="sm"
-            type="button"
-            aria-disabled={{if this.saving "true"}}
-            data-test-jn-part="save"
-            data-test-jn-owner={{this.id}}
-            {{on "click" this.save}}
-          >
-            <Icon @icon={{Save}} data-icon="inline-start" />
-            {{t messages.imageEditorSave}}
-          </Button>
-        </Toolbar>
+        <EditorToolbar @editor={{this}} />
 
         <div class="jn-image-editor-body" data-slot="image-editor-body">
-          <PanZoom
-            class="jn-image-editor-view"
-            @label={{t messages.imageEditorView}}
-            @minZoom={{0.05}}
-            data-test-jn-part="view"
-            data-test-jn-owner={{this.id}}
-            as |pz|
-          >
-            <pz.Content>
-              <div
-                class="jn-image-editor-stage"
-                data-slot="image-editor-stage"
-                data-test-jn-part="stage"
-                data-test-jn-owner={{this.id}}
-                data-width={{this.size.width}}
-                data-height={{this.size.height}}
-                {{elementRef this.registerStage}}
-                {{sizeImageStage this.size.width this.size.height pz.state.zoom}}
-                {{afterRenderOf pz.fit this.fitKey}}
-                {{on "pointerdown" this.pointerDown}}
-                {{on "pointermove" this.pointerMove}}
-                {{on "pointerup" this.pointerUp}}
-                {{on "pointercancel" this.pointerCancel}}
-              >
-                <canvas
-                  class="jn-image-editor-canvas"
-                  data-slot="image-editor-canvas"
-                  data-test-jn-part="canvas"
-                  data-test-jn-owner={{this.id}}
-                  role="img"
-                  aria-label={{this.alt}}
-                  aria-describedby={{unless this.isCropping this.ids.stageHelp}}
-                  {{paintImageEdit this.image this.edit}}
-                ></canvas>
-                <div class="jn-image-editor-shade" data-slot="image-editor-shade">
-                  <div
-                    class="jn-image-editor-shade-hole"
-                    {{placeRect this.crop this.size.width this.size.height}}
-                  ></div>
-                </div>
-                <div
-                  class="jn-image-editor-crop"
-                  data-slot="image-editor-crop"
-                  data-test-jn-part="crop-box"
-                  data-test-jn-owner={{this.id}}
-                  data-active={{if this.isCropping ""}}
-                  {{placeRect this.crop this.size.width this.size.height}}
-                >
-                  {{#if this.isCropping}}
-                    <button
-                      type="button"
-                      class="jn-image-editor-crop-move"
-                      data-slot="image-editor-crop-move"
-                      data-handle="move"
-                      data-test-jn-part="handle"
-                      data-test-jn-value="move"
-                      data-test-jn-owner={{this.id}}
-                      aria-label={{t messages.imageEditorMoveCrop}}
-                      aria-describedby={{this.ids.handleHelp}}
-                      {{on "keydown" (fn this.handleKeydown "move")}}
-                    ></button>
-                    {{#each this.handles as |h|}}
-                      <button
-                        type="button"
-                        class="jn-image-editor-handle"
-                        data-slot="image-editor-handle"
-                        data-handle={{h.handle}}
-                        data-test-jn-part="handle"
-                        data-test-jn-value={{h.handle}}
-                        data-test-jn-owner={{this.id}}
-                        aria-label={{h.label}}
-                        aria-describedby={{this.ids.handleHelp}}
-                        {{on "keydown" (fn this.handleKeydown h.handle)}}
-                      ></button>
-                    {{/each}}
-                  {{/if}}
-                </div>
-                {{#if this.showMarkBox}}
-                  {{#let this.selected as |selected|}}
-                    {{#if selected}}
-                      <button
-                        type="button"
-                        class="jn-image-editor-mark-box"
-                        data-slot="image-editor-mark-box"
-                        data-mark-box=""
-                        data-test-jn-part="mark-box"
-                        data-test-jn-owner={{this.id}}
-                        aria-label={{this.moveMarkLabel}}
-                        aria-describedby={{this.ids.markHelp}}
-                        {{placeRect selected.box this.size.width this.size.height}}
-                        {{on "keydown" this.markKeydown}}
-                      ></button>
-                    {{/if}}
-                  {{/let}}
-                {{/if}}
-              </div>
-            </pz.Content>
-            <pz.Toolbar />
-          </PanZoom>
+          <EditorView @editor={{this}} />
 
           <div class="jn-image-editor-panel" data-slot="image-editor-panel">
-            <fieldset class="jn-image-editor-fieldset" data-test-jn-part="crop">
-              <legend class="jn-image-editor-legend">{{t messages.imageEditorCrop}}</legend>
-              <div class="jn-image-editor-field jn-image-editor-field-wide">
-                <label for={{this.ids.ratio}} {{asLabel}}>{{t messages.imageEditorRatio}}</label>
-                <NativeSelect
-                  id={{this.ids.ratio}}
-                  @size="sm"
-                  @value={{this.ratio}}
-                  @onValueChange={{this.setRatio}}
-                  data-test-jn-part="ratio"
-                  data-test-jn-owner={{this.id}}
-                  as |s|
-                >
-                  {{#each this.ratios as |ratio|}}
-                    <s.Option @value={{ratio.value}}>{{ratio.label}}</s.Option>
-                  {{/each}}
-                </NativeSelect>
-              </div>
-              <NumberField
-                @id={{this.ids.x}}
-                @label={{t messages.imageEditorX}}
-                @part="crop-x"
-                @value={{this.crop.x}}
-                @onChange={{fn this.setCropField "x"}}
-              />
-              <NumberField
-                @id={{this.ids.y}}
-                @label={{t messages.imageEditorY}}
-                @part="crop-y"
-                @value={{this.crop.y}}
-                @onChange={{fn this.setCropField "y"}}
-              />
-              <NumberField
-                @id={{this.ids.width}}
-                @label={{t messages.imageEditorWidth}}
-                @part="crop-width"
-                @value={{this.crop.width}}
-                @min={{1}}
-                @onChange={{fn this.setCropField "width"}}
-              />
-              <NumberField
-                @id={{this.ids.height}}
-                @label={{t messages.imageEditorHeight}}
-                @part="crop-height"
-                @value={{this.crop.height}}
-                @min={{1}}
-                @onChange={{fn this.setCropField "height"}}
-              />
-            </fieldset>
+            <CropFields @editor={{this}} />
 
-            <fieldset class="jn-image-editor-fieldset" data-test-jn-part="adjust">
-              <legend class="jn-image-editor-legend">{{t messages.imageEditorAdjust}}</legend>
-              <div class="jn-image-editor-field jn-image-editor-field-wide">
-                <span aria-hidden="true" {{asLabel}}>{{t messages.imageEditorBrightness}}</span>
-                <Slider
-                  @name="brightness"
-                  @value={{array this.brightness}}
-                  @min={{-100}}
-                  @max={{100}}
-                  @onValueChange={{fn this.previewFilter "brightness"}}
-                  @onValueCommit={{fn this.commitFilter "brightness"}}
-                  @getThumbLabel={{this.brightnessLabel}}
-                />
-              </div>
-              <div class="jn-image-editor-field jn-image-editor-field-wide">
-                <span aria-hidden="true" {{asLabel}}>{{t messages.imageEditorContrast}}</span>
-                <Slider
-                  @name="contrast"
-                  @value={{array this.contrast}}
-                  @min={{-100}}
-                  @max={{100}}
-                  @onValueChange={{fn this.previewFilter "contrast"}}
-                  @onValueCommit={{fn this.commitFilter "contrast"}}
-                  @getThumbLabel={{this.contrastLabel}}
-                />
-              </div>
-            </fieldset>
+            <FilterFields @editor={{this}} />
 
-            <fieldset class="jn-image-editor-fieldset" data-test-jn-part="marks">
-              <legend class="jn-image-editor-legend">{{t messages.imageEditorMarks}}</legend>
-              <div class="jn-image-editor-actions">
-                <Button
-                  @variant="outline"
-                  @size="sm"
-                  type="button"
-                  data-test-jn-part="add-arrow"
-                  data-test-jn-owner={{this.id}}
-                  {{on "click" this.addArrow}}
-                ><Icon @icon={{MoveUpRight}} data-icon="inline-start" />{{t
-                    messages.imageEditorAddArrow
-                  }}</Button>
-                <Button
-                  @variant="outline"
-                  @size="sm"
-                  type="button"
-                  data-test-jn-part="add-text"
-                  data-test-jn-owner={{this.id}}
-                  {{on "click" this.addText}}
-                ><Icon @icon={{Type}} data-icon="inline-start" />{{t
-                    messages.imageEditorAddText
-                  }}</Button>
-              </div>
-              {{#if this.marks.length}}
-                <ul class="jn-image-editor-marks" data-slot="image-editor-marks">
-                  {{#each this.marks as |item|}}
-                    <li class="jn-image-editor-mark" data-slot="image-editor-mark">
-                      <Button
-                        @variant={{if item.selected "secondary" "ghost"}}
-                        @size="sm"
-                        type="button"
-                        class="jn-image-editor-mark-name"
-                        aria-pressed={{if item.selected "true" "false"}}
-                        data-test-jn-part="mark"
-                        data-test-jn-value={{item.mark.id}}
-                        data-test-jn-owner={{this.id}}
-                        {{on "click" (fn this.selectMark item.mark.id)}}
-                      >{{item.name}}</Button>
-                      <Button
-                        @variant="ghost"
-                        @size="icon-sm"
-                        type="button"
-                        aria-label={{item.deleteLabel}}
-                        data-test-jn-part="delete-mark"
-                        data-test-jn-value={{item.mark.id}}
-                        data-test-jn-owner={{this.id}}
-                        {{on "click" (fn this.deleteMark item.mark.id)}}
-                      ><Icon @icon={{Trash2}} /></Button>
-                    </li>
-                  {{/each}}
-                </ul>
-              {{else}}
-                <p class="jn-image-editor-empty">{{t messages.imageEditorNoMarks}}</p>
-              {{/if}}
-              {{#if this.selected}}
-                <div class="jn-image-editor-mark-fields" data-slot="image-editor-mark-fields">
-                  <NumberField
-                    @id={{this.ids.markX}}
-                    @label={{t messages.imageEditorX}}
-                    @part="mark-x"
-                    @value={{this.selectedX}}
-                    @onChange={{fn this.setMarkField "x"}}
-                  />
-                  <NumberField
-                    @id={{this.ids.markY}}
-                    @label={{t messages.imageEditorY}}
-                    @part="mark-y"
-                    @value={{this.selectedY}}
-                    @onChange={{fn this.setMarkField "y"}}
-                  />
-                  {{#if this.isTextSelected}}
-                    <div class="jn-image-editor-field jn-image-editor-field-wide">
-                      <label for={{this.ids.markText}} {{asLabel}}>{{t
-                          messages.imageEditorMarkTextValue
-                        }}</label>
-                      <input
-                        id={{this.ids.markText}}
-                        type="text"
-                        value={{this.selectedText}}
-                        data-test-jn-part="mark-text"
-                        {{asInput}}
-                        {{on "input" this.setMarkText}}
-                      />
-                    </div>
-                  {{/if}}
-                </div>
-              {{/if}}
-            </fieldset>
+            <MarksPanel @editor={{this}} />
           </div>
         </div>
         <span id={{this.ids.handleHelp}} hidden>{{t messages.imageEditorMoveInstructions}}</span>
@@ -1270,6 +902,441 @@ export default class ImageEditor extends Component<ImageEditorSignature> {
     </div>
   </template>
 }
+
+interface PartSignature {
+  Args: { editor: ImageEditor }
+}
+
+interface ItemsSignature {
+  Args: {
+    editor: ImageEditor
+    /** The toolbar's roving-focus modifier. */
+    item: Toolbar['roving']['item']
+  }
+}
+
+/** The tools, one of them pressed. */
+const ToolToggles: TOC<ItemsSignature> = <template>
+  {{#each @editor.tools as |tool|}}
+    <Toggle
+      {{@item}}
+      @size="sm"
+      @pressed={{tool.pressed}}
+      @onPressedChange={{fn @editor.chooseTool tool.tool}}
+      aria-label={{tool.label}}
+      data-test-jn-part="tool"
+      data-test-jn-value={{tool.tool}}
+      data-test-jn-owner={{@editor.id}}
+    ><Icon @icon={{tool.icon}} /></Toggle>
+  {{/each}}
+</template>
+
+/** The buttons that turn and flip the image. */
+const TransformButtons: TOC<ItemsSignature> = <template>
+  <ActionButton
+    @item={{@item}}
+    @owner={{@editor.id}}
+    @part="rotate-left"
+    @icon={{RotateCcw}}
+    @label={{t messages.imageEditorRotateLeft}}
+    @action={{@editor.rotateLeft}}
+  />
+  <ActionButton
+    @item={{@item}}
+    @owner={{@editor.id}}
+    @part="rotate-right"
+    @icon={{RotateCw}}
+    @label={{t messages.imageEditorRotateRight}}
+    @action={{@editor.rotateRight}}
+  />
+  <ActionButton
+    @item={{@item}}
+    @owner={{@editor.id}}
+    @part="flip-horizontal"
+    @icon={{FlipHorizontal2}}
+    @label={{t messages.imageEditorFlipHorizontal}}
+    @action={{@editor.flipHorizontal}}
+  />
+  <ActionButton
+    @item={{@item}}
+    @owner={{@editor.id}}
+    @part="flip-vertical"
+    @icon={{FlipVertical2}}
+    @label={{t messages.imageEditorFlipVertical}}
+    @action={{@editor.flipVertical}}
+  />
+</template>
+
+/** Undo, redo and reset. */
+const HistoryButtons: TOC<ItemsSignature> = <template>
+  <ActionButton
+    @item={{@item}}
+    @owner={{@editor.id}}
+    @part="undo"
+    @icon={{Undo2}}
+    @label={{t messages.imageEditorUndo}}
+    @action={{@editor.undo}}
+    @disabled={{if @editor.canUndo false true}}
+  />
+  <ActionButton
+    @item={{@item}}
+    @owner={{@editor.id}}
+    @part="redo"
+    @icon={{Redo2}}
+    @label={{t messages.imageEditorRedo}}
+    @action={{@editor.redo}}
+    @disabled={{if @editor.canRedo false true}}
+  />
+  <ActionButton
+    @item={{@item}}
+    @owner={{@editor.id}}
+    @part="reset"
+    @icon={{ListRestart}}
+    @label={{t messages.imageEditorReset}}
+    @action={{@editor.reset}}
+    @disabled={{if @editor.canReset false true}}
+  />
+</template>
+
+/** The editor's toolbar: the tools, the actions and Save. */
+const EditorToolbar: TOC<PartSignature> = <template>
+  <Toolbar
+    class="jn-image-editor-toolbar"
+    aria-label={{t messages.imageEditorToolbar}}
+    data-test-jn-part="toolbar"
+    data-test-jn-owner={{@editor.id}}
+    as |bar|
+  >
+    <bar.Group aria-label={{t messages.imageEditorTools}}>
+      <ToolToggles @editor={{@editor}} @item={{bar.item}} />
+    </bar.Group>
+    <bar.Separator />
+    <bar.Group aria-label={{t messages.imageEditorTransform}}>
+      <TransformButtons @editor={{@editor}} @item={{bar.item}} />
+    </bar.Group>
+    <bar.Separator />
+    <bar.Group aria-label={{t messages.imageEditorHistory}}>
+      <HistoryButtons @editor={{@editor}} @item={{bar.item}} />
+    </bar.Group>
+    <bar.Spacer />
+    <Button
+      {{bar.item}}
+      @size="sm"
+      type="button"
+      aria-disabled={{if @editor.saving "true"}}
+      data-test-jn-part="save"
+      data-test-jn-owner={{@editor.id}}
+      {{on "click" @editor.save}}
+    >
+      <Icon @icon={{Save}} data-icon="inline-start" />
+      {{t messages.imageEditorSave}}
+    </Button>
+  </Toolbar>
+</template>
+
+/** The crop, with its handles while the crop tool is on. */
+const CropBox: TOC<PartSignature> = <template>
+  <div
+    class="jn-image-editor-crop"
+    data-slot="image-editor-crop"
+    data-test-jn-part="crop-box"
+    data-test-jn-owner={{@editor.id}}
+    data-active={{if @editor.isCropping ""}}
+    {{placeRect @editor.crop @editor.size.width @editor.size.height}}
+  >
+    {{#if @editor.isCropping}}
+      <button
+        type="button"
+        class="jn-image-editor-crop-move"
+        data-slot="image-editor-crop-move"
+        data-handle="move"
+        data-test-jn-part="handle"
+        data-test-jn-value="move"
+        data-test-jn-owner={{@editor.id}}
+        aria-label={{t messages.imageEditorMoveCrop}}
+        aria-describedby={{@editor.ids.handleHelp}}
+        {{on "keydown" (fn @editor.handleKeydown "move")}}
+      ></button>
+      {{#each @editor.handles as |h|}}
+        <button
+          type="button"
+          class="jn-image-editor-handle"
+          data-slot="image-editor-handle"
+          data-handle={{h.handle}}
+          data-test-jn-part="handle"
+          data-test-jn-value={{h.handle}}
+          data-test-jn-owner={{@editor.id}}
+          aria-label={{h.label}}
+          aria-describedby={{@editor.ids.handleHelp}}
+          {{on "keydown" (fn @editor.handleKeydown h.handle)}}
+        ></button>
+      {{/each}}
+    {{/if}}
+  </div>
+</template>
+
+/** The box round the selected mark, which moves it. */
+const MarkBox: TOC<PartSignature> = <template>
+  {{#if @editor.showMarkBox}}
+    {{#let @editor.selected as |selected|}}
+      {{#if selected}}
+        <button
+          type="button"
+          class="jn-image-editor-mark-box"
+          data-slot="image-editor-mark-box"
+          data-mark-box=""
+          data-test-jn-part="mark-box"
+          data-test-jn-owner={{@editor.id}}
+          aria-label={{@editor.moveMarkLabel}}
+          aria-describedby={{@editor.ids.markHelp}}
+          {{placeRect selected.box @editor.size.width @editor.size.height}}
+          {{on "keydown" @editor.markKeydown}}
+        ></button>
+      {{/if}}
+    {{/let}}
+  {{/if}}
+</template>
+
+/** The view that pans and zooms, with the image, the crop and the selected mark in it. */
+const EditorView: TOC<PartSignature> = <template>
+  <PanZoom
+    class="jn-image-editor-view"
+    @label={{t messages.imageEditorView}}
+    @minZoom={{0.05}}
+    data-test-jn-part="view"
+    data-test-jn-owner={{@editor.id}}
+    as |pz|
+  >
+    <pz.Content>
+      <div
+        class="jn-image-editor-stage"
+        data-slot="image-editor-stage"
+        data-test-jn-part="stage"
+        data-test-jn-owner={{@editor.id}}
+        data-width={{@editor.size.width}}
+        data-height={{@editor.size.height}}
+        {{elementRef @editor.registerStage}}
+        {{sizeImageStage @editor.size.width @editor.size.height pz.state.zoom}}
+        {{afterRenderOf pz.fit @editor.fitKey}}
+        {{on "pointerdown" @editor.pointerDown}}
+        {{on "pointermove" @editor.pointerMove}}
+        {{on "pointerup" @editor.pointerUp}}
+        {{on "pointercancel" @editor.pointerCancel}}
+      >
+        <canvas
+          class="jn-image-editor-canvas"
+          data-slot="image-editor-canvas"
+          data-test-jn-part="canvas"
+          data-test-jn-owner={{@editor.id}}
+          role="img"
+          aria-label={{@editor.alt}}
+          aria-describedby={{unless @editor.isCropping @editor.ids.stageHelp}}
+          {{paintImageEdit @editor.image @editor.edit}}
+        ></canvas>
+        <div class="jn-image-editor-shade" data-slot="image-editor-shade">
+          <div
+            class="jn-image-editor-shade-hole"
+            {{placeRect @editor.crop @editor.size.width @editor.size.height}}
+          ></div>
+        </div>
+        <CropBox @editor={{@editor}} />
+        <MarkBox @editor={{@editor}} />
+      </div>
+    </pz.Content>
+    <pz.Toolbar />
+  </PanZoom>
+</template>
+
+/** The ratio and the numbers of the crop. */
+const CropFields: TOC<PartSignature> = <template>
+  <fieldset class="jn-image-editor-fieldset" data-test-jn-part="crop">
+    <legend class="jn-image-editor-legend">{{t messages.imageEditorCrop}}</legend>
+    <div class="jn-image-editor-field jn-image-editor-field-wide">
+      <label for={{@editor.ids.ratio}} {{asLabel}}>{{t messages.imageEditorRatio}}</label>
+      <NativeSelect
+        id={{@editor.ids.ratio}}
+        @size="sm"
+        @value={{@editor.ratio}}
+        @onValueChange={{@editor.setRatio}}
+        data-test-jn-part="ratio"
+        data-test-jn-owner={{@editor.id}}
+        as |s|
+      >
+        {{#each @editor.ratios as |ratio|}}
+          <s.Option @value={{ratio.value}}>{{ratio.label}}</s.Option>
+        {{/each}}
+      </NativeSelect>
+    </div>
+    <NumberField
+      @id={{@editor.ids.x}}
+      @label={{t messages.imageEditorX}}
+      @part="crop-x"
+      @value={{@editor.crop.x}}
+      @onChange={{fn @editor.setCropField "x"}}
+    />
+    <NumberField
+      @id={{@editor.ids.y}}
+      @label={{t messages.imageEditorY}}
+      @part="crop-y"
+      @value={{@editor.crop.y}}
+      @onChange={{fn @editor.setCropField "y"}}
+    />
+    <NumberField
+      @id={{@editor.ids.width}}
+      @label={{t messages.imageEditorWidth}}
+      @part="crop-width"
+      @value={{@editor.crop.width}}
+      @min={{1}}
+      @onChange={{fn @editor.setCropField "width"}}
+    />
+    <NumberField
+      @id={{@editor.ids.height}}
+      @label={{t messages.imageEditorHeight}}
+      @part="crop-height"
+      @value={{@editor.crop.height}}
+      @min={{1}}
+      @onChange={{fn @editor.setCropField "height"}}
+    />
+  </fieldset>
+</template>
+
+/** The brightness and the contrast. */
+const FilterFields: TOC<PartSignature> = <template>
+  <fieldset class="jn-image-editor-fieldset" data-test-jn-part="adjust">
+    <legend class="jn-image-editor-legend">{{t messages.imageEditorAdjust}}</legend>
+    <div class="jn-image-editor-field jn-image-editor-field-wide">
+      <span aria-hidden="true" {{asLabel}}>{{t messages.imageEditorBrightness}}</span>
+      <Slider
+        @name="brightness"
+        @value={{array @editor.brightness}}
+        @min={{-100}}
+        @max={{100}}
+        @onValueChange={{fn @editor.previewFilter "brightness"}}
+        @onValueCommit={{fn @editor.commitFilter "brightness"}}
+        @getThumbLabel={{@editor.brightnessLabel}}
+      />
+    </div>
+    <div class="jn-image-editor-field jn-image-editor-field-wide">
+      <span aria-hidden="true" {{asLabel}}>{{t messages.imageEditorContrast}}</span>
+      <Slider
+        @name="contrast"
+        @value={{array @editor.contrast}}
+        @min={{-100}}
+        @max={{100}}
+        @onValueChange={{fn @editor.previewFilter "contrast"}}
+        @onValueCommit={{fn @editor.commitFilter "contrast"}}
+        @getThumbLabel={{@editor.contrastLabel}}
+      />
+    </div>
+  </fieldset>
+</template>
+
+/** A mark in the list: a button that selects it, and one that deletes it. */
+const MarkItem: TOC<{ Args: { editor: ImageEditor; item: ImageEditor['marks'][number] } }> =
+  <template>
+    <li class="jn-image-editor-mark" data-slot="image-editor-mark">
+      <Button
+        @variant={{if @item.selected "secondary" "ghost"}}
+        @size="sm"
+        type="button"
+        class="jn-image-editor-mark-name"
+        aria-pressed={{if @item.selected "true" "false"}}
+        data-test-jn-part="mark"
+        data-test-jn-value={{@item.mark.id}}
+        data-test-jn-owner={{@editor.id}}
+        {{on "click" (fn @editor.selectMark @item.mark.id)}}
+      >{{@item.name}}</Button>
+      <Button
+        @variant="ghost"
+        @size="icon-sm"
+        type="button"
+        aria-label={{@item.deleteLabel}}
+        data-test-jn-part="delete-mark"
+        data-test-jn-value={{@item.mark.id}}
+        data-test-jn-owner={{@editor.id}}
+        {{on "click" (fn @editor.deleteMark @item.mark.id)}}
+      ><Icon @icon={{Trash2}} /></Button>
+    </li>
+  </template>
+
+/** The marks, or a text that there are none. */
+const MarkList: TOC<PartSignature> = <template>
+  {{#if @editor.marks.length}}
+    <ul class="jn-image-editor-marks" data-slot="image-editor-marks">
+      {{#each @editor.marks as |item|}}
+        <MarkItem @editor={{@editor}} @item={{item}} />
+      {{/each}}
+    </ul>
+  {{else}}
+    <p class="jn-image-editor-empty">{{t messages.imageEditorNoMarks}}</p>
+  {{/if}}
+</template>
+
+/** The selected mark's place, and its text. */
+const MarkFields: TOC<PartSignature> = <template>
+  {{#if @editor.selected}}
+    <div class="jn-image-editor-mark-fields" data-slot="image-editor-mark-fields">
+      <NumberField
+        @id={{@editor.ids.markX}}
+        @label={{t messages.imageEditorX}}
+        @part="mark-x"
+        @value={{@editor.selectedX}}
+        @onChange={{fn @editor.setMarkField "x"}}
+      />
+      <NumberField
+        @id={{@editor.ids.markY}}
+        @label={{t messages.imageEditorY}}
+        @part="mark-y"
+        @value={{@editor.selectedY}}
+        @onChange={{fn @editor.setMarkField "y"}}
+      />
+      {{#if @editor.isTextSelected}}
+        <div class="jn-image-editor-field jn-image-editor-field-wide">
+          <label for={{@editor.ids.markText}} {{asLabel}}>{{t
+              messages.imageEditorMarkTextValue
+            }}</label>
+          <input
+            id={{@editor.ids.markText}}
+            type="text"
+            value={{@editor.selectedText}}
+            data-test-jn-part="mark-text"
+            {{asInput}}
+            {{on "input" @editor.setMarkText}}
+          />
+        </div>
+      {{/if}}
+    </div>
+  {{/if}}
+</template>
+
+/** The buttons that add a mark, the marks, and the fields of the selected one. */
+const MarksPanel: TOC<PartSignature> = <template>
+  <fieldset class="jn-image-editor-fieldset" data-test-jn-part="marks">
+    <legend class="jn-image-editor-legend">{{t messages.imageEditorMarks}}</legend>
+    <div class="jn-image-editor-actions">
+      <Button
+        @variant="outline"
+        @size="sm"
+        type="button"
+        data-test-jn-part="add-arrow"
+        data-test-jn-owner={{@editor.id}}
+        {{on "click" @editor.addArrow}}
+      ><Icon @icon={{MoveUpRight}} data-icon="inline-start" />{{t
+          messages.imageEditorAddArrow
+        }}</Button>
+      <Button
+        @variant="outline"
+        @size="sm"
+        type="button"
+        data-test-jn-part="add-text"
+        data-test-jn-owner={{@editor.id}}
+        {{on "click" @editor.addText}}
+      ><Icon @icon={{Type}} data-icon="inline-start" />{{t messages.imageEditorAddText}}</Button>
+    </div>
+    <MarkList @editor={{@editor}} />
+    <MarkFields @editor={{@editor}} />
+  </fieldset>
+</template>
 
 interface ActionButtonSignature {
   Args: {

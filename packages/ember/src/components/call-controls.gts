@@ -4,12 +4,14 @@ import { tracked } from '@glimmer/tracking'
 import { fn } from '@ember/helper'
 import { on } from '@ember/modifier'
 import { registerDestructor } from '@ember/destroyable'
+import type { TOC } from '@ember/component/template-only'
 import type Owner from '@ember/owner'
 import { Mic, MicOff, PhoneOff, Video, VideoOff } from 'lucide'
 import { listDevices } from '@ember-joinery/primitives/capture'
+import { afterRenderOf } from '@ember-joinery/primitives/image-edit'
 import { t, translate } from '@ember-joinery/primitives/i18n'
 import Button from './button.gts'
-import Icon from './icon.gts'
+import Icon, { type IconNode } from './icon.gts'
 import NativeSelect from './native-select.gts'
 import Toggle from './toggle.gts'
 import Toolbar from './toolbar.gts'
@@ -65,7 +67,6 @@ export default class CallControls extends Component<CallControlsSignature> {
 
   constructor(owner: Owner, args: CallControlsSignature['Args']) {
     super(owner, args)
-    void this.loadDevices()
     const devices = mediaDevices()
     if (devices?.addEventListener) {
       const changed = () => void this.loadDevices()
@@ -73,6 +74,12 @@ export default class CallControls extends Component<CallControlsSignature> {
       registerDestructor(this, () => devices.removeEventListener('devicechange', changed))
     }
   }
+
+  /**
+   * Lists the devices, and lists them again for each new stream: the browser hides their ids and
+   * labels until the user allows a device.
+   */
+  refreshDevices = (): void => void this.loadDevices()
 
   async loadDevices(): Promise<void> {
     const devices = await listDevices(mediaDevices())
@@ -156,6 +163,7 @@ export default class CallControls extends Component<CallControlsSignature> {
       data-test-jn="call-controls"
       data-test-jn-name={{@name}}
       ...attributes
+      {{afterRenderOf this.refreshDevices @stream}}
     >
       <Toolbar
         class="jn-call-controls-bar"
@@ -164,30 +172,26 @@ export default class CallControls extends Component<CallControlsSignature> {
         as |bar|
       >
         {{#if this.hasCamera}}
-          <Toggle
+          <TrackToggle
             {{bar.item}}
-            @variant="outline"
             @pressed={{this.cameraOn}}
             @onPressedChange={{fn this.setOn "videoinput"}}
+            @on={{Video}}
+            @off={{VideoOff}}
             aria-label={{t messages.callControlsCamera}}
             data-test-jn-part="camera"
-            as |pressed|
-          >
-            {{#if pressed}}<Icon @icon={{Video}} />{{else}}<Icon @icon={{VideoOff}} />{{/if}}
-          </Toggle>
+          />
         {{/if}}
         {{#if this.hasMicrophone}}
-          <Toggle
+          <TrackToggle
             {{bar.item}}
-            @variant="outline"
             @pressed={{this.microphoneOn}}
             @onPressedChange={{fn this.setOn "audioinput"}}
+            @on={{Mic}}
+            @off={{MicOff}}
             aria-label={{t messages.callControlsMicrophone}}
             data-test-jn-part="microphone"
-            as |pressed|
-          >
-            {{#if pressed}}<Icon @icon={{Mic}} />{{else}}<Icon @icon={{MicOff}} />{{/if}}
-          </Toggle>
+          />
         {{/if}}
         {{#if @onLeave}}
           <Button
@@ -203,35 +207,73 @@ export default class CallControls extends Component<CallControlsSignature> {
       </Toolbar>
 
       <div class="jn-call-controls-devices" data-slot="call-controls-devices">
-        {{#if this.cameras.length}}
-          <NativeSelect
-            @size="sm"
-            @name="camera"
-            @value={{this.currentCamera}}
-            @onValueChange={{fn this.choose "videoinput"}}
-            aria-label={{t messages.callControlsChooseCamera}}
-            as |s|
-          >
-            {{#each this.cameras as |device|}}
-              <s.Option @value={{device.deviceId}}>{{device.label}}</s.Option>
-            {{/each}}
-          </NativeSelect>
-        {{/if}}
-        {{#if this.microphones.length}}
-          <NativeSelect
-            @size="sm"
-            @name="microphone"
-            @value={{this.currentMicrophone}}
-            @onValueChange={{fn this.choose "audioinput"}}
-            aria-label={{t messages.callControlsChooseMicrophone}}
-            as |s|
-          >
-            {{#each this.microphones as |device|}}
-              <s.Option @value={{device.deviceId}}>{{device.label}}</s.Option>
-            {{/each}}
-          </NativeSelect>
-        {{/if}}
+        <DeviceMenu
+          @name="camera"
+          @devices={{this.cameras}}
+          @current={{this.currentCamera}}
+          @onChoose={{fn this.choose "videoinput"}}
+          @label={{t messages.callControlsChooseCamera}}
+        />
+        <DeviceMenu
+          @name="microphone"
+          @devices={{this.microphones}}
+          @current={{this.currentMicrophone}}
+          @onChoose={{fn this.choose "audioinput"}}
+          @label={{t messages.callControlsChooseMicrophone}}
+        />
       </div>
     </div>
   </template>
 }
+
+interface TrackToggleSignature {
+  Args: {
+    pressed: boolean
+    onPressedChange: (pressed: boolean) => void
+    /** The icon while the track is on, and while it is off. */
+    on: IconNode
+    off: IconNode
+  }
+  Element: HTMLButtonElement
+}
+
+/** Turns the camera or the microphone on or off. */
+const TrackToggle: TOC<TrackToggleSignature> = <template>
+  <Toggle
+    @variant="outline"
+    @pressed={{@pressed}}
+    @onPressedChange={{@onPressedChange}}
+    ...attributes
+    as |pressed|
+  >
+    {{#if pressed}}<Icon @icon={{@on}} />{{else}}<Icon @icon={{@off}} />{{/if}}
+  </Toggle>
+</template>
+
+interface DeviceMenuSignature {
+  Args: {
+    name: string
+    devices: CallDevice[]
+    current: string | undefined
+    onChoose: (deviceId: string) => void
+    label: string
+  }
+}
+
+/** The devices of one kind, where there are any. */
+const DeviceMenu: TOC<DeviceMenuSignature> = <template>
+  {{#if @devices.length}}
+    <NativeSelect
+      @size="sm"
+      @name={{@name}}
+      @value={{@current}}
+      @onValueChange={{@onChoose}}
+      aria-label={{@label}}
+      as |s|
+    >
+      {{#each @devices as |device|}}
+        <s.Option @value={{device.deviceId}}>{{device.label}}</s.Option>
+      {{/each}}
+    </NativeSelect>
+  {{/if}}
+</template>

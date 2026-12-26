@@ -1,6 +1,13 @@
 import Component from '@glimmer/component'
+import type { TOC } from '@ember/component/template-only'
 import type { ControlSignature, OptionArgs } from '@ember-formwright/ember'
-import { ToggleGroup, type ToggleSize, type ToggleVariant } from '@ember-joinery/ember'
+import {
+  ToggleGroup,
+  type ToggleGroupYield,
+  type ToggleSize,
+  type ToggleVariant,
+} from '@ember-joinery/ember'
+import { trueWhen } from '../-private/attributes.ts'
 import {
   isEmpty,
   isOptionDisabled,
@@ -37,6 +44,33 @@ export interface ToggleGroupControlSignature {
   /** The ToggleGroup's root, a `<div role="group">`. */
   Element: HTMLDivElement
 }
+
+interface ToggleItemsSignature {
+  Args: {
+    control: ToggleGroupControl
+    /** The `Item` of the toggle group around the items. */
+    item: ToggleGroupYield<'single'>['Item'] | ToggleGroupYield<'multiple'>['Item']
+    /** Whether the control has a block, which writes each item. */
+    hasBlock: boolean
+  }
+  Blocks: { default: [option: unknown, pressed: boolean] }
+}
+
+/** A toggle for each option. With a block, its option's label is its name. */
+const ToggleItems: TOC<ToggleItemsSignature> = <template>
+  {{#each @control.options as |option|}}
+    <@item
+      @value={{@control.keyFor option}}
+      @disabled={{@control.isDisabled option}}
+      aria-label={{if @hasBlock (@control.labelFor option)}}
+      aria-invalid={{trueWhen @control.args.invalid}}
+      data-test-fw-option={{@control.keyFor option}}
+      as |pressed|
+    >
+      {{#if @hasBlock}}{{yield option pressed}}{{else}}{{@control.labelFor option}}{{/if}}
+    </@item>
+  {{/each}}
+</template>
 
 /**
  * Joinery's Toggle Group as a Formwright control, `@control="toggle-group"`: a toggle for each
@@ -106,18 +140,9 @@ export class ToggleGroupControl extends Component<ToggleGroupControlSignature> {
         ...attributes
         as |g|
       >
-        {{#each this.options as |option|}}
-          <g.Item
-            @value={{this.keyFor option}}
-            @disabled={{this.isDisabled option}}
-            aria-label={{if (has-block) (this.labelFor option)}}
-            aria-invalid={{if @invalid "true"}}
-            data-test-fw-option={{this.keyFor option}}
-            as |pressed|
-          >
-            {{#if (has-block)}}{{yield option pressed}}{{else}}{{this.labelFor option}}{{/if}}
-          </g.Item>
-        {{/each}}
+        <ToggleItems @control={{this}} @item={{g.Item}} @hasBlock={{has-block}} as |option pressed|>
+          {{~yield option pressed~}}
+        </ToggleItems>
       </ToggleGroup>
     {{else}}
       <ToggleGroup
@@ -134,18 +159,9 @@ export class ToggleGroupControl extends Component<ToggleGroupControlSignature> {
         ...attributes
         as |g|
       >
-        {{#each this.options as |option|}}
-          <g.Item
-            @value={{this.keyFor option}}
-            @disabled={{this.isDisabled option}}
-            aria-label={{if (has-block) (this.labelFor option)}}
-            aria-invalid={{if @invalid "true"}}
-            data-test-fw-option={{this.keyFor option}}
-            as |pressed|
-          >
-            {{#if (has-block)}}{{yield option pressed}}{{else}}{{this.labelFor option}}{{/if}}
-          </g.Item>
-        {{/each}}
+        <ToggleItems @control={{this}} @item={{g.Item}} @hasBlock={{has-block}} as |option pressed|>
+          {{~yield option pressed~}}
+        </ToggleItems>
       </ToggleGroup>
     {{/if}}
   </template>

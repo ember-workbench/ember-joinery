@@ -995,6 +995,42 @@ module('Integration | primitives | dropdown-menu', function (hooks) {
     await a11yAudit()
   })
 
+  test('a disabled link item does not follow its link, and the menu stays open', async function () {
+    const followed: boolean[] = []
+    const record = (event: Event) => {
+      if (!(event.target as Element).closest('a')) return
+      followed.push(!event.defaultPrevented)
+      // so the test page never follows a link
+      event.preventDefault()
+    }
+    document.addEventListener('click', record)
+    try {
+      await render(
+        <template>
+          <DropdownMenu as |m|>
+            <m.Trigger>Open</m.Trigger>
+            <m.Content>
+              <m.LinkItem @href="#billing" @disabled={{true}}>Billing</m.LinkItem>
+              <m.LinkItem @href="https://example.com/" @disabled={{true}}>Docs</m.LinkItem>
+              <m.Item>Settings</m.Item>
+            </m.Content>
+          </DropdownMenu>
+        </template>,
+      )
+      const menu = new MenuHarness()
+      await menu.open()
+      await menu.attributeOf(menu.item('Billing'), 'aria-disabled').should.equal('true')
+      await menu.clickItem('Billing')
+      await menu.clickItem('Docs')
+      // the browser follows neither link
+      await the(followed).should.eql([false, false])
+      await menu.read('isOpen').should.be.true()
+      await a11yAudit()
+    } finally {
+      document.removeEventListener('click', record)
+    }
+  })
+
   test('your own elements, with the modifiers: a trigger, an item, a link item', async function () {
     const state = new State()
     await render(

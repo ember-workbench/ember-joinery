@@ -425,6 +425,17 @@ interface DayRef {
   displayMonth: Date
 }
 
+/** What each day of the months is drawn with. */
+interface Look {
+  locale: CalendarLocale
+  formatters: CalendarFormatters
+  labels: CalendarLabels
+  classNames: CalendarClassNames
+  /** A class for each modifier of the caller's: `@modifiersClassNames`. */
+  custom: Record<string, string>
+  isInteractive: boolean
+}
+
 type MoveBy = 'day' | 'week' | 'month' | 'year' | 'startOfWeek' | 'endOfWeek'
 type MoveDirection = 'before' | 'after'
 
@@ -714,34 +725,45 @@ export class CalendarState {
 
   /** Selects `date` (or lets it go) by the calendar's mode, as a press on it does. */
   select(date: Date, modifiers: CalendarModifiers, event: Event): void {
-    const { mode, required, min, max, excludeDisabled, disabled } = this.#args()
+    const { mode } = this.#args()
     const details = { date, modifiers, event }
-    if (mode === 'single') {
-      const selected = this.selected instanceof Date ? this.selected : undefined
-      const next = !required && selected && isSameDay(selected, date) ? undefined : date
+    if (mode === 'single') this.#selectOne(date, details)
+    else if (mode === 'multiple') this.#selectSeveral(date, details)
+    else if (mode === 'range') this.#selectRange(date, details)
+  }
+
+  #selectOne(date: Date, details: CalendarSelectDetails): void {
+    const selected = this.selected instanceof Date ? this.selected : undefined
+    const letsGo = !this.#args().required && selected && isSameDay(selected, date)
+    this.#setValue(letsGo ? undefined : date, details)
+  }
+
+  #selectSeveral(date: Date, details: CalendarSelectDetails): void {
+    const { required, min, max } = this.#args()
+    const selected = Array.isArray(this.selected) ? this.selected : undefined
+    if (!this.isSelected(date)) {
+      const next = selected?.length === max ? [date] : [...(selected ?? []), date]
       this.#setValue(next, details)
-    } else if (mode === 'multiple') {
-      const selected = Array.isArray(this.selected) ? this.selected : undefined
-      let next: Date[] | undefined
-      if (this.isSelected(date)) {
-        if (selected?.length === min) return
-        if (required && selected?.length === 1) return
-        next = selected?.filter(day => !isSameDay(day, date))
-      } else {
-        next = selected?.length === max ? [date] : [...(selected ?? []), date]
-      }
-      this.#setValue(next, details)
-    } else if (mode === 'range') {
-      const selected = isRange(this.selected) ? this.selected : undefined
-      const next = addToRange(date, selected, min, max, required)
-      if (excludeDisabled && disabled && next?.from && next.to) {
-        if (rangeContainsMatch({ from: next.from, to: next.to }, disabled)) {
-          next.from = date
-          next.to = undefined
-        }
-      }
-      this.#setValue(next, details)
+      return
     }
+    if (selected?.length === min || (required && selected?.length === 1)) return
+    this.#setValue(
+      selected?.filter(day => !isSameDay(day, date)),
+      details,
+    )
+  }
+
+  #selectRange(date: Date, details: CalendarSelectDetails): void {
+    const { required, min, max, excludeDisabled, disabled } = this.#args()
+    const selected = isRange(this.selected) ? this.selected : undefined
+    const next = addToRange(date, selected, min, max, required)
+    if (excludeDisabled && disabled && next?.from && next.to) {
+      if (rangeContainsMatch({ from: next.from, to: next.to }, disabled)) {
+        next.from = date
+        next.to = undefined
+      }
+    }
+    this.#setValue(next, details)
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -802,21 +824,25 @@ export class CalendarState {
     focused: DayRef | undefined,
     lastFocused: DayRef | undefined,
   ) {
-    const focusable = (modifiers: CalendarModifiers) =>
-      !modifiers.disabled && !modifiers.hidden && !modifiers.outside
     let found: DayRef | undefined
-    let priority = -1
-    for (const days of grid) {
-      for (const day of days) {
-        if (!focusable(day.modifiers)) continue
-        if (priority < 4 && sameRef(focused, day)) [found, priority] = [day, 4]
-        else if (priority < 3 && sameRef(lastFocused, day)) [found, priority] = [day, 3]
-        else if (priority < 2 && this.isSelected(day.date)) [found, priority] = [day, 2]
-        else if (priority < 1 && day.modifiers.today) [found, priority] = [day, 1]
-        else if (priority < 0) [found, priority] = [day, 0]
-      }
+    let best = -1
+    for (const day of grid.flat()) {
+      const { disabled, hidden, outside } = day.modifiers
+      if (disabled || hidden || outside) continue
+      const rank = sameRef(focused, day) ? 4 : this.#restingRank(day, lastFocused)
+      if (rank > best) [found, best] = [day, rank]
     }
     return found
+  }
+
+  /** How soon Tab goes to a day that has no focus: see `focusTarget`. */
+  #restingRank(
+    day: { date: Date; displayMonth: Date; modifiers: CalendarModifiers },
+    lastFocused: DayRef | undefined,
+  ): 0 | 1 | 2 | 3 {
+    if (sameRef(lastFocused, day)) return 3
+    if (this.isSelected(day.date)) return 2
+    return day.modifiers.today ? 1 : 0
   }
 
   /** Each month's days, with their base modifiers. */
@@ -851,108 +877,27 @@ export class CalendarState {
   /** The months shown, each with its caption, dropdowns, weeks and days. */
   @cached
   get months(): CalendarMonth[] {
-    const args = this.#args()
-    const system = this.system
-    const locale = this.locale
-    const formatters = this.formatters
-    const labels = this.labels
-    const classNames = this.classNames
-    const custom = args.modifiersClassNames ?? {}
-    const grid = this.grid
+    const { system, grid } = this
+    const look = this.#look()
+    const { locale, formatters, labels } = look
     const target = this.#focusTargetOf(grid, this.focused, this.lastFocused)
-    const interactive = this.isInteractive
-    const selected = this.selected
-    const range = isRange(selected) ? selected : undefined
-    const weekStartsOn = this.weekStartsOn
-    const firstWeekContainsDate = this.firstWeekContainsDate
-    const [start, end] = this.navBounds
     const years = this.#yearOptions()
-
     return this.displayMonths.map((month, index) => {
-      const days = grid[index]!.map(({ date, displayMonth, modifiers: base }): CalendarDay => {
-        const modifiers: CalendarModifiers = { ...base }
-        modifiers.focused = !modifiers.hidden && sameRef(this.focused, { date, displayMonth })
-        modifiers.selected = this.isSelected(date) || Boolean(base.selected)
-        if (range) {
-          modifiers.range_start = Boolean(range.from && range.to && isSameDay(date, range.from))
-          modifiers.range_end = Boolean(range.from && range.to && isSameDay(date, range.to))
-          modifiers.range_middle = rangeIncludesDate(range, date, true)
-        }
-        const classes = [classNames.day]
-        for (const [name, active] of Object.entries(modifiers)) {
-          if (!active) continue
-          const className = custom[name] ?? classNames[name as keyof CalendarClassNames]
-          if (className) classes.push(className)
-        }
-        const iso = isoDate(date)
-        const outside = modifiers.outside
-        return {
-          key: `${iso}_${isoDate(displayMonth)}`,
-          iso,
-          date,
-          displayMonth,
-          outside,
-          modifiers,
-          label: formatters.formatDay(date, locale),
-          buttonLabel: labels.labelDayButton(date, modifiers, locale),
-          cellLabel:
-            !interactive && !modifiers.hidden
-              ? labels.labelGridcell(date, modifiers, locale)
-              : undefined,
-          isButton: interactive && !modifiers.hidden,
-          isShown: !modifiers.hidden,
-          tabIndex: target && sameRef(target, { date, displayMonth }) ? 0 : -1,
-          localeDate: date.toLocaleDateString(locale.tag),
-          outsideMonth: outside ? isoMonth(date) : undefined,
-          className: classes.join(' '),
-          selectedSingle:
-            modifiers.selected &&
-            !modifiers.range_start &&
-            !modifiers.range_end &&
-            !modifiers.range_middle,
-        }
-      })
-      const weeks: CalendarWeek[] = []
-      for (let at = 0; at < days.length; at += 7) {
-        const week = days.slice(at, at + 7)
-        const number = weekNumber(week[0]!.date, system, weekStartsOn, firstWeekContainsDate)
-        weeks.push({
-          key: week[0]!.key,
-          number,
-          numberText: formatters.formatWeekNumber(number, locale),
-          numberLabel: labels.labelWeekNumber(number, locale),
-          days: week,
-        })
-      }
+      const days = grid[index]!.map(day => this.#calendarDay(day, target, look))
       const year = system.year(month)
-      const monthIndex = system.month(month)
-      const withMonths =
-        this.captionLayout === 'dropdown' || this.captionLayout === 'dropdown-months'
-      const withYears = this.captionLayout === 'dropdown' || this.captionLayout === 'dropdown-years'
-      const monthOptions = withMonths
-        ? Array.from({ length: system.monthsInYear(year) }, (_, value): CalendarDropdownOption => {
-            const option = system.monthStart(year, value)
-            return {
-              value,
-              label: formatters.formatMonthDropdown(option, locale),
-              disabled:
-                Boolean(start && compareDays(option, system.startOfMonth(start)) < 0) ||
-                Boolean(end && compareDays(option, system.startOfMonth(end)) > 0),
-              selected: value === monthIndex,
-            }
-          })
+      const monthOptions = this.#hasDropdown('dropdown-months')
+        ? this.#monthOptions(year, system.month(month), look)
         : undefined
-      const yearOptions =
-        withYears && years
-          ? years.map(option => ({ ...option, selected: option.value === year }))
-          : undefined
+      const yearOptions = this.#hasDropdown('dropdown-years')
+        ? years?.map(option => ({ ...option, selected: option.value === year }))
+        : undefined
       return {
         key: isoDate(month),
         index,
         date: month,
         caption: formatters.formatCaption(month, locale),
         gridLabel: labels.labelGrid(month, locale),
-        weeks,
+        weeks: this.#weeksOf(days, look),
         monthOptions,
         yearOptions,
         monthText:
@@ -961,6 +906,121 @@ export class CalendarState {
         yearText:
           yearOptions?.find(option => option.selected)?.label ??
           formatters.formatYearDropdown(month, locale),
+      }
+    })
+  }
+
+  /** The words and the classes of the days, read once for each render. */
+  #look(): Look {
+    return {
+      locale: this.locale,
+      formatters: this.formatters,
+      labels: this.labels,
+      classNames: this.classNames,
+      custom: this.#args().modifiersClassNames ?? {},
+      isInteractive: this.isInteractive,
+    }
+  }
+
+  /** Whether the caption has the dropdown that `layout` names. */
+  #hasDropdown(layout: 'dropdown-months' | 'dropdown-years'): boolean {
+    return this.captionLayout === 'dropdown' || this.captionLayout === layout
+  }
+
+  /** A day's modifiers now: its base ones, and whether it has focus and is selected. */
+  #modifiersOf(ref: DayRef, base: CalendarModifiers): CalendarModifiers {
+    const { date } = ref
+    const modifiers: CalendarModifiers = { ...base }
+    modifiers.focused = !modifiers.hidden && sameRef(this.focused, ref)
+    modifiers.selected = this.isSelected(date) || Boolean(base.selected)
+    const range = this.selected
+    if (isRange(range)) {
+      const { from, to } = range
+      modifiers.range_start = Boolean(from && to && isSameDay(date, from))
+      modifiers.range_end = Boolean(from && to && isSameDay(date, to))
+      modifiers.range_middle = rangeIncludesDate(range, date, true)
+    }
+    return modifiers
+  }
+
+  /** The class of a day's cell: its own, and one for each modifier that has one. */
+  #dayClass(modifiers: CalendarModifiers, { classNames, custom }: Look): string {
+    const classes = [classNames.day]
+    for (const [name, active] of Object.entries(modifiers)) {
+      if (!active) continue
+      const className = custom[name] ?? classNames[name as keyof CalendarClassNames]
+      if (className) classes.push(className)
+    }
+    return classes.join(' ')
+  }
+
+  /** What a day of the grid shows. `target` is the day that Tab goes to. */
+  #calendarDay(
+    { date, displayMonth, modifiers: base }: DayRef & { modifiers: CalendarModifiers },
+    target: DayRef | undefined,
+    look: Look,
+  ): CalendarDay {
+    const { locale, labels, isInteractive } = look
+    const ref = { date, displayMonth }
+    const modifiers = this.#modifiersOf(ref, base)
+    const { hidden, outside, selected, range_start, range_end, range_middle } = modifiers
+    const iso = isoDate(date)
+    return {
+      key: `${iso}_${isoDate(displayMonth)}`,
+      iso,
+      date,
+      displayMonth,
+      outside,
+      modifiers,
+      label: look.formatters.formatDay(date, locale),
+      buttonLabel: labels.labelDayButton(date, modifiers, locale),
+      cellLabel:
+        !isInteractive && !hidden ? labels.labelGridcell(date, modifiers, locale) : undefined,
+      isButton: isInteractive && !hidden,
+      isShown: !hidden,
+      tabIndex: target && sameRef(target, ref) ? 0 : -1,
+      localeDate: date.toLocaleDateString(locale.tag),
+      outsideMonth: outside ? isoMonth(date) : undefined,
+      className: this.#dayClass(modifiers, look),
+      selectedSingle: selected && !range_start && !range_end && !range_middle,
+    }
+  }
+
+  /** The days of a month in weeks, each with its number. */
+  #weeksOf(days: readonly CalendarDay[], { locale, formatters, labels }: Look): CalendarWeek[] {
+    const { system, weekStartsOn, firstWeekContainsDate } = this
+    const weeks: CalendarWeek[] = []
+    for (let at = 0; at < days.length; at += 7) {
+      const week = days.slice(at, at + 7)
+      const number = weekNumber(week[0]!.date, system, weekStartsOn, firstWeekContainsDate)
+      weeks.push({
+        key: week[0]!.key,
+        number,
+        numberText: formatters.formatWeekNumber(number, locale),
+        numberLabel: labels.labelWeekNumber(number, locale),
+        days: week,
+      })
+    }
+    return weeks
+  }
+
+  /** The month dropdown's options in a year; one out of the bounds is disabled. */
+  #monthOptions(
+    year: number,
+    current: number,
+    { locale, formatters }: Look,
+  ): CalendarDropdownOption[] {
+    const { system } = this
+    const [start, end] = this.navBounds
+    return Array.from({ length: system.monthsInYear(year) }, (_, value) => {
+      const option = system.monthStart(year, value)
+      return {
+        value,
+        label: formatters.formatMonthDropdown(option, locale),
+        disabled:
+          Boolean(start && compareDays(option, system.startOfMonth(start)) < 0) ||
+          Boolean(end && compareDays(option, system.startOfMonth(end)) > 0),
+        selected: value === current,
       }
     })
   }
@@ -983,36 +1043,40 @@ export class CalendarState {
     return options
   }
 
-  /** The day after a move, skipping disabled and hidden days, as react-day-picker's. */
-  #nextFocus(by: MoveBy, direction: MoveDirection, from: Date, attempt = 0): Date | undefined {
-    if (attempt > 365) return undefined
+  /** The day a move goes to from `from`. */
+  #moved(by: MoveBy, direction: MoveDirection, from: Date): Date {
     const system = this.system
     const step = direction === 'after' ? 1 : -1
     const weekStartsOn = this.weekStartsOn
-    let next: Date
     switch (by) {
       case 'day':
-        next = addDays(from, step)
-        break
+        return addDays(from, step)
       case 'week':
-        next = addDays(from, step * 7)
-        break
+        return addDays(from, step * 7)
       case 'month':
-        next = system.addMonths(from, step)
-        break
+        return system.addMonths(from, step)
       case 'year':
-        next = system.addYears(from, step)
-        break
+        return system.addYears(from, step)
       case 'startOfWeek':
-        next = startOfWeek(from, weekStartsOn)
-        break
+        return startOfWeek(from, weekStartsOn)
       case 'endOfWeek':
-        next = endOfWeek(from, weekStartsOn)
-        break
+        return endOfWeek(from, weekStartsOn)
     }
+  }
+
+  /** The day a move goes to, kept in the bounds. */
+  #boundedMove(by: MoveBy, direction: MoveDirection, from: Date): Date {
+    const next = this.#moved(by, direction, from)
     const [start, end] = this.navBounds
-    if (direction === 'before' && start && compareDays(next, start) < 0) next = start
-    if (direction === 'after' && end && compareDays(next, end) > 0) next = end
+    if (direction === 'before' && start && compareDays(next, start) < 0) return start
+    if (direction === 'after' && end && compareDays(next, end) > 0) return end
+    return next
+  }
+
+  /** The day after a move, skipping disabled and hidden days, as react-day-picker's. */
+  #nextFocus(by: MoveBy, direction: MoveDirection, from: Date, attempt = 0): Date | undefined {
+    if (attempt > 365) return undefined
+    const next = this.#boundedMove(by, direction, from)
     const { disabled, hidden } = this.#args()
     if (!isMatch(next, disabled) && !isMatch(next, hidden)) return next
     return this.#nextFocus(by, direction, next, attempt + 1)

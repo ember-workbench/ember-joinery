@@ -430,15 +430,16 @@ export class SliderStore {
     event.preventDefault()
   }
 
+  /** The edge that the values count from. */
+  #startEdge(root: HTMLElement): keyof typeof BACK_KEYS {
+    if (this.orientation === 'vertical') return this.isInverted ? 'from-top' : 'from-bottom'
+    const ltr = getDirection(root, this.#args().dir) === 'ltr'
+    return ltr !== this.isInverted ? 'from-left' : 'from-right'
+  }
+
   #step(event: KeyboardEvent): void {
     const root = event.currentTarget as HTMLElement
-    let from: keyof typeof BACK_KEYS
-    if (this.orientation === 'vertical') {
-      from = this.isInverted ? 'from-top' : 'from-bottom'
-    } else {
-      const ltr = getDirection(root, this.#args().dir) === 'ltr'
-      from = ltr !== this.isInverted ? 'from-left' : 'from-right'
-    }
+    const from = this.#startEdge(root)
     const direction = BACK_KEYS[from].includes(event.key) ? -1 : 1
     const isSkip =
       PAGE_KEYS.includes(event.key) || (event.shiftKey && ARROW_KEYS.includes(event.key))

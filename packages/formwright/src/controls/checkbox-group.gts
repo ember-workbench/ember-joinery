@@ -1,14 +1,7 @@
 import Component from '@glimmer/component'
 import { fn, hash } from '@ember/helper'
 import type { ControlSignature, OptionArgs, MaxArgs } from '@ember-formwright/ember'
-import {
-  Checkbox,
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldGroup,
-  FieldLabel,
-} from '@ember-joinery/ember'
+import { Checkbox, Field, FieldContent, FieldDescription, FieldGroup } from '@ember-joinery/ember'
 import type { CheckedState } from '@ember-joinery/primitives/checkbox'
 import {
   descriptionOf,
@@ -19,7 +12,7 @@ import {
   toStored,
   type OptionAccessor,
 } from '../-private/options.ts'
-import { ChoiceLabel, type ChoiceOptionParts } from '../-private/option-parts.gts'
+import { ChoiceLabel, ChoiceText, type ChoiceOptionParts } from '../-private/option-parts.gts'
 
 export interface CheckboxGroupControlSignature {
   Args: ControlSignature<unknown[], OptionArgs & MaxArgs>['Args'] & {
@@ -118,19 +111,11 @@ export class CheckboxGroupControl extends Component<CheckboxGroupControlSignatur
               }}
             </FieldContent>
           {{else}}
-            {{#let (this.descriptionFor option) as |description|}}
-              {{#if description}}
-                <FieldContent>
-                  <FieldLabel for={{this.idFor index}}>{{this.labelFor option}}</FieldLabel>
-                  <FieldDescription>{{description}}</FieldDescription>
-                </FieldContent>
-              {{else}}
-                <FieldLabel
-                  for={{this.idFor index}}
-                  class="jn-formwright-option-label"
-                >{{this.labelFor option}}</FieldLabel>
-              {{/if}}
-            {{/let}}
+            <ChoiceText
+              @control={{this.idFor index}}
+              @label={{this.labelFor option}}
+              @description={{this.descriptionFor option}}
+            />
           {{/if}}
         </Field>
       {{/each}}

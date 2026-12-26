@@ -61,6 +61,11 @@ export interface ArrowSize {
   height: number
 }
 
+/** Where the arrow's tip is along its edge. */
+function tipOf(arrow: { x?: number; y?: number }, vertical: boolean, size: ArrowSize): number {
+  return vertical ? (arrow.x ?? 0) + size.width / 2 : (arrow.y ?? 0) + size.height / 2
+}
+
 /**
  * The point the floating element grows from: the arrow's tip, or the edge facing the anchor
  * (its start, centre or end), as Radix's Popper works it out. Shared by both modes.
@@ -72,22 +77,15 @@ export function originFor(
   arrowSize: ArrowSize,
 ): { x: string; y: string } {
   const [side, align = 'center'] = placement.split('-')
-  const hidden = !arrow || arrow.centerOffset !== 0
-  const width = hidden ? 0 : arrowSize.width
-  const height = hidden ? 0 : arrowSize.height
+  const shown = arrow?.centerOffset === 0 ? arrow : undefined
+  const height = shown ? arrowSize.height : 0
   const noArrow = { start: '0%', center: '50%', end: '100%' }[align] ?? '50%'
-  const arrowX = `${(arrow?.x ?? 0) + width / 2}px`
-  const arrowY = `${(arrow?.y ?? 0) + height / 2}px`
-  switch (side) {
-    case 'top':
-      return { x: hidden ? noArrow : arrowX, y: `${floatingSize.height + height}px` }
-    case 'right':
-      return { x: `${-height}px`, y: hidden ? noArrow : arrowY }
-    case 'left':
-      return { x: `${floatingSize.width + height}px`, y: hidden ? noArrow : arrowY }
-    default:
-      return { x: hidden ? noArrow : arrowX, y: `${-height}px` }
-  }
+  const vertical = side !== 'right' && side !== 'left'
+  const along = shown ? `${tipOf(shown, vertical, arrowSize)}px` : noArrow
+  let away = -height
+  if (side === 'top') away = floatingSize.height + height
+  else if (side === 'left') away = floatingSize.width + height
+  return vertical ? { x: along, y: `${away}px` } : { x: `${away}px`, y: along }
 }
 
 /**

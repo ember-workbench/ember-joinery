@@ -34,8 +34,10 @@ export interface DatePickerControlSignature {
 export class DatePickerControl extends Component<DatePickerControlSignature> {
   @tracked open = false
 
+  /** The date, or `undefined` for none and for an invalid `Date`. */
   get date(): Date | undefined {
-    return this.args.value instanceof Date ? this.args.value : undefined
+    const { value } = this.args
+    return value instanceof Date && !Number.isNaN(value.getTime()) ? value : undefined
   }
 
   get text(): string {

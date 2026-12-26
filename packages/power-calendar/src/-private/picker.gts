@@ -13,6 +13,7 @@ import {
 } from '@ember-joinery/primitives/controllable-state'
 import { idFor } from '@ember-joinery/primitives/id'
 import { ensureDateLibrary } from '../date-library.ts'
+import { trueOrFalse, trueWhen } from './attributes.ts'
 import type { CalendarOptions } from './state.ts'
 import { Popup, pickerChart, type ChartHost } from './picker-chart.ts'
 import { translator } from '@ember-joinery/primitives/i18n'
@@ -60,7 +61,8 @@ export interface PickerHost {
   readonly name: string | undefined
   readonly isOpen: boolean
   readonly inputMode: boolean
-  readonly text: string
+  /** What the button shows: the value, or the placeholder. */
+  readonly shownText: string
   readonly isEmpty: boolean
   readonly placeholder: string
   readonly inputText: string
@@ -70,8 +72,10 @@ export interface PickerHost {
   readonly disabled: boolean
   readonly invalid: boolean
   readonly describedBy: string | undefined
-  readonly icon: IconNode | null
-  readonly iconAtStart: boolean
+  /** The button's icon, when it goes before the value. */
+  readonly startIcon: IconNode | null
+  /** The button's icon, when it goes after the value. */
+  readonly endIcon: IconNode | null
   readonly inputIcon: IconNode
   readonly triggerLabel: string
   readonly align: Align
@@ -144,6 +148,10 @@ export abstract class PickerBase<S extends { Args: PickerOptions }>
     return this.args.placeholder ?? this.defaultPlaceholder
   }
 
+  get shownText(): string {
+    return this.isEmpty ? this.placeholder : this.text
+  }
+
   get inputText(): string {
     return this.chart.typed ?? this.valueText
   }
@@ -178,6 +186,14 @@ export abstract class PickerBase<S extends { Args: PickerOptions }>
 
   get iconAtStart(): boolean {
     return (this.args.iconPosition ?? this.defaultIconPosition) === 'inline-start'
+  }
+
+  get startIcon(): IconNode | null {
+    return this.iconAtStart ? this.icon : null
+  }
+
+  get endIcon(): IconNode | null {
+    return this.iconAtStart ? null : this.icon
   }
 
   get inputIcon(): IconNode {
@@ -325,7 +341,7 @@ export const PickerFrame: TOC<PickerFrameSignature> = <template>
         data-slot={{@picker.component}}
         data-test-jn={{@picker.component}}
         data-test-jn-name={{@picker.name}}
-        data-disabled={{if @picker.disabled "true"}}
+        data-disabled={{trueWhen @picker.disabled}}
         ...attributes
         as |g|
       >
@@ -335,7 +351,7 @@ export const PickerFrame: TOC<PickerFrameSignature> = <template>
           @onValueChange={{@picker.onInput}}
           placeholder={{@picker.placeholder}}
           disabled={{@picker.disabled}}
-          aria-invalid={{if @picker.invalid "true"}}
+          aria-invalid={{trueWhen @picker.invalid}}
           aria-describedby={{@picker.describedBy}}
           data-test-jn-part="input"
           {{on "keydown" @picker.onInputKeydown}}
@@ -359,10 +375,10 @@ export const PickerFrame: TOC<PickerFrameSignature> = <template>
         data-slot={{@picker.component}}
         data-variant="outline"
         data-size="default"
-        data-empty={{if @picker.isEmpty "true" "false"}}
+        data-empty={{trueOrFalse @picker.isEmpty}}
         data-test-jn={{@picker.component}}
         data-test-jn-name={{@picker.name}}
-        aria-invalid={{if @picker.invalid "true"}}
+        aria-invalid={{trueWhen @picker.invalid}}
         aria-describedby={{@picker.describedBy}}
         disabled={{@picker.disabled}}
         {{p.trigger}}
@@ -370,20 +386,16 @@ export const PickerFrame: TOC<PickerFrameSignature> = <template>
         {{nameWithValue @picker.valueId}}
         ...attributes
       >
-        {{#if @picker.icon}}
-          {{#if @picker.iconAtStart}}
-            <Icon @icon={{@picker.icon}} data-icon="inline-start" />
-          {{/if}}
+        {{#if @picker.startIcon}}
+          <Icon @icon={{@picker.startIcon}} data-icon="inline-start" />
         {{/if}}
         <span
           id={{@picker.valueId}}
           class="jn-date-picker-trigger-value"
           data-test-jn-part="value"
-        >{{if @picker.isEmpty @picker.placeholder @picker.text}}</span>
-        {{#if @picker.icon}}
-          {{#unless @picker.iconAtStart}}
-            <Icon @icon={{@picker.icon}} data-icon="inline-end" />
-          {{/unless}}
+        >{{@picker.shownText}}</span>
+        {{#if @picker.endIcon}}
+          <Icon @icon={{@picker.endIcon}} data-icon="inline-end" />
         {{/if}}
       </button>
     {{/if}}

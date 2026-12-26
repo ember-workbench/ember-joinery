@@ -314,16 +314,10 @@ export class MenuContentState {
     if (!intent) return
     if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
     event.preventDefault()
-    let candidates = this.items()
-    if (intent === 'last') candidates.reverse()
-    else if (intent === 'prev' || intent === 'next') {
-      if (intent === 'prev') candidates.reverse()
-      const index = candidates.indexOf(item)
-      candidates = this.#loop()
-        ? candidates.map((_, offset) => candidates[(index + 1 + offset) % candidates.length]!)
-        : candidates.slice(index + 1)
-    }
-    focusFirst(candidates)
+    const candidates = this.items()
+    if (intent === 'last' || intent === 'prev') candidates.reverse()
+    const isStep = intent === 'prev' || intent === 'next'
+    focusFirst(isStep ? itemsAfter(candidates, item, this.#loop()) : candidates)
   }
 
   #typeAhead(key: string): void {
@@ -385,6 +379,13 @@ export class MenuContentState {
   onTriggerLeave(event: PointerEvent): boolean {
     return this.isPointerMovingToSubmenu(event)
   }
+}
+
+/** The items after `current`: with `loop`, going round to it. */
+export function itemsAfter<T>(items: T[], current: T, loop: boolean): T[] {
+  const start = items.indexOf(current) + 1
+  if (!loop) return items.slice(start)
+  return items.map((_, offset) => items[(start + offset) % items.length]!)
 }
 
 const INTENTS: Record<string, 'first' | 'last' | 'prev' | 'next'> = {
@@ -568,7 +569,11 @@ export function itemSpec(
     },
     on: {
       ...hoverListeners(disabled),
-      click: event => select(root, event.currentTarget as HTMLElement, options, onSelect),
+      click: event => {
+        // A disabled link item follows no link: this listener runs before the link's own.
+        if (disabled) return event.preventDefault()
+        select(root, event.currentTarget as HTMLElement, options, onSelect)
+      },
       pointerdown: event => void pressed.add(event.currentTarget as HTMLElement),
       // Pressed elsewhere (on the trigger) and let go here: select it, as Radix's menus do.
       pointerup: event => {

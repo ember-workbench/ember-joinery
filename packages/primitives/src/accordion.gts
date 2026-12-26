@@ -33,6 +33,14 @@ export const ACCORDION_CONTENT_HEIGHT = '--radix-accordion-content-height'
 export const ACCORDION_CONTENT_WIDTH = '--radix-accordion-content-width'
 
 /** The keys an accordion's triggers answer, as Radix's. */
+/** Where an arrow key goes along the orientation: 1 to the next, -1 to the previous, or 0. */
+function arrowStep(key: string, horizontal: boolean, ltr: boolean): -1 | 0 | 1 {
+  if (!horizontal) return key === 'ArrowDown' ? 1 : key === 'ArrowUp' ? -1 : 0
+  if (key === 'ArrowRight') return ltr ? 1 : -1
+  if (key === 'ArrowLeft') return ltr ? -1 : 1
+  return 0
+}
+
 const ACCORDION_KEYS = ['Home', 'End', 'ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight']
 
 /** Where an `AccordionState` reads its settings. Each is a function, so it reads them live. */
@@ -173,29 +181,10 @@ export class AccordionState {
     const root = event.currentTarget as HTMLElement
     const ltr = getDirection(root, this.#options.dir?.()) === 'ltr'
     const horizontal = this.orientation === 'horizontal'
-    const next = () => (index + 1) % count
-    const previous = () => (index - 1 + count) % count
-    let target = index
-    switch (event.key) {
-      case 'Home':
-        target = 0
-        break
-      case 'End':
-        target = count - 1
-        break
-      case 'ArrowRight':
-        if (horizontal) target = ltr ? next() : previous()
-        break
-      case 'ArrowLeft':
-        if (horizontal) target = ltr ? previous() : next()
-        break
-      case 'ArrowDown':
-        if (!horizontal) target = next()
-        break
-      case 'ArrowUp':
-        if (!horizontal) target = previous()
-        break
-    }
+    const step = arrowStep(event.key, horizontal, ltr)
+    let target = (index + step + count) % count
+    if (event.key === 'Home') target = 0
+    else if (event.key === 'End') target = count - 1
     triggers[target]?.focus()
   }
 }

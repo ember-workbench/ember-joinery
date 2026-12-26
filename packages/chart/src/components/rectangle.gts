@@ -1,5 +1,6 @@
 import Component from '@glimmer/component'
 import { rectanglePath } from '../-private/paths.ts'
+import { withDefaults } from '../-private/chart-shared.ts'
 import type { RectangleProps } from '../-private/parts.gts'
 
 export interface RectangleSignature {
@@ -19,6 +20,8 @@ export interface RectangleSignature {
   Element: Element
 }
 
+const NO_RECTANGLE = { x: 0, y: 0, width: 0, height: 0, radius: 0 as number | readonly number[] }
+
 /**
  * A rectangle with rounded corners: recharts' `Rectangle`. A bar draws each of its bars with
  * one; draw one yourself in a bar's `@shape`, given the props it is handed, with attributes of
@@ -30,14 +33,9 @@ export interface RectangleSignature {
  */
 export default class Rectangle extends Component<RectangleSignature> {
   get d(): string {
-    const props = this.args.props ?? {}
-    return rectanglePath(
-      this.args.x ?? props.x ?? 0,
-      this.args.y ?? props.y ?? 0,
-      this.args.width ?? props.width ?? 0,
-      this.args.height ?? props.height ?? 0,
-      this.args.radius ?? props.radius ?? 0,
-    )
+    const props = withDefaults(this.args.props ?? {}, NO_RECTANGLE)
+    const { x, y, width, height, radius } = withDefaults(this.args, props)
+    return rectanglePath(x, y, width, height, radius)
   }
 
   get value(): string | undefined {

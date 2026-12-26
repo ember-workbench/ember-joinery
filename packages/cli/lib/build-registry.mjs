@@ -44,6 +44,45 @@ export const imports = source =>
       ),
   ].map(match => match[2] ?? match[4])
 
+/** The files of one component, with the components and the npm packages that they import. */
+function registryItem(name, src, dependencies) {
+  const files = []
+  const components = new Set()
+  const packages = new Set()
+  const visitImport = (file, spec) => {
+    if (!spec.startsWith('.')) {
+      if (dependencies[packageName(spec)]) packages.add(packageName(spec))
+      return
+    }
+    const target = posix.join(posix.dirname(file), spec)
+    const component = target.match(/^components\/([^/]+)\.gts$/)?.[1]
+    if (!component) visit(target)
+    else if (component !== name) components.add(component)
+  }
+  const visit = file => {
+    if (files.includes(file)) return
+    files.push(file)
+    for (const spec of imports(readFileSync(join(src, file), 'utf8'))) visitImport(file, spec)
+  }
+  visit(`components/${name}.gts`)
+  return {
+    files,
+    registryDependencies: [...components].sort(),
+    dependencies: [...packages].sort(),
+  }
+}
+
+/** Every component of the package, by its name. */
+function registryItems(src, dependencies) {
+  const names = readdirSync(join(src, 'components'))
+    .filter(name => name.endsWith('.gts'))
+    .map(name => name.slice(0, -'.gts'.length))
+    .sort()
+  const items = {}
+  for (const name of names) items[name] = registryItem(name, src, dependencies)
+  return items
+}
+
 export function buildRegistry({ emberDir, outDir, version }) {
   const src = join(emberDir, 'src')
   const ember = JSON.parse(readFileSync(join(emberDir, 'package.json'), 'utf8'))
@@ -56,38 +95,7 @@ export function buildRegistry({ emberDir, outDir, version }) {
     dependencies[name] = name.startsWith('@ember-joinery/') ? `^${version}` : range
   }
 
-  const items = {}
-  const names = readdirSync(join(src, 'components'))
-    .filter(name => name.endsWith('.gts'))
-    .map(name => name.slice(0, -'.gts'.length))
-    .sort()
-
-  for (const name of names) {
-    const files = []
-    const components = new Set()
-    const packages = new Set()
-    const visit = file => {
-      if (files.includes(file)) return
-      files.push(file)
-      for (const spec of imports(readFileSync(join(src, file), 'utf8'))) {
-        if (spec.startsWith('.')) {
-          const target = posix.join(posix.dirname(file), spec)
-          const component = target.match(/^components\/([^/]+)\.gts$/)?.[1]
-          if (component && component !== name) components.add(component)
-          else if (!component) visit(target)
-        } else if (dependencies[packageName(spec)]) {
-          packages.add(packageName(spec))
-        }
-      }
-    }
-    visit(`components/${name}.gts`)
-    items[name] = {
-      files,
-      registryDependencies: [...components].sort(),
-      dependencies: [...packages].sort(),
-    }
-  }
-
+  const items = registryItems(src, dependencies)
   const used = new Set(Object.values(items).flatMap(item => item.dependencies))
   const manifest = {
     version,

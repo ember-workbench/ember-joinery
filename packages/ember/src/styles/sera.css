@@ -1,5 +1,5 @@
 /*
- * The Sera style, ported from shadcn-ui/ui@8ab2771
+ * The Sera style, ported from shadcn-ui/ui@b37b8de
  * apps/v4/registry/styles/style-sera.css by scripts/port-styles.mjs. Do not edit it: change the
  * script, or move upstream.json forward and run it again.
  */
@@ -216,8 +216,16 @@
   @apply [&>[data-slot]:not(:has(~[data-slot]))]:rounded-none!;
 }
 
+:where(.jn-button-group-orientation-horizontal-ui-sdk) {
+  @apply [&>[data-slot]:not([popover]):not(:has(~[data-slot]:not([popover])))]:rounded-none!;
+}
+
 :where(.jn-button-group-orientation-vertical) {
   @apply [&>[data-slot]:not(:has(~[data-slot]))]:rounded-none!;
+}
+
+:where(.jn-button-group-orientation-vertical-ui-sdk) {
+  @apply [&>[data-slot]:not([popover]):not(:has(~[data-slot]:not([popover])))]:rounded-none!;
 }
 
 :where(.jn-button-group-text) {
@@ -398,12 +406,20 @@
   @apply data-focused:bg-muted data-focused:text-foreground data-focused:*:[svg]:text-foreground;
 }
 
+:where(.jn-command-item-ui-sdk) {
+  @apply data-highlighted:bg-muted data-highlighted:text-foreground data-highlighted:*:[svg]:text-foreground;
+}
+
 :where(.jn-command-shortcut) {
   @apply text-muted-foreground group-data-selected/command-item:text-foreground ms-auto text-xs tracking-widest;
 }
 
 :where(.jn-command-shortcut-aria) {
   @apply group-data-focused/command-item:text-foreground;
+}
+
+:where(.jn-command-shortcut-ui-sdk) {
+  @apply group-data-highlighted/command-item:text-foreground;
 }
 
 /* MARK: Context Menu */
@@ -721,7 +737,7 @@
 }
 
 :where(.jn-item-size-xs) {
-  @apply gap-2.5 px-3 py-2.5 in-data-[slot=dropdown-menu-content]:p-0;
+  @apply gap-2.5 px-3 py-2.5 in-data-[slot=dropdown-menu-content]:p-0 in-data-[slot=menu-content]:p-0;
 }
 
 :where(.jn-item-media) {
@@ -783,7 +799,7 @@
 
 /* MARK: Label */
 :where(.jn-label) {
-  @apply gap-2 font-semibold peer-data-[slot=checkbox]:text-sm peer-data-[slot=radio-group-item]:text-sm peer-data-[slot=switch]:text-sm leading-relaxed group-data-[disabled=true]:opacity-50 peer-disabled:opacity-50 peer-data-[slot=checkbox]:font-normal peer-data-[slot=radio-group-item]:font-normal peer-data-[slot=switch]:font-normal uppercase text-xs tracking-wide peer-data-[slot=checkbox]:normal-case peer-data-[slot=checkbox]:tracking-normal peer-data-[slot=radio-group-item]:normal-case peer-data-[slot=radio-group-item]:tracking-normal peer-data-[slot=switch]:normal-case peer-data-[slot=switch]:tracking-normal;
+  @apply gap-2 font-semibold peer-data-[slot=checkbox]:text-sm peer-data-[slot=radio-group-item]:text-sm peer-data-[slot=radio]:text-sm peer-data-[slot=switch]:text-sm leading-relaxed group-data-[disabled=true]:opacity-50 peer-disabled:opacity-50 peer-data-[slot=checkbox]:font-normal peer-data-[slot=radio-group-item]:font-normal peer-data-[slot=switch]:font-normal uppercase text-xs tracking-wide peer-data-[slot=checkbox]:normal-case peer-data-[slot=checkbox]:tracking-normal peer-data-[slot=radio-group-item]:normal-case peer-data-[slot=radio-group-item]:tracking-normal peer-data-[slot=switch]:normal-case peer-data-[slot=switch]:tracking-normal;
 }
 
 :where(.jn-label-aria) {
@@ -1387,7 +1403,7 @@
 
 /* MARK: Input Group */
 :where(.jn-input-group) {
-  @apply border-transparent border-b-input bg-transparent has-[[data-slot=input-group-control]:focus-visible]:border-b-ring has-[[data-slot][aria-invalid=true]]:border-b-destructive dark:has-[[data-slot][aria-invalid=true]]:border-b-destructive/50 h-10 rounded-none border transition-[color,border-color] in-data-[slot=combobox-content]:focus-within:border-inherit in-data-[slot=combobox-content]:focus-within:ring-0 has-data-[align=block-end]:rounded-none has-data-[align=block-start]:rounded-none has-[textarea]:rounded-none has-[>[data-align=block-end]]:h-auto has-[>[data-align=block-end]]:flex-col has-[>[data-align=block-start]]:h-auto has-[>[data-align=block-start]]:flex-col has-[>[data-align=block-end]]:[&>input]:pt-3 has-[>[data-align=block-start]]:[&>input]:pb-3;
+  @apply border-transparent border-b-input bg-transparent has-[[data-slot=input-group-control]:focus-visible]:[&:not(:has([popover]_[data-slot=input-group-control]:focus-visible))]:border-b-ring has-[[data-slot][aria-invalid=true]]:[&:not(:has([popover]_[data-slot][aria-invalid=true]))]:border-b-destructive dark:has-[[data-slot][aria-invalid=true]]:[&:not(:has([popover]_[data-slot][aria-invalid=true]))]:border-b-destructive/50 h-10 rounded-none border transition-[color,border-color] in-data-[slot=combobox-content]:focus-within:border-inherit in-data-[slot=combobox-content]:focus-within:ring-0 has-data-[align=block-end]:rounded-none has-data-[align=block-start]:rounded-none has-[textarea]:rounded-none has-[>[data-align=block-end]]:h-auto has-[>[data-align=block-end]]:flex-col has-[>[data-align=block-start]]:h-auto has-[>[data-align=block-start]]:flex-col has-[>[data-align=block-end]]:[&>input]:pt-3 has-[>[data-align=block-start]]:[&>input]:pb-3;
 }
 
 :where(.jn-input-group-addon) {

@@ -103,6 +103,24 @@ export function isAbsolute(size: PanelSize | undefined): boolean {
   return size !== undefined && parseSize(size)[1] !== '%'
 }
 
+/** The size for one below the minimum: the minimum, or the collapsed size past the threshold. */
+function belowMinimum(
+  { collapsedSize, collapsedThreshold, collapsible, minSize }: PanelConstraints,
+  previous: number,
+  size: number,
+): number {
+  if (!collapsible) return minSize
+  const threshold = collapsedThreshold ?? (minSize - collapsedSize) / 2
+  const wasCollapsed = compare(previous, collapsedSize) <= 0
+  const boundary = wasCollapsed ? collapsedSize + threshold : minSize - threshold
+  const side = compare(size, boundary)
+  const collapses =
+    compare(size, collapsedSize) <= 0 ||
+    side < 0 ||
+    (collapsedThreshold !== undefined && wasCollapsed && side === 0)
+  return collapses ? collapsedSize : minSize
+}
+
 /**
  * The size a panel can take when asked for `size`: its minimum, or its collapsed size past the
  * threshold, when below the minimum, and no more than its maximum. A disabled panel keeps
@@ -114,24 +132,10 @@ export function constrain(
   size: number,
   override = false,
 ): number {
-  const { collapsedSize, collapsedThreshold, collapsible, disabled, maxSize, minSize } = constraints
-  if (disabled && !override) return previous
-  if (compare(size, minSize) < 0) {
-    if (collapsible) {
-      const threshold = collapsedThreshold ?? (minSize - collapsedSize) / 2
-      const wasCollapsed = compare(previous, collapsedSize) <= 0
-      const boundary = wasCollapsed ? collapsedSize + threshold : minSize - threshold
-      const side = compare(size, boundary)
-      const collapses =
-        compare(size, collapsedSize) <= 0 ||
-        side < 0 ||
-        (collapsedThreshold !== undefined && wasCollapsed && side === 0)
-      size = collapses ? collapsedSize : minSize
-    } else {
-      size = minSize
-    }
-  }
-  return round(Math.min(maxSize, size))
+  if (constraints.disabled && !override) return previous
+  const fitted =
+    compare(size, constraints.minSize) < 0 ? belowMinimum(constraints, previous, size) : size
+  return round(Math.min(constraints.maxSize, fitted))
 }
 
 /**
@@ -152,6 +156,29 @@ export function defaultLayout(constraints: readonly PanelConstraints[]): number[
   )
 }
 
+/** The sizes scaled to add up to 100, or equal ones where they add up to nothing. */
+function scaleTo100(layout: readonly number[]): number[] {
+  const total = layout.reduce((sum, size) => sum + size, 0)
+  if (same(total, 100)) return [...layout]
+  return layout.map(size => (total > 0 ? (100 / total) * size : 100 / layout.length))
+}
+
+/** Gives what is left over (or short) to the first panels that can take it. */
+function spread(
+  layout: number[],
+  remaining: number,
+  constraints: readonly PanelConstraints[],
+): void {
+  for (let index = 0; index < layout.length; index++) {
+    const previous = layout[index]!
+    const safe = constrain(constraints[index]!, previous, previous + remaining, true)
+    if (previous === safe) continue
+    remaining -= safe - previous
+    layout[index] = safe
+    if (same(remaining, 0)) return
+  }
+}
+
 /**
  * A layout every panel's constraints accept, adding up to 100: scaled to 100 first, then each
  * size constrained, and what that leaves over (or short) given to the first panels that can
@@ -166,13 +193,7 @@ export function validateLayout(
       `Joinery: a layout of ${layout.length} sizes for ${constraints.length} resizable panels`,
     )
   }
-  const next = [...layout]
-  const total = next.reduce((sum, size) => sum + size, 0)
-  if (!same(total, 100) && next.length > 0) {
-    for (let index = 0; index < next.length; index++) {
-      next[index] = total > 0 ? (100 / total) * next[index]! : 100 / next.length
-    }
-  }
+  const next = scaleTo100(layout)
   let remaining = 0
   for (let index = 0; index < next.length; index++) {
     const unsafe = next[index]!
@@ -182,17 +203,7 @@ export function validateLayout(
       next[index] = safe
     }
   }
-  if (!same(remaining, 0)) {
-    for (let index = 0; index < next.length; index++) {
-      const previous = next[index]!
-      const safe = constrain(constraints[index]!, previous, previous + remaining, true)
-      if (previous !== safe) {
-        remaining -= safe - previous
-        next[index] = safe
-        if (same(remaining, 0)) break
-      }
-    }
-  }
+  if (!same(remaining, 0)) spread(next, remaining, constraints)
   return next
 }
 
@@ -207,6 +218,116 @@ export interface AdjustOptions {
   /** The panels either side of the boundary: `[before, after]`, as indices. */
   pivot: readonly [number, number]
   trigger: ResizeTrigger
+}
+
+/** A move of the boundary between the panels `before` and `after`. */
+interface Move {
+  initial: readonly number[]
+  constraints: readonly PanelConstraints[]
+  before: number
+  after: number
+  /** Whether a disabled panel changes size too. */
+  override: boolean
+}
+
+/** `size` in the direction of `delta`. */
+const towards = (delta: number, size: number): number => (delta < 0 ? -size : size)
+
+/**
+ * A key press expands a collapsed panel to its minimum, and collapses one at its minimum, in one
+ * step.
+ */
+function keyboardDelta(move: Move, delta: number): number {
+  const { initial, constraints, before, after } = move
+  const [growing, shrinking] = delta < 0 ? [after, before] : [before, after]
+  const opening = constraints[growing]!
+  let wanted = delta
+  if (opening.collapsible && same(initial[growing]!, opening.collapsedSize)) {
+    wanted = atLeast(wanted, opening.minSize - initial[growing]!)
+  }
+  const closing = constraints[shrinking]!
+  if (closing.collapsible && same(initial[shrinking]!, closing.minSize)) {
+    wanted = atLeast(wanted, initial[shrinking]! - closing.collapsedSize)
+  }
+  return wanted
+}
+
+/** `delta`, or `size` in its direction when that is more. */
+function atLeast(delta: number, size: number): number {
+  return compare(size, Math.abs(delta)) > 0 ? towards(delta, size) : delta
+}
+
+/**
+ * A collapsed panel that a drag (or a resize) grows opens only past its threshold, and then all
+ * the way to its minimum.
+ */
+function openingDelta({ initial, constraints, before, after }: Move, delta: number): number {
+  const index = delta < 0 ? after : before
+  const { collapsible, collapsedSize, collapsedThreshold, minSize } = constraints[index]!
+  const size = initial[index]!
+  const staysBelow = compare(size + Math.abs(delta), minSize) < 0
+  if (!collapsible || compare(size, minSize) >= 0 || !staysBelow) return delta
+  const range = minSize - collapsedSize
+  const side = compare(Math.abs(delta), collapsedThreshold ?? range / 2)
+  const opens = side > 0 || (side === 0 && collapsedThreshold === undefined && delta < 0)
+  return opens ? towards(delta, range) : 0
+}
+
+/** The most the growing side can take: no move goes further than that. */
+function limitDelta(
+  { initial, constraints, before, after, override }: Move,
+  delta: number,
+): number {
+  const step = delta < 0 ? 1 : -1
+  let available = 0
+  for (let index = delta < 0 ? after : before; index in constraints; index += step) {
+    const size = initial[index]!
+    available += constrain(constraints[index]!, size, 100, override) - size
+  }
+  return towards(delta, Math.min(Math.abs(delta), Math.abs(available)))
+}
+
+/**
+ * The shrinking side gives up the space, the panel nearest the boundary first. It writes the
+ * sizes to `next`, and returns how much was given up.
+ */
+function shrink(move: Move, delta: number, next: number[]): number {
+  const { initial, constraints, before, after, override } = move
+  const step = delta < 0 ? -1 : 1
+  let applied = 0
+  for (let index = delta < 0 ? before : after; index in constraints; index += step) {
+    const remaining = Math.abs(delta) - Math.abs(applied)
+    const size = initial[index]!
+    const safe = constrain(constraints[index]!, size, size - remaining, override)
+    if (same(size, safe)) continue
+    applied += size - safe
+    next[index] = safe
+    if (compare(applied, Math.abs(delta)) >= 0) break
+  }
+  return applied
+}
+
+/**
+ * The growing side takes what was given up: the panel nearest the boundary, then, if it can't
+ * take it all, the ones beyond it.
+ */
+function grow(move: Move, delta: number, applied: number, next: number[]): void {
+  const { initial, constraints, before, after, override } = move
+  const nearest = delta < 0 ? after : before
+  const unsafe = initial[nearest]! + applied
+  next[nearest] = constrain(constraints[nearest]!, initial[nearest]!, unsafe, override)
+  if (same(next[nearest], unsafe)) return
+  let remaining = unsafe - next[nearest]
+  const step = delta > 0 ? -1 : 1
+  for (let index = nearest; index in constraints; index += step) {
+    const current = next[index]!
+    const fitted = constrain(constraints[index]!, current, current + remaining, override)
+    if (!same(current, fitted)) {
+      remaining -= fitted - current
+      next[index] = fitted
+    }
+    if (same(remaining, 0)) return
+  }
 }
 
 /**
@@ -225,103 +346,13 @@ export function adjustLayout({
   trigger,
 }: AdjustOptions): readonly number[] {
   if (same(delta, 0)) return initial
-  const override = trigger === 'imperative'
+  const move: Move = { initial, constraints, before, after, override: trigger === 'imperative' }
+  const wanted = trigger === 'keyboard' ? keyboardDelta(move, delta) : openingDelta(move, delta)
+  const limited = limitDelta(move, wanted)
   const next = [...initial]
-  let applied = 0
-
-  if (trigger === 'keyboard') {
-    // A key press expands a collapsed panel to its minimum, and collapses one at its minimum,
-    // in one step.
-    {
-      const index = delta < 0 ? after : before
-      const panel = constraints[index]!
-      if (panel.collapsible && same(initial[index]!, panel.collapsedSize)) {
-        const local = panel.minSize - initial[index]!
-        if (compare(local, Math.abs(delta)) > 0) delta = delta < 0 ? -local : local
-      }
-    }
-    {
-      const index = delta < 0 ? before : after
-      const panel = constraints[index]!
-      if (panel.collapsible && same(initial[index]!, panel.minSize)) {
-        const local = initial[index]! - panel.collapsedSize
-        if (compare(local, Math.abs(delta)) > 0) delta = delta < 0 ? -local : local
-      }
-    }
-  } else {
-    // A collapsed panel that a drag (or a resize) grows opens only past its threshold, and
-    // then all the way to its minimum.
-    const index = delta < 0 ? after : before
-    const panel = constraints[index]!
-    const size = initial[index]!
-    if (panel.collapsible && compare(size, panel.minSize) < 0) {
-      const range = panel.minSize - panel.collapsedSize
-      const threshold = panel.collapsedThreshold ?? range / 2
-      if (compare(size + Math.abs(delta), panel.minSize) < 0) {
-        const side = compare(Math.abs(delta), threshold)
-        const opens =
-          side > 0 || (side === 0 && panel.collapsedThreshold === undefined && delta < 0)
-        delta = opens ? (delta < 0 ? -range : range) : 0
-      }
-    }
-  }
-
-  // The most the growing side can take: no move goes further than that.
-  {
-    const step = delta < 0 ? 1 : -1
-    let index = delta < 0 ? after : before
-    let available = 0
-    while (index >= 0 && index < constraints.length) {
-      const size = initial[index]!
-      available += constrain(constraints[index]!, size, 100, override) - size
-      index += step
-    }
-    const limited = Math.min(Math.abs(delta), Math.abs(available))
-    delta = delta < 0 ? -limited : limited
-  }
-
-  // The shrinking side gives up the space, the panel nearest the boundary first.
-  {
-    let index = delta < 0 ? before : after
-    while (index >= 0 && index < constraints.length) {
-      const remaining = Math.abs(delta) - Math.abs(applied)
-      const size = initial[index]!
-      const safe = constrain(constraints[index]!, size, size - remaining, override)
-      if (!same(size, safe)) {
-        applied += size - safe
-        next[index] = safe
-        if (compare(applied, Math.abs(delta)) >= 0) break
-      }
-      index += delta < 0 ? -1 : 1
-    }
-  }
-
+  const applied = shrink(move, limited, next)
   if (sameLayout(previous, next)) return previous
-
-  // The growing side takes what was given up: the panel nearest the boundary, then, if it
-  // can't take it all, the ones beyond it.
-  {
-    const index = delta < 0 ? after : before
-    const size = initial[index]!
-    const unsafe = size + applied
-    const safe = constrain(constraints[index]!, size, unsafe, override)
-    next[index] = safe
-    if (!same(safe, unsafe)) {
-      let remaining = unsafe - safe
-      let other = index
-      while (other >= 0 && other < constraints.length) {
-        const current = next[other]!
-        const fitted = constrain(constraints[other]!, current, current + remaining, override)
-        if (!same(current, fitted)) {
-          remaining -= fitted - current
-          next[other] = fitted
-        }
-        if (same(remaining, 0)) break
-        other += delta > 0 ? -1 : 1
-      }
-    }
-  }
-
+  grow(move, limited, applied, next)
   const total = next.reduce((sum, size) => sum + size, 0)
   return same(total, 100, 0.1) ? next : previous
 }
@@ -356,4 +387,47 @@ export function handleRange(
     min: reach(panel.collapsible ? panel.collapsedSize : panel.minSize),
     max: reach(panel.maxSize),
   }
+}
+
+/**
+ * A layout for panels of which some are new (no size). Panels that were there keep their size;
+ * new ones take theirs, or share what is left, or, with nothing left, take an equal share as the
+ * others make room (as a new window opens in a tiling window manager). Not yet validated.
+ */
+export function layoutWithNew(
+  sizes: ReadonlyArray<number | undefined>,
+  constraints: readonly PanelConstraints[],
+): number[] {
+  const known = sizes.map((size, index) => size ?? constraints[index]!.defaultSize)
+  const unasked = known.filter(size => size === undefined).length
+  const taken =
+    sizes.reduce<number>((sum, size) => sum + (size ?? 0), 0) +
+    sizes.reduce<number>(
+      (sum, size, index) =>
+        size === undefined ? sum + (constraints[index]!.defaultSize ?? 0) : sum,
+      0,
+    )
+  const left = unasked ? (100 - taken) / unasked : 0
+  const share = unasked && left < 1 ? 100 / sizes.length : left
+  return known.map(size => size ?? share)
+}
+
+/**
+ * A layout after its group went from `previousAxis` to `axis` pixels: the panels of which `fixed`
+ * is true keep their size in pixels, and the others share the rest as before. Not yet validated.
+ */
+export function layoutKeepingPixels(
+  layout: readonly number[],
+  fixed: readonly boolean[],
+  previousAxis: number,
+  axis: number,
+): number[] {
+  const kept = layout.map((size, index) =>
+    fixed[index] ? (size / 100) * (previousAxis / axis) * 100 : size,
+  )
+  const totalOf = (isFixed: boolean) =>
+    kept.reduce((sum, size, index) => (fixed[index] === isFixed ? sum + size : sum), 0)
+  const relative = totalOf(false)
+  const scale = relative > 0 ? Math.max(0, 100 - totalOf(true)) / relative : 0
+  return kept.map((size, index) => (fixed[index] ? size : size * scale))
 }

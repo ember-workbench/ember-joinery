@@ -73,6 +73,20 @@ export function getMessageScrollerScrollable({
   }
 }
 
+/**
+ * The rows that have an id. Anchors need a rect to place the current line; the others lean on
+ * the observer's set (or a rect, where there is no observer: `trackByLayout`).
+ */
+function readRows(content: HTMLElement, spacer: HTMLElement | null, trackByLayout: boolean) {
+  return getMessageScrollerItems(content, spacer).flatMap(item => {
+    const messageId = item.dataset['messageId']
+    if (!messageId) return []
+    const anchor = isAnchor(item)
+    const rect = anchor || trackByLayout ? item.getBoundingClientRect() : null
+    return [{ messageId, anchor, rect }]
+  })
+}
+
 export function getMessageScrollerVisibilityState({
   content,
   scrollMargin,
@@ -96,28 +110,22 @@ export function getMessageScrollerVisibilityState({
   // down to yet, so it counts as neither visible nor current.
   const lineTop = viewportRect.top + (scrollMargin + scrollPreviousItemPeek) * scale
   const trackByLayout = isUndefined(globalThis.IntersectionObserver)
+  const isInView = (rect: DOMRect | null, messageId: string) =>
+    trackByLayout && rect
+      ? rect.bottom > lineTop && rect.top < viewportRect.bottom
+      : visibleMessageIds.has(messageId)
+  const hasReachedLine = (rect: DOMRect | null) =>
+    rect !== null && rect.top <= lineTop + SCROLL_POSITION_EPSILON * scale
   const visible: string[] = []
   let currentAnchorId: string | null = null
 
   // Rows in document order, so the visible ids come out top to bottom.
-  for (const item of getMessageScrollerItems(content, spacer)) {
-    const messageId = item.dataset['messageId']
-    if (!messageId) continue
-    const isAnchor = item.dataset['scrollAnchor'] === 'true'
-    // Anchors need a rect to place the current line; the others lean on the observer's set
-    // (or a rect, where there is no observer).
-    const rect = isAnchor || trackByLayout ? item.getBoundingClientRect() : null
-    const isVisible =
-      trackByLayout && rect
-        ? rect.bottom > lineTop && rect.top < viewportRect.bottom
-        : visibleMessageIds.has(messageId)
-    if (isVisible) visible.push(messageId)
+  for (const { messageId, anchor, rect } of readRows(content, spacer, trackByLayout)) {
+    if (isInView(rect, messageId)) visible.push(messageId)
     // Current is the last anchor to have reached the reading line: the turn you scrolled to
     // wins over newer turns lower down, the previous turn peeking above the line has been
     // passed, and it stays current after its header scrolls out of the viewport.
-    if (isAnchor && rect && rect.top <= lineTop + SCROLL_POSITION_EPSILON * scale) {
-      currentAnchorId = messageId
-    }
+    if (anchor && hasReachedLine(rect)) currentAnchorId = messageId
   }
 
   if (visible.length === 0 && currentAnchorId === null) return EMPTY_VISIBILITY

@@ -11,6 +11,9 @@ import {
   PowerCalendar,
   PowerCalendarMultiple,
   PowerCalendarRange,
+  nativeDateLibrary,
+  parseDate,
+  toDate,
   toIsoDate,
   type DateRange,
 } from '@ember-joinery/power-calendar'
@@ -728,6 +731,102 @@ module('Integration | components | power-calendar', function (hooks) {
     const [single] = PowerCalendarHarness.findAll()
     assert.throws(() => single!.isDayDisabled('2026-04-01'), /no day 2026-04-01/)
     await a11yAudit()
+  })
+
+  test('a year on from February 29 is February 28, as a month on from January 31 is', async function () {
+    const leapDay = new Date(2028, 1, 29)
+    await render(<template><PowerCalendar @name="due" @defaultValue={{leapDay}} /></template>)
+    const calendar = new CalendarHarness('due')
+    await calendar.focusDay('2028-02-29')
+    await calendar.pressKey('PageDown', { shiftKey: true })
+    await calendar.read('focusedDay').should.equal('2029-02-28')
+    await the(iso(nativeDateLibrary.add(leapDay, 4, 'year'))).should.equal('2032-02-29')
+  })
+
+  test('toDate and parseDate read no date from a day that the calendar does not have', async function () {
+    await the(iso(toDate('2026-02-28'))).should.equal('2026-02-28')
+    await the(toDate('2026-02-31')).should.equal(undefined)
+    await the(toDate('2026-13-01')).should.equal(undefined)
+    await the(toDate('0050-01-01')).should.equal(undefined)
+    await the(parseDate('2026-02-31')).should.equal(undefined)
+    const missing = ['2/31/2026', '2/29/2026', '4/31/2026', 'February 30, 2026', '2026-2-31']
+    for (const text of missing) await the(parseDate(text)).should.equal(undefined)
+    await the(iso(parseDate('2/29/2028'))).should.equal('2028-02-29')
+    await the(iso(parseDate('5/1/2025 10:31'))).should.equal('2025-05-01')
+    await the(iso(parseDate('2025-05-01T10:31:31.31'))).should.equal('2025-05-01')
+    await the(iso(parseDate('December 31, 2026'))).should.equal('2026-12-31')
+    await the(iso(parseDate('2026-03-04'))).should.equal('2026-03-04')
+  })
+
+  /** The date of an instant as a browser in `timeZone` has it. */
+  function inZone(instant: string, timeZone: string): Date {
+    const date = new Date(instant)
+    const fields = { year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric' } as const
+    const parts = new Intl.DateTimeFormat('en-US', {
+      ...fields,
+      hourCycle: 'h23',
+      timeZone,
+    }).formatToParts(date)
+    const part = (type: string) => Number(parts.find(p => p.type === type)?.value)
+    const [year, month, day] = [part('year'), part('month') - 1, part('day')]
+    date.getFullYear = () => year
+    date.getMonth = () => month
+    date.getDate = () => day
+    date.getTimezoneOffset = () => (+date - Date.UTC(year, month, day, part('hour'))) / 60_000
+    return date
+  }
+
+  test('the clocks going forward or back do not change how many days are between two dates', async function () {
+    const DAY = 86_400_000
+    // New York: the clocks go forward at 2:00 on March 8.
+    const march8 = inZone('2026-03-08T05:00:00Z', 'America/New_York')
+    const march9 = inZone('2026-03-09T04:00:00Z', 'America/New_York')
+    await the(nativeDateLibrary.diff(march9, march8)).should.equal(DAY)
+    await the(nativeDateLibrary.diff(march8, march9)).should.equal(-DAY)
+    await the(nativeDateLibrary.diff(march9, march9)).should.equal(0)
+  })
+
+  test('a day with no midnight does not change how many days are between two dates', async function () {
+    // Where the clocks go forward at midnight, that day starts at 1:00, and so does each later day
+    // that the calendar makes from it.
+    for (const [timeZone, midnight, after] of [
+      ['America/Santiago', '2026-08-30T04:00:00Z', '2026-09-13T04:00:00Z'],
+      ['Africa/Cairo', '2026-04-09T22:00:00Z', '2026-04-23T22:00:00Z'],
+    ] as const) {
+      const start = inZone(midnight, timeZone)
+      const end = inZone(after, timeZone)
+      await the(nativeDateLibrary.diff(end, start) / 86_400_000).should.equal(14)
+      await the(nativeDateLibrary.diff(start, end) / 86_400_000).should.equal(-14)
+    }
+  })
+
+  test('Home and End pass over days that cannot be chosen, and other keys do nothing', async function () {
+    const blocked = ['2026-03-01', '2026-03-06', '2026-03-07']
+    await render(
+      <template>
+        <PowerCalendar
+          @name="due"
+          @defaultValue={{MARCH_4}}
+          @disabledDates={{blocked}}
+          @minDate="2026-03-02"
+          @locale="en-US"
+        />
+      </template>,
+    )
+    const calendar = new CalendarHarness('due')
+    await calendar.focusDay('2026-03-04')
+    await calendar.pressKey('Home')
+    await calendar.read('focusedDay').should.equal('2026-03-02')
+    await calendar.pressKey('End')
+    await calendar.read('focusedDay').should.equal('2026-03-05')
+    // nothing before @minDate: focus stays
+    await calendar.pressKey('ArrowUp')
+    await calendar.read('focusedDay').should.equal('2026-03-05')
+    await calendar.pressKey('PageUp')
+    await calendar.read('focusedDay').should.equal('2026-03-05')
+    await the(await calendar.pressKey('a')).should.be.false()
+    await the(await calendar.pressKey('ArrowLeft', { ctrlKey: true })).should.be.false()
+    await calendar.read('focusedDay').should.equal('2026-03-05')
   })
 
   test('the days list (array helper)', async function () {

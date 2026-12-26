@@ -44,14 +44,30 @@ export interface TickIntervalOptions {
   style: TextStyle
 }
 
-type GetSize = (tick: Tick, index: number) => number
+/** The axis the labels must fit along. */
+interface Axis {
+  ticks: Tick[]
+  /** 1 where the coordinates grow along the axis, else -1. */
+  sign: number
+  start: number
+  end: number
+  /** The least space between two labels. */
+  gap: number
+  sizeOf: (tick: Tick, index: number) => number
+}
 
+/** The size of a tick's label, measured the first time it is read. */
+function sizeReader(axis: Axis, index: number): () => number {
+  let size: number | undefined
+  return () => (size ??= axis.sizeOf(axis.ticks[index]!, index))
+}
+
+/** Whether a label at `position` is between `start` and `end`. */
 function isVisible(
   sign: number,
   position: number,
   getSize: () => number,
-  start: number,
-  end: number,
+  [start, end]: readonly [number, number],
 ): boolean {
   if (sign * position < sign * start || sign * position > sign * end) return false
   const size = getSize()
@@ -67,141 +83,94 @@ function everyNth<T>(items: T[], n: number): T[] {
   return items.filter((_, i) => i % n === 0)
 }
 
-function ticksEnd(
-  sign: number,
-  start: number,
-  end: number,
-  getSize: GetSize,
-  ticks: Tick[],
-  gap: number,
-): Tick[] {
+/** Where the label of the axis's last tick goes, moved back where it is past the axis's end. */
+function endCoord({ sign, end }: Axis, { coordinate }: Tick, size: number): number {
+  const overflow = sign * (coordinate + (sign * size) / 2 - end)
+  return overflow > 0 ? coordinate - overflow * sign : coordinate
+}
+
+/** Where the label of the axis's first tick goes, moved on where it is before the axis's start. */
+function startCoord({ sign, start }: Axis, { coordinate }: Tick, size: number): number {
+  const overflow = sign * (coordinate - (sign * size) / 2 - start)
+  return overflow < 0 ? coordinate - overflow * sign : coordinate
+}
+
+/** Shows the labels that fit from the axis's end back to its start. */
+function ticksEnd(axis: Axis): Tick[] {
+  const { ticks, sign, start, gap } = axis
   const result = ticks.slice()
+  let end = axis.end
   for (let i = result.length - 1; i >= 0; i--) {
-    let entry = result[i]!
-    let size: number | undefined
-    const tickSize = () => (size ??= getSize(ticks[i]!, i))
-    if (i === result.length - 1) {
-      const overflow = sign * (entry.coordinate + (sign * tickSize()) / 2 - end)
-      entry = {
-        ...entry,
-        tickCoord: overflow > 0 ? entry.coordinate - overflow * sign : entry.coordinate,
-      }
-    } else {
-      entry = { ...entry, tickCoord: entry.coordinate }
-    }
-    result[i] = entry
-    if (isVisible(sign, entry.tickCoord!, tickSize, start, end)) {
-      end = entry.tickCoord! - sign * (tickSize() / 2 + gap)
-      result[i] = { ...entry, isShow: true }
-    }
+    const tick = ticks[i]!
+    const size = sizeReader(axis, i)
+    const isLast = i === result.length - 1
+    const tickCoord = isLast ? endCoord(axis, tick, size()) : tick.coordinate
+    result[i] = { ...tick, tickCoord }
+    if (!isVisible(sign, tickCoord, size, [start, end])) continue
+    end = tickCoord - sign * (size() / 2 + gap)
+    result[i] = { ...tick, tickCoord, isShow: true }
   }
   return result
 }
 
-function ticksStart(
-  sign: number,
-  start: number,
-  end: number,
-  getSize: GetSize,
-  ticks: Tick[],
-  gap: number,
-  preserveEnd: boolean,
-): Tick[] {
+/** Shows the label of the last tick, and gives where the labels before it must end. */
+function showTail(axis: Axis, result: Tick[]): number {
+  const { ticks, sign, start, end, gap } = axis
+  const last = ticks.length - 1
+  const tail = ticks[last]!
+  const size = axis.sizeOf(tail, last)
+  const tickCoord = endCoord(axis, tail, size)
+  const isShow = isVisible(sign, tickCoord, () => size, [start, end])
+  result[last] = isShow ? { ...tail, tickCoord, isShow } : { ...tail, tickCoord }
+  return isShow ? tickCoord - sign * (size / 2 + gap) : end
+}
+
+/** Shows the labels that fit from the axis's start, after the last tick's with `preserveEnd`. */
+function ticksStart(axis: Axis, preserveEnd: boolean): Tick[] {
+  const { ticks, sign, gap } = axis
   const result = ticks.slice()
-  const len = result.length
-  if (preserveEnd) {
-    const tail = ticks[len - 1]
-    if (tail) {
-      const tailSize = getSize(tail, len - 1)
-      const overflow = sign * (tail.coordinate + (sign * tailSize) / 2 - end)
-      const entry = {
-        ...tail,
-        tickCoord: overflow > 0 ? tail.coordinate - overflow * sign : tail.coordinate,
-      }
-      result[len - 1] = entry
-      if (isVisible(sign, entry.tickCoord, () => tailSize, start, end)) {
-        end = entry.tickCoord - sign * (tailSize / 2 + gap)
-        result[len - 1] = { ...entry, isShow: true }
-      }
-    }
-  }
-  const count = preserveEnd ? len - 1 : len
+  const end = preserveEnd ? showTail(axis, result) : axis.end
+  const count = preserveEnd ? ticks.length - 1 : ticks.length
+  let start = axis.start
   for (let i = 0; i < count; i++) {
-    let entry = result[i]!
-    let size: number | undefined
-    const tickSize = () => (size ??= getSize(ticks[i]!, i))
-    if (i === 0) {
-      const overflow = sign * (entry.coordinate - (sign * tickSize()) / 2 - start)
-      entry = {
-        ...entry,
-        tickCoord: overflow < 0 ? entry.coordinate - overflow * sign : entry.coordinate,
-      }
-    } else {
-      entry = { ...entry, tickCoord: entry.coordinate }
-    }
-    result[i] = entry
-    if (isVisible(sign, entry.tickCoord!, tickSize, start, end)) {
-      start = entry.tickCoord! + sign * (tickSize() / 2 + gap)
-      result[i] = { ...entry, isShow: true }
-    }
+    const tick = ticks[i]!
+    const size = sizeReader(axis, i)
+    const tickCoord = i === 0 ? startCoord(axis, tick, size()) : tick.coordinate
+    result[i] = { ...tick, tickCoord }
+    if (!isVisible(sign, tickCoord, size, [start, end])) continue
+    start = tickCoord + sign * (size() / 2 + gap)
+    result[i] = { ...tick, tickCoord, isShow: true }
   }
   return result
 }
 
-function equidistant(
-  sign: number,
-  initialStart: number,
-  end: number,
-  getSize: GetSize,
-  ticks: Tick[],
-  gap: number,
-): Tick[] {
-  for (let step = 1; step <= ticks.length; step++) {
-    let start = initialStart
-    let ok = true
-    for (let index = 0; index < ticks.length; index += step) {
-      const entry = ticks[index]!
-      let size: number | undefined
-      const tickSize = () => (size ??= getSize(entry, index))
-      if (index !== 0 && !isVisible(sign, entry.coordinate, tickSize, start, end)) {
-        ok = false
-        break
-      }
-      start = entry.coordinate + sign * (tickSize() / 2 + gap)
-    }
-    if (ok) return everyNth(ticks, step)
+/** Whether the labels fit when only every `step`th tick from `first` is shown. */
+function fitsEvery(axis: Axis, step: number, first: number): boolean {
+  const { ticks, sign, end, gap } = axis
+  let start = axis.start
+  for (let index = first; index < ticks.length; index += step) {
+    const { coordinate } = ticks[index]!
+    const size = sizeReader(axis, index)
+    if (index !== first && !isVisible(sign, coordinate, size, [start, end])) return false
+    start = coordinate + sign * (size() / 2 + gap)
+  }
+  return true
+}
+
+/** The most ticks at equal steps whose labels fit, the first tick among them. */
+function equidistant(axis: Axis): Tick[] {
+  for (let step = 1; step <= axis.ticks.length; step++) {
+    if (fitsEvery(axis, step, 0)) return everyNth(axis.ticks, step)
   }
   return []
 }
 
-function equidistantPreserveEnd(
-  sign: number,
-  initialStart: number,
-  end: number,
-  getSize: GetSize,
-  ticks: Tick[],
-  gap: number,
-): Tick[] {
-  const len = ticks.length
-  for (let step = 1; step <= len; step++) {
-    const offset = (len - 1) % step
-    let start = initialStart
-    let ok = true
-    for (let index = offset; index < len; index += step) {
-      const entry = ticks[index]!
-      let size: number | undefined
-      const tickSize = () => (size ??= getSize(entry, index))
-      if (index !== offset && !isVisible(sign, entry.coordinate, tickSize, start, end)) {
-        ok = false
-        break
-      }
-      start = entry.coordinate + sign * (tickSize() / 2 + gap)
-    }
-    if (ok) {
-      const kept: Tick[] = []
-      for (let index = offset; index < len; index += step) kept.push(ticks[index]!)
-      return kept
-    }
+/** The most ticks at equal steps whose labels fit, the last tick among them. */
+function equidistantPreserveEnd(axis: Axis): Tick[] {
+  const { length } = axis.ticks
+  for (let step = 1; step <= length; step++) {
+    const first = (length - 1) % step
+    if (fitsEvery(axis, step, first)) return axis.ticks.filter((_, i) => i % step === first)
   }
   return []
 }
@@ -218,39 +187,44 @@ function angledWidth(size: { width: number; height: number }, angle = 0): number
     : size.width / cosAngle
 }
 
-/** The ticks to draw, each with where its label goes (`tickCoord`). */
-export function visibleTicks(options: TickIntervalOptions): Tick[] {
-  const { ticks, viewBox, orientation, interval, minTickGap, tickFormatter, unit, style } = options
-  if (!ticks.length || !options.tick) return []
-  if (!isString(interval)) return everyNth(ticks, interval + 1)
-
-  const sizeKey = orientation === 'top' || orientation === 'bottom' ? 'width' : 'height'
-  const unitSize =
-    unit && sizeKey === 'width' ? getStringSize(unit, style) : { width: 0, height: 0 }
-  const getSize: GetSize = (tick, index) => {
+/** Measures a tick's label along the axis: its width (with the unit's) or its height. */
+function labelSizer(options: TickIntervalOptions, isWidth: boolean): Axis['sizeOf'] {
+  const { tickFormatter, unit, style, angle } = options
+  const unitSize = unit && isWidth ? getStringSize(unit, style) : { width: 0, height: 0 }
+  return (tick, index) => {
     const value = tickFormatter ? tickFormatter(tick.value as never, index) : tick.value
     const size = getStringSize(value, style)
-    return sizeKey === 'width'
-      ? angledWidth(
-          { width: size.width + unitSize.width, height: size.height + unitSize.height },
-          options.angle,
-        )
-      : size.height
+    if (!isWidth) return size.height
+    return angledWidth(
+      { width: size.width + unitSize.width, height: size.height + unitSize.height },
+      angle,
+    )
   }
+}
+
+/** The axis the labels must fit along: across the chart, or down it. */
+function axisOf(options: TickIntervalOptions): Axis {
+  const { ticks, viewBox, orientation, minTickGap } = options
+  const isWidth = orientation === 'top' || orientation === 'bottom'
   const [first, second] = ticks
   const sign = second ? Math.sign(second.coordinate - first!.coordinate) || 1 : 1
-  const isWidth = sizeKey === 'width'
-  const { x, y, width, height } = viewBox
-  const start = sign === 1 ? (isWidth ? x : y) : isWidth ? x + width : y + height
-  const end = sign === 1 ? (isWidth ? x + width : y + height) : isWidth ? x : y
+  const low = isWidth ? viewBox.x : viewBox.y
+  const high = isWidth ? viewBox.x + viewBox.width : viewBox.y + viewBox.height
+  const [start, end] = sign === 1 ? [low, high] : [high, low]
+  return { ticks, sign, start, end, gap: minTickGap, sizeOf: labelSizer(options, isWidth) }
+}
 
-  if (interval === 'equidistantPreserveStart')
-    return equidistant(sign, start, end, getSize, ticks, minTickGap)
-  if (interval === 'equidistantPreserveEnd')
-    return equidistantPreserveEnd(sign, start, end, getSize, ticks, minTickGap)
-  const candidates =
-    interval === 'preserveStart' || interval === 'preserveStartEnd'
-      ? ticksStart(sign, start, end, getSize, ticks, minTickGap, interval === 'preserveStartEnd')
-      : ticksEnd(sign, start, end, getSize, ticks, minTickGap)
+/** The ticks to draw, each with where its label goes (`tickCoord`). */
+export function visibleTicks(options: TickIntervalOptions): Tick[] {
+  const { ticks, interval } = options
+  if (!ticks.length || !options.tick) return []
+  if (!isString(interval)) return everyNth(ticks, interval + 1)
+  const axis = axisOf(options)
+  if (interval === 'equidistantPreserveStart') return equidistant(axis)
+  if (interval === 'equidistantPreserveEnd') return equidistantPreserveEnd(axis)
+  const isFromStart = interval === 'preserveStart' || interval === 'preserveStartEnd'
+  const candidates = isFromStart
+    ? ticksStart(axis, interval === 'preserveStartEnd')
+    : ticksEnd(axis)
   return candidates.filter(tick => tick.isShow)
 }

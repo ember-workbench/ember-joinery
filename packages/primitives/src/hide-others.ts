@@ -8,10 +8,60 @@ export interface HideOthersOptions {
 
 type Targets = Element | ReadonlyArray<Element | null | undefined>
 
-/** How many live calls hide each element, by the attribute they set. */
-const counts: Record<string, WeakMap<Element, number>> = {}
-/** Elements that had the attribute already, which are never given it back or taken off. */
-const theirOwn: Record<string, WeakSet<Element>> = {}
+/** What a call sets on the elements that it hides. */
+interface Marking {
+  attribute: string
+  value: string
+  /** The attribute that says that a call hides the element. */
+  marker: string
+  /** Whether an element with this value of the attribute is hidden already. */
+  isSet: (value: string | null) => boolean
+  /** How many live calls hide each element. */
+  counts: WeakMap<Element, number>
+  /** Elements that had the attribute already, which are never given it back or taken off. */
+  theirOwn: WeakSet<Element>
+}
+
+const HIDDEN: Marking = {
+  attribute: 'aria-hidden',
+  value: 'true',
+  marker: 'data-aria-hidden',
+  isSet: value => value !== null && value !== 'false',
+  counts: new WeakMap(),
+  theirOwn: new WeakSet(),
+}
+
+const INERT: Marking = {
+  attribute: 'inert',
+  value: '',
+  marker: 'data-inert-ed',
+  // A boolean attribute: any value is inert.
+  isSet: value => value !== null,
+  counts: new WeakMap(),
+  theirOwn: new WeakSet(),
+}
+
+/** Counts one more call that hides `element`, and hides it for the first. */
+function mark(element: Element, marking: Marking): void {
+  const { attribute, counts } = marking
+  const count = counts.get(element) ?? 0
+  if (count === 0) {
+    if (marking.isSet(element.getAttribute(attribute))) marking.theirOwn.add(element)
+    else element.setAttribute(attribute, marking.value)
+    element.setAttribute(marking.marker, 'true')
+  }
+  counts.set(element, count + 1)
+}
+
+/** Counts one call less, and puts `element` back after the last. */
+function unmark(element: Element, { attribute, marker, counts, theirOwn }: Marking): void {
+  const count = (counts.get(element) ?? 1) - 1
+  counts.set(element, count)
+  if (count > 0) return
+  if (theirOwn.has(element)) theirOwn.delete(element)
+  else element.removeAttribute(attribute)
+  element.removeAttribute(marker)
+}
 
 function list(targets: Targets): Element[] {
   const all = Array.isArray(targets) ? targets : [targets as Element]
@@ -19,17 +69,12 @@ function list(targets: Targets): Element[] {
 }
 
 /**
- * Sets `attribute` on every element in `parent` but the targets, their ancestors and the
- * elements it keeps, as the aria-hidden package does: it walks down from `parent`, and at each
- * level marks the children that hold no target. Calls stack, so an element stays marked until
- * every call that marked it is undone, and an element that had the attribute before keeps it.
+ * Marks every element in `parent` but the targets, their ancestors and the elements it keeps,
+ * as the aria-hidden package does: it walks down from `parent`, and at each level marks the
+ * children that hold no target. Calls stack, so an element stays marked until every call that
+ * marked it is undone, and an element that had the attribute before keeps it.
  */
-function applyToOthers(
-  targets: Element[],
-  parent: Element,
-  attribute: string,
-  marker: string,
-): Undo {
+function applyToOthers(targets: Element[], parent: Element, marking: Marking): Undo {
   const keep = new Set<Element>()
   const stop = new Set(targets.filter(target => parent.contains(target)))
   for (const target of stop) {
@@ -37,8 +82,6 @@ function applyToOthers(
       keep.add(node)
     }
   }
-  const byAttribute = (counts[attribute] ??= new WeakMap())
-  const own = (theirOwn[attribute] ??= new WeakSet())
   const marked: Element[] = []
 
   const walk = (node: Element) => {
@@ -48,16 +91,7 @@ function applyToOthers(
         walk(child)
         continue
       }
-      const count = byAttribute.get(child) ?? 0
-      if (count === 0) {
-        const value = child.getAttribute(attribute)
-        // `inert` is a boolean attribute: any value is inert. `aria-hidden="false"` isn't hidden.
-        const already = attribute === 'inert' ? value !== null : value !== null && value !== 'false'
-        if (already) own.add(child)
-        else child.setAttribute(attribute, attribute === 'inert' ? '' : 'true')
-        child.setAttribute(marker, 'true')
-      }
-      byAttribute.set(child, count + 1)
+      mark(child, marking)
       marked.push(child)
     }
   }
@@ -67,14 +101,7 @@ function applyToOthers(
   return () => {
     if (undone) return
     undone = true
-    for (const node of marked) {
-      const count = (byAttribute.get(node) ?? 1) - 1
-      byAttribute.set(node, count)
-      if (count > 0) continue
-      if (own.has(node)) own.delete(node)
-      else node.removeAttribute(attribute)
-      node.removeAttribute(marker)
-    }
+    for (const node of marked) unmark(node, marking)
   }
 }
 
@@ -103,7 +130,7 @@ function start(targets: Targets, options: HideOthersOptions): [Element[], Elemen
 export function hideOthers(targets: Targets, options: HideOthersOptions = {}): Undo {
   const started = start(targets, options)
   if (!started) return () => {}
-  return applyToOthers(started[0], started[1], 'aria-hidden', 'data-aria-hidden')
+  return applyToOthers(started[0], started[1], HIDDEN)
 }
 
 /**
@@ -120,5 +147,5 @@ export function hideOthers(targets: Targets, options: HideOthersOptions = {}): U
 export function inertOthers(targets: Targets, options: HideOthersOptions = {}): Undo {
   const started = start(targets, options)
   if (!started) return () => {}
-  return applyToOthers(started[0], started[1], 'inert', 'data-inert-ed')
+  return applyToOthers(started[0], started[1], INERT)
 }

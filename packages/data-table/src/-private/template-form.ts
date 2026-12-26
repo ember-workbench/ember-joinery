@@ -44,6 +44,28 @@ export function titleOf(name: string | undefined): string {
   return name ? `Joinery data table "${name}"` : 'Joinery data table'
 }
 
+/** Whether a column uses the argument: a `@filter`, or a flag that is `true`. */
+const uses = (args: Declaration['args'], arg: (typeof NEEDS)[number][0]): boolean =>
+  arg === 'filter' ? args[arg] !== undefined : args[arg] === true
+
+/** The warnings of one declaration: a feature it needs, and that `has` does not find. */
+function declarationWarnings(
+  declaration: Declaration,
+  has: (feature: string) => boolean,
+  table: string,
+): string[] {
+  if (declaration.selection) {
+    if (has('rowSelectionFeature')) return []
+    return [
+      `${table}: <t.SelectionColumn> needs rowSelectionFeature, but @features does not have it. Add rowSelectionFeature to @features.`,
+    ]
+  }
+  return NEEDS.filter(([arg, feature]) => uses(declaration.args, arg) && !has(feature)).map(
+    ([arg, feature]) =>
+      `${table}: the column "${declaration.id}" has @${arg}, but @features does not have ${feature}. Add ${feature} to @features, or remove @${arg}.`,
+  )
+}
+
 /**
  * A warning for each declaration that uses a feature that `@features` does not have: a column
  * with `@sortable={{true}}` and no `rowSortingFeature`, a `@filter` with no
@@ -55,30 +77,8 @@ export function missingFeatureWarnings(
   declarations: readonly Declaration[],
   name: string | undefined,
 ): string[] {
-  const table = titleOf(name)
   const has = (feature: string) => feature in features
-  const warnings: string[] = []
-  for (const declaration of declarations) {
-    if (declaration.selection) {
-      if (!has('rowSelectionFeature')) {
-        warnings.push(
-          `${table}: <t.SelectionColumn> needs rowSelectionFeature, but @features does not have it. Add rowSelectionFeature to @features.`,
-        )
-      }
-      continue
-    }
-    const args = declaration.args
-    for (const [arg, feature] of NEEDS) {
-      const value = args[arg]
-      const used = arg === 'filter' ? value !== undefined : value === true
-      if (used && !has(feature)) {
-        warnings.push(
-          `${table}: the column "${declaration.id}" has @${arg}, but @features does not have ${feature}. Add ${feature} to @features, or remove @${arg}.`,
-        )
-      }
-    }
-  }
-  return warnings
+  return declarations.flatMap(each => declarationWarnings(each, has, titleOf(name)))
 }
 
 /** The ids that more than one declaration has. */

@@ -1,0 +1,180 @@
+{
+  "ranges": {
+    "- min undefined max undefined required false": "1-1 2-2 3-3 4-4 5-5 6-6 7-7 8-8 9-9",
+    "- min undefined max undefined required true": "1-1 2-2 3-3 4-4 5-5 6-6 7-7 8-8 9-9",
+    "- min 1 max undefined required false": "1- 2- 3- 4- 5- 6- 7- 8- 9-",
+    "- min 1 max undefined required true": "1- 2- 3- 4- 5- 6- 7- 8- 9-",
+    "- min 3 max undefined required false": "1- 2- 3- 4- 5- 6- 7- 8- 9-",
+    "- min 3 max undefined required true": "1- 2- 3- 4- 5- 6- 7- 8- 9-",
+    "- min 0 max 3 required false": "1-1 2-2 3-3 4-4 5-5 6-6 7-7 8-8 9-9",
+    "- min 0 max 3 required true": "1-1 2-2 3-3 4-4 5-5 6-6 7-7 8-8 9-9",
+    "4- min undefined max undefined required false": "1-4 2-4 3-4 none 4-5 4-6 4-7 4-8 4-9",
+    "4- min undefined max undefined required true": "1-4 2-4 3-4 4- 4-5 4-6 4-7 4-8 4-9",
+    "4- min 1 max undefined required false": "1-4 2-4 3-4 none 4-5 4-6 4-7 4-8 4-9",
+    "4- min 1 max undefined required true": "1-4 2-4 3-4 4- 4-5 4-6 4-7 4-8 4-9",
+    "4- min 3 max undefined required false": "1-4 2- 3- none 5- 6- 4-7 4-8 4-9",
+    "4- min 3 max undefined required true": "1-4 2- 3- 4- 5- 6- 4-7 4-8 4-9",
+    "4- min 0 max 3 required false": "1-4 2-4 3-4 none 4-5 4-6 4-7 8- 9-",
+    "4- min 0 max 3 required true": "1-4 2-4 3-4 4- 4-5 4-6 4-7 8- 9-",
+    "-4 min undefined max undefined required false": "1-4 2-4 3-4 4-4 4-5 4-6 4-7 4-8 4-9",
+    "-4 min undefined max undefined required true": "1-4 2-4 3-4 4-4 4-5 4-6 4-7 4-8 4-9",
+    "-4 min 1 max undefined required false": "1-4 2-4 3-4 4-4 4-5 4-6 4-7 4-8 4-9",
+    "-4 min 1 max undefined required true": "1-4 2-4 3-4 4-4 4-5 4-6 4-7 4-8 4-9",
+    "-4 min 3 max undefined required false": "1-4 2- 3- 4- 5- 6- 4-7 4-8 4-9",
+    "-4 min 3 max undefined required true": "1-4 2- 3- 4- 5- 6- 4-7 4-8 4-9",
+    "-4 min 0 max 3 required false": "1-4 2-4 3-4 4-4 4-5 4-6 4-7 8- 9-",
+    "-4 min 0 max 3 required true": "1-4 2-4 3-4 4-4 4-5 4-6 4-7 8- 9-",
+    "3-6 min undefined max undefined required false": "1-6 2-6 3-3 3-4 3-5 6-6 3-7 3-8 3-9",
+    "3-6 min undefined max undefined required true": "1-6 2-6 3-3 3-4 3-5 6-6 3-7 3-8 3-9",
+    "3-6 min 1 max undefined required false": "1-6 2-6 3- 3-4 3-5 6- 3-7 3-8 3-9",
+    "3-6 min 1 max undefined required true": "1-6 2-6 3- 3-4 3-5 6- 3-7 3-8 3-9",
+    "3-6 min 3 max undefined required false": "1-6 2-6 3- 4- 5- 6- 3-7 3-8 3-9",
+    "3-6 min 3 max undefined required true": "1-6 2-6 3- 4- 5- 6- 3-7 3-8 3-9",
+    "3-6 min 0 max 3 required false": "1- 2- 3-3 3-4 3-5 6-6 7- 8- 9-",
+    "3-6 min 0 max 3 required true": "1- 2- 3-3 3-4 3-5 6-6 7- 8- 9-",
+    "4-4 min undefined max undefined required false": "1-4 2-4 3-4 none 4-5 4-6 4-7 4-8 4-9",
+    "4-4 min undefined max undefined required true": "1-4 2-4 3-4 4-4 4-5 4-6 4-7 4-8 4-9",
+    "4-4 min 1 max undefined required false": "1-4 2-4 3-4 none 4-5 4-6 4-7 4-8 4-9",
+    "4-4 min 1 max undefined required true": "1-4 2-4 3-4 4-4 4-5 4-6 4-7 4-8 4-9",
+    "4-4 min 3 max undefined required false": "1-4 2- 3- none 5- 6- 4-7 4-8 4-9",
+    "4-4 min 3 max undefined required true": "1-4 2- 3- 4- 5- 6- 4-7 4-8 4-9",
+    "4-4 min 0 max 3 required false": "1-4 2-4 3-4 none 4-5 4-6 4-7 8- 9-",
+    "4-4 min 0 max 3 required true": "1-4 2-4 3-4 4-4 4-5 4-6 4-7 8- 9-"
+  },
+  "matches": {
+    "always": "1 2 3 4 5 6 7 8 9",
+    "never": "",
+    "date": "3",
+    "dates": "3 5",
+    "range": "3 4 5",
+    "range the other way": "3 4 5",
+    "range with no end": "3",
+    "day of the week": "6",
+    "days of the week": "4 5",
+    "before": "1 2 3",
+    "after": "5 6 7 8 9",
+    "between": "4 5 6",
+    "outside": "1 2 8 9",
+    "function": "7 8 9",
+    "several": "1 8 9",
+    "an object of another kind": "",
+    "none": ""
+  },
+  "weeks": {
+    "en-US": {
+      "firstDay": 0,
+      "minimalDays": 1
+    },
+    "de-DE": {
+      "firstDay": 1,
+      "minimalDays": 4
+    },
+    "ar-EG": {
+      "firstDay": 6,
+      "minimalDays": 1
+    },
+    "dv-MV": {
+      "firstDay": 5,
+      "minimalDays": 1
+    },
+    "ja-JP": {
+      "firstDay": 0,
+      "minimalDays": 1
+    },
+    "es-AR": {
+      "firstDay": 1,
+      "minimalDays": 1
+    },
+    "no locale": {
+      "firstDay": 0,
+      "minimalDays": 1
+    }
+  },
+  "locales": {
+    "": "en-US-u-ca-gregory-nu-latn en gregory latn",
+    "no locale": "en-US-u-ca-gregory-nu-latn en gregory latn",
+    "de": "de-u-ca-gregory-nu-latn de gregory latn",
+    "fa-IR-u-ca-persian-nu-arabext": "fa-IR-u-ca-persian-nu-arabext fa persian arabext",
+    "fa-IR-u-ca-persian, gregory, latn": "fa-IR-u-ca-gregory-nu-latn fa gregory latn",
+    "ar-SA, islamic-umalqura, arab": "ar-SA-u-ca-islamic-umalqura-nu-arab ar islamic-umalqura arab",
+    "en-US, no calendar": "en-US en gregory latn"
+  },
+  "crops": {
+    "free nw": ["130,90 130x110", "70,40 190x160", "252,192 8x8", "0,0 260x200"],
+    "free n": ["100,90 160x110", "100,40 160x160", "100,192 160x8", "100,0 160x200"],
+    "free ne": ["100,90 190x110", "100,40 130x160", "100,192 300x8", "100,0 8x200"],
+    "free e": ["100,80 190x120", "100,80 130x120", "100,80 300x120", "100,80 8x120"],
+    "free se": ["100,80 190x130", "100,80 130x80", "100,80 300x220", "100,80 8x8"],
+    "free s": ["100,80 160x130", "100,80 160x80", "100,80 160x220", "100,80 160x8"],
+    "free sw": ["130,80 130x130", "70,80 190x80", "252,80 8x220", "0,80 260x8"],
+    "free w": ["130,80 130x120", "70,80 190x120", "252,80 8x120", "0,80 260x120"],
+    "1:1 nw": ["150,110 90x90", "80,40 160x160", "232,192 8x8", "40,0 200x200"],
+    "1:1 n": ["125,90 110x110", "100,40 160x160", "176,192 8x8", "80,0 200x200"],
+    "1:1 ne": ["120,50 150x150", "120,40 160x160", "120,0 200x200", "120,192 8x8"],
+    "1:1 e": ["120,65 150x150", "120,95 90x90", "120,0 280x280", "120,136 8x8"],
+    "1:1 se": ["120,80 150x150", "120,80 80x80", "120,80 220x220", "120,80 8x8"],
+    "1:1 s": ["115,80 130x130", "140,80 80x80", "70,80 220x220", "176,80 8x8"],
+    "1:1 sw": ["150,80 90x90", "160,80 80x80", "232,80 8x8", "20,80 220x220"],
+    "1:1 w": ["150,95 90x90", "90,65 150x150", "232,136 8x8", "0,20 240x240"],
+    "4:3 nw": ["130,103 130x98", "47,40 213x160", "249,192 11x8", "0,5 260x195"],
+    "4:3 n": ["107,90 147x110", "73,40 213x160", "175,192 11x8", "47,0 267x200"],
+    "4:3 ne": ["100,58 190x143", "100,40 213x160", "100,192 11x8", "100,192 11x8"],
+    "4:3 e": ["100,69 190x143", "100,91 130x98", "100,28 300x225", "100,136 11x8"],
+    "4:3 se": ["100,80 190x143", "100,80 107x80", "100,80 293x220", "100,80 11x8"],
+    "4:3 s": ["93,80 173x130", "127,80 107x80", "33,80 293x220", "175,80 11x8"],
+    "4:3 sw": ["130,80 130x98", "153,80 107x80", "249,80 11x8", "249,80 11x8"],
+    "4:3 w": ["130,91 130x98", "70,69 190x143", "249,136 11x8", "0,43 260x195"],
+    "16:9 nw": ["130,112 130x73", "29,55 231x130", "246,177 14x8", "0,39 260x146"],
+    "16:9 n": ["109,105 142x80", "64,55 231x130", "173,177 14x8", "16,0 329x185"],
+    "16:9 ne": ["100,78 190x107", "100,55 231x130", "100,177 14x8", "100,16 300x169"],
+    "16:9 e": ["100,87 190x107", "100,103 130x73", "100,56 300x169", "100,136 14x8"],
+    "16:9 se": ["100,95 190x107", "100,95 89x50", "100,95 300x169", "100,95 14x8"],
+    "16:9 s": ["91,95 178x100", "136,95 89x50", "0,95 360x203", "173,95 14x8"],
+    "16:9 sw": ["130,95 130x73", "171,95 89x50", "0,95 260x146", "246,95 14x8"],
+    "16:9 w": ["130,103 130x73", "70,87 190x107", "246,136 14x8", "0,67 260x146"]
+  },
+  "warnings": {
+    "same": [],
+    "same, with shortcuts": [],
+    "not rendered": ["Item \"one\" is defined in @items but has no rendered Item."],
+    "not rendered, with shortcuts": ["Item \"one\" is defined in @items but has no rendered Item."],
+    "other settings": [
+      "Item \"one\" has different disabled values in @items and its Item.",
+      "Item \"two\" has different required values in @items and its Item."
+    ],
+    "other settings, with shortcuts": [
+      "Item \"one\" has different disabled values in @items and its Item.",
+      "Item \"two\" has different required values in @items and its Item."
+    ],
+    "a choice that is not rendered": [
+      "Choice \"a\" is defined for item \"one\" but has no rendered Choice."
+    ],
+    "a choice that is not rendered, with shortcuts": [
+      "Choice \"a\" is defined for item \"one\" but has no rendered Choice."
+    ],
+    "a choice with another disabled": [
+      "Choice \"a\" in item \"one\" has different disabled values in @items and its Choice.",
+      "Choice \"b\" in item \"one\" has different disabled values in @items and its Choice."
+    ],
+    "a choice with another disabled, with shortcuts": [
+      "Choice \"a\" in item \"one\" has different disabled values in @items and its Choice.",
+      "Choice \"b\" in item \"one\" has different disabled values in @items and its Choice."
+    ],
+    "a choice that is not defined": [],
+    "a choice that is not defined, with shortcuts": [
+      "Rendered choice \"c\" in item \"one\" is missing from @items and will not receive a shortcut."
+    ],
+    "another order": [],
+    "another order, with shortcuts": [
+      "Choice order for item \"one\" differs between @items and the rendered Choices."
+    ],
+    "another order, one disabled": [],
+    "another order, one disabled, with shortcuts": [],
+    "an item that is not defined": [
+      "Rendered item \"two\" is missing from @items and is excluded from the questionnaire."
+    ],
+    "an item that is not defined, with shortcuts": [
+      "Rendered item \"two\" is missing from @items and is excluded from the questionnaire."
+    ]
+  }
+}

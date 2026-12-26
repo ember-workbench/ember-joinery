@@ -1,6 +1,7 @@
 import Component from '@glimmer/component'
 import type { ControlSignature, LengthArgs } from '@ember-formwright/ember'
 import { InputOTP, type InputOTPParts } from '@ember-joinery/ember'
+import { trueWhen } from '../-private/attributes.ts'
 
 export interface InputOTPControlSignature {
   Args: ControlSignature<string, Pick<LengthArgs, 'maxLength'>>['Args'] & {
@@ -37,6 +38,14 @@ export class InputOTPControl extends Component<InputOTPControlSignature> {
     return this.args.maxLength ?? 6
   }
 
+  get value(): string {
+    return this.args.value || ''
+  }
+
+  get disabled(): boolean | undefined {
+    return this.args.readonly ? true : this.args.disabled
+  }
+
   get slotGroups(): SlotGroup[] {
     const sizes = this.args.groups?.length ? this.args.groups : [this.maxLength]
     let index = 0
@@ -51,15 +60,15 @@ export class InputOTPControl extends Component<InputOTPControlSignature> {
   <template>
     <InputOTP
       @maxLength={{this.maxLength}}
-      @value={{if @value @value ""}}
+      @value={{this.value}}
       @onValueChange={{this.onValueChange}}
       @onComplete={{@onComplete}}
       @pattern={{@pattern}}
       id={{@id}}
       name={{@name}}
-      disabled={{if @readonly true @disabled}}
+      disabled={{this.disabled}}
       required={{@required}}
-      aria-invalid={{if @invalid "true"}}
+      aria-invalid={{trueWhen @invalid}}
       aria-describedby={{@describedBy}}
       data-test-fw-control={{@type}}
       ...attributes

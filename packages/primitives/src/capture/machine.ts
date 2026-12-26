@@ -164,13 +164,7 @@ export class CaptureMachine extends Machine<CaptureState> {
       }
       this.stream = stream
       this.capabilities = capabilitiesOf(this.track)
-      const settings = (this.track?.getSettings?.() ?? {}) as Record<string, unknown>
-      this.zoom =
-        this.capabilities.zoom === undefined
-          ? undefined
-          : isNumber(settings['zoom'])
-            ? settings['zoom']
-            : this.capabilities.zoom.min
+      this.zoom = this.#zoomNow()
       this.torch = false
       this.failure = undefined
       // After the stream, so the labels are there.
@@ -179,6 +173,13 @@ export class CaptureMachine extends Machine<CaptureState> {
       this.failure = failureOf(error)
       throw error
     }
+  }
+
+  /** The zoom of the camera as it opens, or its least, where it can zoom. */
+  #zoomNow(): number | undefined {
+    const settings = (this.track?.getSettings?.() ?? {}) as Record<string, unknown>
+    if (this.capabilities.zoom === undefined) return undefined
+    return isNumber(settings['zoom']) ? settings['zoom'] : this.capabilities.zoom.min
   }
 
   /** `Denied` was entered for a camera that is not there: it is `NoDevice`. */

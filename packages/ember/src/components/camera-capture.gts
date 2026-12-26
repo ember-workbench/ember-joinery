@@ -3,6 +3,7 @@ import Component from '@glimmer/component'
 import { tracked } from '@glimmer/tracking'
 import { on } from '@ember/modifier'
 import { registerDestructor } from '@ember/destroyable'
+import type { TOC } from '@ember/component/template-only'
 import type Owner from '@ember/owner'
 import {
   Camera,
@@ -248,41 +249,7 @@ export default class CameraCapture extends Component<CameraCaptureSignature> {
             data-test-jn-part="recording"
           ><Icon @icon={{Circle}} class="fill-current" />{{t messages.cameraCaptureRecording}}</p>
         {{/if}}
-        {{#if this.isCaptured}}
-          <img
-            class="jn-camera-capture-photo"
-            data-slot="camera-capture-photo"
-            data-test-jn-part="photo"
-            src={{this.photoUrl}}
-            alt={{t messages.cameraCapturePhoto}}
-          />
-        {{else if this.isIdle}}
-          <p class="jn-camera-capture-message" data-test-jn-part="idle">
-            <Icon @icon={{CameraOff}} />
-            {{t messages.cameraCaptureIdle}}
-          </p>
-        {{else if this.isRequesting}}
-          <p class="jn-camera-capture-message" data-test-jn-part="requesting">
-            <Spinner @label={{t messages.cameraCaptureRequesting}} />
-            <span aria-hidden="true">{{t messages.cameraCaptureRequesting}}</span>
-          </p>
-        {{else if this.isFailed}}
-          <Alert
-            class="jn-camera-capture-alert"
-            @variant={{if this.isDenied "destructive"}}
-            data-test-jn-part={{if this.isDenied "denied" "no-device"}}
-            as |a|
-          >
-            <Icon @icon={{CameraOff}} />
-            {{#if this.isDenied}}
-              <a.Title>{{t messages.cameraCaptureDeniedTitle}}</a.Title>
-              <a.Description>{{t messages.cameraCaptureDeniedDescription}}</a.Description>
-            {{else}}
-              <a.Title>{{t messages.cameraCaptureNoDeviceTitle}}</a.Title>
-              <a.Description>{{t messages.cameraCaptureNoDeviceDescription}}</a.Description>
-            {{/if}}
-          </Alert>
-        {{/if}}
+        <CameraMessage @camera={{this}} />
       </div>
 
       <Toolbar
@@ -291,80 +258,7 @@ export default class CameraCapture extends Component<CameraCaptureSignature> {
         data-test-jn-part="controls"
         as |bar|
       >
-        {{#if this.isIdle}}
-          <Button {{bar.item}} data-test-jn-part="start" {{on "click" this.start}}>
-            <Icon @icon={{Camera}} data-icon="inline-start" />
-            {{t messages.cameraCaptureStart}}
-          </Button>
-        {{else if this.isRecording}}
-          <Button
-            {{bar.item}}
-            @variant="destructive"
-            data-test-jn-part="stop"
-            {{on "click" this.stopRecording}}
-          >
-            <Icon @icon={{Square}} data-icon="inline-start" />
-            {{t messages.cameraCaptureStopRecording}}
-          </Button>
-        {{else if this.isLive}}
-          <Button {{bar.item}} data-test-jn-part="take-photo" {{on "click" this.takePhoto}}>
-            <Icon @icon={{Camera}} data-icon="inline-start" />
-            {{t messages.cameraCaptureTakePhoto}}
-          </Button>
-          {{#if this.canRecord}}
-            <Button
-              {{bar.item}}
-              @variant="outline"
-              data-test-jn-part="record"
-              {{on "click" this.record}}
-            >
-              <Icon @icon={{Circle}} data-icon="inline-start" />
-              {{t messages.cameraCaptureRecord}}
-            </Button>
-          {{/if}}
-          {{#if this.canSwitch}}
-            <Button
-              {{bar.item}}
-              @variant="outline"
-              @size="icon"
-              aria-label={{t messages.cameraCaptureSwitch}}
-              data-test-jn-part="switch"
-              {{on "click" this.switchCamera}}
-            ><Icon @icon={{SwitchCamera}} /></Button>
-          {{/if}}
-          {{#if this.capture.capabilities.torch}}
-            <Toggle
-              {{bar.item}}
-              @variant="outline"
-              @pressed={{this.capture.torch}}
-              @onPressedChange={{this.setTorch}}
-              aria-label={{t messages.cameraCaptureTorch}}
-              data-test-jn-part="torch"
-              as |pressed|
-            >
-              {{#if pressed}}<Icon @icon={{Flashlight}} />{{else}}<Icon
-                  @icon={{FlashlightOff}}
-                />{{/if}}
-            </Toggle>
-          {{/if}}
-        {{else if this.isCaptured}}
-          <Button {{bar.item}} data-test-jn-part="retake" {{on "click" this.retake}}>
-            <Icon @icon={{RefreshCw}} data-icon="inline-start" />
-            {{t messages.cameraCaptureRetake}}
-          </Button>
-        {{else if this.isFailed}}
-          <Button {{bar.item}} data-test-jn-part="try-again" {{on "click" this.start}}>
-            {{t messages.cameraCaptureTryAgain}}
-          </Button>
-          {{#if @onFile}}
-            <Button
-              {{bar.item}}
-              @variant="outline"
-              data-test-jn-part="choose-file"
-              {{on "click" this.chooseFile}}
-            >{{t messages.cameraCaptureChooseFile}}</Button>
-          {{/if}}
-        {{/if}}
+        <StateControls @camera={{this}} @item={{bar.item}} />
         {{#if this.capture.stream}}
           <Button
             {{bar.item}}
@@ -375,21 +269,7 @@ export default class CameraCapture extends Component<CameraCaptureSignature> {
         {{/if}}
       </Toolbar>
 
-      {{#if this.isLive}}
-        {{#if this.capture.capabilities.zoom}}
-          <div class="jn-camera-capture-zoom" data-slot="camera-capture-zoom">
-            <Slider
-              @value={{this.zoomValue}}
-              @onValueChange={{this.setZoom}}
-              @min={{this.capture.capabilities.zoom.min}}
-              @max={{this.capture.capabilities.zoom.max}}
-              @step={{this.capture.capabilities.zoom.step}}
-              @getThumbLabel={{this.zoomLabel}}
-              data-test-jn-part="zoom"
-            />
-          </div>
-        {{/if}}
-      {{/if}}
+      <ZoomSlider @camera={{this}} />
 
       {{#if @onFile}}
         <input
@@ -405,3 +285,159 @@ export default class CameraCapture extends Component<CameraCaptureSignature> {
     </div>
   </template>
 }
+
+interface PartSignature {
+  Args: { camera: CameraCapture }
+}
+
+interface ControlsSignature {
+  Args: {
+    camera: CameraCapture
+    /** The toolbar's roving-focus modifier. */
+    item: Toolbar['roving']['item']
+  }
+}
+
+/** Why there is no preview: the camera is blocked, or there is none. */
+const FailureAlert: TOC<PartSignature> = <template>
+  <Alert
+    class="jn-camera-capture-alert"
+    @variant={{if @camera.isDenied "destructive"}}
+    data-test-jn-part={{if @camera.isDenied "denied" "no-device"}}
+    as |a|
+  >
+    <Icon @icon={{CameraOff}} />
+    {{#if @camera.isDenied}}
+      <a.Title>{{t messages.cameraCaptureDeniedTitle}}</a.Title>
+      <a.Description>{{t messages.cameraCaptureDeniedDescription}}</a.Description>
+    {{else}}
+      <a.Title>{{t messages.cameraCaptureNoDeviceTitle}}</a.Title>
+      <a.Description>{{t messages.cameraCaptureNoDeviceDescription}}</a.Description>
+    {{/if}}
+  </Alert>
+</template>
+
+/** The photo, or what the camera waits for. */
+const CameraMessage: TOC<PartSignature> = <template>
+  {{#if @camera.isCaptured}}
+    <img
+      class="jn-camera-capture-photo"
+      data-slot="camera-capture-photo"
+      data-test-jn-part="photo"
+      src={{@camera.photoUrl}}
+      alt={{t messages.cameraCapturePhoto}}
+    />
+  {{else if @camera.isIdle}}
+    <p class="jn-camera-capture-message" data-test-jn-part="idle">
+      <Icon @icon={{CameraOff}} />
+      {{t messages.cameraCaptureIdle}}
+    </p>
+  {{else if @camera.isRequesting}}
+    <p class="jn-camera-capture-message" data-test-jn-part="requesting">
+      <Spinner @label={{t messages.cameraCaptureRequesting}} />
+      <span aria-hidden="true">{{t messages.cameraCaptureRequesting}}</span>
+    </p>
+  {{else if @camera.isFailed}}
+    <FailureAlert @camera={{@camera}} />
+  {{/if}}
+</template>
+
+/** The controls while the preview runs: a photo, a recording, another camera and the light. */
+const LiveControls: TOC<ControlsSignature> = <template>
+  <Button {{@item}} data-test-jn-part="take-photo" {{on "click" @camera.takePhoto}}>
+    <Icon @icon={{Camera}} data-icon="inline-start" />
+    {{t messages.cameraCaptureTakePhoto}}
+  </Button>
+  {{#if @camera.canRecord}}
+    <Button {{@item}} @variant="outline" data-test-jn-part="record" {{on "click" @camera.record}}>
+      <Icon @icon={{Circle}} data-icon="inline-start" />
+      {{t messages.cameraCaptureRecord}}
+    </Button>
+  {{/if}}
+  {{#if @camera.canSwitch}}
+    <Button
+      {{@item}}
+      @variant="outline"
+      @size="icon"
+      aria-label={{t messages.cameraCaptureSwitch}}
+      data-test-jn-part="switch"
+      {{on "click" @camera.switchCamera}}
+    ><Icon @icon={{SwitchCamera}} /></Button>
+  {{/if}}
+  {{#if @camera.capture.capabilities.torch}}
+    <Toggle
+      {{@item}}
+      @variant="outline"
+      @pressed={{@camera.capture.torch}}
+      @onPressedChange={{@camera.setTorch}}
+      aria-label={{t messages.cameraCaptureTorch}}
+      data-test-jn-part="torch"
+      as |pressed|
+    >
+      {{#if pressed}}<Icon @icon={{Flashlight}} />{{else}}<Icon @icon={{FlashlightOff}} />{{/if}}
+    </Toggle>
+  {{/if}}
+</template>
+
+/** The controls after a failure: try again, or choose a file. */
+const FailureControls: TOC<ControlsSignature> = <template>
+  <Button {{@item}} data-test-jn-part="try-again" {{on "click" @camera.start}}>
+    {{t messages.cameraCaptureTryAgain}}
+  </Button>
+  {{#if @camera.args.onFile}}
+    <Button
+      {{@item}}
+      @variant="outline"
+      data-test-jn-part="choose-file"
+      {{on "click" @camera.chooseFile}}
+    >{{t messages.cameraCaptureChooseFile}}</Button>
+  {{/if}}
+</template>
+
+/** The controls that the state of the camera calls for. */
+const StateControls: TOC<ControlsSignature> = <template>
+  {{#if @camera.isIdle}}
+    <Button {{@item}} data-test-jn-part="start" {{on "click" @camera.start}}>
+      <Icon @icon={{Camera}} data-icon="inline-start" />
+      {{t messages.cameraCaptureStart}}
+    </Button>
+  {{else if @camera.isRecording}}
+    <Button
+      {{@item}}
+      @variant="destructive"
+      data-test-jn-part="stop"
+      {{on "click" @camera.stopRecording}}
+    >
+      <Icon @icon={{Square}} data-icon="inline-start" />
+      {{t messages.cameraCaptureStopRecording}}
+    </Button>
+  {{else if @camera.isLive}}
+    <LiveControls @camera={{@camera}} @item={{@item}} />
+  {{else if @camera.isCaptured}}
+    <Button {{@item}} data-test-jn-part="retake" {{on "click" @camera.retake}}>
+      <Icon @icon={{RefreshCw}} data-icon="inline-start" />
+      {{t messages.cameraCaptureRetake}}
+    </Button>
+  {{else if @camera.isFailed}}
+    <FailureControls @camera={{@camera}} @item={{@item}} />
+  {{/if}}
+</template>
+
+/** The zoom, while the preview runs and the camera can zoom. */
+const ZoomSlider: TOC<PartSignature> = <template>
+  {{#if @camera.isLive}}
+    {{#if @camera.capture.capabilities.zoom}}
+      <div class="jn-camera-capture-zoom" data-slot="camera-capture-zoom">
+        <Slider
+          @value={{@camera.zoomValue}}
+          @onValueChange={{@camera.setZoom}}
+          @min={{@camera.capture.capabilities.zoom.min}}
+          @max={{@camera.capture.capabilities.zoom.max}}
+          @step={{@camera.capture.capabilities.zoom.step}}
+          @getThumbLabel={{@camera.zoomLabel}}
+          data-test-jn-part="zoom"
+        />
+      </div>
+    {{/if}}
+  {{/if}}
+</template>

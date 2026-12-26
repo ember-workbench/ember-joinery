@@ -18,6 +18,7 @@ import {
   startOfWeek,
   type PowerCalendarDay,
 } from 'ember-power-calendar/utils'
+import { trueOrFalse, trueWhen } from './attributes.ts'
 import { getDirection } from '@ember-joinery/primitives/direction'
 
 /*
@@ -131,19 +132,35 @@ function formatter(
   return found
 }
 
+/** Whether an entry of `@disabledDates` names a day: the day itself, or its weekday. */
+function names(disabled: Date | string, date: Date): boolean {
+  if (isString(disabled)) {
+    return WEEK_DAYS.includes(disabled) && formatDate(date, 'ddd') === disabled
+  }
+  return disabled instanceof Date && isSame(date, disabled, 'day')
+}
+
 /** ember-power-calendar's test for a disabled day, from its public date utilities. */
 function baseDisabled(host: DaysLike, date: Date): boolean {
-  const { calendar, minDate, maxDate, disabledDates } = host.args
-  if (!calendar.actions.select) return true
-  if (minDate && isBefore(date, startOf(minDate, 'day'))) return true
-  if (maxDate && isAfter(date, endOf(maxDate, 'day'))) return true
-  return Boolean(
-    disabledDates?.some(
-      d =>
-        (d instanceof Date && isSame(date, d, 'day')) ||
-        (isString(d) && WEEK_DAYS.includes(d) && formatDate(date, 'ddd') === d),
-    ),
-  )
+  const { calendar, disabledDates } = host.args
+  if (!calendar.actions.select || outOfBounds(host, date)) return true
+  return Boolean(disabledDates?.some(disabled => names(disabled, date)))
+}
+
+/** Where a selected day is in a range: one of its ends (or both), or between them. */
+function rangePartOf(
+  day: PowerCalendarDay,
+  isRange: boolean,
+): Pick<GridCell, 'rangeStart' | 'rangeEnd' | 'rangeMiddle' | 'selectedSingle'> {
+  const rangeStart = Boolean(isRange && day.isRangeStart)
+  const rangeEnd = Boolean(isRange && day.isRangeEnd)
+  const isPlain = day.isSelected && !rangeStart && !rangeEnd
+  return {
+    rangeStart,
+    rangeEnd,
+    rangeMiddle: isPlain && isRange,
+    selectedSingle: isPlain && !isRange,
+  }
 }
 
 /** The grid's cells, a week to a row, with the tab stop on one day. */
@@ -156,9 +173,6 @@ function cellsOf(host: DaysLike): GridWeek[] {
   const full = formatter(fullDates, locale, 'full')
   const short = formatter(shortDates, locale, 'short')
   const cells = days.map((day): GridCell => {
-    const rangeStart = Boolean(range && day.isRangeStart)
-    const rangeEnd = Boolean(range && day.isRangeEnd)
-    const rangeMiddle = range && day.isSelected && !rangeStart && !rangeEnd
     return {
       id: day.id,
       number: day.number,
@@ -169,10 +183,7 @@ function cellsOf(host: DaysLike): GridWeek[] {
       today: day.isToday,
       selected: day.isSelected,
       disabled: day.isDisabled,
-      rangeStart,
-      rangeEnd,
-      rangeMiddle,
-      selectedSingle: day.isSelected && !rangeStart && !rangeEnd && !rangeMiddle,
+      ...rangePartOf(day, range),
       tabindex: day.id === stop ? '0' : '-1',
     }
   })
@@ -232,6 +243,29 @@ function moveFor(event: KeyboardEvent, rtl: boolean): ((date: Date) => Date) | u
 /** The furthest a key looks for a day that can be chosen, past disabled ones. */
 const SEARCH_LIMIT = 366
 
+/** The first day of the week that can be chosen, or with End the last, on the near side of `current`. */
+function weekEdge(host: DaysLike, current: Date, key: 'Home' | 'End'): Date | undefined {
+  const forward = key === 'Home'
+  const weekday = host.localeStartOfWeek
+  const edge = forward ? startOfWeek(current, weekday) : endOfWeek(current, weekday)
+  const isPast = (day: Date) => (forward ? isAfter(day, current) : isBefore(day, current))
+  for (let day = startOf(edge, 'day'); !isPast(day); day = add(day, forward ? 1 : -1, 'day')) {
+    if (!host.isDisabledDate(day)) return day
+  }
+  return undefined
+}
+
+/** The first day that can be chosen, a move from `current` or more. */
+function search(host: DaysLike, current: Date, move: (date: Date) => Date): Date | undefined {
+  let day = move(current)
+  for (let i = 0; i < SEARCH_LIMIT; i++) {
+    if (!host.isDisabledDate(day)) return day
+    if (outOfBounds(host, day)) return undefined
+    day = move(day)
+  }
+  return undefined
+}
+
 /**
  * Moves focus as WAI-ARIA's date grid does: the arrow keys by a day or a week (left and right
  * flipped right to left), Home and End to the week's first and last day, Page Up and Page Down
@@ -242,38 +276,15 @@ async function moveFocus(host: DaysLike, event: KeyboardEvent): Promise<void> {
   if (event.altKey || event.ctrlKey || event.metaKey) return
   const current = host.days.find(day => day.id === host.focusedId)?.date
   if (!current) return
-  const rtl = getDirection(host.element ?? null) === 'rtl'
   let target: Date | undefined
-  if (event.key === 'Home' || event.key === 'End') {
-    const first = startOfWeek(current, host.localeStartOfWeek)
-    const last = endOfWeek(current, host.localeStartOfWeek)
-    const forward = event.key === 'Home'
-    for (
-      let day = startOf(forward ? first : last, 'day');
-      forward ? !isAfter(day, current) : !isBefore(day, current);
-      day = add(day, forward ? 1 : -1, 'day')
-    ) {
-      if (!host.isDisabledDate(day)) {
-        target = day
-        break
-      }
-    }
-  } else {
-    const move = moveFor(event, rtl)
+  if (event.key === 'Home' || event.key === 'End') target = weekEdge(host, current, event.key)
+  else {
+    const move = moveFor(event, getDirection(host.element ?? null) === 'rtl')
     if (!move) return
-    let day = move(current)
-    for (let i = 0; i < SEARCH_LIMIT; i++) {
-      if (!host.isDisabledDate(day)) {
-        target = day
-        break
-      }
-      if (outOfBounds(host, day)) break
-      day = move(day)
-    }
+    target = search(host, current, move)
   }
   event.preventDefault()
-  if (!target) return
-  await focusDay(host, target, event)
+  if (target) await focusDay(host, target, event)
 }
 
 /** Whether a day is past `@minDate` or `@maxDate`, so looking further that way finds nothing. */
@@ -334,7 +345,7 @@ export const DayGrid: TOC<DayGridSignature> = <template>
     class="jn-power-calendar-grid"
     role="grid"
     aria-labelledby={{@host.captionId}}
-    aria-multiselectable={{if @host.multiselectable "true"}}
+    aria-multiselectable={{trueWhen @host.multiselectable}}
     data-slot="calendar-grid"
     data-power-calendar-id={{@host.calendarId}}
     data-test-jn-part="grid"
@@ -363,13 +374,13 @@ export const DayGrid: TOC<DayGridSignature> = <template>
             <div
               class="jn-power-calendar-day group/day"
               data-day={{cell.day}}
-              data-selected={{if cell.selected "true"}}
-              data-today={{if cell.today "true"}}
-              data-outside={{if cell.outside "true"}}
-              data-disabled={{if cell.disabled "true"}}
-              data-range-start={{if cell.rangeStart "true"}}
-              data-range-middle={{if cell.rangeMiddle "true"}}
-              data-range-end={{if cell.rangeEnd "true"}}
+              data-selected={{trueWhen cell.selected}}
+              data-today={{trueWhen cell.today}}
+              data-outside={{trueWhen cell.outside}}
+              data-disabled={{trueWhen cell.disabled}}
+              data-range-start={{trueWhen cell.rangeStart}}
+              data-range-middle={{trueWhen cell.rangeMiddle}}
+              data-range-end={{trueWhen cell.rangeEnd}}
             >
               <button
                 type="button"
@@ -380,14 +391,14 @@ export const DayGrid: TOC<DayGridSignature> = <template>
                 data-size="icon"
                 data-date={{cell.id}}
                 data-day={{cell.day}}
-                data-selected-single={{if cell.selectedSingle "true" "false"}}
-                data-range-start={{if cell.rangeStart "true" "false"}}
-                data-range-end={{if cell.rangeEnd "true" "false"}}
-                data-range-middle={{if cell.rangeMiddle "true" "false"}}
+                data-selected-single={{trueOrFalse cell.selectedSingle}}
+                data-range-start={{trueOrFalse cell.rangeStart}}
+                data-range-end={{trueOrFalse cell.rangeEnd}}
+                data-range-middle={{trueOrFalse cell.rangeMiddle}}
                 data-test-jn-part="day"
                 data-test-jn-value={{cell.id}}
                 aria-label={{cell.label}}
-                aria-selected={{if cell.selected "true" "false"}}
+                aria-selected={{trueOrFalse cell.selected}}
                 aria-current={{if cell.today "date"}}
                 disabled={{cell.disabled}}
                 tabindex={{cell.tabindex}}

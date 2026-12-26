@@ -53,6 +53,9 @@ export interface TabBarItemSignature {
   Element: HTMLAnchorElement
 }
 
+const scrollTopOf = (target: Document | Element): number =>
+  'scrollingElement' in target ? (target.scrollingElement?.scrollTop ?? 0) : target.scrollTop
+
 const isDot = (badge: unknown): boolean => badge === true
 
 const Item: TOC<TabBarItemSignature> = <template>
@@ -233,8 +236,7 @@ export default class TabBar extends Component<TabBarSignature> {
     const target = event.target as Document | Element
     const wanted = this.args.scrollElement
     if (wanted ? target !== wanted : !target.contains(root)) return
-    const top =
-      'scrollingElement' in target ? (target.scrollingElement?.scrollTop ?? 0) : target.scrollTop
+    const top = scrollTopOf(target)
     const known = this.#last.has(target)
     const last = this.#last.get(target) ?? top
     if (known && Math.abs(top - last) < SCROLL_THRESHOLD) return

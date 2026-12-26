@@ -190,6 +190,70 @@ const Around: TOC<{ Args: { class?: string }; Blocks: { default: [] } }> = <temp
 
 type AnyTable = Record<string, any>
 
+interface OwnedTableSignature {
+  Args: {
+    /** The data table that makes the table. */
+    dt: DataTable<any, any>
+  }
+  Blocks: {
+    /** The declarations of the columns, once for each mode. */
+    columns: [DataTableParts<any, any>]
+    toolbar: []
+    /** What the body shows when it has no rows. */
+    empty: []
+    /** The last row of the body, if there is one. */
+    bodyEnd: []
+  }
+}
+
+/** The template form: the declarations, then the table with a cell of each one in each row. */
+const OwnedTable: TOC<OwnedTableSignature> = <template>
+  {{~! The declarations register first, outside the page. Nothing above reads them. ~}}
+  {{~#if @dt.scratch~}}
+    {{~#in-element @dt.scratch insertBefore=null~}}
+      {{~yield
+        (@dt.parts
+          (component Declaration registry=@dt.registry)
+          (component Declaration registry=@dt.registry kind="selection")
+        )
+        to="columns"
+      ~}}
+    {{~/in-element~}}
+  {{~/if~}}
+  {{yield to="toolbar"}}
+  <Around @class={{@dt.args.tableClass}}>
+    <JoineryTable as |tp|>
+      <tp.Header>
+        <tp.Row>
+          {{~yield
+            (@dt.parts (component HeadColumn dt=@dt tp=tp) (component HeadSelection dt=@dt tp=tp))
+            to="columns"
+          ~}}
+        </tp.Row>
+      </tp.Header>
+      <tp.Body>
+        {{~#each @dt.rows key="id" as |r|~}}
+          <tp.Row data-state={{if (@dt.isRowSelected r) "selected"}} {{row r}}>
+            {{~yield
+              (@dt.parts
+                (component RowColumn dt=@dt tp=tp row=r) (component RowSelection dt=@dt tp=tp row=r)
+              )
+              to="columns"
+            ~}}
+          </tp.Row>
+        {{~else~}}
+          <tp.Row>
+            <tp.Cell colspan={{@dt.columnCount}} class="jn-data-table-empty">
+              {{~yield to="empty"~}}
+            </tp.Cell>
+          </tp.Row>
+        {{~/each~}}
+        {{~yield to="bodyEnd"~}}
+      </tp.Body>
+    </JoineryTable>
+  </Around>
+</template>
+
 /**
  * A data table, in one of two forms.
  *
@@ -482,81 +546,34 @@ export default class DataTable<
       ...attributes
     >
       {{~#if this.ownsTable~}}
-        {{! The declarations register first, outside the page. Nothing above reads them. }}
-        {{~#if this.scratch~}}
-          {{~#in-element this.scratch insertBefore=null~}}
-            {{~#let
-              (this.parts
-                (component Declaration registry=this.registry)
-                (component Declaration registry=this.registry kind="selection")
-              )
-              as |t|
-            ~}}
-              {{~#if (has-block "columns")~}}
-                {{yield t to="columns"}}
-              {{~else~}}
-                {{yield t}}
-              {{~/if~}}
-            {{~/let~}}
-          {{~/in-element~}}
-        {{~/if~}}
-        {{yield this.inertParts to="toolbar"}}
-        <Around @class={{@tableClass}}>
-          <JoineryTable as |tp|>
-            <tp.Header>
-              <tp.Row>
-                {{~#let
-                  (this.parts
-                    (component HeadColumn dt=this tp=tp) (component HeadSelection dt=this tp=tp)
-                  )
-                  as |t|
-                ~}}
-                  {{~#if (has-block "columns")~}}
-                    {{yield t to="columns"}}
-                  {{~else~}}
-                    {{yield t}}
-                  {{~/if~}}
-                {{~/let~}}
-              </tp.Row>
-            </tp.Header>
-            <tp.Body>
-              {{~#each this.rows key="id" as |r|~}}
-                <tp.Row data-state={{if (this.isRowSelected r) "selected"}} {{row r}}>
-                  {{~#let
-                    (this.parts
-                      (component RowColumn dt=this tp=tp row=r)
-                      (component RowSelection dt=this tp=tp row=r)
-                    )
-                    as |t|
-                  ~}}
-                    {{~#if (has-block "columns")~}}
-                      {{yield t to="columns"}}
-                    {{~else~}}
-                      {{yield t}}
-                    {{~/if~}}
-                  {{~/let~}}
-                </tp.Row>
-              {{~else~}}
-                <tp.Row>
-                  <tp.Cell colspan={{this.columnCount}} class="jn-data-table-empty">
-                    {{~#if (has-block "empty")~}}
-                      {{yield this.inertParts to="empty"}}
-                    {{~else~}}
-                      {{this.noResults}}
-                    {{~/if~}}
-                  </tp.Cell>
-                </tp.Row>
-              {{~/each~}}
-              {{~#if (has-block "bodyEnd")~}}
-                <tr class="jn-data-table-body-end" data-slot="data-table-body-end">
-                  <td colspan={{this.columnCount}}>
-                    {{~yield this.inertParts to="bodyEnd"~}}
-                  </td>
-                </tr>
-              {{~/if~}}
-            </tp.Body>
-          </JoineryTable>
-        </Around>
+        <OwnedTable @dt={{this}}>
+          <:columns as |t|>
+            {{~#if (has-block "columns")~}}
+              {{yield t to="columns"}}
+            {{~else~}}
+              {{yield t}}
+            {{~/if~}}
+          </:columns>
+          <:toolbar>
+            {{~yield this.inertParts to="toolbar"~}}
+          </:toolbar>
+          <:empty>
+            {{~#if (has-block "empty")~}}
+              {{yield this.inertParts to="empty"}}
+            {{~else~}}
+              {{this.noResults}}
+            {{~/if~}}
+          </:empty>
+          <:bodyEnd>
+            {{~#if (has-block "bodyEnd")~}}
+              <tr class="jn-data-table-body-end" data-slot="data-table-body-end">
+                <td colspan={{this.columnCount}}>
+                  {{~yield this.inertParts to="bodyEnd"~}}
+                </td>
+              </tr>
+            {{~/if~}}
+          </:bodyEnd>
+        </OwnedTable>
         {{yield this.inertParts to="footer"}}
       {{~else if (has-block)~}}
         {{yield this.inertParts}}

@@ -1,4 +1,5 @@
 import Component from '@glimmer/component'
+import type { TOC } from '@ember/component/template-only'
 import { tracked } from '@glimmer/tracking'
 import { hash } from '@ember/helper'
 import FileDropzone from 'ember-file-upload/components/file-dropzone'
@@ -6,6 +7,9 @@ import type { UploadFile } from 'ember-file-upload'
 import { Upload as UploadIcon } from 'lucide'
 import Icon from '@ember-joinery/ember/components/icon'
 import type { FileUploadContext } from './context.ts'
+
+/** The value of an attribute that is there, with no value, while `on` is true. */
+const flag = (on: boolean | undefined): '' | undefined => (on ? '' : undefined)
 
 /** What a drop zone's block gets: whether files are dragged over it, and whether it can tell. */
 export interface FileUploadDropzoneState {
@@ -30,6 +34,29 @@ export interface FileUploadDropzoneSignature {
   /** ember-file-upload's `FileDropzone`: a `<div>`. */
   Element: HTMLElement
 }
+
+interface DropzoneStatusSignature {
+  Args: { rejected: string | undefined; leftOut: string | undefined }
+  Element: HTMLDivElement
+}
+
+/** Names the files that the last choice or drop turned away or left out. */
+const DropzoneStatus: TOC<DropzoneStatusSignature> = <template>
+  {{! A live region already in the page, so what is put in it is announced. }}
+  <div
+    class="jn-file-upload-status"
+    data-slot="file-upload-status"
+    role="status"
+    data-test-jn-part="status"
+  >
+    {{#if @rejected}}
+      <p data-slot="file-upload-rejected" data-test-jn-part="rejected">{{@rejected}}</p>
+    {{/if}}
+    {{#if @leftOut}}
+      <p data-slot="file-upload-left-out" data-test-jn-part="left-out">{{@leftOut}}</p>
+    {{/if}}
+  </div>
+</template>
 
 /**
  * The zone to drop files on, or to press to choose them: ember-file-upload's `FileDropzone`
@@ -59,10 +86,13 @@ export default class FileUploadDropzone extends Component<FileUploadDropzoneSign
     return names.length ? this.labels.leftOutLabel([...names]) : undefined
   }
 
-  /** Whether to say files can be dropped: only where they can be, and while it takes them. */
-  get showsHint(): boolean {
-    return !this.state.disabled
+  get title(): string {
+    return this.isDragging ? this.labels.dropLabel : this.labels.prompt
   }
+
+  /** Whether to say files can be dropped: only where they can be, and while it takes them. */
+  showsHint = (isSupported: boolean): boolean =>
+    isSupported && !this.state.disabled && !this.isDragging
 
   get description(): string | undefined {
     return this.labels.description ?? this.state.accept
@@ -91,9 +121,9 @@ export default class FileUploadDropzone extends Component<FileUploadDropzoneSign
       @onDrop={{this.drop}}
       class="jn-file-upload-dropzone"
       data-slot="file-upload-dropzone"
-      data-dragging={{if this.isDragging ""}}
-      data-disabled={{if this.state.disabled ""}}
-      data-invalid={{if @upload.invalid ""}}
+      data-dragging={{flag this.isDragging}}
+      data-disabled={{flag this.state.disabled}}
+      data-invalid={{flag @upload.invalid}}
       data-test-jn-part="dropzone"
       ...attributes
       as |dropzone|
@@ -124,16 +154,12 @@ export default class FileUploadDropzone extends Component<FileUploadDropzoneSign
               <Icon @icon={{UploadIcon}} />
             </span>
             <span class="jn-empty-title jn-font-heading" data-slot="file-upload-dropzone-title">
-              {{if this.isDragging this.labels.dropLabel this.labels.prompt}}
+              {{this.title}}
             </span>
-            {{#if dropzone.supported}}
-              {{#if this.showsHint}}
-                {{#unless this.isDragging}}
-                  <span class="jn-empty-description" data-slot="file-upload-dropzone-hint">
-                    {{this.labels.hint}}
-                  </span>
-                {{/unless}}
-              {{/if}}
+            {{#if (this.showsHint dropzone.supported)}}
+              <span class="jn-empty-description" data-slot="file-upload-dropzone-hint">
+                {{this.labels.hint}}
+              </span>
             {{/if}}
             {{#if this.description}}
               <span class="jn-empty-description" data-slot="file-upload-dropzone-description">
@@ -143,20 +169,7 @@ export default class FileUploadDropzone extends Component<FileUploadDropzoneSign
           </span>
         {{/if}}
       </label>
-      {{! A live region already in the page, so what is put in it is announced. }}
-      <div
-        class="jn-file-upload-status"
-        data-slot="file-upload-status"
-        role="status"
-        data-test-jn-part="status"
-      >
-        {{#if this.rejected}}
-          <p data-slot="file-upload-rejected" data-test-jn-part="rejected">{{this.rejected}}</p>
-        {{/if}}
-        {{#if this.leftOut}}
-          <p data-slot="file-upload-left-out" data-test-jn-part="left-out">{{this.leftOut}}</p>
-        {{/if}}
-      </div>
+      <DropzoneStatus @rejected={{this.rejected}} @leftOut={{this.leftOut}} />
     </FileDropzone>
   </template>
 }

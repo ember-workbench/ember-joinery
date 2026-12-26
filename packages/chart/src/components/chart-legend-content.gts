@@ -1,9 +1,8 @@
-import { isFunction } from '@sindresorhus/is'
 import Component from '@glimmer/component'
 import { htmlSafe, type SafeString } from '@ember/template'
 import type { ComponentLike } from '@glint/template'
 import Icon, { type IconNode } from '@ember-joinery/ember/components/icon'
-import { cssValue, payloadConfig } from '../-private/config.ts'
+import { cssValue, dataKeyOf, iconParts, payloadConfig } from '../-private/config.ts'
 import type { ChartConfig, LegendPayloadItem } from '../types.ts'
 
 export interface ChartLegendContentSignature {
@@ -45,18 +44,13 @@ export default class ChartLegendContent extends Component<ChartLegendContentSign
     return (payload ?? [])
       .filter(item => item.type !== 'none')
       .map(item => {
-        const key = `${nameKey ?? (isFunction(item.dataKey) ? undefined : item.dataKey) ?? 'value'}`
+        const key = `${nameKey ?? dataKeyOf(item) ?? 'value'}`
         const itemConfig = payloadConfig(config, item, key)
-        const icon = hideIcon ? undefined : itemConfig?.icon
         const color = cssValue(item.color)
         return {
           key,
           label: itemConfig?.label ?? '',
-          iconNode: Array.isArray(icon) ? (icon as IconNode) : undefined,
-          iconComponent:
-            icon && !Array.isArray(icon)
-              ? (icon as ComponentLike<{ Element: Element }>)
-              : undefined,
+          ...iconParts(hideIcon ? undefined : itemConfig?.icon),
           swatchStyle: htmlSafe(color ? `background-color: ${color};` : ''),
         }
       })

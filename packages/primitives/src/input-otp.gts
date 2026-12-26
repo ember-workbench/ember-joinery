@@ -173,6 +173,56 @@ export interface InputOTPSignature {
   Element: HTMLInputElement
 }
 
+/** Whether the slot at `index` is in a selection, or has its caret. */
+function holds(start: number | null, end: number | null, index: number): boolean {
+  if (start === null || end === null) return false
+  return (start === end && index === start) || (index >= start && index < end)
+}
+
+/** The selection of one character. */
+interface CharacterSelection {
+  start: number
+  end: number
+  direction: SelectionDirection | undefined
+}
+
+/** ArrowLeft or ArrowRight, with no modifier, that nothing has handled yet. */
+function isPlainArrow(event: KeyboardEvent): boolean {
+  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return false
+  if (event.defaultPrevented || event.isComposing) return false
+  return !event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey
+}
+
+/** Where an arrow takes the caret: one place on, or to the edge of what is selected. */
+function caretBeside(input: HTMLInputElement, forward: boolean): number {
+  const length = input.value.length
+  const start = input.selectionStart ?? length
+  const end = input.selectionEnd ?? start
+  const at = forward ? end : start
+  return start === end ? Math.min(length, Math.max(0, at + (forward ? 1 : -1))) : at
+}
+
+/**
+ * The character that a caret inside the code selects, or `undefined` where the caret stays: in
+ * an empty code, and after the last character of one that has room. Moving back, it is the
+ * character before the caret, unless the caret was there to add one.
+ */
+function characterAt(
+  { value, maxLength: max }: HTMLInputElement,
+  caret: number,
+  [start, end]: readonly [number | null, number | null, SelectionDirection],
+): CharacterSelection | undefined {
+  if (!value.length || (caret === value.length && value.length < max)) return undefined
+  if (caret === 0) return { start: 0, end: 1, direction: 'forward' }
+  if (caret === max) return { start: caret - 1, end: caret, direction: 'backward' }
+  if (max <= 1 || value.length <= 1) return undefined
+  if (start === null || end === null) return { start: caret, end: caret + 1, direction: undefined }
+  const direction = caret < end ? 'backward' : 'forward'
+  const wasInserting = start === end && start < max
+  const at = direction === 'backward' && !wasInserting ? caret - 1 : caret
+  return { start: at, end: at + 1, direction }
+}
+
 /**
  * A one-time code field, as the `input-otp` library under shadcn's Input OTP has it, which also
  * covers ember-primitives' `OTP`: one native `<input>`, invisible, laid over slots you render
@@ -231,11 +281,7 @@ export class InputOTP extends Component<InputOTPSignature> {
     const { value, isFocused, selectionStart: start, selectionEnd: end } = this
     const placeholder = this.args.placeholder
     return Array.from({ length: Math.max(0, this.maxLength) }, (_, index) => {
-      const isActive =
-        isFocused &&
-        start !== null &&
-        end !== null &&
-        ((start === end && index === start) || (index >= start && index < end))
+      const isActive = isFocused && holds(start, end, index)
       const char = value[index] ?? null
       const placeholderChar = value[0] !== undefined ? null : (placeholder?.[index] ?? null)
       return { index, char, placeholderChar, isActive, hasFakeCaret: isActive && char === null }
@@ -244,7 +290,8 @@ export class InputOTP extends Component<InputOTPSignature> {
 
   /** Whether `code` is one the input may hold. */
   accepts(code: string): boolean {
-    return code.length === 0 || !this.regexp || this.regexp.test(code)
+    // `search`, as `test` starts from the last match when the pattern has the `g` flag.
+    return code.length === 0 || !this.regexp || code.search(this.regexp) !== -1
   }
 
   /** Puts the code in the input, unless it shows it already (which would move the caret). */
@@ -270,45 +317,15 @@ export class InputOTP extends Component<InputOTPSignature> {
     }
     const selectionStart = input.selectionStart
     const selectionEnd = input.selectionEnd
-    const max = input.maxLength
-    const value = input.value
-    const previous = this.previousSelection
-
-    let start = -1
-    let end = -1
-    let direction: SelectionDirection | undefined
-    if (value.length !== 0 && selectionStart !== null && selectionEnd !== null) {
-      const isSingleCaret = selectionStart === selectionEnd
-      const isInsertMode = selectionStart === value.length && value.length < max
-      if (isSingleCaret && !isInsertMode) {
-        const caret = selectionStart
-        if (caret === 0) {
-          start = 0
-          end = 1
-          direction = 'forward'
-        } else if (caret === max) {
-          start = caret - 1
-          end = caret
-          direction = 'backward'
-        } else if (max > 1 && value.length > 1) {
-          let offset = 0
-          if (previous[0] !== null && previous[1] !== null) {
-            direction = caret < previous[1] ? 'backward' : 'forward'
-            const wasInserting = previous[0] === previous[1] && previous[0] < max
-            if (direction === 'backward' && !wasInserting) offset = -1
-          }
-          start = offset + caret
-          end = offset + caret + 1
-        }
-      }
-      if (start !== -1 && end !== -1 && start !== end) {
-        input.setSelectionRange(start, end, direction)
-      }
-    }
-    const s = start !== -1 ? start : selectionStart
-    const e = end !== -1 ? end : selectionEnd
+    const next =
+      selectionStart !== null && selectionStart === selectionEnd
+        ? characterAt(input, selectionStart, this.previousSelection)
+        : undefined
+    if (next) input.setSelectionRange(next.start, next.end, next.direction)
+    const s = next?.start ?? selectionStart
+    const e = next?.end ?? selectionEnd
     this.mirror(s, e)
-    this.previousSelection = [s, e, direction ?? input.selectionDirection ?? 'none']
+    this.previousSelection = [s, e, next?.direction ?? input.selectionDirection ?? 'none']
   }
 
   /** The code before the last change, for telling when it becomes complete. */
@@ -421,20 +438,11 @@ export class InputOTP extends Component<InputOTPSignature> {
    * the last either way, as the browser's do.
    */
   handleKeyDown = (event: KeyboardEvent): void => {
-    const { key } = event
-    if (key !== 'ArrowLeft' && key !== 'ArrowRight') return
-    if (event.defaultPrevented || event.isComposing) return
-    if (event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return
+    if (!isPlainArrow(event)) return
     const input = event.currentTarget as HTMLInputElement
     if (slotDirection(input) !== 'rtl') return
     event.preventDefault()
-    const forward = key === 'ArrowLeft'
-    const length = input.value.length
-    const start = input.selectionStart ?? length
-    const end = input.selectionEnd ?? start
-    let caret: number
-    if (start !== end) caret = forward ? end : start
-    else caret = forward ? Math.min(length, end + 1) : Math.max(0, start - 1)
+    const caret = caretBeside(input, event.key === 'ArrowLeft')
     input.setSelectionRange(caret, caret)
     this.syncSelection(input)
   }

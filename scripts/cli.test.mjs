@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -392,4 +392,132 @@ test('an app without @ember-joinery/ember is told it needs it for the CSS', asyn
   assert.match((await cli(app(), ['add', 'badge'])).output, /@ember-joinery\/ember.*CSS/s)
   const withEmber = app({ '@ember-joinery/ember': '^1.2.0', typescript: '^5.0.0' })
   assert.doesNotMatch((await cli(withEmber, ['add', 'badge'])).output, /@ember-joinery\/ember/)
+})
+
+test('a name that every object has is an unknown component, not an option or an item', async () => {
+  for (const name of ['constructor', 'toString', '__proto__']) {
+    const { code, output } = await cli(app(), ['add', name])
+    assert.equal(code, 1, name)
+    assert.ok(output.includes(`Unknown component "${name}"`), output.slice(0, 80))
+  }
+})
+
+test('a folder of the app whose name starts with two dots is inside the app', async () => {
+  const cwd = app()
+  const { code } = await cli(cwd, ['add', 'badge', '--path', '..ui'])
+  assert.equal(code, 0)
+  assert.ok(existsSync(join(cwd, '..ui/components/badge.gts')))
+  assert.equal((await cli(app(), ['add', 'badge', '--path', '..'])).code, 1)
+})
+
+test('a joinery.json with no path takes the path of the command', async () => {
+  const cwd = app()
+  writeFileSync(join(cwd, 'joinery.json'), '{}')
+  const { code } = await cli(cwd, ['add', 'badge', '--path', 'app/ui'])
+  assert.equal(code, 0)
+  assert.ok(existsSync(join(cwd, 'app/ui/components/badge.gts')))
+  assert.equal(JSON.parse(readFileSync(join(cwd, 'joinery.json'), 'utf8')).path, 'app/ui')
+})
+
+test('an option that is wrong prints why and the usage', async () => {
+  const value = await cli(app(), ['add', 'badge', '--path'])
+  assert.equal(value.code, 1)
+  assert.match(value.output, /^--path needs a value\n\nUsage: /)
+  const unknown = await cli(app(), ['add', 'badge', '--force'])
+  assert.equal(unknown.code, 1)
+  assert.match(unknown.output, /^Unknown option --force\n\nUsage: /)
+})
+
+test('no command is an error, --help after a command is not, and an unknown command is', async () => {
+  const none = await cli(app(), [])
+  assert.equal(none.code, 1)
+  assert.match(none.output, /^Usage: /)
+  const help = await cli(app(), ['add', '--help'])
+  assert.equal(help.code, 0)
+  assert.match(help.output, /^Usage: /)
+  const unknown = await cli(app(), ['remove'])
+  assert.equal(unknown.code, 1)
+  assert.match(unknown.output, /^Unknown command "remove"\.\n\nUsage: /)
+})
+
+test('--diff before a component name takes no path', async () => {
+  const { code, output } = await cli(app(), ['add', '--diff', 'badge'])
+  assert.equal(code, 0)
+  assert.match(output, /^--- app\/joinery\/components\/badge\.gts/)
+})
+
+test('--diff with nothing to change says so', async () => {
+  const cwd = app()
+  await cli(cwd, ['add', 'badge'])
+  assert.equal((await cli(cwd, ['add', 'badge', '--diff'])).output, 'No changes.\n')
+})
+
+test('--view without a path shows the first 5 files and counts the others', async () => {
+  const { output } = await cli(app(), ['add', '--all', '--view'])
+  assert.equal(output.match(/^\/\/ app\/joinery\//gm).length, 5)
+  assert.match(output, /\n… and \d+ more files\.\n$/)
+})
+
+test('a second add with nothing to do says so', async () => {
+  const cwd = app({ '@ember-joinery/ember': '^1.2.0', typescript: '^5.0.0' })
+  await cli(cwd, ['add', 'badge'])
+  assert.match((await cli(cwd, ['add', 'badge'])).output, /^Everything is up to date\.\n/)
+})
+
+test('--dry-run says when there is nothing to install', async () => {
+  const cwd = app({
+    '@ember-joinery/primitives': '^1.2.0',
+    '@sindresorhus/is': '^8.1.0',
+    lucide: '^0.474.0',
+  })
+  const { output } = await cli(cwd, ['add', 'dialog', '--dry-run'])
+  assert.match(output, /\nNo npm packages to install\.\n$/)
+  assert.match(output, / {2}create {5}joinery\.json\n/)
+})
+
+test('the lockfile names the package manager, and npm is the default', async () => {
+  for (const [lockfile, pm] of [
+    ['yarn.lock', 'yarn'],
+    ['bun.lock', 'bun'],
+    ['bun.lockb', 'bun'],
+    [undefined, 'npm'],
+  ]) {
+    const cwd = app()
+    rmSync(join(cwd, 'pnpm-lock.yaml'))
+    if (lockfile) writeFileSync(join(cwd, lockfile), '')
+    assert.equal((await cli(cwd, ['add', 'dialog'])).installs[0].pm, pm)
+  }
+})
+
+test('unifiedDiff puts changes that are far apart in hunks of their own', () => {
+  const lines = Array.from({ length: 20 }, (_, i) => `${i}`)
+  const after = lines.toSpliced(18, 1).toSpliced(1, 0, 'new')
+  assert.equal(
+    unifiedDiff('x', lines.join('\n'), after.join('\n')),
+    '--- x (yours)\n+++ x (new)\n@@ -1,4 +1,5 @@\n 0\n+new\n 1\n 2\n 3\n' +
+      '@@ -16,5 +17,4 @@\n 15\n 16\n 17\n-18\n 19\n',
+  )
+})
+
+test('the skip report counts the files: one file, two files', async () => {
+  const cwd = app()
+  await cli(cwd, ['add', 'dialog'])
+  writeFileSync(target(cwd, 'components/button.gts'), 'mine\n')
+  assert.match((await cli(cwd, ['add', 'dialog'])).output, /Skipped 1 changed file \(/)
+  writeFileSync(target(cwd, 'components/icon.gts'), 'mine\n')
+  assert.match((await cli(cwd, ['add', 'dialog'])).output, /Skipped 2 changed files \(/)
+})
+
+test('add records a copy that is the same as this version’s but has no record', async () => {
+  const cwd = app()
+  await cli(cwd, ['add', 'button'])
+  const record = readFileSync(join(cwd, 'joinery.json'), 'utf8')
+  rmSync(join(cwd, 'joinery.json'))
+  await cli(cwd, ['add', 'button'])
+  assert.equal(readFileSync(join(cwd, 'joinery.json'), 'utf8'), record)
+})
+
+test('--view of one file does not count the others', async () => {
+  const { output } = await cli(app(), ['add', '--all', '--view', 'dialog.gts'])
+  assert.doesNotMatch(output, /more files/)
 })

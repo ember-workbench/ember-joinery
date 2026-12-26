@@ -346,6 +346,20 @@ module('Integration | primitives | input-otp', function (hooks) {
     await a11yAudit()
   })
 
+  test('a @pattern with the g flag takes each character that matches', async function () {
+    const pattern = /^\d+$/g
+    await render(
+      <template>
+        <InputOTP @name="digits" @maxLength={{4}} @pattern={{pattern}} aria-label="Digits" as |otp|>
+          {{#each otp.slots as |slot|}}<otp.Slot @index={{slot.index}} />{{/each}}
+        </InputOTP>
+      </template>,
+    )
+    const digits = new InputOTPHarness('digits')
+    await digits.typeIn('1a234')
+    await digits.read('value').should.equal('1234')
+  })
+
   test('@pattern refuses what it does not match', async function () {
     const inputs: string[] = []
     const heard = (event: Event) => inputs.push((event.target as HTMLInputElement).value)

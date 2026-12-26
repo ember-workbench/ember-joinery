@@ -48,6 +48,13 @@ function hidesSubtree(element: Element, styles: CSSStyleDeclaration): boolean {
   return false
 }
 
+/** A disabled control, one in a disabled <fieldset> (whose own `disabled` is false), or hidden. */
+const isUnavailable = (element: HTMLElement): boolean =>
+  element.matches(':disabled') || (element instanceof HTMLInputElement && element.type === 'hidden')
+
+const isPlaceholderLink = (element: HTMLElement): boolean =>
+  element instanceof HTMLAnchorElement && !element.hasAttribute('href')
+
 /** Whether `element` itself can take focus, given that nothing above it hides it. */
 function isCandidate(
   element: Element,
@@ -55,15 +62,10 @@ function isCandidate(
   programmatic: boolean,
 ): element is HTMLElement {
   if (!(element instanceof HTMLElement)) return false
-  // :disabled also covers the controls in a disabled <fieldset>, whose own `disabled` is false.
-  if (element.matches(':disabled')) return false
-  if (element instanceof HTMLInputElement && element.type === 'hidden') return false
-  if (styles.visibility === 'hidden') return false
+  if (isUnavailable(element) || styles.visibility === 'hidden') return false
   // A link without an href reports a tabIndex of 0, but takes no focus unless given a tabindex.
   const hasTabindex = element.hasAttribute('tabindex')
-  if (element instanceof HTMLAnchorElement && !element.hasAttribute('href') && !hasTabindex) {
-    return false
-  }
+  if (isPlaceholderLink(element) && !hasTabindex) return false
   if (element.tabIndex >= 0) return true
   return programmatic && hasTabindex
 }
@@ -348,15 +350,13 @@ export class restoreFocus extends Modifier<RestoreFocusSignature> {
 
   /** Where focus goes when the focused element inside is removed. */
   #findInside(element: HTMLElement): HTMLElement | undefined {
+    const canTake = (candidate: HTMLElement | null | undefined): candidate is HTMLElement =>
+      Boolean(candidate && element.contains(candidate) && focusable.isFocusable(candidate))
     const preferred = this.#preferred
-    if (preferred && element.contains(preferred) && focusable.isFocusable(preferred)) {
-      return preferred
-    }
+    if (canTake(preferred)) return preferred
     for (const ref of this.#inside) {
       const candidate = ref.deref()
-      if (candidate && element.contains(candidate) && focusable.isFocusable(candidate)) {
-        return candidate
-      }
+      if (canTake(candidate)) return candidate
     }
     return (
       focusable.findFirst({ container: element }) ??
