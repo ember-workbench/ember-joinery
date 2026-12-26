@@ -13,8 +13,8 @@ const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})/
 
 /**
  * The calendar day a value stands for, as a local `Date` at midnight: from a `Date`, or from a
- * string starting with `YYYY-MM-DD` (the time, if any, is ignored). Anything else is
- * `undefined`.
+ * string starting with `YYYY-MM-DD` (the time, if any, is ignored). Anything else, and a day
+ * the calendar doesn't have (`2026-02-31`), is `undefined`.
  */
 export function toDate(value: unknown): Date | undefined {
   if (value instanceof Date) {
@@ -24,9 +24,17 @@ export function toDate(value: unknown): Date | undefined {
   }
   if (isString(value)) {
     const match = ISO_DATE.exec(value)
-    if (match) return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+    if (match) return existingDay(Number(match[1]), Number(match[2]), Number(match[3]))
   }
   return undefined
+}
+
+/** The day, or `undefined` for one the calendar doesn't have (February 31). */
+function existingDay(year: number, month: number, day: number): Date | undefined {
+  const date = new Date(year, month - 1, day)
+  const exists =
+    date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day
+  return exists ? date : undefined
 }
 
 /** A local `Date` as `YYYY-MM-DD`, the form the harnesses and `data-test-jn-value` use. */
@@ -87,7 +95,8 @@ export function formatDateRange(
  * The day typed text names, or `undefined` when it names none: `YYYY-MM-DD`, or whatever the
  * browser's `Date` reads ("June 01, 2025", "6/1/2025" in English), as upstream's
  * date-picker-input reads it, as long as it has a four-digit year (so a half-typed "6" isn't
- * read as 2001). The time of day, if any, is dropped.
+ * read as 2001). The time of day, if any, is dropped. A day the calendar doesn't have
+ * ("2/31/2026") is `undefined`.
  */
 export function parseDate(text: string): Date | undefined {
   const trimmed = text.trim()
@@ -95,5 +104,16 @@ export function parseDate(text: string): Date | undefined {
   const iso = ISO_DATE.exec(trimmed)
   if (iso && trimmed.length === 10) return toDate(trimmed)
   const parsed = new Date(trimmed)
-  return toDate(parsed)
+  return isMovedOn(trimmed, parsed) ? undefined : toDate(parsed)
+}
+
+/**
+ * Whether the browser read a day that its month doesn't have as a day of the next month: March 3
+ * for "2/31/2026". Then the text, without its time, has the day counted from the month before.
+ */
+function isMovedOn(text: string, date: Date): boolean {
+  const lengthBefore = new Date(date.getFullYear(), date.getMonth(), 0).getDate()
+  const day = text.replace(/\d+(?::\d+)+(?:\.\d+)?/g, ' ')
+  const numbers = day.match(/(?<!\d)\d{1,2}(?!\d)/g) ?? []
+  return numbers.some(number => Number(number) === lengthBefore + date.getDate())
 }

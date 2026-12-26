@@ -25,20 +25,23 @@ function unitOf(unit: string): string {
   return unit.replace(/s$/, '')
 }
 
+/** Clamps to the target month's last day, as moment and luxon do (Jan 31 + 1 month = Feb 28). */
+function addMonths(d: Date, months: number): void {
+  const day = d.getDate()
+  d.setDate(1)
+  d.setMonth(d.getMonth() + months)
+  d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()))
+}
+
 function add(date: Date, quantity: number, unit: string): Date {
   const d = new Date(date)
   switch (unitOf(unit)) {
     case 'year':
-      d.setFullYear(d.getFullYear() + quantity)
+      addMonths(d, 12 * quantity)
       break
-    case 'month': {
-      // Clamp to the target month's last day, as moment and luxon do (Jan 31 + 1 month = Feb 28).
-      const day = d.getDate()
-      d.setDate(1)
-      d.setMonth(d.getMonth() + quantity)
-      d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()))
+    case 'month':
+      addMonths(d, quantity)
       break
-    }
     case 'week':
       d.setDate(d.getDate() + 7 * quantity)
       break
@@ -186,6 +189,14 @@ function endOfWeek(day: Date, start: number): Date {
   return d
 }
 
+/**
+ * The day of a date on its own calendar, in milliseconds of days that all have 24 hours. So a
+ * `@minRange` of two days is met by two days, also when the clocks go forward or back. The time of
+ * day is not in it: where the clocks go forward at midnight, a day of the grid can start at 1:00.
+ */
+const calendarTime = (date: Date): number =>
+  Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())
+
 export const nativeDateLibrary: DateLibrary = {
   add,
   formatDate,
@@ -200,7 +211,7 @@ export const nativeDateLibrary: DateLibrary = {
   isBefore: (a, b) => +a < +b,
   isSame,
   isBetween: (date, start, end) => +start <= +date && +date <= +end,
-  diff: (a, b) => +a - +b,
+  diff: (a, b) => calendarTime(a) - calendarTime(b),
   normalizeDate: date => (date instanceof Date ? date : undefined),
   normalizeRangeActionValue: value => ({ date: value.date }),
   normalizeMultipleActionValue: value => ({ date: value.date }),
