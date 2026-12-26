@@ -525,6 +525,50 @@ module('Integration | primitives | select', function (hooks) {
     await a11yAudit()
   })
 
+  test('typeahead in a scrolling list: the scroll buttons follow at once, before the scroll event', async function () {
+    // The viewport's scroll event can come late. Hold it back, so only the select itself can
+    // tell the buttons that its typeahead scrolled the list.
+    const holdBack = (event: Event) => event.stopImmediatePropagation()
+    window.addEventListener('scroll', holdBack, { capture: true })
+    try {
+      await render(
+        <template>
+          <Styles />
+          <div style="position: fixed; top: 20px; left: 20px">
+            <Select as |s|>
+              <s.Trigger class="sel-trigger" aria-label="Number"><s.Value
+                  @placeholder="Pick"
+                /></s.Trigger>
+              <s.Content class="sel-content" @position="popper" style="max-height: 120px">
+                <s.ScrollUpButton>▲</s.ScrollUpButton>
+                <s.Viewport>
+                  {{#each fruits as |fruit|}}
+                    <s.Item class="sel-item" @value={{fruit.value}} as |item|>
+                      <item.ItemText>{{fruit.label}}</item.ItemText>
+                    </s.Item>
+                  {{/each}}
+                </s.Viewport>
+                <s.ScrollDownButton>▼</s.ScrollDownButton>
+              </s.Content>
+            </Select>
+          </div>
+        </template>,
+      )
+      const select = new SelectParts()
+      await select.open()
+      await select.read('canScrollUp').should.be.false()
+      await select.read('canScrollDown').should.be.true()
+      await select.typeahead('p')
+      await select.isFocusedAt(select.option('pineapple')).should.be.true()
+      // the last option is in view: more above, nothing below
+      await select.read('canScrollUp').should.be.true()
+      await select.read('canScrollDown').should.be.false()
+      await a11yAudit()
+    } finally {
+      window.removeEventListener('scroll', holdBack, { capture: true })
+    }
+  })
+
   test('a press outside closes it; window blur closes it', async function () {
     await render(
       <template>
