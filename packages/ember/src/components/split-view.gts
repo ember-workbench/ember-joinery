@@ -20,6 +20,7 @@ import { visuallyHidden } from '@ember-joinery/primitives/visually-hidden'
 import Button from './button.gts'
 import Icon, { type IconNode } from './icon.gts'
 import { messages } from '../messages.ts'
+import { savedInCookie } from '../-private/cookie.ts'
 import { Provide } from '@ember-joinery/primitives/dom-context'
 import {
   ShellToolbarHost,
@@ -89,24 +90,11 @@ export function splitViewStateFromCookie(
   cookieName: string = SPLIT_VIEW_COOKIE_NAME,
   doc: Document | undefined = isUndefined(globalThis.document) ? undefined : document,
 ): SplitViewState {
-  const prefix = `${cookieName}=`
-  const entry = doc?.cookie
-    .split(';')
-    .map(cookie => cookie.trim())
-    .find(cookie => cookie.startsWith(prefix))
-  if (entry === undefined) return {}
-  let saved: Record<string, unknown>
-  try {
-    saved = JSON.parse(decodeURIComponent(entry.slice(prefix.length))) as Record<string, unknown>
-  } catch {
-    return {}
-  }
   const state: SplitViewState = {}
-  if (VISIBILITIES.includes(saved?.['visibility'])) {
-    state.visibility = saved['visibility'] as SplitViewVisibility
-  }
-  if (isWidth(saved?.['sidebar'])) state.sidebar = saved['sidebar']
-  if (isWidth(saved?.['content'])) state.content = saved['content']
+  const { visibility, sidebar, content } = savedInCookie(cookieName, doc)
+  if (VISIBILITIES.includes(visibility)) state.visibility = visibility as SplitViewVisibility
+  if (isWidth(sidebar)) state.sidebar = sidebar
+  if (isWidth(content)) state.content = content
   return state
 }
 
@@ -174,6 +162,50 @@ export interface SplitViewLeadingSignature {
   Element: HTMLElement
 }
 
+/** The sidebar over the detail. */
+const FloatingColumn: TOC<SplitViewLeadingSignature> = <template>
+  <As
+    @as={{if @as @as "section"}}
+    id={{@view.columnId @column}}
+    class={{materialClass @material}}
+    data-material="sidebar"
+    data-material-blending={{if (isSidebar @column) "behind-window"}}
+    aria-label={{if @label @label (t (columnLabel @column))}}
+    tabindex="-1"
+    data-jn-split-view-column={{@column}}
+    data-floating
+    ...attributes
+    {{@view.floating}}
+  ><div tabindex="0" data-jn-split-view-scroller>{{yield}}</div></As>
+</template>
+
+/** A leading column in the resizable group, and its separator. */
+const TiledColumn: TOC<SplitViewLeadingSignature> = <template>
+  {{#let (widthsOf @column) as |widths|}}
+    <As
+      @as={{if @as @as "section"}}
+      class={{materialClass @material}}
+      data-material="sidebar"
+      data-material-blending={{if (isSidebar @column) "behind-window"}}
+      aria-label={{if @label @label (t (columnLabel @column))}}
+      data-jn-split-view-column={{@column}}
+      ...attributes
+      {{@view.group.panel
+        id=(@view.columnId @column)
+        defaultSize=(@view.widthOf @column (or @defaultWidth widths.default))
+        minSize=(or @minWidth widths.min)
+        maxSize=(or @maxWidth widths.max)
+        groupResizeBehavior="preserve-pixel-size"
+      }}
+    ><div tabindex="0" data-jn-split-view-scroller>{{yield}}</div></As>
+    <div
+      aria-label={{t (resizeLabel @column)}}
+      data-jn-split-view-separator
+      {{@view.group.handle}}
+    ></div>
+  {{/let}}
+</template>
+
 /**
  * A leading column: the sidebar or the content. A tiled column is a panel of the view's
  * resizable group, followed by its separator. An overlaid sidebar is not a panel, so the other
@@ -184,41 +216,26 @@ const Leading: TOC<SplitViewLeadingSignature> = <template>
     <Need @view={{@view}} @column={{@column}} @width={{or @defaultWidth widths.default}} />
     {{#if (@view.shows @column)}}
       {{#if (@view.floats @column)}}
-        <As
-          @as={{if @as @as "section"}}
-          id={{@view.columnId @column}}
-          class={{materialClass @material}}
-          data-material="sidebar"
-          data-material-blending={{if (isSidebar @column) "behind-window"}}
-          aria-label={{if @label @label (t (columnLabel @column))}}
-          tabindex="-1"
-          data-jn-split-view-column={{@column}}
-          data-floating
+        <FloatingColumn
+          @as={{@as}}
+          @label={{@label}}
+          @material={{@material}}
+          @view={{@view}}
+          @column={{@column}}
           ...attributes
-          {{@view.floating}}
-        ><div tabindex="0" data-jn-split-view-scroller>{{yield}}</div></As>
+        >{{yield}}</FloatingColumn>
       {{else}}
-        <As
-          @as={{if @as @as "section"}}
-          class={{materialClass @material}}
-          data-material="sidebar"
-          data-material-blending={{if (isSidebar @column) "behind-window"}}
-          aria-label={{if @label @label (t (columnLabel @column))}}
-          data-jn-split-view-column={{@column}}
+        <TiledColumn
+          @as={{@as}}
+          @label={{@label}}
+          @material={{@material}}
+          @defaultWidth={{@defaultWidth}}
+          @minWidth={{@minWidth}}
+          @maxWidth={{@maxWidth}}
+          @view={{@view}}
+          @column={{@column}}
           ...attributes
-          {{@view.group.panel
-            id=(@view.columnId @column)
-            defaultSize=(@view.widthOf @column (or @defaultWidth widths.default))
-            minSize=(or @minWidth widths.min)
-            maxSize=(or @maxWidth widths.max)
-            groupResizeBehavior="preserve-pixel-size"
-          }}
-        ><div tabindex="0" data-jn-split-view-scroller>{{yield}}</div></As>
-        <div
-          aria-label={{t (resizeLabel @column)}}
-          data-jn-split-view-separator
-          {{@view.group.handle}}
-        ></div>
+        >{{yield}}</TiledColumn>
       {{/if}}
     {{/if}}
   {{/let}}
@@ -555,16 +572,22 @@ export default class SplitView extends Component<SplitViewSignature> {
    * compact view has it only with `@compactMode="overlay"`: `overlaid` or `hidden`.
    */
   get sidebarLayout(): 'tiled' | 'overlaid' | 'displaced' | 'hidden' | undefined {
-    if (this.isCompact) {
-      if (!this.overlaysCompact) return undefined
-      return this.compactSidebarOpen ? 'overlaid' : 'hidden'
-    }
+    if (this.isCompact && !this.overlaysCompact) return undefined
     if (!this.isSidebarShown) return 'hidden'
-    const needs = this.#needs
+    return this.isCompact ? 'overlaid' : this.#wideSidebar
+  }
+
+  /** How a wide view shows its sidebar while it shows. */
+  get #wideSidebar(): 'tiled' | 'overlaid' | 'displaced' {
     const mode = this.args.mode ?? 'tile'
-    const fits = this.width >= needs.sidebar + needs.content + needs.detail
-    if (mode === 'tile' || (this.layout === 'expanded' && fits)) return 'tiled'
+    if (mode === 'tile' || this.#fits) return 'tiled'
     return mode === 'overlay' ? 'overlaid' : 'displaced'
+  }
+
+  /** Whether a wide view has room for its columns side by side. */
+  get #fits(): boolean {
+    const { sidebar, content, detail } = this.#needs
+    return this.layout === 'expanded' && this.width >= sidebar + content + detail
   }
 
   /** @internal A column tells the width it needs. */

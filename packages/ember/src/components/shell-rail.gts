@@ -162,7 +162,8 @@ export interface RailContextMenuSignature {
 
 const MOVES: Record<string, (at: number, count: number) => number> = {
   ArrowDown: (at, count) => (at + 1) % count,
-  ArrowUp: (at, count) => (at - 1 + count) % count,
+  // With no row in focus (-1), it goes to the last row.
+  ArrowUp: (at, count) => (Math.max(at, 0) - 1 + count) % count,
   Home: () => 0,
   End: (_, count) => count - 1,
 }

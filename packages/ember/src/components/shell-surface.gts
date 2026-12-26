@@ -226,18 +226,10 @@ class ShellSurface extends Component<ShellSurfaceSignature> implements ShellOpen
               >
                 <div data-jn-shell-surface-inner>
                   {{#if @hasRail}}
-                    {{#if this.railTarget}}
-                      {{#in-element this.railTarget insertBefore=null}}
-                        {{yield this.api to="rail"}}
-                      {{/in-element}}
-                    {{else if this.floats}}
-                      {{! No strip: the set floats in the surface, as the page's set floats on the page. }}
-                      <div data-jn-shell-surface-bar data-jn-shell-toolbar data-chrome="floating">
-                        <div data-jn-rail-set={{@kind}} data-on>{{yield this.api to="rail"}}</div>
-                      </div>
-                    {{else}}
-                      <div data-jn-shell-surface-bar>{{yield this.api to="rail"}}</div>
-                    {{/if}}
+                    <SurfaceRail @surface={{this}} @kind={{@kind}}>{{yield
+                        this.api
+                        to="rail"
+                      }}</SurfaceRail>
                   {{/if}}
                   {{yield this.api}}
                 </div>
@@ -248,6 +240,25 @@ class ShellSurface extends Component<ShellSurfaceSignature> implements ShellOpen
       {{/if}}{{/let}}
   </template>
 }
+
+/** The rail set of a surface: in the rail, or a row in the surface where it has no rail. */
+const SurfaceRail: TOC<{
+  Args: { surface: Pick<ShellSurface, 'railTarget' | 'floats'>; kind: ShellSurface['kind'] }
+  Blocks: { default: [] }
+}> = <template>
+  {{#if @surface.railTarget}}
+    {{#in-element @surface.railTarget insertBefore=null}}
+      {{yield}}
+    {{/in-element}}
+  {{else if @surface.floats}}
+    {{! No strip: the set floats in the surface, as the page's set floats on the page. }}
+    <div data-jn-shell-surface-bar data-jn-shell-toolbar data-chrome="floating">
+      <div data-jn-rail-set={{@kind}} data-on>{{yield}}</div>
+    </div>
+  {{else}}
+    <div data-jn-shell-surface-bar>{{yield}}</div>
+  {{/if}}
+</template>
 
 /** The signature of `ShellSheet`, `ShellTakeOver`, `ShellModal` and `ShellMenu`. */
 export interface ShellSurfaceKindSignature {

@@ -183,15 +183,18 @@ export default class PullToRefresh extends Component<PullToRefreshSignature> {
       failed = true
       throw error
     } finally {
-      // The component can go while the app refreshes.
-      if (!isDestroying(this) && !isDestroyed(this)) {
-        this.refreshing = false
-        this.#pull(0)
-        this.announcement = failed
-          ? ''
-          : (this.args.updatedLabel ?? translate(this, messages.pullToRefreshUpdated))
-      }
+      this.#finish(failed)
     }
+  }
+
+  #finish(failed: boolean): void {
+    // The component can go while the app refreshes.
+    if (isDestroying(this) || isDestroyed(this)) return
+    this.refreshing = false
+    this.#pull(0)
+    this.announcement = failed
+      ? ''
+      : (this.args.updatedLabel ?? translate(this, messages.pullToRefreshUpdated))
   }
 
   <template>

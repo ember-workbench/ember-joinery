@@ -27,6 +27,7 @@ import Skeleton from './skeleton.gts'
 import Tooltip from './tooltip.gts'
 import { t } from '@ember-joinery/primitives/i18n'
 import { messages } from '../messages.ts'
+import { cookieValue } from '../-private/cookie.ts'
 
 /** Upstream's `SIDEBAR_COOKIE_NAME`: the cookie the sidebar keeps its open state in. */
 export const SIDEBAR_COOKIE_NAME = 'sidebar_state'
@@ -71,14 +72,9 @@ export function sidebarStateFromCookie(
   cookieName: string = SIDEBAR_COOKIE_NAME,
   doc: Document | undefined = isUndefined(globalThis.document) ? undefined : document,
 ): boolean | undefined {
-  const prefix = `${cookieName}=`
-  const entry = doc?.cookie
-    .split(';')
-    .map(cookie => cookie.trim())
-    .find(cookie => cookie.startsWith(prefix))
-  if (entry === undefined) return undefined
-  const value = entry.slice(prefix.length)
-  return value === 'true' ? true : value === 'false' ? false : undefined
+  const value = cookieValue(cookieName, doc)
+  if (value === 'true') return true
+  return value === 'false' ? false : undefined
 }
 
 // ----- The parts with nothing of their own to track ------------------------------------------

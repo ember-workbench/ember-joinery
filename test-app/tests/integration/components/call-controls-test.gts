@@ -1,6 +1,7 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
-import { render } from '@ember/test-helpers'
+import { render, settled } from '@ember/test-helpers'
+import { tracked } from '@glimmer/tracking'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
 import { CallControls } from '@ember-joinery/ember'
@@ -12,6 +13,10 @@ const DEVICES = [
   { deviceId: 'mic', label: 'Built-in microphone', kind: 'audioinput' as const },
   { deviceId: 'headset', label: '', kind: 'audioinput' as const },
 ]
+
+class Call {
+  @tracked stream: MediaStream | null = null
+}
 
 module('Integration | components | call-controls', function (hooks) {
   setupRenderingTest(hooks)
@@ -68,6 +73,21 @@ module('Integration | components | call-controls', function (hooks) {
     assert.deepEqual(changes, ['videoinput:back', 'audioinput:headset'])
     assert.strictEqual(fake.requests.length, 1, 'it opens no stream itself')
     await a11yAudit()
+  })
+
+  test('the devices get their names when the stream arrives', async function (assert) {
+    // The browser hides the ids and the labels until the user allows a device.
+    fake.devices = [{ deviceId: '', label: '' }]
+    const call = new Call()
+    await render(<template><CallControls @name="call" @stream={{call.stream}} /></template>)
+    const controls = new CallControlsHarness('call')
+    assert.deepEqual(controls.cameraMenu!.optionTexts, ['Device 1'])
+
+    fake.devices = DEVICES
+    call.stream = await open()
+    await settled()
+    assert.deepEqual(controls.cameraMenu!.optionTexts, ['Front camera', 'Back camera'])
+    assert.strictEqual(controls.cameraMenu!.value, 'front')
   })
 
   test('"Leave" shows with @onLeave', async function (assert) {
