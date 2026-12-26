@@ -160,46 +160,59 @@ function touchPoint(event: TouchEvent): [number, number] {
   return touch ? [touch.clientX, touch.clientY] : [0, 0]
 }
 
+/** Two fingers, or Ctrl and the wheel: it zooms the page. */
+function isPinch(event: WheelEvent | TouchEvent): boolean {
+  if ('touches' in event && event.touches.length === 2) return true
+  return event.type === 'wheel' && (event as WheelEvent).ctrlKey
+}
+
+/** How far a wheel turned, or a finger has moved since it touched the page. */
+function deltaOf(
+  event: WheelEvent | TouchEvent,
+  gesture: Gesture | undefined,
+): [deltaX: number, deltaY: number] {
+  if ('deltaY' in event) return [event.deltaX, event.deltaY]
+  const [x, y] = touchPoint(event)
+  return [(gesture?.startX ?? x) - x, (gesture?.startY ?? y) - y]
+}
+
+/** Whether `target` is in the text that is selected. A caret left anywhere isn't a selection. */
+function isSelected(target: Element): boolean {
+  const selection = target.ownerDocument.getSelection()
+  const anchor = selection && !selection.isCollapsed ? selection.anchorNode : null
+  return Boolean(anchor && (anchor === target || anchor.contains(target)))
+}
+
 /** Whether the newest lock cancels this wheel or touch move. */
 function shouldCancel(lock: Lock, event: WheelEvent | TouchEvent): boolean {
-  const pinch =
-    ('touches' in event && event.touches.length === 2) || (event.type === 'wheel' && event.ctrlKey)
-  if (pinch) return !(lock.options.allowPinchZoom ?? true)
+  if (isPinch(event)) return !(lock.options.allowPinchZoom ?? true)
 
   const target = event.target
   if (!(target instanceof Element)) return true
   const shard = shardsOf(lock).find(element => element.contains(target))
   // Outside every shard, nothing scrolls.
-  if (!shard) return true
+  return !shard || shouldCancelInside(shard, target, event, gestures.get(lock.document))
+}
 
-  const gesture = gestures.get(lock.document)
-  let deltaX: number
-  let deltaY: number
-  if ('deltaY' in event) {
-    deltaX = event.deltaX
-    deltaY = event.deltaY
-  } else {
-    const [x, y] = touchPoint(event)
-    deltaX = (gesture?.startX ?? x) - x
-    deltaY = (gesture?.startY ?? y) - y
-  }
-
-  // A sideways drag on a range input moves its thumb, not the page.
+/** Whether a wheel or touch move on `target`, inside `shard`, is cancelled. */
+function shouldCancelInside(
+  shard: Element,
+  target: Element,
+  event: WheelEvent | TouchEvent,
+  gesture: Gesture | undefined,
+): boolean {
+  const [deltaX, deltaY] = deltaOf(event, gesture)
   const direction: Axis = Math.abs(deltaX) > Math.abs(deltaY) ? 'h' : 'v'
-  if ('touches' in event && direction === 'h' && (target as HTMLInputElement).type === 'range') {
-    return false
-  }
-  // Dragging a text selection (on iOS) isn't a scroll. A caret left anywhere isn't one.
-  const selection = target.ownerDocument.getSelection()
-  const anchor = selection && !selection.isCollapsed ? selection.anchorNode : null
-  if (anchor && (anchor === target || anchor.contains(target))) return false
-
+  // A sideways drag on a range input moves its thumb, not the page.
+  const movesThumb = direction === 'h' && (target as HTMLInputElement).type === 'range'
+  if ('touches' in event && movesThumb) return false
+  // Dragging a text selection (on iOS) isn't a scroll.
+  if (isSelected(target)) return false
   if (!couldScroll(direction, target)) return true
-  let axis: Axis = direction
-  if (gesture && 'changedTouches' in event && (deltaX || deltaY)) {
-    gesture.axis ??= direction
-    axis = gesture.axis
-  }
+
+  // A finger keeps the axis that it first moved along.
+  const moved = 'changedTouches' in event && (deltaX || deltaY)
+  const axis = gesture && moved ? (gesture.axis ??= direction) : direction
   return runsOut(axis, shard, target, axis === 'h' ? deltaX : deltaY)
 }
 

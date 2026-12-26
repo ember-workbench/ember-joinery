@@ -269,29 +269,35 @@ function stopListening(): void {
   listening = undefined
 }
 
+/** Turns pointers off on `<body>`, or puts back what it had. */
+function setBodyPointerEvents(body: HTMLElement, disabled: boolean): void {
+  if (disabled === pointerEventsDisabled) return
+  if (disabled) bodyPointerEvents = body.style.pointerEvents
+  body.style.pointerEvents = disabled ? 'none' : (bodyPointerEvents ?? '')
+  pointerEventsDisabled = disabled
+}
+
+/** Sets a layer's `pointer-events`, or puts back what it had. */
+function setLayerPointerEvents(layer: Layer, value: 'auto' | 'none' | undefined): void {
+  if (!(layer.element instanceof HTMLElement || layer.element instanceof SVGElement)) return
+  const style = layer.element.style
+  if (value) {
+    layer.pointerEvents ??= style.pointerEvents
+    style.pointerEvents = value
+  } else if (layer.pointerEvents !== undefined) {
+    style.pointerEvents = layer.pointerEvents
+    layer.pointerEvents = undefined
+  }
+}
+
 /** Sets `pointer-events` on `<body>` and each layer while any layer turns outside pointers off. */
 function applyPointerEvents(): void {
   const modal = highestModal()
   const document = listening ?? globalThis.document
-  const body = document.body
-  if (modal >= 0 && !pointerEventsDisabled) {
-    bodyPointerEvents = body.style.pointerEvents
-    body.style.pointerEvents = 'none'
-    pointerEventsDisabled = true
-  } else if (modal < 0 && pointerEventsDisabled) {
-    body.style.pointerEvents = bodyPointerEvents ?? ''
-    pointerEventsDisabled = false
-  }
+  setBodyPointerEvents(document.body, modal >= 0)
   for (const [index, layer] of layers.entries()) {
-    if (!(layer.element instanceof HTMLElement || layer.element instanceof SVGElement)) continue
-    const style = layer.element.style
-    if (modal >= 0) {
-      layer.pointerEvents ??= style.pointerEvents
-      style.pointerEvents = index >= modal ? 'auto' : 'none'
-    } else if (layer.pointerEvents !== undefined) {
-      style.pointerEvents = layer.pointerEvents
-      layer.pointerEvents = undefined
-    }
+    const value = index >= modal ? 'auto' : 'none'
+    setLayerPointerEvents(layer, modal >= 0 ? value : undefined)
   }
 }
 

@@ -2,7 +2,11 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
 import { render, settled } from '@ember/test-helpers'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
-import { dismissableBranch, dismissableLayers } from '@ember-joinery/primitives/dismiss'
+import {
+  dismissableBranch,
+  dismissableLayers,
+  registerDismissable,
+} from '@ember-joinery/primitives/dismiss'
 import type { DismissReason } from '@ember-joinery/primitives/dismiss'
 import { Portal } from '@ember-joinery/primitives/portal'
 import { press, pressEscape, pressOutside, the } from '@ember-joinery/test-support'
@@ -325,6 +329,41 @@ module('Integration | primitives | dismiss', function (hooks) {
     await the(document.body.style.pointerEvents).should.equal(before)
     // put back
     await the(outer.content!.style.pointerEvents).should.equal('')
+    await a11yAudit()
+  })
+
+  test('the last modal layer puts back the pointer-events that each element had', async function () {
+    await render(
+      <template>
+        <div data-test-first style="pointer-events: all">First</div>
+        <div data-test-second>Second</div>
+        <div data-test-third>Third</div>
+      </template>,
+    )
+    const style = (id: string) => fixture(id).element.style.pointerEvents
+    const { body } = document
+    const before = body.style.pointerEvents
+    body.style.pointerEvents = 'visible'
+    try {
+      const first = registerDismissable(fixture('first').element)
+      const second = registerDismissable(fixture('second').element, {
+        disableOutsidePointerEvents: true,
+      })
+      const third = registerDismissable(fixture('third').element, {
+        disableOutsidePointerEvents: true,
+      })
+      await the([body.style.pointerEvents, style('first')]).should.deep.equal(['none', 'none'])
+      await the([style('second'), style('third')]).should.deep.equal(['none', 'auto'])
+      third.remove()
+      await the([body.style.pointerEvents, style('first')]).should.deep.equal(['none', 'none'])
+      await the([style('second'), style('third')]).should.deep.equal(['auto', ''])
+      second.remove()
+      await the([body.style.pointerEvents, style('first')]).should.deep.equal(['visible', 'all'])
+      await the(style('second')).should.equal('')
+      first.remove()
+    } finally {
+      body.style.pointerEvents = before
+    }
     await a11yAudit()
   })
 
