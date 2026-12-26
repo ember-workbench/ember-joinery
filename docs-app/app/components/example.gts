@@ -429,17 +429,19 @@ export class Example extends Component<ExampleSignature> {
             {{/if}}
           {{else}}
             <div class="example-code">
-              <Button
-                @variant="outline"
-                @size="sm"
-                type="button"
-                class="example-copy {{if this.chromeDark 'dark'}}"
-                data-style="nova"
-                style={{this.chromeTokens}}
-                {{on "click" this.copy}}
-              >
-                {{if this.copied "Copied" "Copy"}}
-              </Button>
+              <div class="example-copy-bar">
+                <Button
+                  @variant="outline"
+                  @size="sm"
+                  type="button"
+                  class="example-copy {{if this.chromeDark 'dark'}}"
+                  data-style="nova"
+                  style={{this.chromeTokens}}
+                  {{on "click" this.copy}}
+                >
+                  {{if this.copied "Copied" "Copy"}}
+                </Button>
+              </div>
               <span class="example-copied" role="status">{{if this.copied "Copied"}}</span>
               {{#if (this.isTab "template")}}
                 {{this.html this.sourceHtml}}

@@ -195,12 +195,12 @@ module('Integration | <Example>', function (hooks) {
 
     // The prose rules apply to the page's own elements…
     await example.styleOf('proseTable', 'display').should.equal('block')
-    await example.styleOf('proseHeaderCell', 'text-transform').should.equal('uppercase')
+    await example.styleOf('proseHeaderCell', 'border-bottom-width').should.equal('1px')
     await example.styleOf('proseCode', 'background-color').should.not.equal('rgba(0, 0, 0, 0)')
 
     // …and not to an example's.
     await example.styleOf('stageTable', 'display').should.equal('table')
-    await example.styleOf('stageHeaderCell', 'text-transform').should.equal('none')
+    await example.styleOf('stageHeaderCell', 'border-bottom-width').should.equal('0px')
     // the browser's own
     await example.styleOf('stageCell', 'padding-top').should.equal('1px')
     await example.styleOf('stageCode', 'background-color').should.equal('rgba(0, 0, 0, 0)')

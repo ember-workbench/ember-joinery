@@ -52,10 +52,7 @@ export function stageTokens(theme: PreviewTheme): string {
     .join('; ')
 }
 
-/** Whether the guide shows dark now: `.dark` on `<html>`, or else the system's preference. */
+/** Whether the page shows dark now. The guide is dark, unless `<html>` has the `.light` class. */
 export function pageIsDark(): boolean {
-  const root = document.documentElement
-  if (root.classList.contains('dark')) return true
-  if (root.classList.contains('light')) return false
-  return typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches
+  return !document.documentElement.classList.contains('light')
 }

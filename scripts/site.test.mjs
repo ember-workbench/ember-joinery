@@ -22,7 +22,7 @@ const root = new URL('..', import.meta.url).pathname
 const site = join(root, 'docs', 'site')
 const html = readFileSync(join(site, 'index.html'), 'utf8')
 const card = readFileSync(join(root, 'docs', 'social-card.html'), 'utf8')
-const sections = [...html.matchAll(/<section id="([^"]+)">([\s\S]*?)<\/section>/g)]
+const sections = [...html.matchAll(/<section class="px scn" id="([^"]+)">([\s\S]*?)<\/section>/g)]
 const section = id => sections.find(([, name]) => name === id)?.[2] ?? ''
 /** An attribute's values in some markup, leaving out code blocks, whose text can look like one. */
 const attributes = (text, name) =>
@@ -244,18 +244,15 @@ describe('docs/site components', () => {
     )
   })
 
-  it('shows each screenshot site-screenshots.mjs takes, light and dark, linked to its page', () => {
+  it('shows each screenshot site-screenshots.mjs takes, linked to its page', () => {
     for (const shot of SHOTS) {
-      const [light, dark] = shotFiles(shot)
+      const [file] = shotFiles(shot)
       const tile = components.match(
         new RegExp(`<a href="guide/${shot.page}\\.md">([\\s\\S]*?)</a>`),
       )?.[1]
       assert.ok(tile, `no tile linking guide/${shot.page}.md`)
-      assert.match(tile, new RegExp(`class="shot-light"\\s+src="${light}"`))
-      assert.match(tile, new RegExp(`class="shot-dark"\\s+src="${dark}"`))
-      for (const file of [light, dark]) {
-        assert.ok(existsSync(join(site, file)), `docs/site/${file}: run pnpm site:screenshots`)
-      }
+      assert.ok(tile.includes(`src="${file}"`), `the tile does not show ${file}`)
+      assert.ok(existsSync(join(site, file)), `docs/site/${file}: run pnpm site:screenshots`)
     }
   })
 
@@ -274,7 +271,7 @@ describe('docs/site components', () => {
     )
   })
 
-  it("shows the guide's example frame, light and dark, from a page the guide has", () => {
+  it("shows the guide's example frame, from a page the guide has", () => {
     assert.ok(guidePages.has(GUIDE_SHOT.page))
     for (const file of guideFiles()) {
       assert.ok(html.includes(`src="${file}"`), `${file} is not on the page`)
@@ -300,7 +297,7 @@ describe('docs/site packages', () => {
 })
 
 describe('docs/site copy-in', () => {
-  const hero = html.slice(0, html.indexOf('<section id="why">'))
+  const hero = html.slice(0, html.indexOf('<section class="px scn" id="why">'))
   const components = new Set(
     readdirSync(join(root, 'packages', 'ember', 'src', 'components'))
       .filter(file => file.endsWith('.gts'))

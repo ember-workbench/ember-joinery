@@ -26,602 +26,528 @@
       content="Joinery: every shadcn/ui component, joined to Ember. A profile dialog drawn with Joinery's components."
     />
     <meta name="twitter:card" content="summary_large_image" />
-    <!-- The remembered light or dark choice, else the system's, before the page draws (site.js). -->
-    <script>
-      try {
-        const saved = localStorage.getItem('joinery-site-scheme')
-        const dark = saved
-          ? saved === 'dark'
-          : window.matchMedia('(prefers-color-scheme: dark)').matches
-        document.documentElement.classList.toggle('dark', dark)
-      } catch {
-        // Storage is off: follow the system's scheme alone.
-        if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-          document.documentElement.classList.add('dark')
-        }
-      }
-    </script>
+    <meta name="theme-color" content="#1b1c1e" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- The font loads after the first paint; the system font shows until then. -->
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400..500&family=Mona+Sans:wght@400..700&display=swap"
+      media="print"
+      onload="this.media = 'all'"
     />
-    <!-- Code blocks are dark in both schemes, like an editor, so one theme. -->
-    <link
-      rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css"
-      integrity="sha384-wFjoQjtV1y5jVHbt0p35Ui8aV8GVpEZkyF99OXWqP/eNJDU93D3Ugxkoyh6Y2I4A"
-      crossorigin="anonymous"
-    />
-    <!-- site.css first: it puts its layer below Joinery's. -->
+    <link rel="stylesheet" href="workbench-landing.css" />
     <link rel="stylesheet" href="site.css" />
-    <!-- Joinery's own CSS, as an app imports it (copied in by `pnpm site:css`). -->
-    <link id="jn-tokens" rel="stylesheet" href="joinery/tokens.css" />
-    <link id="jn-style" rel="stylesheet" href="joinery/joinery.css" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="workbench-footer.css" />
   </head>
   <body>
-    <a class="skip-link" href="./#main">Skip to content</a>
-
-    <nav class="site-nav" aria-label="Site">
-      <div class="container">
-        <a href="./" class="brand"
-          ><img src="logo.svg" alt="" width="28" height="28" /><span>Joinery</span></a
-        >
-        <ul>
-          <li class="wide-only roomy-only"><a href="./#why">Why</a></li>
-          <li class="wide-only roomy-only"><a href="./#accessibility">Accessibility</a></li>
-          <li class="wide-only roomy-only"><a href="./#install">Install</a></li>
-          <li class="wide-only"><a href="./#theming">Theming</a></li>
-          <li class="wide-only"><a href="./#components">Components</a></li>
-          <li class="wide-only roomy-only"><a href="./#testing">Testing</a></li>
-          <li class="wide-only roomy-only"><a href="./#formwright">Forms</a></li>
-          <li><a href="./#demo">Demo</a></li>
-          <li class="wide-only"><a href="./#shells">Shells</a></li>
-          <li><a href="guide/">Guide</a></li>
-          <li><a href="https://github.com/ember-workbench/ember-joinery">GitHub</a></li>
-          <li>
-            <button
-              type="button"
-              class="jn-button group/button jn-button-variant-ghost jn-button-size-icon-sm mode-toggle"
-              data-slot="button"
-              data-variant="ghost"
-              data-size="icon-sm"
-              aria-label="Dark mode"
-              aria-pressed="false"
-              data-site-scheme-toggle
-            >
-              <svg
-                class="lucide when-light"
-                xmlns="http://www.w3.org/2000/svg"
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
-              </svg>
-              <svg
-                class="lucide when-dark"
-                xmlns="http://www.w3.org/2000/svg"
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <circle cx="12" cy="12" r="4" />
-                <path d="M12 2v2" />
-                <path d="M12 20v2" />
-                <path d="m4.93 4.93 1.41 1.41" />
-                <path d="m17.66 17.66 1.41 1.41" />
-                <path d="M2 12h2" />
-                <path d="M20 12h2" />
-                <path d="m6.34 17.66-1.41 1.41" />
-                <path d="m19.07 4.93-1.41 1.41" />
-              </svg>
-            </button>
-          </li>
-        </ul>
-      </div>
-    </nav>
-
-    <main id="main" class="container shells-page">
-      <header class="page-head">
-        <p class="eyebrow">Shells</p>
-        <h1>Application shells</h1>
-        <p>
-          Each frame below is a live shell from the <a href="guide/shells/index.md">guide</a>. Open
-          a shell's page for its files, its tests and its notes. The controls change all the frames.
-        </p>
-        <div class="shell-controls" role="group" aria-label="Shell previews">
-          <button
-            type="button"
-            class="jn-button group/button jn-button-variant-outline jn-button-size-sm"
-            data-slot="button"
-            data-variant="outline"
-            data-size="sm"
-            aria-pressed="false"
-            data-site-shell-glass
-          >
-            Glass
-          </button>
-          <button
-            type="button"
-            class="jn-button group/button jn-button-variant-outline jn-button-size-sm"
-            data-slot="button"
-            data-variant="outline"
-            data-size="sm"
-            aria-pressed="false"
-            data-site-shell-phone
-          >
-            Phone width
-          </button>
-        </div>
-      </header>
-
-      <section id="web">
-        <h2>Web<a class="section-link" href="#web" aria-label="Link to “Web”">#</a></h2>
-        <p>
-          Layouts for web SaaS apps: sidebars, top navigation, list and detail, settings, sign-in
-          and dashboards.
-        </p>
-        <ul class="shell-gallery">
-          <li>
-            <h3><a href="guide/shells/web-sidebar.md">Sidebar</a> <code>web-sidebar</code></h3>
-            <div class="demo-window">
-              <iframe
-                src="guide/parity/web-sidebar?block=true"
-                title="Web: Sidebar"
-                loading="lazy"
-                data-site-shell-frame
-              ></iframe>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <!-- workbench-header: written by scripts/workbench-footer/footer.mjs; do not edit -->
+    <!-- prettier-ignore -->
+    <header class="wb-header">
+<div class="wb-bar">
+<a class="wb-home" href="https://ember-workbench.dev/" aria-label="Ember Workbench"><img src="https://ember-workbench.dev/images/logo.svg" alt="" width="26" height="26"><span>Ember Workbench</span></a>
+<a class="wb-tool" href="./"><img src="https://ember-workbench.dev/images/logos/ember-joinery.svg" alt="" width="26" height="26">Joinery</a>
+<nav class="wb-nav" aria-label="Site">
+<ul>
+<li><a href="https://ember-workbench.dev/#tools">Tools</a></li>
+<li><a href="guide/">Guide</a></li>
+<li><a href="stories/">Stories</a></li>
+<li><a href="demo/">Demo</a></li>
+<li><a href="https://github.com/ember-workbench/ember-joinery">GitHub</a></li>
+</ul>
+</nav>
+<a class="wb-search" data-workbench-search="header" href="https://ember-workbench.dev/?q=" aria-label="Search this site and the Workbench"><svg viewBox="0 0 22 22" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="9.5" cy="9.5" r="6.5"/><path d="M14.5 14.5 20 20"/></svg><span class="wb-search-label">Search</span><span class="wb-search-key" aria-hidden="true"></span></a>
+<details class="wb-menu">
+<summary>Menu</summary>
+<nav aria-label="Site menu">
+<ul>
+<li><a href="https://ember-workbench.dev/#tools">Tools</a></li>
+<li><a href="guide/">Guide</a></li>
+<li><a href="stories/">Stories</a></li>
+<li><a href="demo/">Demo</a></li>
+<li><a href="https://github.com/ember-workbench/ember-joinery">GitHub</a></li>
+</ul>
+</nav>
+</details>
+</div>
+</header>
+    <!-- /workbench-header -->
+    <div class="wb-page" style="--a: #d97a16; --at: #eab67f">
+      <main id="main" class="shells-page">
+        <header class="px top" id="top">
+          <h1>Application shells</h1>
+          <div>
+            <p class="s2">
+              Each frame below is a live shell from the <a href="guide/shells/index.md">guide</a>.
+              Open a shell's page for its files, its tests and its notes. The controls change all
+              the frames.
+            </p>
+            <div class="shell-controls" role="group" aria-label="Shell previews">
+              <button type="button" class="b2" aria-pressed="false" data-site-shell-glass>
+                Glass</button
+              ><button type="button" class="b2" aria-pressed="false" data-site-shell-light>
+                Light</button
+              ><button type="button" class="b2" aria-pressed="false" data-site-shell-phone>
+                Phone width
+              </button>
             </div>
-          </li>
-          <li>
-            <h3>
-              <a href="guide/shells/web-header-sidebar.md">Header over sidebar</a>
-              <code>web-header-sidebar</code>
-            </h3>
-            <div class="demo-window">
-              <iframe
-                src="guide/parity/web-header-sidebar?block=true"
-                title="Web: Header over sidebar"
-                loading="lazy"
-                data-site-shell-frame
-              ></iframe>
-            </div>
-          </li>
-          <li>
-            <h3><a href="guide/shells/web-stacked.md">Stacked</a> <code>web-stacked</code></h3>
-            <div class="demo-window">
-              <iframe
-                src="guide/parity/web-stacked?block=true"
-                title="Web: Stacked"
-                loading="lazy"
-                data-site-shell-frame
-              ></iframe>
-            </div>
-          </li>
-          <li>
-            <h3><a href="guide/shells/web-mixed.md">Mixed</a> <code>web-mixed</code></h3>
-            <div class="demo-window">
-              <iframe
-                src="guide/parity/web-mixed?block=true"
-                title="Web: Mixed"
-                loading="lazy"
-                data-site-shell-frame
-              ></iframe>
-            </div>
-          </li>
-          <li>
-            <h3><a href="guide/shells/web-rail.md">Rail</a> <code>web-rail</code></h3>
-            <div class="demo-window">
-              <iframe
-                src="guide/parity/web-rail?block=true"
-                title="Web: Rail"
-                loading="lazy"
-                data-site-shell-frame
-              ></iframe>
-            </div>
-          </li>
-          <li>
-            <h3>
-              <a href="guide/shells/web-list-detail.md">List and detail</a>
-              <code>web-list-detail</code>
-            </h3>
-            <div class="demo-window">
-              <iframe
-                src="guide/parity/web-list-detail?block=true"
-                title="Web: List and detail"
-                loading="lazy"
-                data-site-shell-frame
-              ></iframe>
-            </div>
-          </li>
-          <li>
-            <h3><a href="guide/shells/web-mail.md">Mail</a> <code>web-mail</code></h3>
-            <div class="demo-window">
-              <iframe
-                src="guide/parity/web-mail?block=true"
-                title="Web: Mail"
-                loading="lazy"
-                data-site-shell-frame
-              ></iframe>
-            </div>
-          </li>
-          <li>
-            <h3><a href="guide/shells/web-aside.md">Aside</a> <code>web-aside</code></h3>
-            <div class="demo-window">
-              <iframe
-                src="guide/parity/web-aside?block=true"
-                title="Web: Aside"
-                loading="lazy"
-                data-site-shell-frame
-              ></iframe>
-            </div>
-          </li>
-          <li>
-            <h3><a href="guide/shells/web-chat.md">Chat</a> <code>web-chat</code></h3>
-            <div class="demo-window">
-              <iframe
-                src="guide/parity/web-chat?block=true"
-                title="Web: Chat"
-                loading="lazy"
-                data-site-shell-frame
-              ></iframe>
-            </div>
-          </li>
-          <li>
-            <h3><a href="guide/shells/web-settings.md">Settings</a> <code>web-settings</code></h3>
-            <div class="demo-window">
-              <iframe
-                src="guide/parity/web-settings?block=true"
-                title="Web: Settings"
-                loading="lazy"
-                data-site-shell-frame
-              ></iframe>
-            </div>
-          </li>
-          <li>
-            <h3>
-              <a href="guide/shells/web-auth-split.md">Split sign-in</a> <code>web-auth-split</code>
-            </h3>
-            <div class="demo-window">
-              <iframe
-                src="guide/parity/web-auth-split?block=true"
-                title="Web: Split sign-in"
-                loading="lazy"
-                data-site-shell-frame
-              ></iframe>
-            </div>
-          </li>
-          <li>
-            <h3>
-              <a href="guide/shells/web-device-shell.md">Device shell</a>
-              <code>web-device-shell</code>
-            </h3>
-            <div class="demo-window">
-              <iframe
-                src="guide/parity/web-device-shell?block=true"
-                title="Web: Device shell"
-                loading="lazy"
-                data-site-shell-frame
-              ></iframe>
-            </div>
-          </li>
-          <li>
-            <h3>
-              <a href="guide/shells/web-onboarding.md">Onboarding</a> <code>web-onboarding</code>
-            </h3>
-            <div class="demo-window">
-              <iframe
-                src="guide/parity/web-onboarding?block=true"
-                title="Web: Onboarding"
-                loading="lazy"
-                data-site-shell-frame
-              ></iframe>
-            </div>
-          </li>
-          <li>
-            <h3>
-              <a href="guide/shells/web-dashboard.md">Dashboard</a> <code>web-dashboard</code>
-            </h3>
-            <div class="demo-window">
-              <iframe
-                src="guide/parity/web-dashboard?block=true"
-                title="Web: Dashboard"
-                loading="lazy"
-                data-site-shell-frame
-              ></iframe>
-            </div>
-          </li>
-          <li>
-            <h3><a href="guide/shells/web-canvas.md">Canvas</a> <code>web-canvas</code></h3>
-            <div class="demo-window">
-              <iframe
-                src="guide/parity/web-canvas?block=true"
-                title="Web: Canvas"
-                loading="lazy"
-                data-site-shell-frame
-              ></iframe>
-            </div>
-          </li>
-          <li>
-            <h3><a href="guide/shells/web-docs.md">Docs</a> <code>web-docs</code></h3>
-            <div class="demo-window">
-              <iframe
-                src="guide/parity/web-docs?block=true"
-                title="Web: Docs"
-                loading="lazy"
-                data-site-shell-frame
-              ></iframe>
-            </div>
-          </li>
-          <li>
-            <h3>
-              <a href="guide/shells/web-help-center.md">Help center</a> <code>web-help-center</code>
-            </h3>
-            <div class="demo-window">
-              <iframe
-                src="guide/parity/web-help-center?block=true"
-                title="Web: Help center"
-                loading="lazy"
-                data-site-shell-frame
-              ></iframe>
-            </div>
-          </li>
-        </ul>
-      </section>
-
-      <section id="macos">
-        <h2>macOS<a class="section-link" href="#macos" aria-label="Link to “macOS”">#</a></h2>
-        <p>
-          Window layouts for Electron and Tauri apps and desktop PWAs. Their parts are a title bar,
-          a sidebar, an inspector and a status bar.
-        </p>
-        <ul class="shell-gallery">
-          <li>
-            <h3><a href="guide/shells/macos-sidebar.md">Sidebar</a> <code>macos-sidebar</code></h3>
-            <div class="demo-window">
-              <iframe
-                src="guide/parity/macos-sidebar?block=true"
-                title="macOS: Sidebar"
-                loading="lazy"
-                data-site-shell-frame
-              ></iframe>
-            </div>
-          </li>
-          <li>
-            <h3>
-              <a href="guide/shells/macos-three-pane.md">Three pane</a>
-              <code>macos-three-pane</code>
-            </h3>
-            <div class="demo-window">
-              <iframe
-                src="guide/parity/macos-three-pane?block=true"
-                title="macOS: Three pane"
-                loading="lazy"
-                data-site-shell-frame
-              ></iframe>
-            </div>
-          </li>
-          <li>
-            <h3>
-              <a href="guide/shells/macos-inspector.md">Inspector</a> <code>macos-inspector</code>
-            </h3>
-            <div class="demo-window">
-              <iframe
-                src="guide/parity/macos-inspector?block=true"
-                title="macOS: Inspector"
-                loading="lazy"
-                data-site-shell-frame
-              ></iframe>
-            </div>
-          </li>
-          <li>
-            <h3>
-              <a href="guide/shells/macos-settings-tabs.md">Settings with tabs</a>
-              <code>macos-settings-tabs</code>
-            </h3>
-            <div class="demo-window">
-              <iframe
-                src="guide/parity/macos-settings-tabs?block=true"
-                title="macOS: Settings with tabs"
-                loading="lazy"
-                data-site-shell-frame
-              ></iframe>
-            </div>
-          </li>
-          <li>
-            <h3>
-              <a href="guide/shells/macos-settings-sidebar.md">Settings with a sidebar</a>
-              <code>macos-settings-sidebar</code>
-            </h3>
-            <div class="demo-window">
-              <iframe
-                src="guide/parity/macos-settings-sidebar?block=true"
-                title="macOS: Settings with a sidebar"
-                loading="lazy"
-                data-site-shell-frame
-              ></iframe>
-            </div>
-          </li>
-          <li>
-            <h3>
-              <a href="guide/shells/macos-document.md">Document</a> <code>macos-document</code>
-            </h3>
-            <div class="demo-window">
-              <iframe
-                src="guide/parity/macos-document?block=true"
-                title="macOS: Document"
-                loading="lazy"
-                data-site-shell-frame
-              ></iframe>
-            </div>
-          </li>
-        </ul>
-      </section>
-
-      <section id="ipados">
-        <h2>iPadOS<a class="section-link" href="#ipados" aria-label="Link to “iPadOS”">#</a></h2>
-        <p>
-          Tablet layouts: split views with two or three columns, a tab bar that becomes a sidebar,
-          and an inspector.
-        </p>
-        <ul class="shell-gallery">
-          <li>
-            <h3>
-              <a href="guide/shells/ipados-split-two.md">Two-column split</a>
-              <code>ipados-split-two</code>
-            </h3>
-            <div class="demo-window">
-              <iframe
-                src="guide/parity/ipados-split-two?block=true"
-                title="iPadOS: Two-column split"
-                loading="lazy"
-                data-site-shell-frame
-              ></iframe>
-            </div>
-          </li>
-          <li>
-            <h3>
-              <a href="guide/shells/ipados-split-three.md">Three-column split</a>
-              <code>ipados-split-three</code>
-            </h3>
-            <div class="demo-window">
-              <iframe
-                src="guide/parity/ipados-split-three?block=true"
-                title="iPadOS: Three-column split"
-                loading="lazy"
-                data-site-shell-frame
-              ></iframe>
-            </div>
-          </li>
-          <li>
-            <h3>
-              <a href="guide/shells/ipados-tabs-sidebar.md">Tabs and sidebar</a>
-              <code>ipados-tabs-sidebar</code>
-            </h3>
-            <div class="demo-window">
-              <iframe
-                src="guide/parity/ipados-tabs-sidebar?block=true"
-                title="iPadOS: Tabs and sidebar"
-                loading="lazy"
-                data-site-shell-frame
-              ></iframe>
-            </div>
-          </li>
-          <li>
-            <h3>
-              <a href="guide/shells/ipados-inspector.md">Inspector</a> <code>ipados-inspector</code>
-            </h3>
-            <div class="demo-window">
-              <iframe
-                src="guide/parity/ipados-inspector?block=true"
-                title="iPadOS: Inspector"
-                loading="lazy"
-                data-site-shell-frame
-              ></iframe>
-            </div>
-          </li>
-        </ul>
-      </section>
-
-      <section id="ios">
-        <h2>iOS<a class="section-link" href="#ios" aria-label="Link to “iOS”">#</a></h2>
-        <p>
-          Phone layouts for PWAs. Their parts are a navigation stack with a large title, a tab bar,
-          sheets with detents and grouped settings.
-        </p>
-        <ul class="shell-gallery">
-          <li>
-            <h3><a href="guide/shells/ios-stack.md">Stack</a> <code>ios-stack</code></h3>
-            <div class="demo-window">
-              <iframe
-                src="guide/parity/ios-stack?block=true"
-                title="iOS: Stack"
-                loading="lazy"
-                data-site-shell-frame
-              ></iframe>
-            </div>
-          </li>
-          <li>
-            <h3><a href="guide/shells/ios-tabs.md">Tabs</a> <code>ios-tabs</code></h3>
-            <div class="demo-window">
-              <iframe
-                src="guide/parity/ios-tabs?block=true"
-                title="iOS: Tabs"
-                loading="lazy"
-                data-site-shell-frame
-              ></iframe>
-            </div>
-          </li>
-          <li>
-            <h3><a href="guide/shells/ios-toolbar.md">Toolbar</a> <code>ios-toolbar</code></h3>
-            <div class="demo-window">
-              <iframe
-                src="guide/parity/ios-toolbar?block=true"
-                title="iOS: Toolbar"
-                loading="lazy"
-                data-site-shell-frame
-              ></iframe>
-            </div>
-          </li>
-          <li>
-            <h3><a href="guide/shells/ios-list.md">List</a> <code>ios-list</code></h3>
-            <div class="demo-window">
-              <iframe
-                src="guide/parity/ios-list?block=true"
-                title="iOS: List"
-                loading="lazy"
-                data-site-shell-frame
-              ></iframe>
-            </div>
-          </li>
-          <li>
-            <h3><a href="guide/shells/ios-settings.md">Settings</a> <code>ios-settings</code></h3>
-            <div class="demo-window">
-              <iframe
-                src="guide/parity/ios-settings?block=true"
-                title="iOS: Settings"
-                loading="lazy"
-                data-site-shell-frame
-              ></iframe>
-            </div>
-          </li>
-          <li>
-            <h3><a href="guide/shells/ios-sheet.md">Sheet</a> <code>ios-sheet</code></h3>
-            <div class="demo-window">
-              <iframe
-                src="guide/parity/ios-sheet?block=true"
-                title="iOS: Sheet"
-                loading="lazy"
-                data-site-shell-frame
-              ></iframe>
-            </div>
-          </li>
-        </ul>
-      </section>
-    </main>
-
+          </div>
+        </header>
+        <section class="px scn" id="web">
+          <h2>Web<a class="section-link" href="#web" aria-label="Link to “Web”">#</a></h2>
+          <p class="sub">
+            Layouts for web SaaS apps: sidebars, top navigation, list and detail, settings, sign-in
+            and dashboards.
+          </p>
+          <ul class="shell-gallery">
+            <li>
+              <h3><a href="guide/shells/web-sidebar.md">Sidebar</a> <code>web-sidebar</code></h3>
+              <div class="win frame">
+                <iframe
+                  src="guide/parity/web-sidebar?block=true&amp;theme=dark"
+                  title="Web: Sidebar"
+                  loading="lazy"
+                  data-site-shell-frame
+                ></iframe>
+              </div>
+            </li>
+            <li>
+              <h3>
+                <a href="guide/shells/web-header-sidebar.md">Header over sidebar</a>
+                <code>web-header-sidebar</code>
+              </h3>
+              <div class="win frame">
+                <iframe
+                  src="guide/parity/web-header-sidebar?block=true&amp;theme=dark"
+                  title="Web: Header over sidebar"
+                  loading="lazy"
+                  data-site-shell-frame
+                ></iframe>
+              </div>
+            </li>
+            <li>
+              <h3><a href="guide/shells/web-stacked.md">Stacked</a> <code>web-stacked</code></h3>
+              <div class="win frame">
+                <iframe
+                  src="guide/parity/web-stacked?block=true&amp;theme=dark"
+                  title="Web: Stacked"
+                  loading="lazy"
+                  data-site-shell-frame
+                ></iframe>
+              </div>
+            </li>
+            <li>
+              <h3><a href="guide/shells/web-mixed.md">Mixed</a> <code>web-mixed</code></h3>
+              <div class="win frame">
+                <iframe
+                  src="guide/parity/web-mixed?block=true&amp;theme=dark"
+                  title="Web: Mixed"
+                  loading="lazy"
+                  data-site-shell-frame
+                ></iframe>
+              </div>
+            </li>
+            <li>
+              <h3><a href="guide/shells/web-rail.md">Rail</a> <code>web-rail</code></h3>
+              <div class="win frame">
+                <iframe
+                  src="guide/parity/web-rail?block=true&amp;theme=dark"
+                  title="Web: Rail"
+                  loading="lazy"
+                  data-site-shell-frame
+                ></iframe>
+              </div>
+            </li>
+            <li>
+              <h3>
+                <a href="guide/shells/web-list-detail.md">List and detail</a>
+                <code>web-list-detail</code>
+              </h3>
+              <div class="win frame">
+                <iframe
+                  src="guide/parity/web-list-detail?block=true&amp;theme=dark"
+                  title="Web: List and detail"
+                  loading="lazy"
+                  data-site-shell-frame
+                ></iframe>
+              </div>
+            </li>
+            <li>
+              <h3><a href="guide/shells/web-mail.md">Mail</a> <code>web-mail</code></h3>
+              <div class="win frame">
+                <iframe
+                  src="guide/parity/web-mail?block=true&amp;theme=dark"
+                  title="Web: Mail"
+                  loading="lazy"
+                  data-site-shell-frame
+                ></iframe>
+              </div>
+            </li>
+            <li>
+              <h3><a href="guide/shells/web-aside.md">Aside</a> <code>web-aside</code></h3>
+              <div class="win frame">
+                <iframe
+                  src="guide/parity/web-aside?block=true&amp;theme=dark"
+                  title="Web: Aside"
+                  loading="lazy"
+                  data-site-shell-frame
+                ></iframe>
+              </div>
+            </li>
+            <li>
+              <h3><a href="guide/shells/web-chat.md">Chat</a> <code>web-chat</code></h3>
+              <div class="win frame">
+                <iframe
+                  src="guide/parity/web-chat?block=true&amp;theme=dark"
+                  title="Web: Chat"
+                  loading="lazy"
+                  data-site-shell-frame
+                ></iframe>
+              </div>
+            </li>
+            <li>
+              <h3><a href="guide/shells/web-settings.md">Settings</a> <code>web-settings</code></h3>
+              <div class="win frame">
+                <iframe
+                  src="guide/parity/web-settings?block=true&amp;theme=dark"
+                  title="Web: Settings"
+                  loading="lazy"
+                  data-site-shell-frame
+                ></iframe>
+              </div>
+            </li>
+            <li>
+              <h3>
+                <a href="guide/shells/web-auth-split.md">Split sign-in</a>
+                <code>web-auth-split</code>
+              </h3>
+              <div class="win frame">
+                <iframe
+                  src="guide/parity/web-auth-split?block=true&amp;theme=dark"
+                  title="Web: Split sign-in"
+                  loading="lazy"
+                  data-site-shell-frame
+                ></iframe>
+              </div>
+            </li>
+            <li>
+              <h3>
+                <a href="guide/shells/web-device-shell.md">Device shell</a>
+                <code>web-device-shell</code>
+              </h3>
+              <div class="win frame">
+                <iframe
+                  src="guide/parity/web-device-shell?block=true&amp;theme=dark"
+                  title="Web: Device shell"
+                  loading="lazy"
+                  data-site-shell-frame
+                ></iframe>
+              </div>
+            </li>
+            <li>
+              <h3>
+                <a href="guide/shells/web-onboarding.md">Onboarding</a> <code>web-onboarding</code>
+              </h3>
+              <div class="win frame">
+                <iframe
+                  src="guide/parity/web-onboarding?block=true&amp;theme=dark"
+                  title="Web: Onboarding"
+                  loading="lazy"
+                  data-site-shell-frame
+                ></iframe>
+              </div>
+            </li>
+            <li>
+              <h3>
+                <a href="guide/shells/web-dashboard.md">Dashboard</a> <code>web-dashboard</code>
+              </h3>
+              <div class="win frame">
+                <iframe
+                  src="guide/parity/web-dashboard?block=true&amp;theme=dark"
+                  title="Web: Dashboard"
+                  loading="lazy"
+                  data-site-shell-frame
+                ></iframe>
+              </div>
+            </li>
+            <li>
+              <h3><a href="guide/shells/web-canvas.md">Canvas</a> <code>web-canvas</code></h3>
+              <div class="win frame">
+                <iframe
+                  src="guide/parity/web-canvas?block=true&amp;theme=dark"
+                  title="Web: Canvas"
+                  loading="lazy"
+                  data-site-shell-frame
+                ></iframe>
+              </div>
+            </li>
+            <li>
+              <h3><a href="guide/shells/web-docs.md">Docs</a> <code>web-docs</code></h3>
+              <div class="win frame">
+                <iframe
+                  src="guide/parity/web-docs?block=true&amp;theme=dark"
+                  title="Web: Docs"
+                  loading="lazy"
+                  data-site-shell-frame
+                ></iframe>
+              </div>
+            </li>
+            <li>
+              <h3>
+                <a href="guide/shells/web-help-center.md">Help center</a>
+                <code>web-help-center</code>
+              </h3>
+              <div class="win frame">
+                <iframe
+                  src="guide/parity/web-help-center?block=true&amp;theme=dark"
+                  title="Web: Help center"
+                  loading="lazy"
+                  data-site-shell-frame
+                ></iframe>
+              </div>
+            </li>
+          </ul>
+        </section>
+        <section class="px scn" id="macos">
+          <h2>macOS<a class="section-link" href="#macos" aria-label="Link to “macOS”">#</a></h2>
+          <p class="sub">
+            Window layouts for Electron and Tauri apps and desktop PWAs. Their parts are a title
+            bar, a sidebar, an inspector and a status bar.
+          </p>
+          <ul class="shell-gallery">
+            <li>
+              <h3>
+                <a href="guide/shells/macos-sidebar.md">Sidebar</a> <code>macos-sidebar</code>
+              </h3>
+              <div class="win frame">
+                <iframe
+                  src="guide/parity/macos-sidebar?block=true&amp;theme=dark"
+                  title="macOS: Sidebar"
+                  loading="lazy"
+                  data-site-shell-frame
+                ></iframe>
+              </div>
+            </li>
+            <li>
+              <h3>
+                <a href="guide/shells/macos-three-pane.md">Three pane</a>
+                <code>macos-three-pane</code>
+              </h3>
+              <div class="win frame">
+                <iframe
+                  src="guide/parity/macos-three-pane?block=true&amp;theme=dark"
+                  title="macOS: Three pane"
+                  loading="lazy"
+                  data-site-shell-frame
+                ></iframe>
+              </div>
+            </li>
+            <li>
+              <h3>
+                <a href="guide/shells/macos-inspector.md">Inspector</a> <code>macos-inspector</code>
+              </h3>
+              <div class="win frame">
+                <iframe
+                  src="guide/parity/macos-inspector?block=true&amp;theme=dark"
+                  title="macOS: Inspector"
+                  loading="lazy"
+                  data-site-shell-frame
+                ></iframe>
+              </div>
+            </li>
+            <li>
+              <h3>
+                <a href="guide/shells/macos-settings-tabs.md">Settings with tabs</a>
+                <code>macos-settings-tabs</code>
+              </h3>
+              <div class="win frame">
+                <iframe
+                  src="guide/parity/macos-settings-tabs?block=true&amp;theme=dark"
+                  title="macOS: Settings with tabs"
+                  loading="lazy"
+                  data-site-shell-frame
+                ></iframe>
+              </div>
+            </li>
+            <li>
+              <h3>
+                <a href="guide/shells/macos-settings-sidebar.md">Settings with a sidebar</a>
+                <code>macos-settings-sidebar</code>
+              </h3>
+              <div class="win frame">
+                <iframe
+                  src="guide/parity/macos-settings-sidebar?block=true&amp;theme=dark"
+                  title="macOS: Settings with a sidebar"
+                  loading="lazy"
+                  data-site-shell-frame
+                ></iframe>
+              </div>
+            </li>
+            <li>
+              <h3>
+                <a href="guide/shells/macos-document.md">Document</a> <code>macos-document</code>
+              </h3>
+              <div class="win frame">
+                <iframe
+                  src="guide/parity/macos-document?block=true&amp;theme=dark"
+                  title="macOS: Document"
+                  loading="lazy"
+                  data-site-shell-frame
+                ></iframe>
+              </div>
+            </li>
+          </ul>
+        </section>
+        <section class="px scn" id="ipados">
+          <h2>iPadOS<a class="section-link" href="#ipados" aria-label="Link to “iPadOS”">#</a></h2>
+          <p class="sub">
+            Tablet layouts: split views with two or three columns, a tab bar that becomes a sidebar,
+            and an inspector.
+          </p>
+          <ul class="shell-gallery">
+            <li>
+              <h3>
+                <a href="guide/shells/ipados-split-two.md">Two-column split</a>
+                <code>ipados-split-two</code>
+              </h3>
+              <div class="win frame">
+                <iframe
+                  src="guide/parity/ipados-split-two?block=true&amp;theme=dark"
+                  title="iPadOS: Two-column split"
+                  loading="lazy"
+                  data-site-shell-frame
+                ></iframe>
+              </div>
+            </li>
+            <li>
+              <h3>
+                <a href="guide/shells/ipados-split-three.md">Three-column split</a>
+                <code>ipados-split-three</code>
+              </h3>
+              <div class="win frame">
+                <iframe
+                  src="guide/parity/ipados-split-three?block=true&amp;theme=dark"
+                  title="iPadOS: Three-column split"
+                  loading="lazy"
+                  data-site-shell-frame
+                ></iframe>
+              </div>
+            </li>
+            <li>
+              <h3>
+                <a href="guide/shells/ipados-tabs-sidebar.md">Tabs and sidebar</a>
+                <code>ipados-tabs-sidebar</code>
+              </h3>
+              <div class="win frame">
+                <iframe
+                  src="guide/parity/ipados-tabs-sidebar?block=true&amp;theme=dark"
+                  title="iPadOS: Tabs and sidebar"
+                  loading="lazy"
+                  data-site-shell-frame
+                ></iframe>
+              </div>
+            </li>
+            <li>
+              <h3>
+                <a href="guide/shells/ipados-inspector.md">Inspector</a>
+                <code>ipados-inspector</code>
+              </h3>
+              <div class="win frame">
+                <iframe
+                  src="guide/parity/ipados-inspector?block=true&amp;theme=dark"
+                  title="iPadOS: Inspector"
+                  loading="lazy"
+                  data-site-shell-frame
+                ></iframe>
+              </div>
+            </li>
+          </ul>
+        </section>
+        <section class="px scn" id="ios">
+          <h2>iOS<a class="section-link" href="#ios" aria-label="Link to “iOS”">#</a></h2>
+          <p class="sub">
+            Phone layouts for PWAs. Their parts are a navigation stack with a large title, a tab
+            bar, sheets with detents and grouped settings.
+          </p>
+          <ul class="shell-gallery">
+            <li>
+              <h3><a href="guide/shells/ios-stack.md">Stack</a> <code>ios-stack</code></h3>
+              <div class="win frame">
+                <iframe
+                  src="guide/parity/ios-stack?block=true&amp;theme=dark"
+                  title="iOS: Stack"
+                  loading="lazy"
+                  data-site-shell-frame
+                ></iframe>
+              </div>
+            </li>
+            <li>
+              <h3><a href="guide/shells/ios-tabs.md">Tabs</a> <code>ios-tabs</code></h3>
+              <div class="win frame">
+                <iframe
+                  src="guide/parity/ios-tabs?block=true&amp;theme=dark"
+                  title="iOS: Tabs"
+                  loading="lazy"
+                  data-site-shell-frame
+                ></iframe>
+              </div>
+            </li>
+            <li>
+              <h3><a href="guide/shells/ios-toolbar.md">Toolbar</a> <code>ios-toolbar</code></h3>
+              <div class="win frame">
+                <iframe
+                  src="guide/parity/ios-toolbar?block=true&amp;theme=dark"
+                  title="iOS: Toolbar"
+                  loading="lazy"
+                  data-site-shell-frame
+                ></iframe>
+              </div>
+            </li>
+            <li>
+              <h3><a href="guide/shells/ios-list.md">List</a> <code>ios-list</code></h3>
+              <div class="win frame">
+                <iframe
+                  src="guide/parity/ios-list?block=true&amp;theme=dark"
+                  title="iOS: List"
+                  loading="lazy"
+                  data-site-shell-frame
+                ></iframe>
+              </div>
+            </li>
+            <li>
+              <h3><a href="guide/shells/ios-settings.md">Settings</a> <code>ios-settings</code></h3>
+              <div class="win frame">
+                <iframe
+                  src="guide/parity/ios-settings?block=true&amp;theme=dark"
+                  title="iOS: Settings"
+                  loading="lazy"
+                  data-site-shell-frame
+                ></iframe>
+              </div>
+            </li>
+            <li>
+              <h3><a href="guide/shells/ios-sheet.md">Sheet</a> <code>ios-sheet</code></h3>
+              <div class="win frame">
+                <iframe
+                  src="guide/parity/ios-sheet?block=true&amp;theme=dark"
+                  title="iOS: Sheet"
+                  loading="lazy"
+                  data-site-shell-frame
+                ></iframe>
+              </div>
+            </li>
+          </ul>
+        </section>
+      </main>
+    </div>
     <!-- workbench-footer: written by scripts/workbench-footer/footer.mjs; do not edit -->
     <!-- prettier-ignore -->
     <footer class="wb-footer">
 <div class="wb-inner">
 <div class="wb-row">
-<p class="wb-brand"><a class="wb-name" href="./"><img src="https://ember-workbench.dev/images/logos/ember-joinery.svg" alt="" width="24" height="24">Joinery</a> <span>MIT © <a class="wb-holder" href="https://joegaudet.com/"><img src="https://ember-workbench.dev/images/joe.webp" alt="" width="22" height="22">Joe Gaudet</a></span></p>
+<a class="wb-name" href="./"><img src="https://ember-workbench.dev/images/logos/ember-joinery.svg" alt="" width="30" height="30">Joinery</a>
 <ul class="wb-links">
 <li><a href="guide/">Guide</a></li>
 <li><a href="stories/">Stories</a></li>
@@ -630,10 +556,8 @@
 <li><a href="https://github.com/ember-workbench/ember-joinery/blob/main/CONTRIBUTING.md">Contributing</a></li>
 <li><a href="https://ember-workbench.dev/joinery/docs/prd/2026-11-11-joinery-plan/index.html">Plan</a></li>
 </ul>
+<a class="wb-search" data-workbench-search="footer" href="https://ember-workbench.dev/?q=" aria-label="Search all the tools"><svg viewBox="0 0 22 22" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="9.5" cy="9.5" r="6.5"/><path d="M14.5 14.5 20 20"/></svg><span class="wb-search-label">Search</span><span class="wb-search-key" aria-hidden="true"></span></a>
 </div>
-<p class="wb-notice">Joinery is an independent project, not affiliated with shadcn/ui. Design and API ported from <a href="https://ui.shadcn.com/">shadcn/ui</a> (MIT, © shadcn): its components, styles, examples and blocks. Its headless layer covers the features of <a href="https://github.com/universal-ember/ember-primitives">ember-primitives</a> (MIT). Its toasts port <a href="https://github.com/emilkowalski/sonner">sonner</a> (MIT, © Emil Kowalski), its charts port <a href="https://github.com/recharts/recharts">recharts</a> (MIT, © recharts), its Drawer ports <a href="https://github.com/emilkowalski/vaul">vaul</a> (MIT, © Emil Kowalski), its Command ports <a href="https://github.com/dip/cmdk">cmdk</a> (MIT, © Paco Coursey), and its Calendar ports <a href="https://github.com/gpbl/react-day-picker">React DayPicker</a> (MIT, © Giampaolo Bellavite).<br>Built on <a href="https://lucide.dev/">lucide</a>, <a href="https://floating-ui.com/">Floating UI</a>, <a href="https://www.embla-carousel.com/">Embla Carousel</a>, <a href="https://tanstack.com/table">TanStack Table</a>, <a href="https://shiki.style/">Shiki</a>, <a href="https://d3js.org/">d3</a>, <a href="https://github.com/adopted-ember-addons/ember-file-upload">ember-file-upload</a>, <a href="https://tiptap.dev/">Tiptap</a>, <a href="https://github.com/cibernox/ember-power-calendar">ember-power-calendar</a>, <a href="https://maskito.dev/">Maskito</a> and <a href="https://github.com/catamphetamine/libphonenumber-js">libphonenumber-js</a>. The full notices are in <a href="https://github.com/ember-workbench/ember-joinery/blob/main/NOTICE">NOTICE</a>.</p>
-<div class="wb-family">
-<a href="https://ember-workbench.dev/"><img src="https://ember-workbench.dev/images/logo.svg" alt="" width="16" height="16"> Part of Ember Workbench</a>
 <div class="wb-kinds">
 <div class="wb-kind"><span>Libraries</span>
 <ul class="wb-tools" data-kind="library">
@@ -641,16 +565,20 @@
 <li><a href="https://ember-workbench.dev/formwright/"><img src="https://ember-workbench.dev/images/logos/ember-formwright.svg" alt="" width="16" height="16">Formwright</a></li>
 <li><a href="https://ember-workbench.dev/lattice/"><img src="https://ember-workbench.dev/images/logos/ember-lattice.svg" alt="" width="16" height="16">Lattice</a></li>
 <li><a href="https://ember-workbench.dev/switchyard/"><img src="https://ember-workbench.dev/images/logos/switchyard.svg" alt="" width="16" height="16">Switchyard</a></li>
-<li><a href="https://ember-workbench.dev/truss/"><img src="https://ember-workbench.dev/images/logos/truss.svg" alt="" width="16" height="16">Truss</a></li>
 <li><a href="https://ember-workbench.dev/dovetail/"><img src="https://ember-workbench.dev/images/logos/dovetail.svg" alt="" width="16" height="16">Dovetail</a></li>
+<li><a href="https://ember-workbench.dev/ledger/"><img src="https://ember-workbench.dev/images/logos/ledger.svg" alt="" width="16" height="16">Ledger</a></li>
+<li><a href="https://ember-workbench.dev/inlay/"><img src="https://ember-workbench.dev/images/logos/inlay.svg" alt="" width="16" height="16">Inlay</a></li>
 <li><a href="https://ember-workbench.dev/real-enums/"><img src="https://ember-workbench.dev/images/logos/real-enums.svg" alt="" width="16" height="16">Real Enums</a></li>
 <li><a href="https://ember-workbench.dev/millwork/"><img src="https://ember-workbench.dev/images/logos/millwork.svg" alt="" width="16" height="16">Millwork</a></li>
+<li><a href="https://ember-workbench.dev/truss/"><img src="https://ember-workbench.dev/images/logos/truss.svg" alt="" width="16" height="16">Truss</a></li>
 <li><a href="https://ember-workbench.dev/veneer/"><img src="https://ember-workbench.dev/images/logos/veneer.svg" alt="" width="16" height="16">Veneer</a></li>
 <li><a href="https://ember-workbench.dev/marquetry/"><img src="https://ember-workbench.dev/images/logos/ember-marquetry.svg" alt="" width="16" height="16">Marquetry</a></li>
 <li><a href="https://ember-workbench.dev/meridian/"><img src="https://ember-workbench.dev/images/logos/meridian.svg" alt="" width="16" height="16">Meridian</a></li>
 <li><a href="https://ember-workbench.dev/spline/"><img src="https://ember-workbench.dev/images/logos/spline.svg" alt="" width="16" height="16">Spline</a></li>
 <li><a href="https://ember-workbench.dev/scribe/"><img src="https://ember-workbench.dev/images/logos/scribe.svg" alt="" width="16" height="16">Scribe</a></li>
 <li><a href="https://ember-workbench.dev/harnessed/"><img src="https://ember-workbench.dev/images/logos/harnessed.svg" alt="" width="16" height="16">Harnessed</a></li>
+<li><a href="https://ember-workbench.dev/foreman/"><img src="https://ember-workbench.dev/images/logos/foreman.svg" alt="" width="16" height="16">Foreman</a></li>
+<li><a href="https://ember-workbench.dev/biscuit/"><img src="https://ember-workbench.dev/images/logos/biscuit.svg" alt="" width="16" height="16">Biscuit</a></li>
 </ul>
 </div>
 <div class="wb-kind"><span>Apps</span>
@@ -663,10 +591,20 @@
 <div class="wb-kind"><span>Tooling</span>
 <ul class="wb-tools" data-kind="tooling">
 <li><a href="https://ember-workbench.dev/jig/"><img src="https://ember-workbench.dev/images/logos/jig.svg" alt="" width="16" height="16">Jig</a></li>
+<li><a href="https://ember-workbench.dev/till/"><img src="https://ember-workbench.dev/images/logos/till.svg" alt="" width="16" height="16">Till</a></li>
+<li><a href="https://ember-workbench.dev/railyard/"><img src="https://ember-workbench.dev/images/logos/railyard.svg" alt="" width="16" height="16">Railyard</a></li>
 <li><a href="https://ember-workbench.dev/skillsaw/"><img src="https://ember-workbench.dev/images/logos/skillsaw.svg" alt="" width="16" height="16">Skillsaw</a></li>
 </ul>
 </div>
 </div>
+<p class="wb-notice">Joinery is an independent project, not affiliated with shadcn/ui. Design and API ported from <a href="https://ui.shadcn.com/">shadcn/ui</a> (MIT, © shadcn): its components, styles, examples and blocks. Its headless layer covers the features of <a href="https://github.com/universal-ember/ember-primitives">ember-primitives</a> (MIT). Its toasts port <a href="https://github.com/emilkowalski/sonner">sonner</a> (MIT, © Emil Kowalski), its charts port <a href="https://github.com/recharts/recharts">recharts</a> (MIT, © recharts), its Drawer ports <a href="https://github.com/emilkowalski/vaul">vaul</a> (MIT, © Emil Kowalski), its Command ports <a href="https://github.com/dip/cmdk">cmdk</a> (MIT, © Paco Coursey), and its Calendar ports <a href="https://github.com/gpbl/react-day-picker">React DayPicker</a> (MIT, © Giampaolo Bellavite).<br>Built on <a href="https://lucide.dev/">lucide</a>, <a href="https://floating-ui.com/">Floating UI</a>, <a href="https://www.embla-carousel.com/">Embla Carousel</a>, <a href="https://tanstack.com/table">TanStack Table</a>, <a href="https://shiki.style/">Shiki</a>, <a href="https://d3js.org/">d3</a>, <a href="https://github.com/adopted-ember-addons/ember-file-upload">ember-file-upload</a>, <a href="https://tiptap.dev/">Tiptap</a>, <a href="https://github.com/cibernox/ember-power-calendar">ember-power-calendar</a>, <a href="https://maskito.dev/">Maskito</a> and <a href="https://github.com/catamphetamine/libphonenumber-js">libphonenumber-js</a>. The full notices are in <a href="https://github.com/ember-workbench/ember-joinery/blob/main/NOTICE">NOTICE</a>.</p>
+<div class="wb-end">
+<p class="wb-brand">MIT © <a class="wb-holder" href="https://joegaudet.com/"><img src="https://ember-workbench.dev/images/joe.webp" alt="" width="22" height="22">Joe Gaudet</a></p>
+<p class="wb-family"><a href="https://ember-workbench.dev/"><img src="https://ember-workbench.dev/images/logo.svg" alt="" width="16" height="16"> Part of Ember Workbench</a></p>
+<ul class="wb-links">
+<li><a href="https://ember-workbench.dev/status/">Status</a></li>
+<li><a href="https://ember-workbench.dev/knowledge-base/">Knowledge base</a></li>
+</ul>
 </div>
 </div>
 </footer>

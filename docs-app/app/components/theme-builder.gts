@@ -114,7 +114,7 @@ export class ThemeBuilder extends Component {
   @tracked styleName = DEFAULT_THEME.style
   @tracked baseColor = DEFAULT_THEME.baseColor
   @tracked radius = DEFAULT_THEME.radius
-  @tracked mode: Mode = 'light'
+  @tracked mode: Mode = pageIsDark() ? 'dark' : 'light'
   @tracked edits: Edits = { light: {}, dark: {} }
   @tracked demos: Demo[] = []
   @tracked copied = false

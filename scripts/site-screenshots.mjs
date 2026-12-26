@@ -2,11 +2,11 @@
 /* global document -- the page functions run in the browser */
 // `pnpm site:screenshots`: makes the site's images from the real thing.
 //
-// - The component grid (docs/site/img/components/<name>-light.png and -dark.png): each
+// - The component grid (docs/site/img/components/<name>-dark.png): each
 //   component's example, rendered by the built guide's `/parity/<example>` route (one example,
-//   no frame, centred on the theme's background) in a window of the shot's size, light and dark.
-//   A shot with `open` clicks that first, for a component whose look is its open overlay.
-// - The guide's example frame (docs/site/img/guide-example-light.png and -dark.png), as a page
+//   no frame, centred on the theme's background) in a window of the shot's size.
+//   The page is dark, so each shot is dark. A shot with `open` clicks that first, for a component whose look is its open overlay.
+// - The guide's example frame (docs/site/img/guide-example-dark.png), as a page
 //   of the guide shows it.
 // - The social card (docs/site/social-card.png), rendered from docs/social-card.html at
 //   1200×630. It is styled with Joinery's own CSS, copied in by `pnpm site:css`.
@@ -17,7 +17,7 @@
 //
 // It serves docs/ as GitHub Pages does (the guide at /joinery/guide/) and drives
 // playwright-core's Chromium, as `pnpm parity` does. The guide and the card load their fonts
-// (Geist, Inter) from Google Fonts, so it needs the network.
+// (Geist, Mona Sans, Inter) from Google Fonts, so it needs the network.
 
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
@@ -91,7 +91,7 @@ export const shotViewport = shot => {
   return { width, height: Math.round((width * 3) / 4) }
 }
 
-export const THEMES = ['light', 'dark']
+export const THEMES = ['dark']
 
 /** The image paths a shot writes, relative to docs/site/. */
 export const shotFiles = shot => THEMES.map(theme => `img/components/${shot.name}-${theme}.png`)
@@ -140,8 +140,8 @@ async function shootComponents(browser, base, shots, log) {
 async function shootGuide(browser, base, log) {
   for (const theme of THEMES) {
     const context = await browser.newContext({
-      viewport: { width: 1100, height: 900 },
-      deviceScaleFactor: 1,
+      viewport: { width: 1440, height: 1000 },
+      deviceScaleFactor: 2,
       colorScheme: theme,
       reducedMotion: 'reduce',
     })
@@ -149,6 +149,10 @@ async function shootGuide(browser, base, log) {
     await page.goto(`${base}${GUIDE_BASE}${GUIDE_SHOT.page}`)
     const frame = page.locator(`[data-test-example="${GUIDE_SHOT.example}"]`)
     await frame.waitFor()
+    // The page draws the edge and the round corners. The sticky header can cover the frame.
+    await page.addStyleTag({
+      content: '.wb-header { visibility: hidden } .example { border: 0; border-radius: 0 }',
+    })
     await page.evaluate(() => document.fonts.ready)
     await page.waitForTimeout(300)
     const [file] = guideFiles().filter(path => path.includes(`-${theme}.`))

@@ -680,7 +680,9 @@ load on GitHub Pages). Its tests run in the same Chrome as the test app's.
   `API_PACKAGES`: `scripts/api-docs.test.mjs` fails until it has both.
 - `/parity/<name>` renders one example with no frame and no guide around it, centred as
   upstream's preview is, for the screenshot comparison. `?theme=dark` puts `.dark` on `<html>`
-  and `?theme=light` (the default) puts `.light` there; either also pins `color-scheme`, so the
+  and `?theme=light` (the default) puts `.light` there, until the route exits (the guide itself is
+  dark: `docs-app/workbench-guide-css.mjs` puts the kit's `workbench-guide.css` in the guide's
+  layer and keeps it out of the previews). Either also pins `color-scheme`, so the
   browser's or OS's preference can't change the page. `?dir=rtl` lays it out right to left,
   `?align=start|end` places it, `?fullWidth=true` stretches it across the stage, and `?style=`
   and `?base=` pick a style and a base colour (Nova and Neutral by default). The example's root
@@ -688,21 +690,23 @@ load on GitHub Pages). Its tests run in the same Chrome as the test app's.
 
 ## The website
 
-`docs/site/` is hand-written HTML, not generated, styled with Joinery's own CSS as an app is.
+`docs/site/` is hand-written HTML, not generated. Its look is the shared Workbench design:
+`workbench-landing.css`, the header and the footer, which the footer kit writes
+(`node scripts/workbench-footer/footer.mjs`). The live components in the Theming section use
+Joinery's own CSS, as an app does.
 `pnpm site:css` (`scripts/site-css.mjs`) copies `tokens.css`, `joinery.css`, the base colours
 (`themes/`) and the other styles (`styles/`) from `packages/ember/dist` into `docs/site/joinery/`
-(gitignored), where the page links them. `site.css` holds only the site's layout, type and brand
-(its amber), in the theme's tokens; it loads first, so its element defaults (`@layer site-base`)
-sit below Joinery's layer and its classes, unlayered, above. The components on the page are
+(gitignored), where the page links them. `site.css` holds only what this site needs; it loads
+before Joinery's CSS, so its defaults for the live components (`@layer site-base`) sit below
+Joinery's layer and its classes, unlayered, above. The live components on the page are
 Joinery's markup, written out as the components render it (`jn-` classes, `data-slot`, ARIA),
 and `site.js` does in plain JavaScript what the components do in an app: the switches toggle,
-the light/dark toggle puts `.dark` on `<html>` and remembers it, and the theme picker swaps the
-base colour's and the style's sheets and sets `--radius`, so the whole page shows the theme
-picked.
+the theme picker swaps the base colour's and the style's sheets and sets `--radius`, and its Dark
+mode switch puts `.dark` on the box of the live components. The page itself is always dark.
 
 The site's images are made from the real thing by `pnpm site:screenshots`
 (`scripts/site-screenshots.mjs`, after `pnpm build && pnpm guide:build && pnpm site:css`; it
-needs the network, for the fonts): the Components section's tiles, light and dark, each a guide
+needs the network, for the fonts): the Components section's tiles, each a guide
 example on the built guide's parity route (its `SHOTS` list names each one and the page its tile
 links to), the guide's example frame, and `docs/site/social-card.png`, rendered from
 `docs/social-card.html`, whose card is Joinery's own markup too. `--only card,social` retakes

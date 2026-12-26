@@ -70,11 +70,10 @@ module('Acceptance | parity route', function (hooks) {
     await parity.styleOf('page', 'color-scheme').should.equal('light')
 
     await visit('/getting-started/introduction.md')
-    // leaving the route undoes it
+    // leaving the route gives the page the scheme it had: light in the tests (tests/index.html)
     await parity.classesOf('page').should.not.include('dark')
-    await parity.classesOf('page').should.not.include('light')
-    // the guide follows the browser again
-    await parity.styleOf('page', 'color-scheme').should.equal('light dark')
+    await parity.classesOf('page').should.include('light')
+    await parity.attributeOf('page', 'style').should.not.include('color-scheme')
   })
 
   test('style and base pick the style and base colour the example shows in', async function () {
