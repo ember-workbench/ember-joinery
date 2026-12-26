@@ -140,8 +140,8 @@ async function shootComponents(browser, base, shots, log) {
 async function shootGuide(browser, base, log) {
   for (const theme of THEMES) {
     const context = await browser.newContext({
-      viewport: { width: 1100, height: 900 },
-      deviceScaleFactor: 1,
+      viewport: { width: 1440, height: 1000 },
+      deviceScaleFactor: 2,
       colorScheme: theme,
       reducedMotion: 'reduce',
     })
@@ -149,6 +149,10 @@ async function shootGuide(browser, base, log) {
     await page.goto(`${base}${GUIDE_BASE}${GUIDE_SHOT.page}`)
     const frame = page.locator(`[data-test-example="${GUIDE_SHOT.example}"]`)
     await frame.waitFor()
+    // The page draws the edge and the round corners. The sticky header can cover the frame.
+    await page.addStyleTag({
+      content: '.wb-header { visibility: hidden } .example { border: 0; border-radius: 0 }',
+    })
     await page.evaluate(() => document.fonts.ready)
     await page.waitForTimeout(300)
     const [file] = guideFiles().filter(path => path.includes(`-${theme}.`))

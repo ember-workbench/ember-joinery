@@ -223,6 +223,18 @@
       font-size: 1.15rem;
     }
 
+    /* A long path or name goes to the next line, so a phone does not scroll to the side. */
+    :is(h1, h2, h3, p, li, td, a) {
+      overflow-wrap: anywhere;
+    }
+
+    /* On a phone, a table scrolls in its own box, so its words stay in one piece. */
+    @media (max-width: 860px) {
+      :is(td, td a) {
+        overflow-wrap: normal;
+      }
+    }
+
     code:not(pre > code) {
       padding: 0.1em 0.35em;
       border-radius: 5px;
@@ -264,10 +276,6 @@
 
     td:first-child code {
       white-space: nowrap;
-    }
-
-    td:not(:first-child) code {
-      overflow-wrap: anywhere;
     }
 
     :is(p, ul, ol, h1, h2, h3, .callout) {
@@ -593,6 +601,11 @@
     padding: 1rem 1.25rem;
     background: transparent !important;
     font: 0.84rem/1.6 var(--g-mono);
+  }
+
+  /* The row of the copy button is above the first file, so the code starts closer to it. */
+  .example-copied + pre {
+    padding-top: 0.25rem;
   }
 
   /* The name of a file the example imports, above its source. */
