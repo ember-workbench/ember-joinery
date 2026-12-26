@@ -35,6 +35,7 @@ import {
   type MenuItemOptions,
   type MenuPartLook,
   type MenuRoot,
+  itemsAfter,
 } from './-private/menu.gts'
 
 /** What a `<Menubar>` takes. */
@@ -180,15 +181,11 @@ export class Menubar extends Component<MenubarSignature> {
     const isPrevKey = event.key === prevMenuKey
     if (!isPrevKey && isSubTrigger(target)) return
     if (isKeyDownInsideSubMenu && isPrevKey) return
-    let candidates = this.orderedMenus()
+    const candidates = this.orderedMenus()
       .filter(other => !other.triggerDisabled)
       .map(other => other.value)
     if (isPrevKey) candidates.reverse()
-    const index = candidates.indexOf(menu.value)
-    candidates = this.loop
-      ? candidates.map((_, offset) => candidates[(index + 1 + offset) % candidates.length]!)
-      : candidates.slice(index + 1)
-    const [next] = candidates
+    const [next] = itemsAfter(candidates, menu.value, this.loop)
     if (next) this.openMenu(next)
   }
 

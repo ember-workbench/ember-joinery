@@ -70,6 +70,40 @@ export interface DevicePosture {
   railBottom: number
 }
 
+/** The width of the strip, and whether the page has its true size. */
+function stripOf(
+  input: DevicePostureInput,
+  posture: Posture,
+  isDuo: boolean,
+): { strip: number; settled: boolean } {
+  const { installed, innerWidth, innerHeight } = input
+  const gap = input.outerWidth - innerWidth
+  const atScreenSize = innerWidth === input.screenWidth && innerHeight === input.screenHeight
+  if (gap >= MIN_STRIP_GAP && gap <= MAX_STRIP_GAP) {
+    return { strip: installed ? gap : 0, settled: true }
+  }
+  // No strip here, but the page is as small as the screen until it settles.
+  if (posture === 'openPortrait') return { strip: 0, settled: !atScreenSize }
+  if (isDuo && (gap === 0 || atScreenSize)) return { strip: DUO_STRIP, settled: false }
+  return { strip: 0, settled: true }
+}
+
+function railTopOf(posture: Posture): number {
+  if (posture === 'openLandscape' || posture === 'openPortrait') return RAIL_TOP_OPEN
+  if (posture === 'closedLandscape') return RAIL_TOP_CLOSED_LANDSCAPE
+  return RAIL_TOP_CLOSED_PORTRAIT
+}
+
+function stripSideOf(strip: number, posture: Posture, angle: number): DevicePosture['stripSide'] {
+  if (strip === 0) return 'none'
+  return posture === 'closedLandscape' && angle === 90 ? 'left' : 'right'
+}
+
+function chromeOf(strip: number, posture: Posture): DevicePosture['chrome'] {
+  if (strip) return 'rail'
+  return posture === 'desktop' ? 'bar' : 'floating'
+}
+
 /**
  * The posture of the device, from the numbers of its window. The strip is the gap between the
  * outer width and the page width. In a browser the strip holds the browser's own buttons, so the
@@ -85,38 +119,19 @@ export function postureOf(input: DevicePostureInput): DevicePosture {
     ? (DUO_POSTURES as Record<string, Posture | undefined>)[`${outerWidth}x${outerHeight}`]
     : undefined
   const posture = duo ?? (!installed && input.finePointer ? 'desktop' : 'phone')
-  const gap = outerWidth - innerWidth
-  const atScreenSize = innerWidth === input.screenWidth && innerHeight === input.screenHeight
-
-  let strip = 0
-  let settled = true
-  if (gap >= MIN_STRIP_GAP && gap <= MAX_STRIP_GAP) {
-    if (installed) strip = gap
-  } else if (posture === 'openPortrait') {
-    // No strip here, but the page is as small as the screen until it settles.
-    settled = !atScreenSize
-  } else if (duo && (gap === 0 || atScreenSize)) {
-    strip = DUO_STRIP
-    settled = false
-  }
+  const { strip, settled } = stripOf(input, posture, duo !== undefined)
 
   return {
     host: installed ? 'installed' : 'browser',
     posture,
     strip,
-    stripSide:
-      strip === 0 ? 'none' : posture === 'closedLandscape' && input.angle === 90 ? 'left' : 'right',
+    stripSide: stripSideOf(strip, posture, input.angle),
     pageWidth: strip ? outerWidth - strip : innerWidth,
     // Open in portrait, 100dvh is 82 px short of the screen: the outer height is the true one.
     height: installed ? outerHeight : innerHeight,
     settled,
-    chrome: strip ? 'rail' : posture === 'desktop' ? 'bar' : 'floating',
-    railTop:
-      posture === 'openLandscape' || posture === 'openPortrait'
-        ? RAIL_TOP_OPEN
-        : posture === 'closedLandscape'
-          ? RAIL_TOP_CLOSED_LANDSCAPE
-          : RAIL_TOP_CLOSED_PORTRAIT,
+    chrome: chromeOf(strip, posture),
+    railTop: railTopOf(posture),
     railBottom: RAIL_BOTTOM,
   }
 }

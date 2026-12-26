@@ -256,6 +256,25 @@ function inDisplayOrder<E extends Element>(elements: E[], within: Element): E[] 
   })
 }
 
+type CommandAction = 'next' | 'previous' | 'first' | 'last' | 'choose'
+
+/** What each key does in the list. */
+const ACTIONS = new Map<string, CommandAction>([
+  ['ArrowDown', 'next'],
+  ['ArrowUp', 'previous'],
+  ['Home', 'first'],
+  ['End', 'last'],
+  ['Enter', 'choose'],
+])
+
+/** What the vim bindings do, with Ctrl. */
+const VIM_ACTIONS = new Map<string, CommandAction>([
+  ['n', 'next'],
+  ['j', 'next'],
+  ['p', 'previous'],
+  ['k', 'previous'],
+])
+
 /** For `sort()`: `a` before `b` when it comes first in the document. */
 function documentOrder(a: Node, b: Node): number {
   return a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1
@@ -707,70 +726,84 @@ export class CommandState {
     const ordered = new Set<HTMLElement>()
     const flexed = new Set<HTMLElement>()
     if (filtered.filtering) {
-      const flex = (container: HTMLElement) => {
-        if (flexed.has(container)) return
-        flexed.add(container)
-        if (!this.#flexed.has(container)) {
-          const { style } = container
-          this.#flexed.set(container, [
-            style.getPropertyValue('display'),
-            style.getPropertyValue('flex-direction'),
-          ])
-        }
-        container.style.setProperty('display', 'flex')
-        container.style.setProperty('flex-direction', 'column')
-      }
       const counters = new Map<HTMLElement, number>()
-      const place = (container: HTMLElement, node: HTMLElement | null) => {
+      this.#placeBestFirst(sizer, filtered, (container, node) => {
         if (!node) return
         const order = (counters.get(container) ?? 0) + 1
         counters.set(container, order)
         node.style.setProperty('order', String(order))
         ordered.add(node)
-        flex(container)
-      }
-
-      const shown = [...this.#items].filter(
-        item => item.element?.isConnected && sizer.contains(item.element),
-      )
-      const score = (item: ItemRecord) => filtered.scores.get(item) ?? 0
-      // Best first; items that score the same keep their order in the DOM.
-      const sorted = shown
-        .sort((a, b) => documentOrder(a.element!, b.element!))
-        .sort((a, b) => score(b) - score(a))
-      for (const item of sorted) {
-        const element = item.element!
-        const container = (element.closest(GROUP_ITEMS) as HTMLElement | null) ?? sizer
-        place(container, childOf(container, element))
-      }
-
-      const groups = [...this.#groups.keys()]
-        .filter(group => filtered.groups.has(group) && sizer.contains(group))
-        .map(group => {
-          const best = Math.max(0, ...sorted.filter(i => i.group === group).map(score))
-          return [group, best] as const
-        })
-      for (const [group] of [...groups].sort((a, b) => b[1] - a[1])) {
-        place(sizer, childOf(sizer, group))
-      }
+        if (flexed.has(container)) return
+        flexed.add(container)
+        this.#flex(container)
+      })
     }
 
     for (const node of this.#ordered) {
       if (!ordered.has(node)) node.style.removeProperty('order')
     }
-    for (const [container, [display, direction]] of this.#flexed) {
-      if (flexed.has(container)) continue
-      if (display) container.style.setProperty('display', display)
-      else container.style.removeProperty('display')
-      if (direction) container.style.setProperty('flex-direction', direction)
-      else container.style.removeProperty('flex-direction')
-      this.#flexed.delete(container)
+    for (const container of this.#flexed.keys()) {
+      if (!flexed.has(container)) this.#unflex(container)
     }
     this.#ordered = ordered
+    this.#number(filtered.filtering)
+  }
 
+  /** Calls `place` for each item, best first, in its group or the sizer, then for each group. */
+  #placeBestFirst(
+    sizer: HTMLElement,
+    filtered: Filtered,
+    place: (container: HTMLElement, node: HTMLElement | null) => void,
+  ): void {
+    const score = (item: ItemRecord) => filtered.scores.get(item) ?? 0
+    // Best first; items that score the same keep their order in the DOM.
+    const sorted = [...this.#items]
+      .filter(item => item.element?.isConnected && sizer.contains(item.element))
+      .sort((a, b) => documentOrder(a.element!, b.element!))
+      .sort((a, b) => score(b) - score(a))
+    for (const item of sorted) {
+      const element = item.element!
+      const container = (element.closest(GROUP_ITEMS) as HTMLElement | null) ?? sizer
+      place(container, childOf(container, element))
+    }
+
+    const groups = [...this.#groups.keys()]
+      .filter(group => filtered.groups.has(group) && sizer.contains(group))
+      .map(group => {
+        const best = Math.max(0, ...sorted.filter(i => i.group === group).map(score))
+        return [group, best] as const
+      })
+    for (const [group] of [...groups].sort((a, b) => b[1] - a[1])) {
+      place(sizer, childOf(sizer, group))
+    }
+  }
+
+  /** Makes a container a column of flex items, and keeps the styles that it had. */
+  #flex(container: HTMLElement): void {
+    const { style } = container
+    if (!this.#flexed.has(container)) {
+      this.#flexed.set(container, [
+        style.getPropertyValue('display'),
+        style.getPropertyValue('flex-direction'),
+      ])
+    }
+    style.setProperty('display', 'flex')
+    style.setProperty('flex-direction', 'column')
+  }
+
+  #unflex(container: HTMLElement): void {
+    const [display = '', direction = ''] = this.#flexed.get(container) ?? []
+    // Setting a property to nothing removes it.
+    container.style.setProperty('display', display)
+    container.style.setProperty('flex-direction', direction)
+    this.#flexed.delete(container)
+  }
+
+  /** While filtering, says each item's place among those that show, in the order they show. */
+  #number(filtering: boolean): void {
     const items = this.#rendered()
     items.forEach((element, index) => {
-      if (filtered.filtering) {
+      if (filtering) {
         element.setAttribute('aria-posinset', String(index + 1))
         element.setAttribute('aria-setsize', String(items.length))
       } else {
@@ -868,36 +901,27 @@ export class CommandState {
   #onKeyDown = (event: KeyboardEvent): void => {
     // While an input method composes, the keys are its own.
     if (event.isComposing || event.keyCode === 229) return
-    const vim = this.args.vimBindings !== false
-    switch (event.key) {
-      case 'n':
-      case 'j':
-        if (vim && event.ctrlKey) this.#next(event)
-        break
-      case 'ArrowDown':
+    const vim = this.args.vimBindings !== false && event.ctrlKey
+    switch (ACTIONS.get(event.key) ?? (vim ? VIM_ACTIONS.get(event.key) : undefined)) {
+      case 'next':
         this.#next(event)
         break
-      case 'p':
-      case 'k':
-        if (vim && event.ctrlKey) this.#previous(event)
-        break
-      case 'ArrowUp':
+      case 'previous':
         this.#previous(event)
         break
-      case 'Home':
+      case 'first':
         event.preventDefault()
         this.#select(this.#navigable()[0])
         break
-      case 'End':
+      case 'last':
         event.preventDefault()
         this.#last()
         break
-      case 'Enter': {
+      case 'choose':
         event.preventDefault()
         // A click, so one handler serves the pointer and the keys, and a link item navigates.
         this.#selected()?.click()
         break
-      }
     }
   }
 

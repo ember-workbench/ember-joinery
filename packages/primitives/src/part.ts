@@ -224,34 +224,36 @@ export function part<
     #sync(element: E, changed: ReadonlySet<string>): void {
       write(() => {
         for (const name of changed) {
-          if (name === 'class') {
-            this.#addClasses(element)
-            continue
-          }
-          const merge = this.#merges.get(name)
-          if (!merge && !this.#attributes.has(name)) continue
-          const own = element.getAttribute(name)
-          if (merge) {
-            // The element's own changed: merge the part's with it again.
-            const merged = normalize(merge(own))
-            if (merged === null) {
-              this.#attributes.delete(name)
-              this.#originals.delete(name)
-              continue
-            }
-            this.#attributes.set(name, merged)
-          }
-          const value = this.#attributes.get(name)!
-          this.#originals.set(name, own)
-          if (own !== value) element.setAttribute(name, value)
+          if (name === 'class') this.#addClasses(element)
+          else this.#syncAttribute(element, name)
         }
       })
     }
 
-    #applyAttributes(
+    #syncAttribute(element: E, name: string): void {
+      const merge = this.#merges.get(name)
+      if (!merge && !this.#attributes.has(name)) return
+      const own = element.getAttribute(name)
+      if (merge) {
+        // The element's own changed: merge the part's with it again.
+        const merged = normalize(merge(own))
+        if (merged === null) {
+          this.#attributes.delete(name)
+          this.#originals.delete(name)
+          return
+        }
+        this.#attributes.set(name, merged)
+      }
+      const value = this.#attributes.get(name)!
+      this.#originals.set(name, own)
+      if (own !== value) element.setAttribute(name, value)
+    }
+
+    /** The attributes that the element is to have. A function merges with the element's own. */
+    #resolve(
       element: E,
       attributes: Readonly<Record<string, AttributeValue | AttributeMerge>>,
-    ): void {
+    ): Map<string, string> {
       const wanted = new Map<string, string>()
       const merges = new Map<string, AttributeMerge>()
       for (const [name, value] of Object.entries(attributes)) {
@@ -269,7 +271,14 @@ export function part<
         if (normalized !== null) wanted.set(name, normalized)
       }
       this.#merges = merges
+      return wanted
+    }
 
+    #applyAttributes(
+      element: E,
+      attributes: Readonly<Record<string, AttributeValue | AttributeMerge>>,
+    ): void {
+      const wanted = this.#resolve(element, attributes)
       for (const [name, original] of this.#originals) {
         if (wanted.has(name)) continue
         restore(element, name, original)

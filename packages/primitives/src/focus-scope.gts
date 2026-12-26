@@ -111,6 +111,11 @@ function removeLinks(elements: HTMLElement[]): HTMLElement[] {
   return elements.filter(element => element.tagName !== 'A')
 }
 
+/** Tab or Shift+Tab, with no other modifier. */
+function isTab(event: KeyboardEvent): boolean {
+  return event.key === 'Tab' && !event.altKey && !event.ctrlKey && !event.metaKey
+}
+
 /** Focuses as a scope does: without scrolling, and selecting an input's text. */
 function focusInScope(element: Element | null | undefined): void {
   focusElement(element, { select: true, preventScroll: true })
@@ -249,22 +254,21 @@ class Scope implements FocusScopeHandle {
   #onKeyDown = (event: KeyboardEvent) => {
     const { loop, trapped } = this.#options
     if ((!loop && !trapped) || this.paused) return
-    const isTab = event.key === 'Tab' && !event.altKey && !event.ctrlKey && !event.metaKey
     const focused = document.activeElement
-    if (!isTab || !focused) return
+    if (!isTab(event) || !focused) return
 
     const tabbable = focusable.findAll({ container: this.#container })
-    const first = tabbable[0]
-    const last = tabbable.at(-1)
-    if (!first || !last) {
-      if (focused === this.#container) event.preventDefault()
-    } else if (!event.shiftKey && focused === last) {
-      event.preventDefault()
-      if (loop) focusInScope(first)
-    } else if (event.shiftKey && focused === first) {
-      event.preventDefault()
-      if (loop) focusInScope(last)
-    }
+    if (tabbable.length) this.#tabAtEdge(event, tabbable, Boolean(loop))
+    else if (focused === this.#container) event.preventDefault()
+  }
+
+  /** Stops Tab on the last element and Shift+Tab on the first, and goes round with `loop`. */
+  #tabAtEdge(event: KeyboardEvent, tabbable: HTMLElement[], loop: boolean): void {
+    const [first, last] = [tabbable[0], tabbable.at(-1)]
+    const [edge, next] = event.shiftKey ? [first, last] : [last, first]
+    if (document.activeElement !== edge) return
+    event.preventDefault()
+    if (loop) focusInScope(next)
   }
 }
 

@@ -123,12 +123,7 @@ export class ShellStackState implements ShellStackLike {
     const root = this.#root
     if (!root?.isConnected) return
     const was = this.#list
-    const next = Array.from(root.children)
-      .map(element => this.#entries.get(element))
-      .filter(entry => entry !== undefined)
-    this.#list = next
-    this.pages = next.map(entry => entry.page)
-    this.top = next.at(-1)?.element
+    const next = this.#read(root)
     // The pages of the first render are there from the start: nothing moves.
     const first = !this.#synced
     this.#synced = true
@@ -137,19 +132,39 @@ export class ShellStackState implements ShellStackLike {
     // The render that follows says the same. Focus needs it now: an inert page takes no focus.
     if (top) top.element.inert = false
     if (next.length > was.length) {
-      if (!top || was.includes(top)) return
-      // What was pressed, where a press gives no focus to a button (Safari), else what has focus.
-      const pressed = provided(root, ShellHost)?.shell?.origin
-      const opener = pressed && root.contains(pressed) ? pressed : root.ownerDocument.activeElement
-      if (opener instanceof HTMLElement && root.contains(opener)) top.returnTo = opener
-      top.element.setAttribute('data-motion', 'push')
-      focus(headingOf(top))
+      if (top && !was.includes(top)) this.#push(root, top)
       return
     }
+    this.#pop(root, was, next)
+  }
+
+  /** The page on top went: it moves out, and what opened it takes focus. */
+  #pop(root: HTMLElement, was: readonly Entry[], next: readonly Entry[]): void {
     const gone = was.at(-1)
     if (gone && !next.includes(gone)) this.#leave(root, gone)
     const opener = was[next.length]?.returnTo
-    focus(opener?.isConnected ? opener : headingOf(top))
+    focus(opener?.isConnected ? opener : headingOf(next.at(-1)))
+  }
+
+  /** The pages that are in the document now, in order. */
+  #read(root: HTMLElement): Entry[] {
+    const next = Array.from(root.children)
+      .map(element => this.#entries.get(element))
+      .filter(entry => entry !== undefined)
+    this.#list = next
+    this.pages = next.map(entry => entry.page)
+    this.top = next.at(-1)?.element
+    return next
+  }
+
+  /** A page came on top: it moves in, and takes focus. */
+  #push(root: HTMLElement, top: Entry): void {
+    // What was pressed, where a press gives no focus to a button (Safari), else what has focus.
+    const pressed = provided(root, ShellHost)?.shell?.origin
+    const opener = pressed && root.contains(pressed) ? pressed : root.ownerDocument.activeElement
+    if (opener instanceof HTMLElement && root.contains(opener)) top.returnTo = opener
+    top.element.setAttribute('data-motion', 'push')
+    focus(headingOf(top))
   }
 
   /**

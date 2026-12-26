@@ -48,6 +48,14 @@ export interface ToggleGroupOptions {
   loop?: () => boolean | undefined
 }
 
+/** The role and state of an item: a radio in a `single` group, and a toggle in a `multiple` one. */
+function toggleRole(single: boolean, pressed: boolean): PartSpec['attributes'] {
+  const state = String(pressed)
+  return single
+    ? { role: 'radio', 'aria-checked': state, 'aria-pressed': undefined }
+    : { role: undefined, 'aria-checked': undefined, 'aria-pressed': state }
+}
+
 /**
  * A toggle group's state and behaviour, as Radix's `ToggleGroup` has them: the value, and the
  * roving focus its items share. `<ToggleGroup>` is built on it, and so is the styled one, which
@@ -124,6 +132,16 @@ export class ToggleGroupState {
     }
   }
 
+  /** Tells the roving focus whether an item takes focus and is pressed now. */
+  #syncItem(value: string, focusable: boolean, active: boolean): void {
+    const item = this.#items.get(value)
+    if (!item) return
+    const focusableChanged = item.focusable !== focusable
+    item.focusable = focusable
+    item.active = active
+    if (focusableChanged) this.roving.changed()
+  }
+
   /**
    * What an item puts on its element, as a `part()` spec: Radix's `ToggleGroupItem`. A
    * `multiple` group's items are toggles (`aria-pressed`); a `single` group's are radios
@@ -133,20 +151,11 @@ export class ToggleGroupState {
   itemSpec = ({ value, disabled: own }: ToggleGroupItemOptions): PartSpec => {
     const pressed = this.isPressed(value)
     const disabled = this.isDisabled || (own ?? false)
-    const single = this.type === 'single'
     const roving = this.hasRovingFocus
-    const item = this.#items.get(value)
-    if (item) {
-      const focusableChanged = item.focusable !== !disabled
-      item.focusable = !disabled
-      item.active = pressed
-      if (focusableChanged) this.roving.changed()
-    }
+    this.#syncItem(value, !disabled, pressed)
     return {
       attributes: {
-        role: single ? 'radio' : undefined,
-        'aria-checked': single ? String(pressed) : undefined,
-        'aria-pressed': single ? undefined : String(pressed),
+        ...toggleRole(this.type === 'single', pressed),
         'data-state': pressed ? 'on' : 'off',
         'data-disabled': disabled,
         disabled,

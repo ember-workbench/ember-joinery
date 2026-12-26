@@ -152,6 +152,76 @@ export function collectionDefinitionWarnings(
   return warnings
 }
 
+type ChoiceValues = readonly { value: string; disabled?: boolean }[]
+
+/** Where an item's `@disabled` and `@required` part from its definition. */
+function settingWarnings(
+  definition: QuestionnaireItemDefinition,
+  registration: QuestionnaireItemRegistration,
+): string[] {
+  return (['disabled', 'required'] as const)
+    .filter(setting => registration[setting] !== Boolean(definition[setting]))
+    .map(
+      setting =>
+        `Item "${definition.name}" has different ${setting} values in @items and its Item.`,
+    )
+}
+
+/** Which defined choices are not rendered, or are rendered with another `@disabled`. */
+function choiceWarnings(
+  definition: QuestionnaireItemDefinition,
+  registration: QuestionnaireItemRegistration,
+): string[] {
+  const warnings: string[] = []
+  const rendered = new Map(registration.choices.map(choice => [choice.value, choice]))
+  for (const choice of definition.choices ?? []) {
+    const renderedChoice = rendered.get(choice.value)
+    if (!renderedChoice) {
+      warnings.push(
+        `Choice "${choice.value}" is defined for item "${definition.name}" but has no rendered Choice.`,
+      )
+    } else if (renderedChoice.disabled !== Boolean(choice.disabled)) {
+      warnings.push(
+        `Choice "${choice.value}" in item "${definition.name}" has different disabled values in @items and its Choice.`,
+      )
+    }
+  }
+  return warnings
+}
+
+const enabledValues = (choices: ChoiceValues): string[] =>
+  choices.filter(choice => !choice.disabled).map(choice => choice.value)
+
+/** Whether two lists have the same values in another order. */
+function isReordered(defined: readonly string[], rendered: readonly string[]): boolean {
+  return (
+    defined.length === rendered.length &&
+    defined.every(value => rendered.includes(value)) &&
+    defined.some((value, index) => value !== rendered[index])
+  )
+}
+
+/** Why the shortcuts, which follow the definitions, would not match the rendered choices. */
+function shortcutWarnings(
+  definition: QuestionnaireItemDefinition,
+  registration: QuestionnaireItemRegistration,
+): string[] {
+  const defined = definition.choices ?? []
+  const values = new Set(defined.map(choice => choice.value))
+  const warnings = registration.choices
+    .filter(choice => !values.has(choice.value))
+    .map(
+      choice =>
+        `Rendered choice "${choice.value}" in item "${definition.name}" is missing from @items and will not receive a shortcut.`,
+    )
+  if (isReordered(enabledValues(defined), enabledValues(registration.choices))) {
+    warnings.push(
+      `Choice order for item "${definition.name}" differs between @items and the rendered Choices.`,
+    )
+  }
+  return warnings
+}
+
 /**
  * Where the rendered items and choices part from `@items`: upstream's
  * `getCollectionRegistrationWarnings`, its messages in Joinery's terms.
@@ -165,59 +235,12 @@ export function collectionRegistrationWarnings(
   const rendered = new Map(registrations.map(registration => [registration.name, registration]))
   for (const definition of items) {
     const registration = rendered.get(definition.name)
-    if (!registration) {
-      if (!definition.disabled) {
-        warnings.push(`Item "${definition.name}" is defined in @items but has no rendered Item.`)
-      }
-      continue
-    }
-    if (registration.disabled !== Boolean(definition.disabled)) {
-      warnings.push(
-        `Item "${definition.name}" has different disabled values in @items and its Item.`,
-      )
-    }
-    if (registration.required !== Boolean(definition.required)) {
-      warnings.push(
-        `Item "${definition.name}" has different required values in @items and its Item.`,
-      )
-    }
-    const defined = definition.choices ?? []
-    const definedByValue = new Map(defined.map(choice => [choice.value, choice]))
-    const renderedByValue = new Map(registration.choices.map(choice => [choice.value, choice]))
-    for (const choice of defined) {
-      const renderedChoice = renderedByValue.get(choice.value)
-      if (!renderedChoice) {
-        warnings.push(
-          `Choice "${choice.value}" is defined for item "${definition.name}" but has no rendered Choice.`,
-        )
-        continue
-      }
-      if (renderedChoice.disabled !== Boolean(choice.disabled)) {
-        warnings.push(
-          `Choice "${choice.value}" in item "${definition.name}" has different disabled values in @items and its Choice.`,
-        )
-      }
-    }
-    if (!shortcuts) continue
-    for (const choice of registration.choices) {
-      if (!definedByValue.has(choice.value)) {
-        warnings.push(
-          `Rendered choice "${choice.value}" in item "${definition.name}" is missing from @items and will not receive a shortcut.`,
-        )
-      }
-    }
-    const definedOrder = defined.filter(choice => !choice.disabled).map(choice => choice.value)
-    const renderedOrder = registration.choices
-      .filter(choice => !choice.disabled)
-      .map(choice => choice.value)
-    const sameChoices =
-      definedOrder.length > 0 &&
-      definedOrder.length === renderedOrder.length &&
-      definedOrder.every(value => renderedOrder.includes(value))
-    if (sameChoices && definedOrder.some((value, index) => value !== renderedOrder[index])) {
-      warnings.push(
-        `Choice order for item "${definition.name}" differs between @items and the rendered Choices.`,
-      )
+    if (registration) {
+      warnings.push(...settingWarnings(definition, registration))
+      warnings.push(...choiceWarnings(definition, registration))
+      if (shortcuts) warnings.push(...shortcutWarnings(definition, registration))
+    } else if (!definition.disabled) {
+      warnings.push(`Item "${definition.name}" is defined in @items but has no rendered Item.`)
     }
   }
   const defined = new Set(items.map(item => item.name))

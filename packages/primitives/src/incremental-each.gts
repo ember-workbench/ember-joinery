@@ -150,6 +150,22 @@ export class IncrementalEach<T = unknown> extends Component<IncrementalEachSigna
 
   isRendered = (batch: Batch<T>): boolean => batch.index < this.rendered
 
+  /** Every batch is in: reports that the list is done, once for each collection. */
+  #finish(items: readonly T[] | undefined, total: number): void {
+    this.#cancel?.()
+    this.#cancel = this.#pending = undefined
+    if (total === 0) return this.#endWaiter()
+    if (this.#doneFor === items) return
+    this.#doneFor = items
+    // Once this render is over, so the last batch is in the document.
+    queueMicrotask(() => {
+      if (isDestroying(this) || isDestroyed(this)) return
+      if (this.#doneFor !== items) return
+      this.args.onDone?.()
+      this.#endWaiter()
+    })
+  }
+
   /**
    * Called as the template renders, and again each time a batch goes in: it asks for the next
    * batch, or, once every batch is in, reports that the list is done.
@@ -164,22 +180,7 @@ export class IncrementalEach<T = unknown> extends Component<IncrementalEachSigna
       this.#doneFor = undefined
     }
 
-    if (rendered >= total) {
-      this.#cancel?.()
-      this.#cancel = this.#pending = undefined
-      if (total === 0) return this.#endWaiter()
-      if (this.#doneFor === items) return
-      this.#doneFor = items
-      // Once this render is over, so the last batch is in the document.
-      queueMicrotask(() => {
-        if (isDestroying(this) || isDestroyed(this)) return
-        if (this.#doneFor !== items) return
-        this.args.onDone?.()
-        this.#endWaiter()
-      })
-      return
-    }
-
+    if (rendered >= total) return this.#finish(items, total)
     if (this.#pending?.items === items && this.#pending.rendered === rendered) return
     this.#cancel?.()
     this.#token ??= waiter.beginAsync()

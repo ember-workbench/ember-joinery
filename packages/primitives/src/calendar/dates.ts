@@ -378,6 +378,13 @@ const FRIDAY = 'MV'
 const FOUR_DAYS =
   'AD AN AT AX BE BG CH CZ DE DK EE ES FI FJ FO FR GB GF GG GI GP GR HU IE IM IS IT JE LI LT LU MC MQ NL NO PL RE RU SE SJ SK SM VA'
 
+/** The first day of the week by CLDR's data. `has` tells whether a list has the region. */
+function firstDayIn(has: (list: string) => boolean): DayOfWeekNumber {
+  if (has(SUNDAY)) return 0
+  if (has(SATURDAY)) return 6
+  return has(FRIDAY) ? 5 : 1
+}
+
 /**
  * The week a locale uses: its first day from `Intl.Locale#getWeekInfo()`, and the days a first
  * week needs from CLDR's data (Intl no longer gives them), as is the first day without Intl's.
@@ -391,15 +398,7 @@ export function weekInfo(locale: string): WeekInfo {
     const region = intl.maximize().region ?? ''
     const has = (list: string) => list.split(' ').includes(region)
     const info = intl.getWeekInfo?.() ?? intl.weekInfo
-    const firstDay = info
-      ? ((info.firstDay % 7) as DayOfWeekNumber)
-      : has(SUNDAY)
-        ? 0
-        : has(SATURDAY)
-          ? 6
-          : has(FRIDAY)
-            ? 5
-            : 1
+    const firstDay = info ? ((info.firstDay % 7) as DayOfWeekNumber) : firstDayIn(has)
     // Intl dropped `minimalDays` from the week info (browsers that had it still give it).
     return { firstDay, minimalDays: info?.minimalDays ?? (has(FOUR_DAYS) ? 4 : 1) }
   } catch {
@@ -502,22 +501,31 @@ export function isMatch(date: Date, matchers: Matcher | Matcher[] | undefined): 
     if (isFunction(matcher)) return matcher(date)
     if (matcher instanceof Date) return isSameDay(date, matcher)
     if (Array.isArray(matcher)) return matcher.some(day => isSameDay(date, day))
-    if (!isObject(matcher)) return false
-    if ('from' in matcher) return rangeIncludesDate(matcher as DateRange, date)
-    if ('dayOfWeek' in matcher) {
-      const days = (matcher as DayOfWeek).dayOfWeek
-      return Array.isArray(days) ? days.includes(date.getDay()) : days === date.getDay()
-    }
-    if ('before' in matcher && 'after' in matcher) {
-      const { before, after } = matcher as DateInterval
-      const isBefore = differenceInDays(before, date) > 0
-      const isAfter = differenceInDays(after, date) < 0
-      return differenceInDays(before, after) > 0 ? isAfter && isBefore : isBefore || isAfter
-    }
-    if ('after' in matcher) return differenceInDays(date, (matcher as DateAfter).after) > 0
-    if ('before' in matcher) return differenceInDays((matcher as DateBefore).before, date) > 0
-    return false
+    return isObject(matcher) && matchesObject(date, matcher)
   })
+}
+
+/** Whether `date` matches a matcher that is an object: a range, days of the week, or bounds. */
+function matchesObject(date: Date, matcher: Record<string, unknown>): boolean {
+  if ('from' in matcher) return rangeIncludesDate(matcher as unknown as DateRange, date)
+  if ('dayOfWeek' in matcher) {
+    const days = (matcher as unknown as DayOfWeek).dayOfWeek
+    return Array.isArray(days) ? days.includes(date.getDay()) : days === date.getDay()
+  }
+  if ('before' in matcher && 'after' in matcher) {
+    return matchesInterval(date, matcher as unknown as DateInterval)
+  }
+  if ('after' in matcher) return differenceInDays(date, (matcher as unknown as DateAfter).after) > 0
+  if ('before' in matcher) {
+    return differenceInDays((matcher as unknown as DateBefore).before, date) > 0
+  }
+  return false
+}
+
+function matchesInterval(date: Date, { before, after }: DateInterval): boolean {
+  const isBefore = differenceInDays(before, date) > 0
+  const isAfter = differenceInDays(after, date) < 0
+  return differenceInDays(before, after) > 0 ? isAfter && isBefore : isBefore || isAfter
 }
 
 /** Whether any day of a range matches `matchers`. */
@@ -534,6 +542,43 @@ export function rangeContainsMatch(
   return false
 }
 
+/** The range from one day to another, whichever comes first. */
+function rangeOf(day: Date, date: Date): DateRange {
+  return compareDays(date, day) < 0 ? { from: date, to: day } : { from: day, to: date }
+}
+
+/** The range a click makes, before its length is checked: see `addToRange`. */
+function clickedRange(
+  date: Date,
+  range: DateRange | undefined,
+  min: number,
+  required: boolean,
+): DateRange | undefined {
+  const from = range?.from
+  const to = range?.to
+  // A range with a least length does not start and end with one click.
+  const end = min > 0 ? undefined : date
+  if (from && to) return movedRange(date, { from, to }, end, required)
+  if (from && isSameDay(from, date)) return required ? { from, to: undefined } : undefined
+  const day = from || to
+  return day ? rangeOf(day, date) : { from: date, to: end }
+}
+
+/** The range that a click makes of a whole one: a click on an end moves it, or lets it go. */
+function movedRange(
+  date: Date,
+  { from, to }: { from: Date; to: Date },
+  end: Date | undefined,
+  required: boolean,
+): DateRange | undefined {
+  const isStart = isSameDay(from, date)
+  const isEnd = isSameDay(to, date)
+  if (isStart && isEnd) return required ? { from, to } : undefined
+  if (isStart) return { from, to: end }
+  if (isEnd) return { from: date, to: end }
+  return compareDays(date, from) < 0 ? { from: date, to } : { from, to: date }
+}
+
 /**
  * The range a click on `date` makes of `range`, as react-day-picker's `addToRange`: the first
  * click starts a range, the next ends it (or starts it earlier), and a click on an end moves it.
@@ -546,26 +591,10 @@ export function addToRange(
   max = 0,
   required = false,
 ): DateRange | undefined {
-  const { from, to } = range ?? { from: undefined, to: undefined }
-  let next: DateRange | undefined
-  if (!from && !to) {
-    next = { from: date, to: min > 0 ? undefined : date }
-  } else if (from && !to) {
-    if (isSameDay(from, date)) next = required ? { from, to: undefined } : undefined
-    else if (compareDays(date, from) < 0) next = { from: date, to: from }
-    else next = { from, to: date }
-  } else if (from && to) {
-    if (isSameDay(from, date) && isSameDay(to, date)) next = required ? { from, to } : undefined
-    else if (isSameDay(from, date)) next = { from, to: min > 0 ? undefined : date }
-    else if (isSameDay(to, date)) next = { from: date, to: min > 0 ? undefined : date }
-    else if (compareDays(date, from) < 0) next = { from: date, to }
-    else next = { from, to: date }
-  } else if (to) {
-    next = compareDays(date, to) < 0 ? { from: date, to } : { from: to, to: date }
-  }
+  const next = clickedRange(date, range, min, required)
   if (next?.from && next.to) {
     const days = differenceInDays(next.to, next.from)
-    if ((max > 0 && days > max) || (min > 1 && days < min)) next = { from: date, to: undefined }
+    if ((max > 0 && days > max) || (min > 1 && days < min)) return { from: date, to: undefined }
   }
   return next
 }
@@ -607,25 +636,42 @@ export function calendarLocale(
   const key = `${locale ?? ''}|${calendar ?? ''}|${numerals ?? ''}`
   const cached = locales.get(key)
   if (cached) return cached
-  let base: Intl.Locale
+  const base = baseLocale(locale)
+  const value = localeFor(taggedLocale(base, calendar, numerals), base.language)
+  locales.set(key, value)
+  return value
+}
+
+/** The locale of a tag, or `en-US` for one that is no locale. */
+function baseLocale(locale = 'en-US'): Intl.Locale {
   try {
-    base = new Intl.Locale(locale ?? 'en-US')
+    return new Intl.Locale(locale)
   } catch {
-    base = new Intl.Locale('en-US')
+    return new Intl.Locale('en-US')
   }
-  let tag: string
+}
+
+/** The tag of a locale with a calendar and digits, or its own tag where Intl refuses them. */
+function taggedLocale(
+  base: Intl.Locale,
+  calendar: string | undefined,
+  numerals: string | undefined,
+): string {
   try {
-    tag = new Intl.Locale(base.toString(), {
+    return new Intl.Locale(base.toString(), {
       calendar: calendar ?? base.calendar ?? 'gregory',
       numberingSystem: numerals ?? base.numberingSystem ?? 'latn',
     }).toString()
   } catch {
-    tag = base.toString()
+    return base.toString()
   }
+}
+
+function localeFor(tag: string, language: string): CalendarLocale {
   const resolved = new Intl.DateTimeFormat(tag).resolvedOptions()
-  const value: CalendarLocale = {
+  return {
     tag,
-    language: base.language,
+    language,
     calendar: resolved.calendar,
     numerals: resolved.numberingSystem,
     format(date, options) {
@@ -646,6 +692,4 @@ export function calendarLocale(
       return format.format(number)
     },
   }
-  locales.set(key, value)
-  return value
 }

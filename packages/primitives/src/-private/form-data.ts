@@ -42,6 +42,72 @@ function getSelectValue(field: HTMLSelectElement): string | null | Array<string>
   return value
 }
 
+/** The value of a number, or null for a field that holds none. */
+function numberOrNull(field: HTMLInputElement): number | null {
+  return Number.isNaN(field.valueAsNumber) ? null : field.valueAsNumber
+}
+
+function getFileValue(field: HTMLInputElement): File | null | File[] {
+  if (field.multiple) return [...(field.files ?? [])]
+  return field.files?.[0] ?? null
+}
+
+/** The value of the radio that is checked, of those with the field's name. */
+function getRadioValue(field: HTMLInputElement, related: HTMLInputElement[]): NativeFormValue {
+  const radio = related.length > 1 ? related.find(item => item.checked) : field
+  return radio ? getRadioCheckboxValue(radio) : null
+}
+
+/** The value of a checkbox, or a list of the checked ones where several have its name. */
+function getCheckboxValue(field: HTMLInputElement, related: HTMLInputElement[]): NativeFormValue {
+  return related.length > 1
+    ? related.filter(box => box.checked).map(getRadioCheckboxValue)
+    : getRadioCheckboxValue(field)
+}
+
+/** The value of an `<input>`. A type that is not converted keeps `text`, what `FormData` has. */
+function getInputValue(
+  field: HTMLInputElement,
+  related: HTMLInputElement[],
+  text: NativeFormData[string],
+): NativeFormData[string] {
+  switch (field.type) {
+    case 'number':
+    case 'range':
+      return numberOrNull(field)
+    case 'date':
+      return field.valueAsDate
+    case 'datetime-local': {
+      const time = numberOrNull(field)
+      return time === null ? null : new Date(time)
+    }
+    case 'checkbox':
+      return getCheckboxValue(field, related)
+    case 'radio':
+      return getRadioValue(field, related)
+    case 'file':
+      return getFileValue(field)
+    default:
+      return text
+  }
+}
+
+/** What a field gives: a select and an input by their type, and each other one its text. */
+function convert(
+  form: HTMLFormElement,
+  field: Element,
+  name: string,
+  text: NativeFormData[string],
+): NativeFormData[string] {
+  if (field instanceof HTMLSelectElement) return getSelectValue(field)
+  if (!(field instanceof HTMLInputElement)) return text
+  const related = [...form.elements].filter(
+    (element): element is HTMLInputElement =>
+      element instanceof HTMLInputElement && element.name === name,
+  )
+  return getInputValue(field, related, text)
+}
+
 /**
  * The data of the form that is `event.currentTarget`: each named field's value, converted as
  * form-data-utils converts it (numbers, dates, checkboxes, radios, selects and files), with a
@@ -67,53 +133,10 @@ export function dataFrom(event: {
       continue
     }
 
-    if (!(name in data)) data[name] = null
+    // Not `in`, which finds the names every object inherits, such as `constructor`.
+    if (!Object.hasOwn(data, name)) data[name] = null
 
-    if (field instanceof HTMLSelectElement) {
-      data[name] = getSelectValue(field)
-      continue
-    }
-
-    if (!(field instanceof HTMLInputElement)) continue
-
-    const related = [...form.elements].filter(
-      (element): element is HTMLInputElement =>
-        element instanceof HTMLInputElement && element.name === name,
-    )
-    const several = related.length > 1
-
-    switch (field.type) {
-      case 'number':
-      case 'range':
-        data[name] = Number.isNaN(field.valueAsNumber) ? null : field.valueAsNumber
-        break
-      case 'date':
-        data[name] = field.valueAsDate
-        break
-      case 'datetime-local':
-        data[name] = Number.isNaN(field.valueAsNumber) ? null : new Date(field.valueAsNumber)
-        break
-      case 'checkbox':
-        data[name] = several
-          ? related.filter(box => box.checked).map(getRadioCheckboxValue)
-          : getRadioCheckboxValue(field)
-        break
-      case 'radio': {
-        const radio = several ? related.find(item => item.checked) : field
-        data[name] = radio ? getRadioCheckboxValue(radio) : null
-        break
-      }
-      case 'file':
-        data[name] =
-          field.files && field.files.length > 0
-            ? field.multiple
-              ? [...field.files]
-              : (field.files[0] ?? null)
-            : field.multiple
-              ? []
-              : null
-        break
-    }
+    data[name] = convert(form, field, name, data[name])
   }
   return data
 }

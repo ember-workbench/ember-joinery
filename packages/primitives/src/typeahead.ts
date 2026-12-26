@@ -111,6 +111,12 @@ function isDisabledItem(element: HTMLElement): boolean {
   return element.getAttribute('aria-disabled') === 'true' || element.hasAttribute('data-disabled')
 }
 
+function enabledItems(container: HTMLElement): HTMLElement[] {
+  return focusable
+    .findAll({ container, includeProgrammaticallyFocusable: true })
+    .filter(item => !isDisabledItem(item))
+}
+
 interface TypeaheadSignature {
   Element: HTMLElement
   Args: {
@@ -184,15 +190,13 @@ export class typeahead extends Modifier<TypeaheadSignature> {
     const named = this.#named
     const search = this.#typeahead
     if (named.disabled || !search || !isTypeaheadKey(event)) return
-    if (event.key === ' ' && search.isTyping) event.preventDefault()
-    // A space on its own starts no search: it presses the focused item.
-    if (event.key === ' ' && !search.isTyping) return
+    if (event.key === ' ') {
+      // A space on its own starts no search: it presses the focused item.
+      if (!search.isTyping) return
+      event.preventDefault()
+    }
 
-    const items =
-      named.items?.() ??
-      focusable
-        .findAll({ container: element, includeProgrammaticallyFocusable: true })
-        .filter(item => !isDisabledItem(item))
+    const items = named.items?.() ?? enabledItems(element)
     const active = document.activeElement
     const current = items.find(item => item === active || item.contains(active))
     const textOf = named.textValue ?? textContentOf

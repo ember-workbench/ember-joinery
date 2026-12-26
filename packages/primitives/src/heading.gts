@@ -94,6 +94,10 @@ function nearestAncestor(node: Node, matches: (element: Element) => boolean): El
 
 const boundaryOrRoot = (element: Element) => isBoundary(element) || isRoot(element)
 
+/** The boundary or the root above a boundary, or nothing above a root. */
+const nextBoundary = (node: Node) =>
+  isElement(node) && !isRoot(node) ? nearestAncestor(node, boundaryOrRoot) : undefined
+
 /**
  * The level for a heading at `node`. From the boundary around it, the search goes up the
  * document; the first heading before it, between that boundary and the next one up, is its
@@ -114,8 +118,7 @@ function levelOf(node: Text): HeadingLevel {
     if (level) return Math.min(level + 1, 6) as HeadingLevel
 
     if (current === stopAt) {
-      if (!isElement(current) || isRoot(current)) break
-      stopAt = nearestAncestor(current, boundaryOrRoot)
+      stopAt = nextBoundary(current)
       if (!stopAt) break
     }
 
