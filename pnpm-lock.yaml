@@ -93,7 +93,7 @@ importers:
         version: 7.29.13
       '@ember-formwright/ember':
         specifier: ^4.2.0
-        version: 4.4.0(@babel/core@7.29.13)(@glimmer/component@2.2.1)(@switchyard-ts/graph@0.5.0(@switchyard-ts/core@0.5.0(@real-enums/core@2.3.0)))(ember-resources@7.1.0(@glimmer/component@2.2.1)(@glint/template@1.11.1))(ember-source@7.3.1(@glimmer/component@2.2.1))
+        version: 4.4.0(@babel/core@7.29.13)(@glimmer/component@2.2.1)(@switchyard-ts/graph@0.5.0(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0)))(ember-resources@7.1.0(@glimmer/component@2.2.1)(@glint/template@1.11.1))(ember-source@7.3.1(@glimmer/component@2.2.1))
       '@ember-formwright/test-support':
         specifier: ^4.2.0
         version: 4.4.0(@babel/core@7.29.13)(@babel/plugin-proposal-decorators@7.29.7(@babel/core@7.29.13))(@babel/plugin-transform-class-static-block@7.29.7(@babel/core@7.29.13))(@babel/plugin-transform-typescript@7.29.9(@babel/core@7.29.13))(@ember/test-helpers@5.8.0(@babel/core@7.29.13))(typescript@6.0.3)
@@ -193,6 +193,9 @@ importers:
       '@harnessed-ts/should':
         specifier: ^0.11.0
         version: 0.11.0(@babel/core@7.29.13)(@babel/plugin-proposal-decorators@7.29.7(@babel/core@7.29.13))(@babel/plugin-transform-class-static-block@7.29.7(@babel/core@7.29.13))(@babel/plugin-transform-typescript@7.29.9(@babel/core@7.29.13))(typescript@6.0.3)
+      '@real-enums/core':
+        specifier: ^2.3.0
+        version: 2.3.0
       '@rollup/plugin-babel':
         specifier: ^7.1.0
         version: 7.1.0(@babel/core@7.29.13)(rollup@4.68.0)
@@ -214,6 +217,12 @@ importers:
       '@sindresorhus/is':
         specifier: ^8.1.0
         version: 8.1.0
+      '@switchyard-ts/core':
+        specifier: ^0.8.0
+        version: 0.8.0(@real-enums/core@2.3.0)
+      '@switchyard-ts/ember':
+        specifier: ^0.8.0
+        version: 0.8.0(@babel/core@7.29.13)(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0))(@switchyard-ts/graph@0.5.0(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0)))(ember-resources@7.1.0(@glimmer/component@2.2.1)(@glint/template@1.11.1))(ember-source@7.3.1(@glimmer/component@2.2.1))
       '@tailwindcss/vite':
         specifier: ^4.3.5
         version: 4.3.5(vite@8.3.6(@types/node@26.6.6)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
@@ -346,6 +355,15 @@ importers:
       '@ember-joinery/tiptap':
         specifier: workspace:*
         version: link:../../packages/tiptap
+      '@real-enums/core':
+        specifier: ^2.3.0
+        version: 2.3.0
+      '@switchyard-ts/core':
+        specifier: ^0.8.0
+        version: 0.8.0(@real-enums/core@2.3.0)
+      '@switchyard-ts/ember':
+        specifier: ^0.8.0
+        version: 0.8.0(@babel/core@7.29.13)(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0))(@switchyard-ts/graph@0.5.0(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0)))(ember-resources@7.1.0(@glimmer/component@2.2.1)(@glint/template@1.11.1))(ember-source@7.3.1(@glimmer/component@2.2.1))
       '@tiptap/core':
         specifier: ^3.32.1
         version: 3.32.1(@tiptap/pm@3.32.1)
@@ -473,6 +491,15 @@ importers:
       '@ember-joinery/test-support':
         specifier: workspace:*
         version: link:../../packages/test-support
+      '@real-enums/core':
+        specifier: ^2.3.0
+        version: 2.3.0
+      '@switchyard-ts/core':
+        specifier: ^0.8.0
+        version: 0.8.0(@real-enums/core@2.3.0)
+      '@switchyard-ts/ember':
+        specifier: ^0.8.0
+        version: 0.8.0(@babel/core@7.29.13)(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0))(@switchyard-ts/graph@0.5.0(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0)))(ember-resources@7.1.0(@glimmer/component@2.2.1)(@glint/template@1.11.1))(ember-source@7.3.1(@glimmer/component@2.2.1))
       lucide:
         specifier: ^0.474.0
         version: 0.474.0
@@ -575,13 +602,22 @@ importers:
     dependencies:
       '@ember-formwright/ember':
         specifier: ^4.2.0
-        version: 4.4.0(@babel/core@7.29.13)(@glimmer/component@2.2.1)(@switchyard-ts/graph@0.5.0(@switchyard-ts/core@0.5.0(@real-enums/core@2.3.0)))(ember-resources@7.1.0(@glimmer/component@2.2.1)(@glint/template@1.11.1))(ember-source@7.3.1(@glimmer/component@2.2.1))
+        version: 4.4.0(@babel/core@7.29.13)(@glimmer/component@2.2.1)(@switchyard-ts/graph@0.5.0(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0)))(ember-resources@7.1.0(@glimmer/component@2.2.1)(@glint/template@1.11.1))(ember-source@7.3.1(@glimmer/component@2.2.1))
       '@ember-joinery/ember':
         specifier: workspace:*
         version: link:../../packages/ember
       '@ember-joinery/formwright':
         specifier: workspace:*
         version: link:../../packages/formwright
+      '@real-enums/core':
+        specifier: ^2.3.0
+        version: 2.3.0
+      '@switchyard-ts/core':
+        specifier: ^0.8.0
+        version: 0.8.0(@real-enums/core@2.3.0)
+      '@switchyard-ts/ember':
+        specifier: ^0.8.0
+        version: 0.8.0(@babel/core@7.29.13)(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0))(@switchyard-ts/graph@0.5.0(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0)))(ember-resources@7.1.0(@glimmer/component@2.2.1)(@glint/template@1.11.1))(ember-source@7.3.1(@glimmer/component@2.2.1))
     devDependencies:
       '@babel/core':
         specifier: ^7.29.7
@@ -688,6 +724,15 @@ importers:
       '@ember-joinery/test-support':
         specifier: workspace:*
         version: link:../../packages/test-support
+      '@real-enums/core':
+        specifier: ^2.3.0
+        version: 2.3.0
+      '@switchyard-ts/core':
+        specifier: ^0.8.0
+        version: 0.8.0(@real-enums/core@2.3.0)
+      '@switchyard-ts/ember':
+        specifier: ^0.8.0
+        version: 0.8.0(@babel/core@7.29.13)(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0))(@switchyard-ts/graph@0.5.0(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0)))(ember-resources@7.1.0(@glimmer/component@2.2.1)(@glint/template@1.11.1))(ember-source@7.3.1(@glimmer/component@2.2.1))
       lucide:
         specifier: ^0.474.0
         version: 0.474.0
@@ -797,6 +842,15 @@ importers:
       '@ember-joinery/test-support':
         specifier: workspace:*
         version: link:../../packages/test-support
+      '@real-enums/core':
+        specifier: ^2.3.0
+        version: 2.3.0
+      '@switchyard-ts/core':
+        specifier: ^0.8.0
+        version: 0.8.0(@real-enums/core@2.3.0)
+      '@switchyard-ts/ember':
+        specifier: ^0.8.0
+        version: 0.8.0(@babel/core@7.29.13)(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0))(@switchyard-ts/graph@0.5.0(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0)))(ember-resources@7.1.0(@glimmer/component@2.2.1)(@glint/template@1.11.1))(ember-source@7.3.1(@glimmer/component@2.2.1))
       lucide:
         specifier: ^0.474.0
         version: 0.474.0
@@ -930,6 +984,15 @@ importers:
       '@ember-joinery/tiptap':
         specifier: workspace:*
         version: link:../../packages/tiptap
+      '@real-enums/core':
+        specifier: ^2.3.0
+        version: 2.3.0
+      '@switchyard-ts/core':
+        specifier: ^0.8.0
+        version: 0.8.0(@real-enums/core@2.3.0)
+      '@switchyard-ts/ember':
+        specifier: ^0.8.0
+        version: 0.8.0(@babel/core@7.29.13)(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0))(@switchyard-ts/graph@0.5.0(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0)))(ember-resources@7.1.0(@glimmer/component@2.2.1)(@glint/template@1.11.1))(ember-source@7.3.1(@glimmer/component@2.2.1))
       '@tiptap/core':
         specifier: ^3.32.1
         version: 3.32.1(@tiptap/pm@3.32.1)
@@ -1100,6 +1163,12 @@ importers:
       '@rollup/plugin-babel':
         specifier: ^7.1.0
         version: 7.1.0(@babel/core@7.29.13)(rollup@4.68.0)
+      '@switchyard-ts/core':
+        specifier: ^0.8.0
+        version: 0.8.0(@real-enums/core@2.3.0)
+      '@switchyard-ts/ember':
+        specifier: ^0.8.0
+        version: 0.8.0(@babel/core@7.29.13)(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0))(@switchyard-ts/graph@0.5.0(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0)))(ember-resources@7.1.0(@glimmer/component@2.2.1)(@glint/template@1.11.1))(ember-source@7.3.1(@glimmer/component@2.2.1))
       babel-plugin-ember-template-compilation:
         specifier: ^4.0.1
         version: 4.0.1
@@ -1182,6 +1251,12 @@ importers:
       '@rollup/plugin-babel':
         specifier: ^7.1.0
         version: 7.1.0(@babel/core@7.29.13)(rollup@4.68.0)
+      '@switchyard-ts/core':
+        specifier: ^0.8.0
+        version: 0.8.0(@real-enums/core@2.3.0)
+      '@switchyard-ts/ember':
+        specifier: ^0.8.0
+        version: 0.8.0(@babel/core@7.29.13)(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0))(@switchyard-ts/graph@0.5.0(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0)))(ember-resources@7.1.0(@glimmer/component@2.2.1)(@glint/template@1.11.1))(ember-source@7.3.1(@glimmer/component@2.2.1))
       babel-plugin-ember-template-compilation:
         specifier: ^4.0.1
         version: 4.0.1
@@ -1258,6 +1333,12 @@ importers:
       '@rollup/plugin-babel':
         specifier: ^7.1.0
         version: 7.1.0(@babel/core@7.29.13)(rollup@4.68.0)
+      '@switchyard-ts/core':
+        specifier: ^0.8.0
+        version: 0.8.0(@real-enums/core@2.3.0)
+      '@switchyard-ts/ember':
+        specifier: ^0.8.0
+        version: 0.8.0(@babel/core@7.29.13)(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0))(@switchyard-ts/graph@0.5.0(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0)))(ember-resources@7.1.0(@glimmer/component@2.2.1)(@glint/template@1.11.1))(ember-source@7.3.1(@glimmer/component@2.2.1))
       '@types/d3-scale':
         specifier: ^4.0.9
         version: 4.0.9
@@ -1300,12 +1381,6 @@ importers:
       '@sindresorhus/is':
         specifier: ^8.1.0
         version: 8.1.0
-      '@switchyard-ts/core':
-        specifier: '>=0.3.0 <0.9.0'
-        version: 0.8.0(@real-enums/core@2.3.0)
-      '@switchyard-ts/ember':
-        specifier: '>=0.3.0 <0.9.0'
-        version: 0.8.0(@babel/core@7.29.13)(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0))(@switchyard-ts/graph@0.5.0(@switchyard-ts/core@0.5.0(@real-enums/core@2.3.0)))(ember-resources@7.1.0(@glimmer/component@2.2.1)(@glint/template@1.11.1))(ember-source@7.3.1(@glimmer/component@2.2.1))
       decorator-transforms:
         specifier: ^2.4.0
         version: 2.4.0(@babel/core@7.29.13)
@@ -1358,6 +1433,12 @@ importers:
       '@rollup/plugin-babel':
         specifier: ^7.1.0
         version: 7.1.0(@babel/core@7.29.13)(rollup@4.68.0)
+      '@switchyard-ts/core':
+        specifier: ^0.8.0
+        version: 0.8.0(@real-enums/core@2.3.0)
+      '@switchyard-ts/ember':
+        specifier: ^0.8.0
+        version: 0.8.0(@babel/core@7.29.13)(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0))(@switchyard-ts/graph@0.5.0(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0)))(ember-resources@7.1.0(@glimmer/component@2.2.1)(@glint/template@1.11.1))(ember-source@7.3.1(@glimmer/component@2.2.1))
       babel-plugin-ember-template-compilation:
         specifier: ^4.0.1
         version: 4.0.1
@@ -1440,6 +1521,12 @@ importers:
       '@rollup/plugin-babel':
         specifier: ^7.1.0
         version: 7.1.0(@babel/core@7.29.13)(rollup@4.68.0)
+      '@switchyard-ts/core':
+        specifier: ^0.8.0
+        version: 0.8.0(@real-enums/core@2.3.0)
+      '@switchyard-ts/ember':
+        specifier: ^0.8.0
+        version: 0.8.0(@babel/core@7.29.13)(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0))(@switchyard-ts/graph@0.5.0(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0)))(ember-resources@7.1.0(@glimmer/component@2.2.1)(@glint/template@1.11.1))(ember-source@7.3.1(@glimmer/component@2.2.1))
       babel-plugin-ember-template-compilation:
         specifier: ^4.0.1
         version: 4.0.1
@@ -1501,6 +1588,12 @@ importers:
       '@rollup/plugin-babel':
         specifier: ^7.1.0
         version: 7.1.0(@babel/core@7.29.13)(rollup@4.68.0)
+      '@switchyard-ts/core':
+        specifier: ^0.8.0
+        version: 0.8.0(@real-enums/core@2.3.0)
+      '@switchyard-ts/ember':
+        specifier: ^0.8.0
+        version: 0.8.0(@babel/core@7.29.13)(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0))(@switchyard-ts/graph@0.5.0(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0)))(ember-resources@7.1.0(@glimmer/component@2.2.1)(@glint/template@1.11.1))(ember-source@7.3.1(@glimmer/component@2.2.1))
       '@tailwindcss/cli':
         specifier: ^4.3.5
         version: 4.3.5
@@ -1537,12 +1630,6 @@ importers:
       '@sindresorhus/is':
         specifier: ^8.1.0
         version: 8.1.0
-      '@switchyard-ts/core':
-        specifier: '>=0.3.0 <0.9.0'
-        version: 0.8.0(@real-enums/core@2.3.0)
-      '@switchyard-ts/ember':
-        specifier: '>=0.3.0 <0.9.0'
-        version: 0.8.0(@babel/core@7.29.13)(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0))(@switchyard-ts/graph@0.5.0(@switchyard-ts/core@0.5.0(@real-enums/core@2.3.0)))(ember-resources@7.1.0(@glimmer/component@2.2.1)(@glint/template@1.11.1))(ember-source@7.3.1(@glimmer/component@2.2.1))
       decorator-transforms:
         specifier: ^2.4.0
         version: 2.4.0(@babel/core@7.29.13)
@@ -1595,6 +1682,12 @@ importers:
       '@rollup/plugin-babel':
         specifier: ^7.1.0
         version: 7.1.0(@babel/core@7.29.13)(rollup@4.68.0)
+      '@switchyard-ts/core':
+        specifier: ^0.8.0
+        version: 0.8.0(@real-enums/core@2.3.0)
+      '@switchyard-ts/ember':
+        specifier: ^0.8.0
+        version: 0.8.0(@babel/core@7.29.13)(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0))(@switchyard-ts/graph@0.5.0(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0)))(ember-resources@7.1.0(@glimmer/component@2.2.1)(@glint/template@1.11.1))(ember-source@7.3.1(@glimmer/component@2.2.1))
       babel-plugin-ember-template-compilation:
         specifier: ^4.0.1
         version: 4.0.1
@@ -1643,7 +1736,7 @@ importers:
         version: 7.29.13
       '@ember-formwright/ember':
         specifier: ^4.2.0
-        version: 4.4.0(@babel/core@7.29.13)(@glimmer/component@2.2.1)(@switchyard-ts/graph@0.5.0(@switchyard-ts/core@0.5.0(@real-enums/core@2.3.0)))(ember-resources@7.1.0(@glimmer/component@2.2.1)(@glint/template@1.11.1))(ember-source@7.3.1(@glimmer/component@2.2.1))
+        version: 4.4.0(@babel/core@7.29.13)(@glimmer/component@2.2.1)(@switchyard-ts/graph@0.5.0(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0)))(ember-resources@7.1.0(@glimmer/component@2.2.1)(@glint/template@1.11.1))(ember-source@7.3.1(@glimmer/component@2.2.1))
       '@ember-formwright/test-support':
         specifier: ^4.2.0
         version: 4.4.0(@babel/core@7.29.13)(@babel/plugin-proposal-decorators@7.29.7(@babel/core@7.29.13))(@babel/plugin-transform-class-static-block@7.29.7(@babel/core@7.29.13))(@babel/plugin-transform-typescript@7.29.9(@babel/core@7.29.13))(@ember/test-helpers@5.8.0(@babel/core@7.29.13))(typescript@6.0.3)
@@ -1677,6 +1770,12 @@ importers:
       '@rollup/plugin-babel':
         specifier: ^7.1.0
         version: 7.1.0(@babel/core@7.29.13)(rollup@4.68.0)
+      '@switchyard-ts/core':
+        specifier: ^0.8.0
+        version: 0.8.0(@real-enums/core@2.3.0)
+      '@switchyard-ts/ember':
+        specifier: ^0.8.0
+        version: 0.8.0(@babel/core@7.29.13)(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0))(@switchyard-ts/graph@0.5.0(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0)))(ember-resources@7.1.0(@glimmer/component@2.2.1)(@glint/template@1.11.1))(ember-source@7.3.1(@glimmer/component@2.2.1))
       babel-plugin-ember-template-compilation:
         specifier: ^4.0.1
         version: 4.0.1
@@ -1762,6 +1861,12 @@ importers:
       '@rollup/plugin-babel':
         specifier: ^7.1.0
         version: 7.1.0(@babel/core@7.29.13)(rollup@4.68.0)
+      '@switchyard-ts/core':
+        specifier: ^0.8.0
+        version: 0.8.0(@real-enums/core@2.3.0)
+      '@switchyard-ts/ember':
+        specifier: ^0.8.0
+        version: 0.8.0(@babel/core@7.29.13)(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0))(@switchyard-ts/graph@0.5.0(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0)))(ember-resources@7.1.0(@glimmer/component@2.2.1)(@glint/template@1.11.1))(ember-source@7.3.1(@glimmer/component@2.2.1))
       babel-plugin-ember-template-compilation:
         specifier: ^4.0.1
         version: 4.0.1
@@ -1792,12 +1897,6 @@ importers:
       '@sindresorhus/is':
         specifier: ^8.1.0
         version: 8.1.0
-      '@switchyard-ts/core':
-        specifier: '>=0.3.0 <0.9.0'
-        version: 0.8.0(@real-enums/core@2.3.0)
-      '@switchyard-ts/ember':
-        specifier: '>=0.3.0 <0.9.0'
-        version: 0.8.0(@babel/core@7.29.13)(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0))(@switchyard-ts/graph@0.5.0(@switchyard-ts/core@0.5.0(@real-enums/core@2.3.0)))(ember-resources@7.1.0(@glimmer/component@2.2.1)(@glint/template@1.11.1))(ember-source@7.3.1(@glimmer/component@2.2.1))
       decorator-transforms:
         specifier: ^2.4.0
         version: 2.4.0(@babel/core@7.29.13)
@@ -1850,6 +1949,12 @@ importers:
       '@rollup/plugin-babel':
         specifier: ^7.1.0
         version: 7.1.0(@babel/core@7.29.13)(rollup@4.68.0)
+      '@switchyard-ts/core':
+        specifier: ^0.8.0
+        version: 0.8.0(@real-enums/core@2.3.0)
+      '@switchyard-ts/ember':
+        specifier: ^0.8.0
+        version: 0.8.0(@babel/core@7.29.13)(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0))(@switchyard-ts/graph@0.5.0(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0)))(ember-resources@7.1.0(@glimmer/component@2.2.1)(@glint/template@1.11.1))(ember-source@7.3.1(@glimmer/component@2.2.1))
       babel-plugin-ember-template-compilation:
         specifier: ^4.0.1
         version: 4.0.1
@@ -1886,12 +1991,6 @@ importers:
       '@sindresorhus/is':
         specifier: ^8.1.0
         version: 8.1.0
-      '@switchyard-ts/core':
-        specifier: '>=0.3.0 <0.9.0'
-        version: 0.8.0(@real-enums/core@2.3.0)
-      '@switchyard-ts/ember':
-        specifier: '>=0.3.0 <0.9.0'
-        version: 0.8.0(@babel/core@7.29.13)(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0))(@switchyard-ts/graph@0.5.0(@switchyard-ts/core@0.5.0(@real-enums/core@2.3.0)))(ember-resources@7.1.0(@glimmer/component@2.2.1)(@glint/template@1.11.1))(ember-source@7.3.1(@glimmer/component@2.2.1))
       decorator-transforms:
         specifier: ^2.4.0
         version: 2.4.0(@babel/core@7.29.13)
@@ -1929,6 +2028,12 @@ importers:
       '@rollup/plugin-babel':
         specifier: ^7.1.0
         version: 7.1.0(@babel/core@7.29.13)(rollup@4.68.0)
+      '@switchyard-ts/core':
+        specifier: ^0.8.0
+        version: 0.8.0(@real-enums/core@2.3.0)
+      '@switchyard-ts/ember':
+        specifier: ^0.8.0
+        version: 0.8.0(@babel/core@7.29.13)(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0))(@switchyard-ts/graph@0.5.0(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0)))(ember-resources@7.1.0(@glimmer/component@2.2.1)(@glint/template@1.11.1))(ember-source@7.3.1(@glimmer/component@2.2.1))
       babel-plugin-ember-template-compilation:
         specifier: ^4.0.1
         version: 4.0.1
@@ -1999,6 +2104,12 @@ importers:
       '@rollup/plugin-babel':
         specifier: ^7.1.0
         version: 7.1.0(@babel/core@7.29.13)(rollup@4.68.0)
+      '@switchyard-ts/core':
+        specifier: ^0.8.0
+        version: 0.8.0(@real-enums/core@2.3.0)
+      '@switchyard-ts/ember':
+        specifier: ^0.8.0
+        version: 0.8.0(@babel/core@7.29.13)(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0))(@switchyard-ts/graph@0.5.0(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0)))(ember-resources@7.1.0(@glimmer/component@2.2.1)(@glint/template@1.11.1))(ember-source@7.3.1(@glimmer/component@2.2.1))
       '@types/three':
         specifier: ^0.187.0
         version: 0.187.0
@@ -2114,6 +2225,12 @@ importers:
       '@rollup/plugin-babel':
         specifier: ^7.1.0
         version: 7.1.0(@babel/core@7.29.13)(rollup@4.68.0)
+      '@switchyard-ts/core':
+        specifier: ^0.8.0
+        version: 0.8.0(@real-enums/core@2.3.0)
+      '@switchyard-ts/ember':
+        specifier: ^0.8.0
+        version: 0.8.0(@babel/core@7.29.13)(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0))(@switchyard-ts/graph@0.5.0(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0)))(ember-resources@7.1.0(@glimmer/component@2.2.1)(@glint/template@1.11.1))(ember-source@7.3.1(@glimmer/component@2.2.1))
       '@tiptap/core':
         specifier: ^3.32.1
         version: 3.32.1(@tiptap/pm@3.32.1)
@@ -2152,7 +2269,7 @@ importers:
         version: 7.29.13
       '@ember-formwright/ember':
         specifier: ^4.2.0
-        version: 4.4.0(@babel/core@7.29.13)(@glimmer/component@2.2.1)(@switchyard-ts/graph@0.5.0(@switchyard-ts/core@0.5.0(@real-enums/core@2.3.0)))(ember-resources@7.1.0(@glimmer/component@2.2.1)(@glint/template@1.11.1))(ember-source@7.3.1(@glimmer/component@2.2.1))
+        version: 4.4.0(@babel/core@7.29.13)(@glimmer/component@2.2.1)(@switchyard-ts/graph@0.5.0(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0)))(ember-resources@7.1.0(@glimmer/component@2.2.1)(@glint/template@1.11.1))(ember-source@7.3.1(@glimmer/component@2.2.1))
       '@ember-formwright/test-support':
         specifier: ^4.2.0
         version: 4.4.0(@babel/core@7.29.13)(@babel/plugin-proposal-decorators@7.29.7(@babel/core@7.29.13))(@babel/plugin-transform-class-static-block@7.29.7(@babel/core@7.29.13))(@babel/plugin-transform-typescript@7.29.9(@babel/core@7.29.13))(@ember/test-helpers@5.8.0(@babel/core@7.29.13))(typescript@6.0.3)
@@ -2261,12 +2378,21 @@ importers:
       '@jig-ts/vite':
         specifier: ^0.2.0
         version: 0.2.0(vite@8.3.6(@types/node@26.6.6)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
+      '@real-enums/core':
+        specifier: ^2.3.0
+        version: 2.3.0
       '@rollup/plugin-babel':
         specifier: ^7.1.0
         version: 7.1.0(@babel/core@7.29.13)(rollup@4.68.0)
       '@sindresorhus/is':
         specifier: ^8.1.0
         version: 8.1.0
+      '@switchyard-ts/core':
+        specifier: ^0.8.0
+        version: 0.8.0(@real-enums/core@2.3.0)
+      '@switchyard-ts/ember':
+        specifier: ^0.8.0
+        version: 0.8.0(@babel/core@7.29.13)(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0))(@switchyard-ts/graph@0.5.0(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0)))(ember-resources@7.1.0(@glimmer/component@2.2.1)(@glint/template@1.11.1))(ember-source@7.3.1(@glimmer/component@2.2.1))
       '@tailwindcss/vite':
         specifier: ^4.3.5
         version: 4.3.5(vite@8.3.6(@types/node@26.6.6)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
@@ -11026,7 +11152,7 @@ snapshots:
     transitivePeerDependencies:
       - '@babel/core'
 
-  '@ember-formwright/ember@4.4.0(@babel/core@7.29.13)(@glimmer/component@2.2.1)(@switchyard-ts/graph@0.5.0(@switchyard-ts/core@0.5.0(@real-enums/core@2.3.0)))(ember-resources@7.1.0(@glimmer/component@2.2.1)(@glint/template@1.11.1))(ember-source@7.3.1(@glimmer/component@2.2.1))':
+  '@ember-formwright/ember@4.4.0(@babel/core@7.29.13)(@glimmer/component@2.2.1)(@switchyard-ts/graph@0.5.0(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0)))(ember-resources@7.1.0(@glimmer/component@2.2.1)(@glint/template@1.11.1))(ember-source@7.3.1(@glimmer/component@2.2.1))':
     dependencies:
       '@ember/test-waiters': 4.1.2
       '@embroider/addon-shim': 1.11.0
@@ -11035,7 +11161,7 @@ snapshots:
       '@sindresorhus/is': 8.1.0
       '@standard-schema/spec': 1.1.0
       '@switchyard-ts/core': 0.8.0(@real-enums/core@2.3.0)
-      '@switchyard-ts/ember': 0.8.0(@babel/core@7.29.13)(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0))(@switchyard-ts/graph@0.5.0(@switchyard-ts/core@0.5.0(@real-enums/core@2.3.0)))(ember-resources@7.1.0(@glimmer/component@2.2.1)(@glint/template@1.11.1))(ember-source@7.3.1(@glimmer/component@2.2.1))
+      '@switchyard-ts/ember': 0.8.0(@babel/core@7.29.13)(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0))(@switchyard-ts/graph@0.5.0(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0)))(ember-resources@7.1.0(@glimmer/component@2.2.1)(@glint/template@1.11.1))(ember-source@7.3.1(@glimmer/component@2.2.1))
       decorator-transforms: 2.4.0(@babel/core@7.29.13)
       ember-modifier: 4.3.0(@babel/core@7.29.13)
       ember-source: 7.3.1(@glimmer/component@2.2.1)
@@ -11748,7 +11874,7 @@ snapshots:
       '@jig-ts/core': 0.2.0
       '@switchyard-ts/core': 0.5.0(@real-enums/core@2.3.0)
       '@switchyard-ts/ember': 0.5.0(@babel/core@7.29.13)(@switchyard-ts/core@0.5.0(@real-enums/core@2.3.0))(@switchyard-ts/graph@0.5.0(@switchyard-ts/core@0.5.0(@real-enums/core@2.3.0)))(ember-resources@7.1.0(@glimmer/component@2.2.1)(@glint/template@1.11.1))(ember-source@7.3.1(@glimmer/component@2.2.1))
-      '@switchyard-ts/graph': 0.5.0(@switchyard-ts/core@0.5.0(@real-enums/core@2.3.0))
+      '@switchyard-ts/graph': 0.5.0(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0))
       axe-core: 4.14.1
       decorator-transforms: 2.4.0(@babel/core@7.29.13)
       ember-modifier: 4.3.0(@babel/core@7.29.13)
@@ -12391,12 +12517,12 @@ snapshots:
       ember-modifier: 4.3.0(@babel/core@7.29.13)
       ember-source: 7.3.1(@glimmer/component@2.2.1)
     optionalDependencies:
-      '@switchyard-ts/graph': 0.5.0(@switchyard-ts/core@0.5.0(@real-enums/core@2.3.0))
+      '@switchyard-ts/graph': 0.5.0(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0))
       ember-resources: 7.1.0(@glimmer/component@2.2.1)(@glint/template@1.11.1)
     transitivePeerDependencies:
       - '@babel/core'
 
-  '@switchyard-ts/ember@0.8.0(@babel/core@7.29.13)(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0))(@switchyard-ts/graph@0.5.0(@switchyard-ts/core@0.5.0(@real-enums/core@2.3.0)))(ember-resources@7.1.0(@glimmer/component@2.2.1)(@glint/template@1.11.1))(ember-source@7.3.1(@glimmer/component@2.2.1))':
+  '@switchyard-ts/ember@0.8.0(@babel/core@7.29.13)(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0))(@switchyard-ts/graph@0.5.0(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0)))(ember-resources@7.1.0(@glimmer/component@2.2.1)(@glint/template@1.11.1))(ember-source@7.3.1(@glimmer/component@2.2.1))':
     dependencies:
       '@ember/test-waiters': 4.1.2
       '@embroider/addon-shim': 1.11.0
@@ -12406,15 +12532,15 @@ snapshots:
       ember-modifier: 4.3.0(@babel/core@7.29.13)
       ember-source: 7.3.1(@glimmer/component@2.2.1)
     optionalDependencies:
-      '@switchyard-ts/graph': 0.5.0(@switchyard-ts/core@0.5.0(@real-enums/core@2.3.0))
+      '@switchyard-ts/graph': 0.5.0(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0))
       ember-resources: 7.1.0(@glimmer/component@2.2.1)(@glint/template@1.11.1)
     transitivePeerDependencies:
       - '@babel/core'
 
-  '@switchyard-ts/graph@0.5.0(@switchyard-ts/core@0.5.0(@real-enums/core@2.3.0))':
+  '@switchyard-ts/graph@0.5.0(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.0))':
     dependencies:
       '@sindresorhus/is': 8.1.0
-      '@switchyard-ts/core': 0.5.0(@real-enums/core@2.3.0)
+      '@switchyard-ts/core': 0.8.0(@real-enums/core@2.3.0)
       elkjs: 0.10.2
 
   '@tailwindcss/cli@4.3.5':

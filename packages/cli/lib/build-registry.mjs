@@ -15,7 +15,8 @@
 //       "dialog": {
 //         "files": ["components/dialog.gts", "-private/static-part.gts"],
 //         "registryDependencies": ["button", "icon"],   // components it imports
-//         "dependencies": ["@ember-joinery/primitives"] // npm packages its files import
+//         "dependencies": ["@ember-joinery/primitives"] // npm packages its files import, and
+//                                                       // what primitives takes from the app
 //       }
 //     }
 //   }
@@ -43,6 +44,24 @@ export const imports = source =>
         /^\s*(?:import|export)\b[^'"]*?\bfrom\s+(['"])([^'"]+)\1|^\s*import\s+(['"])([^'"]+)\3/gm,
       ),
   ].map(match => match[2] ?? match[4])
+
+const PRIMITIVES = '@ember-joinery/primitives'
+
+const readPackage = dir => JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
+
+/**
+ * What primitives takes from the app: Switchyard, so that the app loads one copy of it, and
+ * @real-enums/core, which is a peer of Switchyard. Ember and Glimmer come with the app.
+ */
+function primitivesPeers(primitives) {
+  const switchyard = Object.entries(primitives.peerDependencies).filter(([name]) =>
+    name.startsWith('@switchyard-ts/'),
+  )
+  return {
+    '@real-enums/core': primitives.dependencies['@real-enums/core'],
+    ...Object.fromEntries(switchyard),
+  }
+}
 
 /** The files of one component, with the components and the npm packages that they import. */
 function registryItem(name, src, dependencies) {
@@ -85,7 +104,8 @@ function registryItems(src, dependencies) {
 
 export function buildRegistry({ emberDir, outDir, version }) {
   const src = join(emberDir, 'src')
-  const ember = JSON.parse(readFileSync(join(emberDir, 'package.json'), 'utf8'))
+  const ember = readPackage(emberDir)
+  const peers = primitivesPeers(readPackage(join(emberDir, '../primitives')))
   version ??= ember.version
 
   // The npm packages a copy may import: the ones @ember-joinery/ember itself depends on.
@@ -96,6 +116,10 @@ export function buildRegistry({ emberDir, outDir, version }) {
   }
 
   const items = registryItems(src, dependencies)
+  Object.assign(dependencies, peers)
+  for (const item of Object.values(items))
+    if (item.dependencies.includes(PRIMITIVES))
+      item.dependencies = [...item.dependencies, ...Object.keys(peers)].sort()
   const used = new Set(Object.values(items).flatMap(item => item.dependencies))
   const manifest = {
     version,
@@ -116,6 +140,6 @@ export function buildRegistry({ emberDir, outDir, version }) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const pkg = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-  const { version } = JSON.parse(readFileSync(join(pkg, 'package.json'), 'utf8'))
+  const { version } = readPackage(pkg)
   buildRegistry({ emberDir: join(pkg, '../ember'), outDir: join(pkg, 'registry'), version })
 }

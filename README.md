@@ -45,9 +45,12 @@ on a headless primitives layer, and each with a test harness.
 ## Installation
 
 ```bash
-pnpm add @ember-joinery/ember lucide
+pnpm add @ember-joinery/ember lucide @switchyard-ts/core @switchyard-ts/ember @real-enums/core
 pnpm add --save-dev @ember-joinery/test-support
 ```
+
+Joinery uses [Switchyard](https://ember-workbench.dev/switchyard/) for its state machines. It is a
+peer dependency, so your app and Joinery load one copy. `@real-enums/core` is a peer of Switchyard.
 
 Import the theme's tokens and the components' CSS once, in `app/app.ts` (or `app/app.js`):
 
@@ -71,8 +74,8 @@ npx ember-joinery add dialog --diff       # later: your copy against the new ver
 npx ember-joinery add dialog --overwrite  # take the new version
 ```
 
-A copy keeps Joinery's CSS and its harness, and depends on `@ember-joinery/primitives` and
-`lucide`, which the CLI installs. The guide's
+A copy keeps Joinery's CSS and its harness, and depends on `@ember-joinery/primitives`,
+Switchyard and `lucide`, which the CLI installs. The guide's
 [Copy components](https://ember-workbench.dev/joinery/guide/getting-started/copy.md) page has
 the options.
 
