@@ -63,10 +63,13 @@ export function installCommand(pm, specs, platform = process.platform) {
   }
 }
 
+/** The packages as a shell takes them: a range such as `>=0.3.0 <0.10.0` needs quotes. */
+const shellSpecs = specs => specs.map(spec => (/[\s<>]/.test(spec) ? `"${spec}"` : spec)).join(' ')
+
 function defaultInstall(pm, specs, cwd) {
   const { command, args, shell } = installCommand(pm, specs)
   const result = spawnSync(command, args, { cwd, stdio: 'inherit', shell })
-  if (result.status !== 0) throw new Error(`${pm} could not install ${specs.join(' ')}`)
+  if (result.status !== 0) throw new Error(`${pm} could not install ${shellSpecs(specs)}`)
 }
 
 async function defaultConfirm(question) {
@@ -208,7 +211,7 @@ function showPlan({ files, items, specs, config, manifest, log }) {
   log(`ember-joinery ${manifest.version}: add ${items.join(', ')}\n\n`)
   for (const f of files) log(`  ${f.status.padEnd(9)}  ${f.shown}\n`)
   if (!config) log(`  ${'create'.padEnd(9)}  ${CONFIG}\n`)
-  log(specs.length ? `\nWould install: ${specs.join(' ')}\n` : '\nNo npm packages to install.\n')
+  log(specs.length ? `\nWould install: ${shellSpecs(specs)}\n` : '\nNo npm packages to install.\n')
 }
 
 /** Shows what add would do, for the flags that write nothing. True when one of them is set. */
@@ -334,7 +337,7 @@ async function add(options, manifest, io) {
   reportFiles(written, skipped, log)
   if (specs.length) {
     const pm = packageManager(cwd)
-    log(`\nInstalling ${specs.join(' ')} with ${pm}…\n`)
+    log(`\nInstalling ${shellSpecs(specs)} with ${pm}…\n`)
     install(pm, specs, cwd)
   }
   reportMissing(declared, log)

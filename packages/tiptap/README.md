@@ -6,7 +6,7 @@ style menu, toggles for the marks and blocks, undo and redo, each with a tooltip
 HTML or JSON, on [Tiptap](https://tiptap.dev) 3 and its StarterKit.
 
 ```bash
-npm install @ember-joinery/tiptap @ember-joinery/ember @tiptap/core @tiptap/pm
+npm install @ember-joinery/tiptap @ember-joinery/ember @tiptap/core @tiptap/pm @switchyard-ts/core @switchyard-ts/ember @real-enums/core
 ```
 
 `@tiptap/starter-kit` comes with it; Tiptap's core and ProseMirror are its peers, so an app and

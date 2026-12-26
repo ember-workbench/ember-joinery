@@ -4,7 +4,7 @@ shadcn/ui for Ember: every component on [ui.shadcn.com](https://ui.shadcn.com/),
 each with a test harness. Its CSS ships compiled, so Tailwind is optional.
 
 ```bash
-npm install @ember-joinery/ember
+npm install @ember-joinery/ember @switchyard-ts/core @switchyard-ts/ember @real-enums/core
 ```
 
 ```js

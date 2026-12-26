@@ -6,7 +6,7 @@ previews, sizes and remove buttons) and an upload queue with a progress bar for 
 [ember-file-upload](https://ember-file-upload.pages.dev) 10.
 
 ```bash
-npm install @ember-joinery/file-upload @ember-joinery/ember tracked-built-ins
+npm install @ember-joinery/file-upload @ember-joinery/ember tracked-built-ins @switchyard-ts/core @switchyard-ts/ember @real-enums/core
 ```
 
 ember-file-upload comes with it; `tracked-built-ins` is its peer. Nothing in Joinery's core

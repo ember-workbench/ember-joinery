@@ -7,7 +7,7 @@ several days, and pickers that open one in a Popover from a button or an input. 
 browser's `Date`, worked out and written with `Intl`; there is no date library to install.
 
 ```bash
-pnpm add @ember-joinery/power-calendar @ember-joinery/ember ember-concurrency
+pnpm add @ember-joinery/power-calendar @ember-joinery/ember ember-concurrency @switchyard-ts/core @switchyard-ts/ember @real-enums/core
 ```
 
 `ember-power-calendar` comes with it; `ember-concurrency`, its peer, goes beside it. Nothing in

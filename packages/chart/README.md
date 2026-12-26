@@ -7,7 +7,7 @@ radial bar charts drawn as declarative Glimmer SVG on [d3-scale](https://d3js.or
 [recharts](https://recharts.org/), which shadcn's charts use.
 
 ```bash
-npm install @ember-joinery/chart @ember-joinery/ember
+npm install @ember-joinery/chart @ember-joinery/ember @switchyard-ts/core @switchyard-ts/ember @real-enums/core
 ```
 
 It ships no CSS of its own: `@ember-joinery/ember`'s `joinery.css` (or any of its styles)

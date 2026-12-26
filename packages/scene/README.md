@@ -6,7 +6,7 @@ A [Three.js](https://threejs.org/) scene for Ember, an opt-in add-on to
 and the controls stay.
 
 ```bash
-npm install @ember-joinery/scene @ember-joinery/ember three
+npm install @ember-joinery/scene @ember-joinery/ember three @switchyard-ts/core @switchyard-ts/ember @real-enums/core
 ```
 
 `three` is a peer dependency. For TypeScript, also install `@types/three`. It ships no CSS of
