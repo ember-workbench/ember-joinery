@@ -10,6 +10,8 @@ import {
   defaultLayout,
   handleRange,
   isAbsolute,
+  layoutKeepingPixels,
+  layoutWithNew,
   round,
   same,
   sameLayout,
@@ -19,7 +21,7 @@ import {
   type PanelSize,
   type ResizeTrigger,
 } from './layout.ts'
-import { isNumber } from '@sindresorhus/is'
+import { isNumber, isUndefined } from '@sindresorhus/is'
 
 /** Which way the panels run: side by side (`horizontal`), or stacked (`vertical`). */
 export type ResizableOrientation = 'horizontal' | 'vertical'
@@ -145,9 +147,66 @@ interface Drag {
 
 const waiter = buildWaiter('@ember-joinery/primitives:resizable')
 
+/** The keys that a handle takes. */
+const HANDLE_KEYS = [
+  'ArrowLeft',
+  'ArrowRight',
+  'ArrowUp',
+  'ArrowDown',
+  'Home',
+  'End',
+  'Enter',
+  'F6',
+]
+
+/** How `#move` moves a boundary, and who asked for it. */
+interface MoveOptions {
+  delta: number
+  trigger: ResizeTrigger
+  complete: boolean
+  user: boolean
+  /** The layout when the move started. Default the current one. */
+  initial?: readonly number[]
+  constraints?: readonly PanelConstraints[]
+}
+
+const keepsPixels = (options: ResizablePanelOptions): boolean =>
+  options.groupResizeBehavior === 'preserve-pixel-size'
+
+/** Whether the size of the group changes what a panel's sizes are in percent. */
+function dependsOnPixels(options: ResizablePanelOptions): boolean {
+  const { defaultSize, minSize, maxSize, collapsedSize, collapsedThreshold } = options
+  const sizes = [defaultSize, minSize, maxSize, collapsedSize, collapsedThreshold]
+  return keepsPixels(options) || sizes.some(isAbsolute)
+}
+
 /** How far an arrow key moves a handle, in percent; Shift moves it further. */
 const KEYBOARD_STEP = 5
 const KEYBOARD_STEP_SHIFT = 10
+
+function capturePointer(element: HTMLElement, pointerId: number): void {
+  try {
+    element.setPointerCapture(pointerId)
+  } catch {
+    // An event a test made has no pointer to capture.
+  }
+}
+
+function releasePointer(element: HTMLElement, pointerId: number): void {
+  try {
+    if (element.hasPointerCapture(pointerId)) element.releasePointerCapture(pointerId)
+  } catch {
+    // As above.
+  }
+}
+
+/** The length of the panels along the group, as they show. */
+function lengthOf(panels: readonly PanelMember[], horizontal: boolean): number {
+  return panels.reduce((sum, panel) => {
+    const box = panel.element.getBoundingClientRect()
+    return sum + (horizontal ? box.width : box.height)
+  }, 0)
+}
 
 function set(element: HTMLElement, name: string, value: string | null): void {
   if (value === null) element.removeAttribute(name)
@@ -448,32 +507,23 @@ export class ResizableGroup {
     this.#axis = this.#measure()
     const constraints = this.#constraints(panels)
 
-    let layout: number[] | undefined
-    if (!this.#laidOut) layout = this.#fromLayout(this.#options.defaultLayout?.(), panels)
-    if (!layout) {
-      const known = panels.filter(panel => this.#sizes.has(panel))
-      if (known.length === 0) {
-        layout = defaultLayout(constraints)
-      } else {
-        // Panels that were there keep their size; new ones take theirs, or share what is left,
-        // or, with nothing left, take an equal share as the others make room (as a new window
-        // opens in a tiling window manager).
-        const sizes = panels.map(panel => this.#sizes.get(panel))
-        const fresh = sizes.flatMap((size, index) => (size === undefined ? [index] : []))
-        const asked = fresh.filter(index => constraints[index]!.defaultSize !== undefined)
-        const unasked = fresh.filter(index => constraints[index]!.defaultSize === undefined)
-        const taken =
-          sizes.reduce<number>((sum, size) => sum + (size ?? 0), 0) +
-          asked.reduce((sum, index) => sum + constraints[index]!.defaultSize!, 0)
-        let share = unasked.length ? (100 - taken) / unasked.length : 0
-        if (unasked.length && share < 1) share = 100 / panels.length
-        layout = sizes.map((size, index) => size ?? constraints[index]!.defaultSize ?? share)
-      }
-    }
-    const next = validateLayout(layout, constraints)
+    const next = validateLayout(this.#layoutOf(panels, constraints), constraints)
     const first = !this.#laidOut
     this.#laidOut = true
     this.#commit(panels, next, { complete: true, user: false, force: first })
+  }
+
+  /** The layout to start from: the default one, or the one there was, with room for new panels. */
+  #layoutOf(
+    panels: readonly PanelMember[],
+    constraints: readonly PanelConstraints[],
+  ): readonly number[] {
+    const given = this.#laidOut
+      ? undefined
+      : this.#fromLayout(this.#options.defaultLayout?.(), panels)
+    if (given) return given
+    const sizes = panels.map(panel => this.#sizes.get(panel))
+    return sizes.every(isUndefined) ? defaultLayout(constraints) : layoutWithNew(sizes, constraints)
   }
 
   /** The group changed size: panels sized in pixels keep their size, and constraints convert. */
@@ -484,31 +534,12 @@ export class ResizableGroup {
     const previousAxis = this.#axis
     const axis = this.#measure()
     if (same(axis, previousAxis, 0.5)) return
-    const absolute = panels.some(
-      ({ options }) =>
-        options.groupResizeBehavior === 'preserve-pixel-size' ||
-        [
-          options.defaultSize,
-          options.minSize,
-          options.maxSize,
-          options.collapsedSize,
-          options.collapsedThreshold,
-        ].some(isAbsolute),
-    )
     this.#axis = axis
-    if (!absolute) return
+    if (!panels.some(({ options }) => dependsOnPixels(options))) return
     let layout = panels.map(panel => this.#sizes.get(panel) ?? 0)
-    const fixed = panels.map(
-      panel => panel.options.groupResizeBehavior === 'preserve-pixel-size' && previousAxis > 0,
-    )
+    const fixed = panels.map(panel => keepsPixels(panel.options) && previousAxis > 0)
     if (fixed.some(Boolean) && axis > 0) {
-      const kept = layout.map((size, index) =>
-        fixed[index] ? (size / 100) * (previousAxis / axis) * 100 : size,
-      )
-      const fixedTotal = kept.reduce((sum, size, index) => (fixed[index] ? sum + size : sum), 0)
-      const relativeTotal = kept.reduce((sum, size, index) => (fixed[index] ? sum : sum + size), 0)
-      const scale = relativeTotal > 0 ? Math.max(0, 100 - fixedTotal) / relativeTotal : 0
-      layout = kept.map((size, index) => (fixed[index] ? size : size * scale))
+      layout = layoutKeepingPixels(layout, fixed, previousAxis, axis)
     }
     this.#commit(panels, validateLayout(layout, this.#constraints(panels, axis)), {
       complete: true,
@@ -618,14 +649,7 @@ export class ResizableGroup {
     style(element, 'flex-grow', '0')
     style(element, 'flex-shrink', '0')
     style(element, 'touch-action', 'none')
-    const cursor = this.#options.disableCursor?.()
-      ? null
-      : disabled
-        ? 'not-allowed'
-        : this.#horizontal
-          ? 'col-resize'
-          : 'row-resize'
-    style(element, 'cursor', cursor)
+    style(element, 'cursor', this.#cursor(disabled))
     set(element, 'role', 'separator')
     set(element, 'tabindex', disabled ? null : '0')
     set(element, 'aria-orientation', this.#horizontal ? 'vertical' : 'horizontal')
@@ -634,6 +658,12 @@ export class ResizableGroup {
     set(element, 'data-separator', this.#handleState(handle))
     set(element, 'data-resizing', this.#drag?.handle === handle ? '' : null)
     set(element, 'data-test-jn-part', 'handle')
+  }
+
+  #cursor(disabled: boolean): string | null {
+    if (this.#options.disableCursor?.()) return null
+    if (disabled) return 'not-allowed'
+    return this.#horizontal ? 'col-resize' : 'row-resize'
   }
 
   #handleState(handle: HandleMember): ResizableHandleState {
@@ -648,12 +678,9 @@ export class ResizableGroup {
   #move(
     panels: readonly PanelMember[],
     pivot: readonly [number, number],
-    delta: number,
-    trigger: ResizeTrigger,
-    { complete, user }: { complete: boolean; user: boolean },
-    initial?: readonly number[],
-    constraints: readonly PanelConstraints[] = this.#constraints(panels),
+    { delta, trigger, complete, user, initial, constraints: given }: MoveOptions,
   ): boolean {
+    const constraints = given ?? this.#constraints(panels)
     const current = panels.map(panel => this.#sizes.get(panel) ?? 0)
     const next = validateLayout(
       adjustLayout({
@@ -667,14 +694,12 @@ export class ResizableGroup {
       constraints,
     )
     if (sameLayout(next, current)) return false
-    const before = panels[pivot[0]]!
-    const c = constraints[pivot[0]]!
-    if (
-      c.collapsible &&
-      same(next[pivot[0]]!, c.collapsedSize) &&
-      !same(current[pivot[0]]!, next[pivot[0]]!)
-    )
-      before.expandedSize = current[pivot[0]]
+    const [index] = pivot
+    const c = constraints[index]!
+    const collapsed = c.collapsible && same(next[index]!, c.collapsedSize)
+    if (collapsed && !same(current[index]!, next[index]!)) {
+      panels[index]!.expandedSize = current[index]
+    }
     this.#commit(panels, next, { complete, user })
     return true
   }
@@ -689,20 +714,18 @@ export class ResizableGroup {
     const constraints = this.#constraints(panels)
     const current = this.#sizes.get(panel) ?? 0
     const target = toPercent(size, this.#axis, panel.element)
-    const last = index === panels.length - 1
-    const pivot: [number, number] = last ? [index - 1, index] : [index, index + 1]
     const c = constraints[index]!
-    if (c.collapsible && same(target, c.collapsedSize) && !same(current, target))
-      panel.expandedSize = current
-    this.#move(
-      panels,
-      pivot,
-      last ? current - target : target - current,
-      'imperative',
-      { complete: true, user: false },
-      undefined,
+    const collapses = c.collapsible && same(target, c.collapsedSize)
+    if (collapses && !same(current, target)) panel.expandedSize = current
+    // The last panel has a boundary before it only.
+    const last = index === panels.length - 1
+    this.#move(panels, last ? [index - 1, index] : [index, index + 1], {
+      delta: last ? current - target : target - current,
+      trigger: 'imperative',
+      complete: true,
+      user: false,
       constraints,
-    )
+    })
   }
 
   /** @internal */
@@ -778,7 +801,8 @@ export class ResizableGroup {
   }
 
   #onPointerDown(handle: HandleMember, event: PointerEvent): void {
-    if (event.defaultPrevented || event.button !== 0 || this.#drag || !this.#canMove(handle)) return
+    if (event.defaultPrevented || event.button !== 0) return
+    if (this.#drag || !this.#canMove(handle)) return
     const panels = this.#panels()
     const pivot = this.#pivot(handle, panels)
     if (!pivot) return
@@ -792,15 +816,15 @@ export class ResizableGroup {
       const coordinate = horizontal ? moveEvent.clientX : moveEvent.clientY
       let delta = ((coordinate - drag.start) / drag.axis) * 100
       if (horizontal && this.#direction() === 'rtl') delta = -delta
-      this.#move(
-        panels,
-        drag.pivot,
+      const { pivot, initial, constraints } = drag
+      this.#move(panels, pivot, {
         delta,
-        'pointer',
-        { complete: false, user: true },
-        drag.initial,
-        drag.constraints,
-      )
+        trigger: 'pointer',
+        complete: false,
+        user: true,
+        initial,
+        constraints,
+      })
     }
     const end = (endEvent: PointerEvent) => {
       const drag = this.#drag
@@ -819,21 +843,14 @@ export class ResizableGroup {
     document.addEventListener('pointermove', move)
     document.addEventListener('pointerup', end)
     document.addEventListener('pointercancel', end)
-    try {
-      handle.element.setPointerCapture(event.pointerId)
-    } catch {
-      // An event a test made has no pointer to capture.
-    }
+    capturePointer(handle.element, event.pointerId)
 
     this.#drag = {
       handle,
       pointerId: event.pointerId,
       start: horizontal ? event.clientX : event.clientY,
       // In the pointer's pixels, which a transform on the page (a zoom, a scale) changes.
-      axis: panels.reduce((sum, panel) => {
-        const box = panel.element.getBoundingClientRect()
-        return sum + (horizontal ? box.width : box.height)
-      }, 0),
+      axis: lengthOf(panels, horizontal),
       initial: panels.map(panel => this.#sizes.get(panel) ?? 0),
       pivot,
       constraints: this.#constraints(panels),
@@ -841,18 +858,16 @@ export class ResizableGroup {
         document.removeEventListener('pointermove', move)
         document.removeEventListener('pointerup', end)
         document.removeEventListener('pointercancel', end)
-        try {
-          if (handle.element.hasPointerCapture(event.pointerId))
-            handle.element.releasePointerCapture(event.pointerId)
-        } catch {
-          // As above.
-        }
-        if (!this.#options.disableCursor?.()) showCursor(document, null)
+        releasePointer(handle.element, event.pointerId)
+        this.#showCursor(document, null)
       },
     }
-    if (!this.#options.disableCursor?.())
-      showCursor(document, horizontal ? 'col-resize' : 'row-resize')
+    this.#showCursor(document, horizontal ? 'col-resize' : 'row-resize')
     this.#styleHandle(handle)
+  }
+
+  #showCursor(document: Document, cursor: string | null): void {
+    if (!this.#options.disableCursor?.()) showCursor(document, cursor)
   }
 
   #endDrag(): void {
@@ -868,62 +883,59 @@ export class ResizableGroup {
     if (event.altKey || event.ctrlKey || event.metaKey) return
     const panels = this.#panels()
     const pivot = this.#pivot(handle, panels)
-    if (!pivot) return
+    if (!pivot || !HANDLE_KEYS.includes(event.key)) return
+    event.preventDefault()
+    if (event.key === 'F6') {
+      this.#focusNext(handle, event.shiftKey)
+    } else if (event.key === 'Enter') {
+      this.#toggle(panels, pivot)
+    } else {
+      const delta = this.#keyDelta(event)
+      if (delta === undefined) return
+      this.#move(panels, pivot, { delta, trigger: 'keyboard', complete: true, user: true })
+    }
+  }
+
+  /** How far a key moves a handle, in percent, or nothing for an arrow across the group. */
+  #keyDelta(event: KeyboardEvent): number | undefined {
+    if (event.key === 'Home') return -100
+    if (event.key === 'End') return 100
     const horizontal = this.#horizontal
+    const [back, forward] = horizontal ? ['ArrowLeft', 'ArrowRight'] : ['ArrowUp', 'ArrowDown']
+    if (event.key !== back && event.key !== forward) return undefined
     const step = event.shiftKey ? KEYBOARD_STEP_SHIFT : KEYBOARD_STEP
     const rtl = horizontal && this.#direction() === 'rtl'
-    const user = { complete: true, user: true }
+    return (event.key === forward) !== rtl ? step : -step
+  }
 
-    switch (event.key) {
-      case 'ArrowLeft':
-      case 'ArrowRight': {
-        event.preventDefault()
-        if (!horizontal) return
-        const forward = event.key === 'ArrowRight' ? !rtl : rtl
-        this.#move(panels, pivot, forward ? step : -step, 'keyboard', user)
-        return
-      }
-      case 'ArrowUp':
-      case 'ArrowDown': {
-        event.preventDefault()
-        if (horizontal) return
-        this.#move(panels, pivot, event.key === 'ArrowDown' ? step : -step, 'keyboard', user)
-        return
-      }
-      case 'Home':
-        event.preventDefault()
-        this.#move(panels, pivot, -100, 'keyboard', user)
-        return
-      case 'End':
-        event.preventDefault()
-        this.#move(panels, pivot, 100, 'keyboard', user)
-        return
-      case 'Enter': {
-        event.preventDefault()
-        const [index] = pivot
-        const panel = panels[index]!
-        const constraints = this.#constraints(panels)
-        const c = constraints[index]!
-        if (!c.collapsible) return
-        const current = this.#sizes.get(panel) ?? 0
-        const target = same(current, c.collapsedSize)
-          ? Math.max(panel.expandedSize ?? c.minSize, c.minSize)
-          : c.collapsedSize
-        this.#move(panels, pivot, target - current, 'keyboard', user, undefined, constraints)
-        return
-      }
-      case 'F6': {
-        event.preventDefault()
-        const handles = this.#handles().filter(other => this.#canMove(other))
-        const index = handles.indexOf(handle)
-        if (index === -1 || handles.length < 2) return
-        const next = event.shiftKey
-          ? handles[(index - 1 + handles.length) % handles.length]!
-          : handles[(index + 1) % handles.length]!
-        next.element.focus({ preventScroll: true })
-        return
-      }
-    }
+  /** Enter collapses the panel before the handle, or opens it again. */
+  #toggle(panels: readonly PanelMember[], pivot: readonly [number, number]): void {
+    const [index] = pivot
+    const panel = panels[index]!
+    const constraints = this.#constraints(panels)
+    const c = constraints[index]!
+    if (!c.collapsible) return
+    const current = this.#sizes.get(panel) ?? 0
+    const target = same(current, c.collapsedSize)
+      ? Math.max(panel.expandedSize ?? c.minSize, c.minSize)
+      : c.collapsedSize
+    const delta = target - current
+    this.#move(panels, pivot, {
+      delta,
+      trigger: 'keyboard',
+      complete: true,
+      user: true,
+      constraints,
+    })
+  }
+
+  /** F6 goes to the next handle, or with Shift the one before, round the group. */
+  #focusNext(handle: HandleMember, back: boolean): void {
+    const handles = this.#handles().filter(other => this.#canMove(other))
+    const index = handles.indexOf(handle)
+    if (index === -1 || handles.length < 2) return
+    const next = handles.at((index + (back ? -1 : 1)) % handles.length)!
+    next.element.focus({ preventScroll: true })
   }
 
   #onDoubleClick(handle: HandleMember, event: MouseEvent): void {

@@ -182,6 +182,27 @@ export class ScrollbarState {
   }
 }
 
+/** What a scrollbar measures: the content, the viewport and its own track, along its axis. */
+function scrollbarSizes(
+  viewport: HTMLElement,
+  scrollbar: HTMLElement,
+  horizontal: boolean,
+): ScrollbarSizes {
+  const computed = getComputedStyle(scrollbar)
+  const [start, end] = horizontal
+    ? [computed.paddingLeft, computed.paddingRight]
+    : [computed.paddingTop, computed.paddingBottom]
+  return {
+    content: horizontal ? viewport.scrollWidth : viewport.scrollHeight,
+    viewport: horizontal ? viewport.offsetWidth : viewport.offsetHeight,
+    scrollbar: {
+      size: horizontal ? scrollbar.clientWidth : scrollbar.clientHeight,
+      paddingStart: parseInt(start, 10) || 0,
+      paddingEnd: parseInt(end, 10) || 0,
+    },
+  }
+}
+
 /**
  * The engine of a scroll area, as Radix's `ScrollArea`: a viewport that scrolls natively with
  * its own scrollbars hidden, and scrollbars of the page's own drawing, each with a thumb that
@@ -308,26 +329,7 @@ export class ScrollAreaState {
       if (overflowing !== bar.overflowing) bar.overflowing = overflowing
       const element = bar.element
       if (!element) continue
-      const computed = getComputedStyle(element)
-      const sizes: ScrollbarSizes = bar.horizontal
-        ? {
-            content: viewport.scrollWidth,
-            viewport: viewport.offsetWidth,
-            scrollbar: {
-              size: element.clientWidth,
-              paddingStart: parseInt(computed.paddingLeft, 10) || 0,
-              paddingEnd: parseInt(computed.paddingRight, 10) || 0,
-            },
-          }
-        : {
-            content: viewport.scrollHeight,
-            viewport: viewport.offsetHeight,
-            scrollbar: {
-              size: element.clientHeight,
-              paddingStart: parseInt(computed.paddingTop, 10) || 0,
-              paddingEnd: parseInt(computed.paddingBottom, 10) || 0,
-            },
-          }
+      const sizes = scrollbarSizes(viewport, element, bar.horizontal)
       if (JSON.stringify(sizes) !== JSON.stringify(bar.sizes)) bar.sizes = sizes
       style(
         element,

@@ -160,8 +160,11 @@ export class BubbleInput extends Modifier<BubbleInputModifierSignature> {
     if (input.checked !== checked) input.checked = checked
     this.#last = { checked, indeterminate }
     if (!last) return this.#place(input, checked)
-    if (last.checked === checked && last.indeterminate === indeterminate) return
-    if (!checked && !announceUncheck) return
+    const changed = last.checked !== checked || last.indeterminate !== indeterminate
+    if (changed && (checked || announceUncheck)) this.#announce(input)
+  }
+
+  #announce(input: HTMLInputElement): void {
     input.dispatchEvent(new Event('input', { bubbles: true }))
     input.dispatchEvent(new Event('change', { bubbles: true }))
   }

@@ -76,6 +76,13 @@ function suspendTransitions(): () => void {
   }
 }
 
+/** What an element has of its own, before it gets a scheme. */
+interface OriginalScheme {
+  element: HTMLElement
+  classes: string[]
+  colorScheme: string
+}
+
 /**
  * The app's color scheme: the user's choice of light, dark or the system's, saved in
  * `localStorage`, kept in step across tabs and with the system, and applied to `<html>` as the
@@ -120,7 +127,7 @@ export class ColorScheme {
   #listeners = new Set<(scheme: ColorSchemeValue, preference: ColorSchemePreference) => void>()
   #applied: ColorSchemeValue | undefined
   /** The element's state before this touched it, put back when the app is destroyed. */
-  #original: { element: HTMLElement; classes: string[]; colorScheme: string } | undefined
+  #original: OriginalScheme | undefined
 
   constructor() {
     this.#media = window.matchMedia(DARK_QUERY)
@@ -229,15 +236,7 @@ export class ColorScheme {
   #apply(): void {
     const scheme = this.current
     const element = this.#element
-    if (!this.#original) {
-      this.#original = {
-        element,
-        classes: [this.#settings.darkClass, this.#settings.lightClass].filter(
-          (name): name is string => !!name && element.classList.contains(name),
-        ),
-        colorScheme: element.style.colorScheme,
-      }
-    }
+    this.#original ??= this.#read(element)
     const changed = this.#applied !== undefined && this.#applied !== scheme
     const resume =
       changed && this.#settings.disableTransitionOnChange ? suspendTransitions() : undefined
@@ -248,10 +247,20 @@ export class ColorScheme {
     element.style.colorScheme = scheme
     resume?.()
 
-    const previous = this.#applied
     this.#applied = scheme
-    if (previous !== undefined && previous !== scheme) {
-      for (const listener of this.#listeners) listener(scheme, this.preference)
+    if (!changed) return
+    for (const listener of this.#listeners) listener(scheme, this.preference)
+  }
+
+  /** What the element has of its own, for `#restore`. */
+  #read(element: HTMLElement): OriginalScheme {
+    const { darkClass, lightClass } = this.#settings
+    return {
+      element,
+      classes: [darkClass, lightClass].filter(
+        (name): name is string => !!name && element.classList.contains(name),
+      ),
+      colorScheme: element.style.colorScheme,
     }
   }
 
