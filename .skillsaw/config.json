@@ -20,5 +20,16 @@
     "rules": [
       "AGENTS.md"
     ]
+  },
+  "quality": {
+    "gate": {
+      "min": 95,
+      "margin": 1,
+      "packages": {
+        "packages/auth": 85,
+        "docs-app": 92,
+        "parity": 86
+      }
+    }
   }
 }
