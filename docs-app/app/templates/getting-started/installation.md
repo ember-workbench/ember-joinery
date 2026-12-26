@@ -8,13 +8,6 @@ apps, with or without Tailwind. Its packages are v2 addons: import what you use 
 [`examples/`](https://github.com/ember-workbench/ember-joinery/tree/main/examples) folder. CI builds
 and tests each example.
 
-<div class="callout">
-
-**Not on npm yet.** Joinery publishes after the review of its first release. Until then, these
-are the steps the example apps follow inside the repository.
-
-</div>
-
 To change a component's source, copy it into your app with `npx ember-joinery add`, instead of
 installing it. See [Copy components](/getting-started/copy.md). The steps below still apply, because
 copies use Joinery's CSS and harnesses.

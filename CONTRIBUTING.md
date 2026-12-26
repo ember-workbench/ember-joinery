@@ -709,7 +709,7 @@ The site's images are made from the real thing by `pnpm site:screenshots`
 needs the network, for the fonts): the Components section's tiles, each a guide
 example on the built guide's parity route (its `SHOTS` list names each one and the page its tile
 links to), the guide's example frame, and `docs/site/social-card.png`, rendered from
-`docs/social-card.html`, whose card is Joinery's own markup too. `--only card,social` retakes
+the landing page. `--only card,social` retakes
 some. `scripts/site.test.mjs`, in the gate, holds the page to the repository: each section's
 heading links to itself, every local link and image resolves (a guide link to a page in
 `docs-app/app/templates`), every `jn-` class and `data-slot` is one Joinery's sources render, the
