@@ -47,13 +47,13 @@
 .wb-page .shells-page .top {
   grid-template-columns: minmax(0, 1fr) 440px;
 }
-.wb-page :is(main, .start) :is(p, td, .s2) a:not([class]) {
+.wb-page :where(main, .start) :where(p, td) a:not([class]) {
   color: #fff;
   text-decoration: underline;
   text-decoration-color: rgb(255 255 255 / 0.4);
   text-underline-offset: 3px;
 }
-.wb-page :is(main, .start) p a:not([class]):hover {
+.wb-page :where(main, .start) p a:not([class]):hover {
   text-decoration-color: #fff;
 }
 .wb-page .txt {
@@ -215,6 +215,8 @@
   margin: 0 auto;
   border: 0;
   background: #1b1c1e;
+  /* An empty frame has a light scheme. With the dark scheme of the page here, it would be white. */
+  color-scheme: light;
 }
 .wb-page .frame iframe[data-phone] {
   width: 390px;

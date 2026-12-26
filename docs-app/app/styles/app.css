@@ -106,6 +106,12 @@
     padding: 1.5rem 0;
   }
 
+  /* Space at the left for the mark of the active page, which starts 12px before its text. */
+  .guide-layout > .guide-sidebar {
+    margin-left: -12px;
+    padding-left: 12px;
+  }
+
   .guide-sidebar summary {
     display: none;
   }
@@ -178,8 +184,10 @@
 
   /* ---- prose ------------------------------------------------------------------------- */
 
-  .guide-prose {
-    max-width: 50rem;
+  /* The text has the measure of workbench-guide.css. The examples, the code and the tables take the
+     whole column, so a table of arguments does not have to scroll. */
+  .guide-main .guide-prose {
+    max-width: none;
   }
 
   /*
@@ -256,6 +264,14 @@
 
     td:first-child code {
       white-space: nowrap;
+    }
+
+    td:not(:first-child) code {
+      overflow-wrap: anywhere;
+    }
+
+    :is(p, ul, ol, h1, h2, h3, .callout) {
+      max-width: 720px;
     }
   }
 
@@ -588,11 +604,19 @@
     color: var(--g-muted);
   }
 
-  .example-copy {
+  /* A row of its own, so the button does not cover the code. It stays when the code scrolls. */
+  .example-copy-bar {
     position: sticky;
-    float: right;
-    top: 0.6rem;
-    margin: 0.6rem 0.6rem 0 0;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    display: flex;
+    justify-content: flex-end;
+    padding: 0.5rem 0.6rem 0;
+    background: var(--g-code-bg);
+  }
+
+  .example-copy {
     font: 500 0.78rem var(--g-font);
     color: var(--g-fg);
     background: var(--g-bg);
@@ -765,10 +789,6 @@
    */
   .guide-wide .guide-layout {
     width: calc(100% - 2 * clamp(20px, 3vw, 40px));
-  }
-
-  .guide-wide .guide-prose {
-    max-width: none;
   }
 
   .guide-wide .guide-prose :is(h1, h2, h3, p, ul, ol, pre, table, .callout):not(.theme-builder *) {
