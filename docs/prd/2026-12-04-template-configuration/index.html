@@ -349,7 +349,7 @@ ul.assumptions li::marker{color:var(--accent-strong)}
     <div><dt>Status</dt><dd data-meta="status" data-status="building"><span class="tag">Building</span></dd></div>
     <div><dt>Owner</dt><dd data-meta="owner">Joe Gaudet</dd></div>
     <div><dt>Created</dt><dd data-meta="created"><time>2026-12-04</time></dd></div>
-    <div><dt>Updated</dt><dd data-meta="updated"><time>2026-12-05</time></dd></div>
+    <div><dt>Updated</dt><dd data-meta="updated"><time>2026-12-25</time></dd></div>
     <div><dt>One-pager</dt><dd data-meta="one-pager">None</dd></div>
     <div><dt>Related</dt><dd data-meta="related"><a href="https://ember-workbench.dev/ember-lattice/docs/prd/2026-12-04-template-configuration/index.html">Lattice PRD: The template is the configuration</a></dd></div>
   </dl>
@@ -360,6 +360,7 @@ ul.assumptions li::marker{color:var(--accent-strong)}
   <p>A team review of a Lattice example said that "the template is the configuration", and the maintainer agreed. An audit of Joinery found the same problem in two places and a smaller form of it in four more. The data table needs a JS table, a column array and one component for each custom cell or header. The chart needs a JS config object for the label and the colour of each series. This PRD adds a template form to the data table, the chart, the questionnaire, the rich text toolbar and four Formwright choice controls. The upstream shapes stay, so the parity with shadcn/ui and the copy CLI do not change. It has 12 functional and 5 non-functional requirements in 11 work items, one spike and two stretch goals. The most risk is in the cell blocks of the data table. Glimmer cannot pass a block as a value, so spike FW-1 must prove one render and the cost.</p>
   <p><strong>Changes during the build</strong></p>
   <ul>
+    <li>2026-12-25: Joe Gaudet decided on the size budget of NFR-4. The baseline of the size test (<code>UPSTREAM_SHAPE_GZIP</code>) goes from 2,593 B to 2,707 B gzip. The added 114 B are the grid that a <code>DataTable</code> with <code>@table</code> and no block renders. The grid is a part of the upstream shape, not of the template form. The limit stays 3,072 B.</li>
     <li>2026-12-05: Joe Gaudet approved the plan (DEC-1) and asked to build it. The template form is the default of each guide page. FW-2 and FW-3 stay out of scope. The release is a minor release.</li>
     <li>FW-1 passes. The test renders 1,000 rows by 10 columns, with blocks in 5 columns, on a development build. The template form takes 3,665 ms and the upstream shape takes 3,497 ms (median of 3 runs): a ratio of 1.05. The first render and an <code>if</code> that adds a column give no backtracking assertion. A column that an <code>if</code> adds later goes to its place in the template.</li>
     <li>DEC-4 changed: row mode replaces cell mode. The table renders the block one time in each body row, and each declaration renders its own cell. So the headers and the cells follow the template order. The column order state and the pinning state of the table do not change that order. Visibility stays with the table. Joe Gaudet agreed on 2026-12-05.</li>
@@ -746,7 +747,7 @@ import { payments, usd, idOf } from './data/payments.ts'
   </article>
   <article class="req" id="NFR-4">
     <h3><span class="req-id">NFR-4</span>Bundle size</h3>
-    <p>The template form adds at most 3 KB gzip to <code>@ember-joinery/data-table</code>, with the default features. A test prints the size.</p>
+    <p>The template form adds at most 3 KB gzip to <code>@ember-joinery/data-table</code>, with the default features. A test prints the size. The baseline is the upstream shape with its grid: 2,707 B gzip.</p>
     <ul class="ac">
       <li><b>Given</b> the data-table package built for production<br><b>When</b> the size test measures the template form and the upstream shape<br><b>Then</b> the difference is 3 KB gzip or less<br></li>
     </ul>
@@ -1202,7 +1203,8 @@ columns.items            // in DataTable, after the block</code></pre></div>
     <thead><tr><th>Date</th><th>Author</th><th>Change</th></tr></thead>
     <tbody><tr><td class="num">2026-12-04</td><td>Joe Gaudet (agent)</td><td>First draft, from the review of 2026-12-04 and an audit of the Joinery packages.</td></tr>
 <tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>Status Building: Joe Gaudet approved the plan. WI-1 to WI-11 and FW-1 are built, and the gate passes. The FW-1 result, the DEC-4 change and the changes during the build are in the Summary.</td></tr>
-<tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>Joe Gaudet agreed to the DEC-4 change: row mode is the chosen option. Each open question has its answer.</td></tr></tbody>
+<tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>Joe Gaudet agreed to the DEC-4 change: row mode is the chosen option. Each open question has its answer.</td></tr>
+<tr><td class="num">2026-12-25</td><td>Joe Gaudet (agent)</td><td>Joe Gaudet decided on the size budget of NFR-4: the 114 B of the grid go into the baseline, which is now 2,707 B gzip. The limit stays 3,072 B.</td></tr></tbody>
   </table></div>
 </section>
 
