@@ -274,6 +274,64 @@ export class TabsState {
     }
   }
 
+  /** A press on a tab selects it, unless there is no `value` for it to select. */
+  #press(event: MouseEvent, element: HTMLElement, value: string | undefined): void {
+    if (value === undefined || event.button !== 0 || event.ctrlKey) {
+      // As in Radix: another button, Ctrl, or a disabled tab doesn't even take focus.
+      event.preventDefault()
+      return
+    }
+    // The focus a press gives comes in the same task; let a later one select as usual.
+    this.#pressed = element
+    setTimeout(() => {
+      if (this.#pressed === element) this.#pressed = undefined
+    })
+    this.select(value)
+  }
+
+  /** Tells the roving focus what a tab's element is for now. */
+  #syncItem(element: HTMLElement, next: Omit<RovingFocusItemState, 'element'>): void {
+    const item = this.#items.get(element)
+    if (!item) return
+    const focusableChanged = item.focusable !== next.focusable
+    const idChanged = item.id !== next.id
+    Object.assign(item, next)
+    if (focusableChanged) this.roving.changed()
+    if (focusableChanged || idChanged) this.#changed()
+  }
+
+  #triggerListeners(element: HTMLElement, value: string, disabled: boolean): PartSpec['on'] {
+    const link = isLink(element)
+    const roving = (handle: (item: RovingFocusItemState) => void) => {
+      const current = this.#items.get(element)
+      if (current) handle(current)
+    }
+    return {
+      mousedown: (event: MouseEvent) => {
+        if (!link || disabled) this.#press(event, element, disabled ? undefined : value)
+        // A link is selected by its click, so a press to open it elsewhere selects nothing.
+        if (!event.defaultPrevented) roving(item => this.roving.onItemMouseDown(event, item))
+      },
+      click: (event: MouseEvent) => {
+        if (disabled) return event.preventDefault()
+        const plain = !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
+        if (link && event.button === 0 && plain) this.select(value)
+      },
+      keydown: (event: KeyboardEvent) => {
+        if (!disabled && !link && (event.key === ' ' || event.key === 'Enter')) {
+          this.select(value)
+        }
+        roving(item => this.roving.onItemKeyDown(event, item))
+      },
+      focus: () => {
+        // The press that focused it has selected it already (or asked to, when controlled).
+        if (this.#pressed === element) return void (this.#pressed = undefined)
+        if (!disabled && !link && this.activationMode === 'automatic') this.select(value)
+      },
+      focusin: () => this.roving.onItemFocus(value),
+    }
+  }
+
   /**
    * What a tab puts on its element: Radix's `TabsTrigger`. A `role="tab"` with
    * `aria-selected`, `aria-controls` naming its panel, `data-state` (`active` or `inactive`),
@@ -292,20 +350,8 @@ export class TabsState {
     element: HTMLElement,
   ): PartSpec => {
     const selected = this.isSelected(value)
-    const link = isLink(element)
     const button = element instanceof HTMLButtonElement
-    const item = this.#items.get(element)
-    if (item) {
-      const focusableChanged = item.focusable === disabled
-      const idChanged = item.id !== value
-      Object.assign(item, { id: value, focusable: !disabled, active: selected })
-      if (focusableChanged) this.roving.changed()
-      if (focusableChanged || idChanged) this.#changed()
-    }
-    const roving = (handle: (item: RovingFocusItemState) => void) => {
-      const current = this.#items.get(element)
-      if (current) handle(current)
-    }
+    this.#syncItem(element, { id: value, focusable: !disabled, active: selected })
     return {
       attributes: {
         role: 'tab',
@@ -323,41 +369,7 @@ export class TabsState {
         'data-test-jn-part': 'trigger',
         'data-test-jn-value': value,
       },
-      on: {
-        mousedown: (event: MouseEvent) => {
-          if (link && !disabled) {
-            // A link is selected by its click, so a press to open it elsewhere selects nothing.
-          } else if (!disabled && event.button === 0 && !event.ctrlKey) {
-            // The focus a press gives comes in the same task; let a later one select as usual.
-            this.#pressed = element
-            setTimeout(() => {
-              if (this.#pressed === element) this.#pressed = undefined
-            })
-            this.select(value)
-          } else {
-            // As in Radix: another button, Ctrl, or a disabled tab doesn't even take focus.
-            event.preventDefault()
-          }
-          if (!event.defaultPrevented) roving(item => this.roving.onItemMouseDown(event, item))
-        },
-        click: (event: MouseEvent) => {
-          if (disabled) return event.preventDefault()
-          const plain = !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
-          if (link && event.button === 0 && plain) this.select(value)
-        },
-        keydown: (event: KeyboardEvent) => {
-          if (!disabled && !link && (event.key === ' ' || event.key === 'Enter')) {
-            this.select(value)
-          }
-          roving(item => this.roving.onItemKeyDown(event, item))
-        },
-        focus: () => {
-          // The press that focused it has selected it already (or asked to, when controlled).
-          if (this.#pressed === element) return void (this.#pressed = undefined)
-          if (!disabled && !link && this.activationMode === 'automatic') this.select(value)
-        },
-        focusin: () => this.roving.onItemFocus(value),
-      },
+      on: this.#triggerListeners(element, value, disabled),
       element: element => {
         const state: RovingFocusItemState = {
           element,

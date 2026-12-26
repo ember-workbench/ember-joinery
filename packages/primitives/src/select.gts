@@ -223,6 +223,51 @@ interface ContentBehaviourSignature {
   Args: { Named: { content: SelectContent } }
 }
 
+const MOVE_KEYS = ['ArrowUp', 'ArrowDown', 'Home', 'End']
+
+/**
+ * The press that opened the select from its trigger: its release doesn't select unless the
+ * pointer moved, and a release outside closes it. Returns the function that stops listening.
+ */
+function trackOpeningPress(select: Select, element: HTMLElement): () => void {
+  let moved = { x: 0, y: 0 }
+  const start = select.triggerPointerDownPosition
+  if (!start) return () => {}
+  const onPointerMove = (event: PointerEvent) => {
+    moved = {
+      x: Math.abs(Math.round(event.pageX) - start.x),
+      y: Math.abs(Math.round(event.pageY) - start.y),
+    }
+  }
+  const onPointerUp = (event: PointerEvent) => {
+    if (moved.x <= 10 && moved.y <= 10) event.preventDefault()
+    else if (!element.contains(event.target as Node)) select.setOpen(false)
+    document.removeEventListener('pointermove', onPointerMove)
+    select.triggerPointerDownPosition = null
+  }
+  document.addEventListener('pointermove', onPointerMove)
+  document.addEventListener('pointerup', onPointerUp, { capture: true, once: true })
+  return () => {
+    document.removeEventListener('pointermove', onPointerMove)
+    document.removeEventListener('pointerup', onPointerUp, { capture: true })
+  }
+}
+
+/** Names the content by its trigger, and lets it take focus. Returns what puts it back. */
+function nameAndFocus(element: HTMLElement, select: Select): () => void {
+  // Focusable itself, as Radix's FocusScope makes it, for when no option has focus.
+  const ownTabindex = element.hasAttribute('tabindex')
+  if (!ownTabindex) element.setAttribute('tabindex', '-1')
+  // Named by its trigger, unless the caller named it.
+  const named = element.hasAttribute('aria-label') || element.hasAttribute('aria-labelledby')
+  const triggerId = select.triggerRef.current?.id
+  if (!named && triggerId) element.setAttribute('aria-labelledby', triggerId)
+  return () => {
+    if (!named) element.removeAttribute('aria-labelledby')
+    if (!ownTabindex) element.removeAttribute('tabindex')
+  }
+}
+
 /**
  * Everything the open content does that isn't anchoring or dismissal, as Radix's
  * `SelectContentImpl`: its inline layout, keyboard (arrows, Home, End, typeahead, no Tab), no
@@ -253,39 +298,14 @@ class ContentBehaviour extends Modifier<ContentBehaviourSignature> {
     // Its size follows the trigger's (`min-w-(--radix-select-trigger-width)`), which anchoring
     // sets from a resize observer: the browser's benign "ResizeObserver loop" message follows.
     ignoreROError()
-    // Focusable itself, as Radix's FocusScope makes it, for when no option has focus.
-    const ownTabindex = element.hasAttribute('tabindex')
-    if (!ownTabindex) element.setAttribute('tabindex', '-1')
-    // Named by its trigger, unless the caller named it.
-    const named = element.hasAttribute('aria-label') || element.hasAttribute('aria-labelledby')
-    const triggerId = select.triggerRef.current?.id
-    if (!named && triggerId) element.setAttribute('aria-labelledby', triggerId)
+    const restoreAttributes = nameAndFocus(element, select)
 
     const onKeyDown = (event: KeyboardEvent) => content.keyDown(event)
     const onContextMenu = (event: Event) => event.preventDefault()
     element.addEventListener('keydown', onKeyDown)
     element.addEventListener('contextmenu', onContextMenu)
 
-    // The press that opened it from the trigger: its release doesn't select unless the pointer
-    // moved, and a release outside closes it.
-    let moved = { x: 0, y: 0 }
-    const start = select.triggerPointerDownPosition
-    const onPointerMove = (event: PointerEvent) => {
-      moved = {
-        x: Math.abs(Math.round(event.pageX) - (start?.x ?? 0)),
-        y: Math.abs(Math.round(event.pageY) - (start?.y ?? 0)),
-      }
-    }
-    const onPointerUp = (event: PointerEvent) => {
-      if (moved.x <= 10 && moved.y <= 10) event.preventDefault()
-      else if (!element.contains(event.target as Node)) select.setOpen(false)
-      document.removeEventListener('pointermove', onPointerMove)
-      select.triggerPointerDownPosition = null
-    }
-    if (start) {
-      document.addEventListener('pointermove', onPointerMove)
-      document.addEventListener('pointerup', onPointerUp, { capture: true, once: true })
-    }
+    const stopTracking = trackOpeningPress(select, element)
 
     const close = () => select.setOpen(false)
     window.addEventListener('blur', close)
@@ -304,8 +324,7 @@ class ContentBehaviour extends Modifier<ContentBehaviourSignature> {
     registerDestructor(this, () => {
       element.removeEventListener('keydown', onKeyDown)
       element.removeEventListener('contextmenu', onContextMenu)
-      document.removeEventListener('pointermove', onPointerMove)
-      document.removeEventListener('pointerup', onPointerUp, { capture: true })
+      stopTracking()
       window.removeEventListener('blur', close)
       window.removeEventListener('resize', close)
       // The page stops being inert first, so focus can go back to the trigger.
@@ -314,8 +333,7 @@ class ContentBehaviour extends Modifier<ContentBehaviourSignature> {
       scope = undefined
       releaseGuards()
       state.typeahead.dispose()
-      if (!named) element.removeAttribute('aria-labelledby')
-      if (!ownTabindex) element.removeAttribute('tabindex')
+      restoreAttributes()
       restoreProperties()
       restoreStyles()
       if (state.content === element) state.content = null
@@ -374,125 +392,126 @@ class Place extends Modifier<PlaceSignature> {
   }
 }
 
+/** The elements that the item-aligned position works with. */
+interface AlignedParts {
+  trigger: HTMLElement
+  valueNode: HTMLElement
+  wrapper: HTMLElement
+  content: HTMLElement
+  viewport: HTMLElement
+  item: HTMLElement
+  itemText: HTMLElement
+}
+
+function alignedParts(select: Select, state: SelectContentState): AlignedParts | undefined {
+  const trigger = select.triggerRef.current
+  const valueNode = select.valueRef.current ?? trigger
+  const { wrapper, content, selectedItem: selected } = state
+  const viewport = state.viewport.current
+  const item = selected?.element
+  const itemText = selected?.textElement ?? item
+  if (!trigger || !valueNode || !wrapper) return undefined
+  if (!content || !viewport || !item || !itemText) return undefined
+  return { trigger, valueNode, wrapper, content, viewport, item, itemText }
+}
+
+/** Horizontally: the option's text over the value, from the start edge of the text direction. */
+function alignAcross(parts: AlignedParts, dir: Direction): void {
+  const { style } = parts.wrapper
+  const trigger = parts.trigger.getBoundingClientRect()
+  const content = parts.content.getBoundingClientRect()
+  const value = parts.valueNode.getBoundingClientRect()
+  const itemText = parts.itemText.getBoundingClientRect()
+  const rtl = dir === 'rtl'
+  const width = window.innerWidth
+
+  const start = rtl
+    ? width - value.right - (content.right - itemText.right)
+    : value.left - (itemText.left - content.left)
+  const startDelta = rtl ? width - trigger.right - start : trigger.left - start
+  const minContentWidth = trigger.width + startDelta
+  const contentWidth = Math.max(minContentWidth, content.width)
+  const endEdge = width - CONTENT_MARGIN
+  // It may go off the end edge; never off the start.
+  const clampedStart = clamp(start, [
+    CONTENT_MARGIN,
+    Math.max(CONTENT_MARGIN, endEdge - contentWidth),
+  ])
+  style.setProperty('min-width', `${minContentWidth}px`)
+  style.setProperty(rtl ? 'right' : 'left', `${clampedStart}px`)
+}
+
+const px = (length: string): number => Number.parseInt(length, 10)
+
+/** An element's border and padding, above and below what is in it. */
+function edgesOf(element: HTMLElement) {
+  const styles = getComputedStyle(element)
+  return {
+    borderTop: px(styles.borderTopWidth),
+    paddingTop: px(styles.paddingTop),
+    paddingBottom: px(styles.paddingBottom),
+    borderBottom: px(styles.borderBottomWidth),
+  }
+}
+
+/** Vertically: the option over the middle of the trigger, and as tall as fits. */
+function alignDown(parts: AlignedParts, items: readonly SelectItem[]): void {
+  const { wrapper, content, viewport, item } = parts
+  const trigger = parts.trigger.getBoundingClientRect()
+  const availableHeight = window.innerHeight - CONTENT_MARGIN * 2
+  const edges = edgesOf(content)
+  const fullHeight =
+    edges.borderTop +
+    edges.paddingTop +
+    viewport.scrollHeight +
+    edges.paddingBottom +
+    edges.borderBottom
+  const minHeight = Math.min(item.offsetHeight * 5, fullHeight)
+  const viewportEdges = edgesOf(viewport)
+
+  const topEdgeToTrigger = trigger.top + trigger.height / 2 - CONTENT_MARGIN
+  const triggerToBottomEdge = availableHeight - topEdgeToTrigger
+  const itemHalf = item.offsetHeight / 2
+  const topToItem = edges.borderTop + edges.paddingTop + (item.offsetTop + itemHalf)
+  const itemToBottom = fullHeight - topToItem
+
+  if (topToItem <= topEdgeToTrigger) {
+    wrapper.style.setProperty('bottom', '0px')
+    const viewportOffsetBottom = content.clientHeight - viewport.offsetTop - viewport.offsetHeight
+    // The viewport may have padding at the bottom: include it, so it doesn't scroll.
+    const padding = item === items.at(-1)?.element ? viewportEdges.paddingBottom : 0
+    const below = Math.max(
+      triggerToBottomEdge,
+      itemHalf + padding + viewportOffsetBottom + edges.borderBottom,
+    )
+    wrapper.style.setProperty('height', `${topToItem + below}px`)
+  } else {
+    wrapper.style.setProperty('top', '0px')
+    // The viewport may have padding at the top: include it, so it doesn't scroll.
+    const padding = item === items[0]?.element ? viewportEdges.paddingTop : 0
+    const above = Math.max(
+      topEdgeToTrigger,
+      edges.borderTop + viewport.offsetTop + padding + itemHalf,
+    )
+    wrapper.style.setProperty('height', `${above + itemToBottom}px`)
+    viewport.scrollTop = topToItem - topEdgeToTrigger + viewport.offsetTop
+  }
+
+  wrapper.style.setProperty('margin', `${CONTENT_MARGIN}px 0`)
+  wrapper.style.setProperty('min-height', `${minHeight}px`)
+  wrapper.style.setProperty('max-height', `${availableHeight}px`)
+}
+
 /**
  * Radix's `SelectItemAlignedPosition`: puts the content over its trigger, with the selected
  * option's text over the value, as a native select's menu opens, and as tall as fits in the
  * viewport (10px from its edges); the viewport scrolls the option into place.
  */
 function alignItem(select: Select, state: SelectContentState): void {
-  const trigger = select.triggerRef.current
-  const valueNode = select.valueRef.current ?? trigger
-  const wrapper = state.wrapper
-  const content = state.content
-  const viewport = state.viewport.current
-  const selected = state.selectedItem
-  const selectedItem = selected?.element
-  const selectedItemText = selected?.textElement ?? selectedItem
-  if (!trigger || !valueNode || !wrapper || !content || !viewport || !selectedItem) return
-  if (!selectedItemText) return
-
-  const triggerRect = trigger.getBoundingClientRect()
-
-  // Horizontally
-  const contentRect = content.getBoundingClientRect()
-  const valueNodeRect = valueNode.getBoundingClientRect()
-  const itemTextRect = selectedItemText.getBoundingClientRect()
-  const dir = getDirection(trigger, select.args.dir)
-
-  if (dir !== 'rtl') {
-    const itemTextOffset = itemTextRect.left - contentRect.left
-    const left = valueNodeRect.left - itemTextOffset
-    const leftDelta = triggerRect.left - left
-    const minContentWidth = triggerRect.width + leftDelta
-    const contentWidth = Math.max(minContentWidth, contentRect.width)
-    const rightEdge = window.innerWidth - CONTENT_MARGIN
-    // It may go off the end edge; never off the start.
-    const clampedLeft = clamp(left, [
-      CONTENT_MARGIN,
-      Math.max(CONTENT_MARGIN, rightEdge - contentWidth),
-    ])
-    wrapper.style.setProperty('min-width', `${minContentWidth}px`)
-    wrapper.style.setProperty('left', `${clampedLeft}px`)
-  } else {
-    const itemTextOffset = contentRect.right - itemTextRect.right
-    const right = window.innerWidth - valueNodeRect.right - itemTextOffset
-    const rightDelta = window.innerWidth - triggerRect.right - right
-    const minContentWidth = triggerRect.width + rightDelta
-    const contentWidth = Math.max(minContentWidth, contentRect.width)
-    const leftEdge = window.innerWidth - CONTENT_MARGIN
-    const clampedRight = clamp(right, [
-      CONTENT_MARGIN,
-      Math.max(CONTENT_MARGIN, leftEdge - contentWidth),
-    ])
-    wrapper.style.setProperty('min-width', `${minContentWidth}px`)
-    wrapper.style.setProperty('right', `${clampedRight}px`)
-  }
-
-  // Vertically
-  const items = select.items
-  const availableHeight = window.innerHeight - CONTENT_MARGIN * 2
-  const itemsHeight = viewport.scrollHeight
-
-  const contentStyles = getComputedStyle(content)
-  const contentBorderTopWidth = Number.parseInt(contentStyles.borderTopWidth, 10)
-  const contentPaddingTop = Number.parseInt(contentStyles.paddingTop, 10)
-  const contentBorderBottomWidth = Number.parseInt(contentStyles.borderBottomWidth, 10)
-  const contentPaddingBottom = Number.parseInt(contentStyles.paddingBottom, 10)
-  const fullContentHeight =
-    contentBorderTopWidth +
-    contentPaddingTop +
-    itemsHeight +
-    contentPaddingBottom +
-    contentBorderBottomWidth
-  const minContentHeight = Math.min(selectedItem.offsetHeight * 5, fullContentHeight)
-
-  const viewportStyles = getComputedStyle(viewport)
-  const viewportPaddingTop = Number.parseInt(viewportStyles.paddingTop, 10)
-  const viewportPaddingBottom = Number.parseInt(viewportStyles.paddingBottom, 10)
-
-  const topEdgeToTriggerMiddle = triggerRect.top + triggerRect.height / 2 - CONTENT_MARGIN
-  const triggerMiddleToBottomEdge = availableHeight - topEdgeToTriggerMiddle
-
-  const selectedItemHalfHeight = selectedItem.offsetHeight / 2
-  const itemOffsetMiddle = selectedItem.offsetTop + selectedItemHalfHeight
-  const contentTopToItemMiddle = contentBorderTopWidth + contentPaddingTop + itemOffsetMiddle
-  const itemMiddleToContentBottom = fullContentHeight - contentTopToItemMiddle
-
-  const willAlignWithoutTopOverflow = contentTopToItemMiddle <= topEdgeToTriggerMiddle
-
-  if (willAlignWithoutTopOverflow) {
-    const isLastItem = items.length > 0 && selectedItem === items.at(-1)?.element
-    wrapper.style.setProperty('bottom', '0px')
-    const viewportOffsetBottom = content.clientHeight - viewport.offsetTop - viewport.offsetHeight
-    const clampedTriggerMiddleToBottomEdge = Math.max(
-      triggerMiddleToBottomEdge,
-      selectedItemHalfHeight +
-        // The viewport may have padding at the bottom: include it, so it doesn't scroll.
-        (isLastItem ? viewportPaddingBottom : 0) +
-        viewportOffsetBottom +
-        contentBorderBottomWidth,
-    )
-    const height = contentTopToItemMiddle + clampedTriggerMiddleToBottomEdge
-    wrapper.style.setProperty('height', `${height}px`)
-  } else {
-    const isFirstItem = items.length > 0 && selectedItem === items[0]?.element
-    wrapper.style.setProperty('top', '0px')
-    const clampedTopEdgeToTriggerMiddle = Math.max(
-      topEdgeToTriggerMiddle,
-      contentBorderTopWidth +
-        viewport.offsetTop +
-        // The viewport may have padding at the top: include it, so it doesn't scroll.
-        (isFirstItem ? viewportPaddingTop : 0) +
-        selectedItemHalfHeight,
-    )
-    const height = clampedTopEdgeToTriggerMiddle + itemMiddleToContentBottom
-    wrapper.style.setProperty('height', `${height}px`)
-    viewport.scrollTop = contentTopToItemMiddle - topEdgeToTriggerMiddle + viewport.offsetTop
-  }
-
-  wrapper.style.setProperty('margin', `${CONTENT_MARGIN}px 0`)
-  wrapper.style.setProperty('min-height', `${minContentHeight}px`)
-  wrapper.style.setProperty('max-height', `${availableHeight}px`)
+  const parts = alignedParts(select, state)
+  if (!parts) return
+  alignAcross(parts, getDirection(parts.trigger, select.args.dir))
+  alignDown(parts, select.items)
 }
 
 interface ViewportBehaviourSignature {
@@ -1189,23 +1208,26 @@ export class SelectContent extends Component<SelectContentSignature> {
     if (!state) return
     // A select isn't navigated with Tab.
     if (event.key === 'Tab') event.preventDefault()
-    if (isTypeaheadKey(event)) {
-      const items = this.select.items.filter(item => !item.isDisabled)
-      const current = items.find(item => item.element === document.activeElement)
-      const search = state.typeahead.type(event.key)
-      const next = getNextMatch(items, search, current, item => item.textValue)
-      if (next) next.element.focus()
-    }
-    if (['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) {
-      let candidates = this.select.items.filter(item => !item.isDisabled).map(item => item.element)
-      if (['ArrowUp', 'End'].includes(event.key)) candidates = candidates.slice().reverse()
-      if (['ArrowUp', 'ArrowDown'].includes(event.key)) {
-        const index = candidates.indexOf(event.target as HTMLElement)
-        candidates = candidates.slice(index + 1)
-      }
-      state.focusFirst(candidates)
+    if (isTypeaheadKey(event)) this.#typeAhead(event.key, state)
+    if (MOVE_KEYS.includes(event.key)) {
+      state.focusFirst(this.#candidates(event))
       event.preventDefault()
     }
+  }
+
+  #typeAhead(key: string, state: SelectContentState): void {
+    const items = this.select.items.filter(item => !item.isDisabled)
+    const current = items.find(item => item.element === document.activeElement)
+    const next = getNextMatch(items, state.typeahead.type(key), current, item => item.textValue)
+    if (next) next.element.focus()
+  }
+
+  /** The options that an arrow key, Home or End may go to, the first choice first. */
+  #candidates({ key, target }: KeyboardEvent): HTMLElement[] {
+    const enabled = this.select.items.filter(item => !item.isDisabled).map(item => item.element)
+    if (key === 'ArrowUp' || key === 'End') enabled.reverse()
+    if (key === 'Home' || key === 'End') return enabled
+    return enabled.slice(enabled.indexOf(target as HTMLElement) + 1)
   }
 
   onEscapeKeyDown = (event: KeyboardEvent): void => this.args.onEscapeKeyDown?.(event)
