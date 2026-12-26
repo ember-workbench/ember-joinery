@@ -8,12 +8,17 @@
 
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { scopeRoot } from './joinery-css.mjs'
 
 const ID = 'virtual:workbench-guide.css'
 const FILE = fileURLToPath(new URL('app/styles/workbench-guide.css', import.meta.url))
 
-/** The style sheet in the layer of the guide, outside each preview. */
-export function scopedGuide(css) {
+/**
+ * The style sheet in the layer of the guide, outside each preview. In an `@scope`, `:root` and
+ * `html` do not match the root of the scope: only `:scope` does.
+ */
+export function scopedGuide(sheet) {
+  const css = scopeRoot(sheet).replace(/^html(?=\s*\{)/gm, ':scope')
   return `@layer guide {\n@scope (:root) to (.guide-stage) {\n${css}\n}\n}\n`
 }
 
