@@ -1,6 +1,6 @@
 {
   "name": "@ember-joinery/formwright",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "description": "Joinery for Formwright: Joinery's inputs as Formwright controls, a field layout with shadcn/ui's Field anatomy, and harnesses built on Formwright's own.",
   "keywords": [
     "ember-addon",

@@ -1,5 +1,27 @@
 # @ember-joinery/ember
 
+## 2.5.0
+
+### Patch Changes
+
+- fd47ec7: `CallControls` lists the cameras and microphones again when it gets a new `@stream`. Before, a component that rendered with no stream kept menus with no names, because the browser hides the names until the user allows a device.
+- c9fcee8: Kbd's keys meet WCAG AA. A key's text is `--muted-foreground` with a fifth of `--foreground` in it. This gives 4.5:1 or more on `--muted` in every base colour, light and dark. Upstream's colour gave 3.9:1 to 4.5:1 in the light themes. A key in a tooltip keeps the tooltip's colours. If your app has its own rule that darkens the keys, you can remove it.
+- fd47ec7: The resize handle of an `Inspector` moves only with a touch, a pen or the main button of a mouse. In the context menu of a `RailGroup`, the up arrow goes to the last row when no row has focus.
+- 5ca0417: Sync with upstream: shadcn-ui/ui b37b8de and ember-primitives b054fa9.
+
+  - The style sheets take shadcn's new rules. An input group does not show the focus or error ring of a control in a popover inside it.
+  - A disabled menu link item (`LinkItem @disabled`) does not follow its link.
+  - The command hotkey ignores a `keydown` event with no `key`, such as the event that autofill sends.
+  - A rating's range input goes back to the shown value when the value does not change.
+  - The default summary of a display-only rating counts up to `@max` when `@step` is less than 1.
+
+- Updated dependencies [e639a7a]
+- Updated dependencies [e639a7a]
+- Updated dependencies [e639a7a]
+- Updated dependencies [e639a7a]
+- Updated dependencies [5ca0417]
+  - @ember-joinery/primitives@2.5.0
+
 ## 2.4.0
 
 ### Minor Changes

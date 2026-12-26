@@ -1,5 +1,22 @@
 # @ember-joinery/chart
 
+## 2.5.0
+
+### Patch Changes
+
+- 2957d7c: A `Bar` obeys its own `@maxBarSize`. A radar chart and a radial bar chart hand the `@class` of their `ChartLegend` to its content. When the data of a chart has fewer rows than before, the arrow keys go to the last row and do not stop.
+- Updated dependencies [e639a7a]
+- Updated dependencies [fd47ec7]
+- Updated dependencies [e639a7a]
+- Updated dependencies [e639a7a]
+- Updated dependencies [c9fcee8]
+- Updated dependencies [e639a7a]
+- Updated dependencies [fd47ec7]
+- Updated dependencies [5ca0417]
+  - @ember-joinery/primitives@2.5.0
+  - @ember-joinery/ember@2.5.0
+  - @ember-joinery/test-support@2.5.0
+
 ## 2.4.0
 
 ### Patch Changes

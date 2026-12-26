@@ -1,5 +1,21 @@
 # @ember-joinery/primitives
 
+## 2.5.0
+
+### Patch Changes
+
+- e639a7a: An anchored part with an `@alignOffset` now has the correct `data-align` and transform origin with CSS anchor positioning. Before, an offset of more than half of the difference in size between the part and its anchor gave the opposite alignment.
+- e639a7a: `Combobox`: the keys of an input method, such as the Enter that ends a composition, no longer choose an item. Backspace removes the last chip also when `@isItemEqualToValue` says that a copy is the same item. Backspace or Delete on a chip moves focus to the chip that takes its place; before, focus was lost. A shortcut such as Cmd+R on a closed trigger no longer chooses an item. `properLinks` leaves a link with `external` beside other words in its `rel` to the browser, and takes a link to the root URL with query params. `Command`: a search with a Turkish `İ`, such as `İii`, no longer stops with an error.
+- e639a7a: A `Drawer` that is dragged down from its first snap point now gives `@onDrag` how far toward closed it is, and fades its overlay and its scaled background to match. Before, `@onDrag` got `NaN`. `@onRelease` gets `false` when a fast drag closes a drawer with snap points. Before, it got `true`. When the user lets go at a snap point, the scaled background goes back to its scale. Before, it stayed where the drag left it.
+- e639a7a: `InputOTP` takes each character that matches a `@pattern` with the `g` flag. Before, it refused some of them. `dataFromEvent` gives `null` for a disabled field with a name that each object inherits, such as `constructor`.
+- 5ca0417: Sync with upstream: shadcn-ui/ui b37b8de and ember-primitives b054fa9.
+
+  - The style sheets take shadcn's new rules. An input group does not show the focus or error ring of a control in a popover inside it.
+  - A disabled menu link item (`LinkItem @disabled`) does not follow its link.
+  - The command hotkey ignores a `keydown` event with no `key`, such as the event that autofill sends.
+  - A rating's range input goes back to the shown value when the value does not change.
+  - The default summary of a display-only rating counts up to `@max` when `@step` is less than 1.
+
 ## 2.4.0
 
 ### Minor Changes
