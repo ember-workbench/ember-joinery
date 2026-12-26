@@ -2,11 +2,11 @@
 /* global document -- the page functions run in the browser */
 // `pnpm site:screenshots`: makes the site's images from the real thing.
 //
-// - The component grid (docs/site/img/components/<name>-light.png and -dark.png): each
+// - The component grid (docs/site/img/components/<name>-dark.png): each
 //   component's example, rendered by the built guide's `/parity/<example>` route (one example,
-//   no frame, centred on the theme's background) in a window of the shot's size, light and dark.
-//   A shot with `open` clicks that first, for a component whose look is its open overlay.
-// - The guide's example frame (docs/site/img/guide-example-light.png and -dark.png), as a page
+//   no frame, centred on the theme's background) in a window of the shot's size.
+//   The page is dark, so each shot is dark. A shot with `open` clicks that first, for a component whose look is its open overlay.
+// - The guide's example frame (docs/site/img/guide-example-dark.png), as a page
 //   of the guide shows it.
 // - The social card (docs/site/social-card.png), rendered from docs/social-card.html at
 //   1200×630. It is styled with Joinery's own CSS, copied in by `pnpm site:css`.
@@ -17,7 +17,7 @@
 //
 // It serves docs/ as GitHub Pages does (the guide at /joinery/guide/) and drives
 // playwright-core's Chromium, as `pnpm parity` does. The guide and the card load their fonts
-// (Geist, Inter) from Google Fonts, so it needs the network.
+// (Geist, Mona Sans, Inter) from Google Fonts, so it needs the network.
 
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
@@ -91,7 +91,7 @@ export const shotViewport = shot => {
   return { width, height: Math.round((width * 3) / 4) }
 }
 
-export const THEMES = ['light', 'dark']
+export const THEMES = ['dark']
 
 /** The image paths a shot writes, relative to docs/site/. */
 export const shotFiles = shot => THEMES.map(theme => `img/components/${shot.name}-${theme}.png`)

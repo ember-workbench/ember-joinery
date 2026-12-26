@@ -61,7 +61,7 @@ export class ParityHarness extends Harness {
 
   /** The guide's header. */
   get header(): HTMLElement | null {
-    return this.#first('.guide-header')
+    return this.#first('.wb-header')
   }
 
   /** The guide's sidebar. */

@@ -20,7 +20,9 @@
       "type": "gts",
       "file": "docs-app/app/components/workbench-footer.gts",
       "base": "https://ember-workbench.dev/joinery/",
-      "css": "docs-app/app/styles/workbench-footer.css"
+      "css": "docs-app/app/styles/workbench-footer.css",
+      "header": "docs-app/app/components/workbench-header.gts"
     }
-  ]
+  ],
+  "header": true
 }

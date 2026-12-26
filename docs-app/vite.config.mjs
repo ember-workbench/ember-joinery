@@ -4,6 +4,7 @@ import { babel } from '@rollup/plugin-babel'
 import { kolay } from 'kolay/vite'
 import tailwindcss from '@tailwindcss/vite'
 import { joineryCss } from './joinery-css.mjs'
+import { workbenchGuideCss } from './workbench-guide-css.mjs'
 import { apiDocs } from './api-docs.mjs'
 import { writeGuideMeta } from '../scripts/gen-guide-meta.mjs'
 
@@ -47,6 +48,8 @@ export default defineConfig({
     tailwindcss(),
     // Every style, scoped to the previews that pick it, and the base colours' tokens.
     joineryCss(),
+    // The shared look of the Workbench guides, kept out of the previews.
+    workbenchGuideCss(),
     babel({ babelHelpers: 'runtime', extensions }),
   ],
   build: {

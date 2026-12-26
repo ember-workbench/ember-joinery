@@ -1,947 +1,332 @@
 /*
- * The Joinery site's own rules: its layout, type and brand. Everything a component on the page
- * draws comes from Joinery's own CSS, as in an app: joinery/tokens.css and joinery/joinery.css,
- * which `pnpm site:css` copies in from the package's build, and which the theme picker swaps for
- * another base colour (joinery/themes/) and style (joinery/styles/). The site's colours are the
- * theme's tokens too, so the whole page follows the picker; only the brand's amber is its own.
+ * What only the Joinery pages need. The look of the page is workbench-landing.css.
  *
- * This sheet loads before Joinery's, to put the layers in order: the site's element defaults
- * (site-base) sit below Joinery's layer, so a component keeps its own look; the site's classes
- * are unlayered, as an app's own CSS is, and win.
+ * The live components in the themed box (#theming) take their look from Joinery's own CSS, as in an
+ * app: joinery/tokens.css and joinery/joinery.css. `pnpm site:css` copies them in from the build of
+ * the package, and the theme picker swaps them for another base colour and style.
+ *
+ * This sheet loads before Joinery's, to put the layers in order: the defaults of the box
+ * (site-base) are below Joinery's layer, so a component keeps its own look.
  */
 @layer site-base, joinery;
 
-/* ---- tokens -------------------------------------------------------------------------------- */
-
-:root {
-  /* Formwright's and real-enums' type. Joinery's parts read --font-sans, so they set in it too. */
-  --font-sans:
-    Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
-  /* Joinery's accent: walnut amber, as in the logo. Dark enough on white for AA text. */
-  --site-accent: #b45309;
-  --site-glow: rgb(217 119 6 / 0.3);
-  /* The hero and the code blocks are dark in both schemes, like an editor. */
-  --site-ink: #12110f;
-  --site-ink-text: #f6f2ea;
-  --site-ink-muted: #cfc8bc;
-  --site-ink-accent: #f5b04c;
-  --site-code: #15130f;
-  --site-code-text: #ece6dc;
-  /* Spacing: every gap on the page comes from these. */
-  --space-gutter: clamp(1rem, 4vw, 2rem);
-  --space-section: clamp(4rem, 9vw, 7rem);
-  --space-block: 2.5rem;
-  --space-gap: 1.5rem;
-  --measure: 42rem;
-  color-scheme: light;
-}
-
-:root.dark {
-  --site-accent: #f5b04c;
-  --site-glow: rgb(245 158 11 / 0.22);
-  color-scheme: dark;
-}
-
-/* ---- element defaults, below Joinery's layer -------------------------------------------- */
-
 @layer site-base {
-  *,
-  ::before,
-  ::after {
-    box-sizing: border-box;
-  }
-
-  html {
-    scroll-padding-top: 5rem;
-    -webkit-text-size-adjust: 100%;
-  }
-
-  body {
-    margin: 0;
+  .themed {
+    --font-sans: 'Mona Sans', system-ui, sans-serif;
+    --font-mono: 'Geist Mono', ui-monospace, monospace;
     background: var(--background);
     color: var(--foreground);
-    font: 400 1rem/1.65 var(--font-sans);
-    -webkit-font-smoothing: antialiased;
+    font-family: var(--font-sans);
+    color-scheme: light;
   }
 
-  a {
-    color: var(--site-accent);
-    text-underline-offset: 0.2em;
+  .themed.dark {
+    color-scheme: dark;
   }
-
-  img {
-    max-width: 100%;
-  }
-
-  h1,
-  h2,
-  h3 {
-    color: var(--foreground);
-    text-wrap: balance;
-  }
-
-  code,
-  kbd,
-  pre {
-    font-family: var(--font-mono);
-  }
-
-  /* In the foreground colour even in muted text: muted on muted falls short of AA. */
-  :not(pre) > code {
-    padding: 0.1em 0.35em;
-    color: var(--foreground);
-    white-space: nowrap;
-    border-radius: calc(var(--radius) * 0.6);
-    background: var(--muted);
-    font-size: 0.88em;
-  }
-
-  table {
-    border-collapse: collapse;
-  }
-}
-
-/* ---- layout ----------------------------------------------------------------------------- */
-
-.container {
-  width: 100%;
-  max-width: calc(1200px + 2 * var(--space-gutter));
-  margin-inline: auto;
-  padding-inline: var(--space-gutter);
 }
 
 .skip-link {
   position: absolute;
-  inset-inline-start: -999px;
-  inset-block-start: 0.75rem;
-  z-index: 20;
-  padding: 0.5rem 1rem;
-  border-radius: var(--radius);
-  background: var(--background);
-  color: var(--foreground);
+  left: -999px;
 }
-
 .skip-link:focus {
-  inset-inline-start: 0.75rem;
+  left: 16px;
+  top: 12px;
+  z-index: 50;
+  padding: 10px 14px;
+  border-radius: 9px;
+  background: #ededee;
+  color: #1b1c1e;
 }
 
-.eyebrow {
-  margin: 0 0 0.5rem;
-  color: var(--site-accent);
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+/* ---- the text ---- */
+
+.wb-page .top h1 {
+  font-size: clamp(38px, 3.61cqw, 52px);
 }
-
-.muted {
-  color: var(--muted-foreground);
+.wb-page .shells-page .top {
+  grid-template-columns: minmax(0, 1fr) 440px;
 }
-
-/* ---- nav -------------------------------------------------------------------------------- */
-
-.site-nav {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  border-bottom: 1px solid var(--border);
-  background: color-mix(in oklab, var(--background) 82%, transparent);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+.wb-page :is(main, .start) :is(p, td, .s2) a:not([class]) {
+  color: #fff;
+  text-decoration: underline;
+  text-decoration-color: rgb(255 255 255 / 0.4);
+  text-underline-offset: 3px;
 }
-
-.site-nav > .container {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  min-height: 3.5rem;
+.wb-page :is(main, .start) p a:not([class]):hover {
+  text-decoration-color: #fff;
 }
-
-.brand {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 0.5rem;
-  color: var(--foreground);
-  font-weight: 700;
-  text-decoration: none;
+.wb-page .txt {
+  max-width: 44em;
+  padding-top: 28px;
+  color: #b5b7bc;
 }
-
-.site-nav ul {
-  display: flex;
-  align-items: center;
-  gap: clamp(0.75rem, 2vw, 1.25rem);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.wb-page .side p:not(.sub) {
+  padding-top: 6px;
+  color: #b5b7bc;
 }
-
-.site-nav ul a {
-  color: var(--muted-foreground);
-  font-size: 0.925rem;
+.wb-page .h3b {
+  padding-top: 56px;
+  font-size: 22px;
   font-weight: 500;
-  text-decoration: none;
 }
-
-.site-nav ul a:hover {
-  color: var(--foreground);
+.wb-page .h3b + .txt {
+  padding-top: 10px;
 }
-
-/* Below a wide desktop, the nav keeps the sections people jump to most. */
-@media (max-width: 1099px) {
-  .site-nav .roomy-only {
-    display: none;
-  }
-}
-
-/* Keeps the nav on one row at a phone's width. */
-@media (max-width: 639px) {
-  .site-nav .wide-only {
-    display: none;
-  }
-}
-
-/* The light/dark toggle shows the icon of the scheme it switches to. */
-.mode-toggle .when-dark,
-.dark .mode-toggle .when-light {
-  display: none;
-}
-
-.dark .mode-toggle .when-dark {
-  display: block;
-}
-
-/* ---- hero: dark in both schemes, as Formwright's is ------------------------------------- */
-
-.hero-band {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  background: var(--site-ink);
-  color: var(--site-ink-text);
-}
-
-/* A faint grid, faded out towards the edges. */
-.hero-band::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background-image:
-    linear-gradient(rgb(255 255 255 / 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(255 255 255 / 0.04) 1px, transparent 1px);
-  background-size: 48px 48px;
-  -webkit-mask-image: radial-gradient(ellipse at 50% 40%, #000 25%, transparent 75%);
-  mask-image: radial-gradient(ellipse at 50% 40%, #000 25%, transparent 75%);
-}
-
-.hero-band::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: radial-gradient(40rem 28rem at 75% 45%, rgb(217 119 6 / 0.3), transparent 70%);
-}
-
-.hero {
-  display: grid;
-  gap: clamp(2.5rem, 5vw, 4rem);
-  align-items: center;
-  padding-block: var(--space-section);
-}
-
-.hero > *,
-.hero-copy > * {
-  min-width: 0;
-}
-
-@media (min-width: 992px) {
-  .hero {
-    grid-template-columns: 1.1fr 1fr;
-  }
-}
-
-/* The copy sits on the dark band, so it takes the theme's dark tokens (`.dark` on it). */
-.hero-copy {
-  color: var(--site-ink-text);
-}
-
-.hero-copy .eyebrow {
-  color: var(--site-ink-accent);
-}
-
-.hero h1 {
-  margin: 0 0 1.25rem;
-  color: var(--site-ink-text);
-  font-size: clamp(2.5rem, 6vw, 4.25rem);
-  font-weight: 800;
-  line-height: 1.05;
-  letter-spacing: -0.035em;
-}
-
-.accent-text {
-  display: block;
-  background: linear-gradient(90deg, #f5b04c, #ea580c);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-.hero-sub {
-  max-width: 36rem;
-  margin: 0 0 2rem;
-  color: var(--site-ink-muted);
-  font-size: 1.125rem;
-}
-
-.hero-copy :not(pre) > code {
-  background: rgb(255 255 255 / 0.08);
-  color: inherit;
-}
-
-.hero-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-bottom: 1.5rem;
-}
-
-.install {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  width: fit-content;
-  max-width: 100%;
-  padding: 0.6rem 1.25rem;
-  overflow-x: auto;
-  border: 1px solid rgb(255 255 255 / 0.12);
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.04);
-  font-family: var(--font-mono);
-  font-size: 0.9rem;
-  white-space: nowrap;
-}
-
-/* The hero's two ways in: install, or copy the source in. */
-.install + .install {
-  margin-top: 0.5rem;
-}
-
-.install .prompt {
-  color: #8a8275;
-  user-select: none;
-}
-
-.hero-copy .install code {
-  padding: 0;
-  background: none;
-  color: #ece6dc;
-  font-size: inherit;
-}
-
-.install-note {
-  margin: 0.6rem 0 0;
-  color: #a39b8e;
-  font-size: 0.85rem;
-}
-
-.install-note a {
-  color: var(--site-ink-accent);
-}
-
-/* The hero's card: real Joinery components, in the page's theme. */
-.hero-specimen {
-  width: 100%;
-  max-width: 28rem;
-  justify-self: center;
-  border-radius: calc(var(--radius) * 1.8);
-  box-shadow:
-    0 30px 80px -20px rgb(217 119 6 / 0.55),
-    0 0 0 1px rgb(255 255 255 / 0.06);
-}
-
-.hero-specimen [data-slot='card-footer'] {
-  justify-content: flex-end;
-  gap: 0.5rem;
-}
-
-/* ---- sections ----------------------------------------------------------------------------- */
-
-main {
-  padding-bottom: var(--space-section);
-}
-
-main > section {
-  padding-top: var(--space-section);
-}
-
-main > section > h2 {
-  margin: 0 0 1rem;
-  font-size: clamp(1.75rem, 3.5vw, 2.25rem);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
-}
-
-/* The intro paragraph under a heading: readable width, then a fixed gap. */
-main > section > h2 + p {
-  margin-bottom: var(--space-block);
-  color: var(--muted-foreground);
-  font-size: 1.0625rem;
-}
-
-main > section > h2:not(:has(+ p)) {
-  margin-bottom: var(--space-block);
-}
-
-main > section > h3 {
-  margin: var(--space-block) 0 0.75rem;
-  font-size: 1.15rem;
-}
-
-main > section p {
-  max-width: var(--measure);
-}
-
-/* The "#" link a section heading gets for sharing; shown on hover or focus. */
-.section-link {
-  margin-inline-start: 0.4rem;
-  color: var(--muted-foreground);
+.wb-page .section-link {
+  margin-left: 10px;
+  color: #a0a3a9;
   font-weight: 400;
-  text-decoration: none;
   opacity: 0;
-  transition: opacity 0.15s;
 }
-
-h2:hover > .section-link,
-.section-link:focus-visible {
+.wb-page h2:hover > .section-link,
+.wb-page .section-link:focus-visible {
   opacity: 1;
 }
-
 @media (hover: none) {
-  .section-link {
+  .wb-page .section-link {
     opacity: 0.6;
   }
 }
-
-/* Two blocks side by side, once each is wide enough to read. */
-.pair {
-  display: grid;
-  gap: var(--space-gap);
-  align-items: start;
+.wb-page .start {
+  padding-top: 24px;
+}
+.wb-page .pn .cmd {
+  color: #ededee;
+}
+.wb-page .tbl {
+  margin-top: 32px;
+}
+.wb-page .tbl th[scope='row'] {
+  white-space: nowrap;
+}
+.wb-page main > section:last-child {
+  padding-bottom: 112px;
 }
 
-.pair > * {
-  min-width: 0;
-  margin: 0;
-}
+/* ---- the code. Prism makes the tokens. ---- */
 
-@media (min-width: 1100px) {
-  .pair {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-.pair + *,
-.features + *,
-.gallery + * {
-  margin-top: var(--space-gap);
-}
-
-.label-above {
-  margin: 0 0 0.5rem;
-  color: var(--muted-foreground);
-  font-size: 0.85rem;
-  font-weight: 600;
-}
-
-/* ---- features: a grid of Joinery Cards ----------------------------------------------------- */
-
-.features {
-  display: grid;
-  gap: var(--space-gap);
-  margin-top: var(--space-block);
-}
-
-@media (min-width: 640px) {
-  .features {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 1024px) {
-  .features {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-/* Four cards read as two rows of two. */
-@media (min-width: 1024px) {
-  .features.two-up {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-.features .icon {
-  width: 22px;
-  height: 22px;
-  color: var(--site-accent);
-}
-
-.features [data-slot='card-title'] {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-}
-
-.features p {
-  margin: 0;
-}
-
-/* A card whose title is a link (the siblings): Joinery's base gives a link its parent's colour. */
-.features [data-slot='card-title'] a {
-  color: var(--site-accent);
-  text-decoration: underline;
-}
-
-/* ---- code blocks: one editor-style surface in both schemes ------------------------------- */
-
-pre,
-pre[class*='language-'] {
-  margin: 0 0 var(--space-gap);
-  padding: 1.25rem 1.5rem;
+.wb-page main pre {
+  padding: 22px 24px;
   overflow-x: auto;
-  border: 1px solid rgb(255 255 255 / 0.08);
-  border-radius: calc(var(--radius) * 1.4);
-  background: var(--site-code);
-  color: var(--site-code-text);
-  font-size: clamp(0.75rem, 0.65rem + 0.35vw, 0.875rem);
-  line-height: 1.65;
+  color: #ededee;
+  font-size: 13px;
+  line-height: 1.72;
   tab-size: 2;
 }
-
-pre > code,
-pre > code[class*='language-'] {
-  display: block;
-  padding: 0;
-  background: none;
-  color: inherit;
-  font-family: var(--font-mono);
-  font-size: inherit;
-  line-height: inherit;
-  text-shadow: none;
+.wb-page main pre code {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-
-:root:not(.dark) pre {
-  border-color: transparent;
+.wb-page pre :is(.keyword, .atrule, .important, .builtin) {
+  color: var(--hk);
 }
-
-.pair pre {
-  margin: 0;
+.wb-page pre :is(.string, .attr-value) {
+  color: var(--hs);
 }
-
-/* ---- the component gallery: screenshots of the guide's examples ------------------------- */
-
-.gallery {
+.wb-page pre :is(.tag, .function, .class-name, .property, .selector) {
+  color: var(--hf);
+}
+.wb-page pre :is(.number, .boolean, .constant, .parameter, .decorator) {
+  color: var(--hn);
+}
+.wb-page pre :is(.attr-name, .variable) {
+  color: #ededee;
+}
+.wb-page pre :is(.punctuation, .operator, .entity) {
+  color: #b5b7bc;
+}
+.wb-page pre .comment {
+  color: var(--hc);
+}
+.wb-page .pair {
   display: grid;
-  gap: var(--space-gap);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.wb-page .pair > * + * {
+  border-left: 1px solid rgb(255 255 255 / 0.08);
+}
+.wb-page .txt + .side {
+  padding-top: 56px;
 }
 
-@media (min-width: 640px) {
-  .gallery {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
+/* ---- the live components ---- */
 
-@media (min-width: 1024px) {
-  .gallery {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-.gallery a {
-  display: block;
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: calc(var(--radius) * 1.8);
-  background: var(--card);
-  color: var(--foreground);
-  text-decoration: none;
-  transition:
-    border-color 0.2s ease,
-    transform 0.2s ease;
-}
-
-.gallery a:hover {
-  border-color: var(--site-accent);
-  transform: translateY(-2px);
-}
-
-.gallery img {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 4 / 3;
-  border-bottom: 1px solid var(--border);
-}
-
-/* Each shot comes in the page's two schemes; the page shows the one it is in. */
-.dark .gallery .shot-light,
-:root:not(.dark) .gallery .shot-dark,
-.dark .guide-shot .shot-light,
-:root:not(.dark) .guide-shot .shot-dark {
-  display: none;
-}
-
-.gallery .caption {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.25rem 0.75rem;
-  padding: 0.75rem 1rem;
-}
-
-.gallery .caption strong {
-  font-weight: 600;
-}
-
-.gallery .caption span {
-  color: var(--muted-foreground);
-  font-size: 0.85rem;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .gallery a {
-    transition: none;
-  }
-
-  .gallery a:hover {
-    transform: none;
-  }
-}
-
-/* Every page of the guide's Components section, grouped. */
-.component-groups {
+.wb-page .themed {
   display: grid;
-  gap: 1.25rem 2rem;
-  margin: var(--space-block) 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-@media (min-width: 640px) {
-  .component-groups {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 1024px) {
-  .component-groups {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-.component-groups h3 {
-  margin: 0 0 0.35rem;
-  font-size: 0.95rem;
-}
-
-.component-groups p {
-  margin: 0;
-  color: var(--muted-foreground);
-  font-size: 0.925rem;
-}
-
-.component-groups a {
-  text-decoration-color: color-mix(in oklab, currentColor 35%, transparent);
-}
-
-.component-groups a:hover {
-  text-decoration-color: currentColor;
-}
-
-/* ---- theming: the picker and its specimen ----------------------------------------------- */
-
-.theming {
-  display: grid;
-  gap: var(--space-gap);
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 24px;
   align-items: start;
-}
-
-.theming > * {
-  min-width: 0;
-}
-
-@media (min-width: 1024px) {
-  .theming {
-    grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
-  }
-}
-
-.specimen {
-  display: grid;
-  gap: 1.25rem;
-}
-
-.specimen [data-slot='card-content'] {
-  display: grid;
-  gap: 1.25rem;
-}
-
-.specimen pre {
-  margin: 0;
-}
-
-.specimen .row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.specimen [data-slot='progress'] {
-  max-width: 20rem;
-}
-
-/* ---- tables ----------------------------------------------------------------------------- */
-
-.site-table code {
-  white-space: nowrap;
-}
-
-.site-table th[scope='row'] {
-  text-align: start;
-}
-
-/* At a phone's width, each row stacks: the name, then what it is. */
-@media (max-width: 639px) {
-  .site-table thead {
-    display: none;
-  }
-
-  .site-table tr {
-    display: grid;
-    padding-block: 0.5rem;
-  }
-
-  .site-table [data-slot='table-cell'] {
-    padding-block: 0.15rem;
-  }
-}
-
-.site-table [data-slot='table-cell'] {
-  white-space: normal;
-  vertical-align: top;
-}
-
-/* ---- the live demo, in a window frame ------------------------------------------------- */
-
-.demo-window {
-  overflow: hidden;
-  border: 1px solid rgb(255 255 255 / 0.14);
-  border-radius: calc(var(--radius) * 2);
-  background: var(--site-ink);
-  box-shadow:
-    0 30px 80px -20px var(--site-glow),
-    0 0 0 1px rgb(255 255 255 / 0.04);
-}
-
-.demo-window .chrome {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.6rem 0.85rem;
-  border-bottom: 1px solid rgb(255 255 255 / 0.08);
-  color: #a39b8e;
-  font-size: 0.75rem;
-}
-
-.demo-window .chrome i {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #3f3a33;
-}
-
-.demo-window .chrome span {
-  margin-inline-start: auto;
-  font-family: var(--font-mono);
-}
-
-.demo-window iframe {
-  display: block;
-  width: 100%;
-  height: min(900px, 85vh);
-  border: 0;
-  background: #fff;
-}
-
-/* ---- the guide's frame, as a picture ---------------------------------------------------- */
-
-.guide-shot {
-  margin: 0 0 var(--space-gap);
-}
-
-.guide-shot img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border: 1px solid var(--border);
-  border-radius: calc(var(--radius) * 1.8);
-}
-
-.guide-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-/* ---- footer ------------------------------------------------------------------------------- */
-
-/* The shared Ember Workbench footer (workbench-footer.css) takes the site's accent and width. */
-.wb-footer {
-  --wb-accent: var(--site-accent);
-  --wb-max: 1200px;
-  --wb-gutter: var(--space-gutter);
-}
-
-/* ---- the shells: the preview's controls, and the gallery page -------------------------- */
-
-.shell-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin: 0 0 1rem;
-}
-
-.shell-controls [aria-pressed='true'] {
-  border-color: var(--site-accent);
-}
-
-.demo-window iframe[data-site-shell-frame] {
-  height: min(760px, 80vh);
-  margin-inline: auto;
+  padding: 24px;
   background: var(--background);
 }
+.themed .specimen {
+  display: grid;
+  gap: 20px;
+}
+.themed .row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.themed .profile [data-slot='card-footer'] {
+  justify-content: flex-end;
+  gap: 8px;
+}
+.wb-page .themed :focus-visible {
+  outline-color: var(--ring);
+}
 
-/* A phone's width: the frame is as wide as a phone, in the middle of its window. */
-.demo-window iframe[data-phone] {
+/* ---- pictures, frames and lists ---- */
+
+.wb-page .shots {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.wb-page .pic figcaption span {
+  display: block;
+  color: #a0a3a9;
+  font-weight: 400;
+  font-size: 14px;
+}
+.wb-page .shots img {
+  height: auto;
+}
+.wb-page .shots a:hover figcaption {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.wb-page .groups {
+  gap: 32px 28px;
+  padding-top: 56px;
+}
+.wb-page main .groups p a:not([class]) {
+  color: #c9cbcf;
+  text-decoration: none;
+}
+.wb-page main .groups p a:not([class]):hover {
+  color: #fff;
+  text-decoration: underline;
+}
+.wb-page .frame iframe {
+  display: block;
+  width: 100%;
+  height: min(860px, 85vh);
+  margin: 0 auto;
+  border: 0;
+  background: #1b1c1e;
+}
+.wb-page .frame iframe[data-phone] {
   width: 390px;
   max-width: 100%;
 }
-
-.shells-page .page-head {
-  padding-top: var(--space-section);
+.wb-page .frame .bar {
+  color: #b5b7bc;
+  font:
+    400 13px 'Geist Mono',
+    ui-monospace,
+    monospace;
 }
-
-.shells-page .page-head h1 {
-  margin: 0 0 0.75rem;
+.wb-page .shell-controls,
+.wb-page .guide-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 28px;
 }
-
-.shell-gallery {
+.wb-page .shell-controls + .frame {
+  margin-top: 16px;
+}
+.wb-page .shell-controls .b2 {
+  height: 38px;
+  padding: 0 14px;
+  font-size: 15px;
+}
+.wb-page .shell-controls .gap {
+  width: 16px;
+}
+.wb-page .shell-controls [aria-pressed='true'] {
+  background: #ededee;
+  color: #1b1c1e;
+}
+.wb-page .guide-shot {
+  padding-top: 40px;
+}
+.wb-page .guide-shot img {
+  height: auto;
+}
+.wb-page .shell-gallery {
   display: grid;
-  gap: var(--space-gap);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  gap: 48px;
+  padding-top: 40px;
 }
-
-.shell-gallery h3 {
+.wb-page .shell-gallery h3 {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.5rem;
-  margin: 0 0 0.5rem;
+  gap: 10px;
 }
-
-.shell-gallery h3 code {
-  font-size: 0.8125rem;
+.wb-page .shell-gallery h3 a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.wb-page .shell-gallery h3 code {
+  color: #a0a3a9;
+  font-size: 13px;
   font-weight: 400;
 }
-
-.shell-gallery .demo-window iframe {
+.wb-page .shell-gallery .frame {
+  margin-top: 14px;
+}
+.wb-page .shell-gallery iframe {
   height: 640px;
 }
 
-/* The bar is dark in both themes, so it is one piece with the hero. It is the bar of the
-   skillsaw site: the same colour, line, height and type on each Workbench site. */
-body .site-nav {
-  background: #0b0b14;
-  border-bottom: 1px solid rgb(255 255 255 / 0.12);
-  box-shadow: none;
-  color-scheme: dark;
-}
-
-body .site-nav > .container {
-  min-height: 56px;
-  padding-block: 0;
-}
-
-body .site-nav ul,
-body .site-nav li {
-  margin-block: 0;
-  padding-block: 0;
-}
-
-body .site-nav a,
-body .site-nav a:visited {
-  color: #cbd5e1 !important;
-  font-size: 15px;
-  font-weight: 500;
-  text-decoration: none;
-}
-
-body .site-nav a:hover,
-body .site-nav .brand a,
-body .site-nav a.brand,
-body .site-nav .brand-link,
-body .site-nav .brand-link strong {
-  color: #f8fafc !important;
-}
-
-body .site-nav a.brand,
-body .site-nav .brand a,
-body .site-nav .brand-link {
-  font-size: 17px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  white-space: nowrap;
-}
-
-body .site-nav button,
-body .site-nav [role='button'] {
-  color: #f8fafc;
-  background: rgb(255 255 255 / 0.08);
-  border-color: rgb(255 255 255 / 0.12);
-}
-
-body .site-nav :focus-visible {
-  outline-color: #f8fafc;
-}
-
-@media (max-width: 575px) {
-  body .site-nav a,
-  body .site-nav a:visited {
-    font-size: 14px;
+@container (max-width: 860px) {
+  .wb-page .pair,
+  .wb-page .themed,
+  .wb-page .shells-page .top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wb-page .pair > * + * {
+    border-top: 1px solid rgb(255 255 255 / 0.08);
+    border-left: 0;
+  }
+  .wb-page .shots {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-
-/* A wood grain under the hero, the same on each Workbench site. It is drawn by an SVG filter:
-   long, thin noise, cut into bands. */
-.hero-band > .wood {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'1600'%20height%3D'900'%20viewBox%3D'0%200%201600%20900'%20preserveAspectRatio%3D'none'%3E%3Cfilter%20id%3D'g'%20x%3D'0'%20y%3D'0'%20width%3D'100%25'%20height%3D'100%25'%3E%3CfeTurbulence%20type%3D'fractalNoise'%20baseFrequency%3D'0.0006%200.009'%20numOctaves%3D'2'%20seed%3D'11'%2F%3E%3CfeColorMatrix%20type%3D'matrix'%20values%3D'0%200%200%200%201%20%200%200%200%200%200.83%20%200%200%200%200%200.64%20%201%200%200%200%200'%2F%3E%3CfeComponentTransfer%3E%3CfeFuncA%20type%3D'table'%20tableValues%3D'0%200.35%201%200.35%200%200%200%200.35%201%200.35%200%200%200%200.35%201%200.35%200%200%200%200.35%201%200.35%200%200%200%200.35%201%200.35%200%200%200%200.35%201%200.35%200%200%200%200.35%201%200.35%200%200%200%200.35%201%200.35%200%200%200%200.35%201%200.35%200%200%200%200.35%201%200.35%200%200%200%200.35%201%200.35%200%200%200%200.35%201%200.35%200%200'%2F%3E%3C%2FfeComponentTransfer%3E%3C%2Ffilter%3E%3Crect%20width%3D'1600'%20height%3D'900'%20filter%3D'url(%23g)'%20opacity%3D'1'%2F%3E%3C%2Fsvg%3E")
-    center / cover no-repeat;
-  opacity: 0.12;
+@container (max-width: 700px) {
+  .wb-page .shots {
+    gap: 24px 16px;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .wb-page main pre {
+    padding: 18px;
+    font-size: 12.5px;
+  }
+  .wb-page .themed {
+    padding: 14px;
+  }
+  /* Each row stacks: the name, then what it is. */
+  .wb-page .tbl table {
+    min-width: 0;
+  }
+  .wb-page .tbl thead {
+    display: none;
+  }
+  .wb-page .tbl :is(tr, th, td) {
+    display: block;
+  }
+  .wb-page .tbl tbody th {
+    padding: 14px 0 0;
+    border: 0;
+    border-top: 1px solid rgb(255 255 255 / 0.08);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .wb-page .tbl tbody td {
+    padding: 4px 0 14px;
+    border: 0;
+  }
 }
