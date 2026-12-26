@@ -5,67 +5,15 @@ import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createInterface } from 'node:readline/promises'
-import { basename, dirname, isAbsolute, join, posix, relative, resolve } from 'node:path'
+import { basename, dirname, isAbsolute, join, posix, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { normalize, unifiedDiff } from './diff.mjs'
+import { DEFAULT_PATH, SHOWN, USAGE, parse } from './options.mjs'
+
+export { unifiedDiff }
 
 const REGISTRY = join(dirname(fileURLToPath(import.meta.url)), '../registry')
 const CONFIG = 'joinery.json'
-const DEFAULT_PATH = 'app/joinery'
-const SHOWN = 5 // --diff and --view without a path show this many files, as shadcn's do
-
-const USAGE = `Usage: ember-joinery add [components...] [options]
-       ember-joinery list
-       ember-joinery --version
-
-Options for add:
-  -y, --yes            skip the confirmation prompt (changed files are kept)
-  -o, --overwrite      overwrite existing files
-  -c, --cwd <cwd>      the app's folder (default: the current folder)
-  -a, --all            add every component
-  -p, --path <path>    where the files go (default: joinery.json's path, or ${DEFAULT_PATH})
-  -s, --silent         mute output
-      --dry-run        show what would change, and write nothing
-      --diff [path]    show diffs: the first ${SHOWN} changed files, or that file (implies --dry-run)
-      --view [path]    show this version's files: the first ${SHOWN}, or that one (implies --dry-run)
-`
-
-const FLAGS = {
-  '-y': 'yes',
-  '--yes': 'yes',
-  '-o': 'overwrite',
-  '--overwrite': 'overwrite',
-  '-a': 'all',
-  '--all': 'all',
-  '-s': 'silent',
-  '--silent': 'silent',
-  '--dry-run': 'dryRun',
-  '-h': 'help',
-  '--help': 'help',
-}
-const VALUES = { '-c': 'cwd', '--cwd': 'cwd', '-p': 'path', '--path': 'path' }
-
-/**
- * shadcn's flags. `--diff` and `--view` take an optional path: the next argument, when it is a
- * file name (it has a dot, which no component name does).
- */
-function parse(argv) {
-  const options = { names: [] }
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i]
-    if (FLAGS[arg]) options[FLAGS[arg]] = true
-    else if (VALUES[arg]) {
-      if (argv[i + 1] === undefined) throw new Error(`${arg} needs a value`)
-      options[VALUES[arg]] = argv[++i]
-    } else if (arg === '--diff' || arg === '--view') {
-      const next = argv[i + 1]
-      options[arg.slice(2)] =
-        next !== undefined && next.includes('.') && !next.startsWith('-') ? argv[++i] : true
-    } else if (arg.startsWith('-')) throw new Error(`Unknown option ${arg}`)
-    else options.names.push(arg)
-  }
-  return options
-}
-
 /** Levenshtein distance, for "did you mean". */
 function distance(a, b) {
   const row = Array.from({ length: b.length + 1 }, (_, i) => i)
@@ -130,56 +78,298 @@ async function defaultConfirm(question) {
   }
 }
 
-/** A file's text with LF endings and one final newline, so neither counts as a change. */
-const normalize = text => text.replace(/\r\n/g, '\n').replace(/\n*$/, '\n')
-
 /** What joinery.json records of a copy: the hash of the text the CLI wrote. */
 const hash = text => createHash('sha256').update(normalize(text)).digest('hex')
 
-/**
- * A unified diff of `yours` against `theirs`, with three lines of context, or '' when they are
- * the same. A plain LCS over lines: component files are a few hundred lines at most.
- */
-export function unifiedDiff(name, yours, theirs, label = 'new') {
-  if (normalize(yours) === normalize(theirs)) return ''
-  const a = yours === '' ? [] : normalize(yours).split('\n').slice(0, -1)
-  const b = normalize(theirs).split('\n').slice(0, -1)
-  const lcs = Array.from({ length: a.length + 1 }, () => new Uint32Array(b.length + 1))
-  for (let i = a.length - 1; i >= 0; i--)
-    for (let j = b.length - 1; j >= 0; j--)
-      lcs[i][j] = a[i] === b[j] ? lcs[i + 1][j + 1] + 1 : Math.max(lcs[i + 1][j], lcs[i][j + 1])
-
-  // Every line as [' ' | '-' | '+', text, line in a, line in b].
-  const lines = []
-  let i = 0
-  let j = 0
-  while (i < a.length || j < b.length) {
-    if (i < a.length && j < b.length && a[i] === b[j]) lines.push([' ', a[i], i++, j++])
-    // Removals before additions, as diff(1) prints them.
-    else if (i < a.length && (j === b.length || lcs[i + 1][j] >= lcs[i][j + 1]))
-      lines.push(['-', a[i], i++, j])
-    else lines.push(['+', b[j], i, j++])
+/** The components asked for and every component they import, in a stable order. */
+function withDependencies(names, manifest) {
+  const wanted = new Set()
+  const visit = name => {
+    if (wanted.has(name)) return
+    wanted.add(name)
+    manifest.items[name].registryDependencies.forEach(visit)
   }
-
-  const context = 3
-  const changed = lines.flatMap(([op], k) => (op === ' ' ? [] : [k]))
-  let out = `--- ${name} (yours)\n+++ ${name} (${label})\n`
-  for (let k = 0; k < changed.length;) {
-    const start = Math.max(0, changed[k] - context)
-    let end = changed[k]
-    while (k < changed.length && changed[k] <= end + 2 * context) end = changed[k++]
-    end = Math.min(lines.length - 1, end + context)
-    const hunk = lines.slice(start, end + 1)
-    const aCount = hunk.filter(([op]) => op !== '+').length
-    const bCount = hunk.filter(([op]) => op !== '-').length
-    // An empty side starts at the line before it (`-0,0` for a new file), as diff(1) writes it.
-    const aStart = hunk[0][2] + (aCount ? 1 : 0)
-    const bStart = hunk[0][3] + (bCount ? 1 : 0)
-    out += `@@ -${aStart},${aCount} +${bStart},${bCount} @@\n`
-    out += hunk.map(([op, text]) => `${op}${text}\n`).join('')
-  }
-  return out
+  names.forEach(visit)
+  return [...wanted]
 }
+
+/** Says that a component does not exist, with the names that are near. */
+function reportUnknown(name, names, stderr) {
+  const near = names.filter(n => distance(n, name) <= 2 || n.includes(name)).slice(0, 5)
+  stderr(`Unknown component "${name}".${near.length ? ` Did you mean: ${near.join(', ')}?` : ''}\n`)
+  stderr('Run `ember-joinery list` to see them all.\n')
+}
+
+/** The names of the components to add, or `undefined` after it says what is wrong with them. */
+function requestedNames(options, manifest, stderr) {
+  if (!options.all && options.names.length === 0) {
+    stderr(`Name a component to add, or pass --all.\n\n${USAGE}`)
+    return undefined
+  }
+  const names = Object.keys(manifest.items)
+  const unknown = options.names.find(name => !Object.hasOwn(manifest.items, name))
+  if (unknown !== undefined) {
+    reportUnknown(unknown, names, stderr)
+    return undefined
+  }
+  return options.all ? names : options.names
+}
+
+/** The JSON of a file, or `fallback` when there is no such file. */
+const readJson = (file, fallback) =>
+  existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : fallback
+
+const isOutside = (cwd, path) =>
+  isAbsolute(path) || relative(cwd, resolve(cwd, path)).split(sep)[0] === '..'
+
+/** True when `--path` names a folder that is not the one of joinery.json. */
+const isMoved = (given, config) =>
+  config?.path != null && given && posix.normalize(given) !== posix.normalize(config.path)
+
+/** The folder of the copies, or `undefined` after it says what is wrong with it. */
+function copiesPath(cwd, given, config, stderr) {
+  if (isMoved(given, config)) {
+    stderr(
+      `joinery.json keeps the copies in ${config.path}. To move them, move the files and edit its "path".\n`,
+    )
+    return undefined
+  }
+  const path = given ?? config?.path ?? DEFAULT_PATH
+  if (isOutside(cwd, path)) {
+    stderr(`The copies' path must be inside the app, relative to it: "${path}" isn't.\n`)
+    return undefined
+  }
+  return path
+}
+
+/** `update`: the copy is what an earlier add wrote, untouched. `overwrite`: it was edited. */
+function statusOf(yours, theirs, recorded) {
+  if (yours === null) return 'create'
+  if (normalize(yours) === normalize(theirs)) return 'unchanged'
+  return recorded === hash(yours) ? 'update' : 'overwrite'
+}
+
+/** Each file of the components: this version's text, the app's text, and what add would do. */
+function plannedFiles(items, { manifest, registryDir, cwd, path, recorded }) {
+  return [...new Set(items.flatMap(name => manifest.items[name].files))].map(file => {
+    const target = join(cwd, path, file)
+    const theirs = readFileSync(join(registryDir, 'files', file), 'utf8')
+    const yours = existsSync(target) ? readFileSync(target, 'utf8') : null
+    const status = statusOf(yours, theirs, recorded[file])
+    return { file, shown: posix.join(path, file), target, theirs, yours, status }
+  })
+}
+
+/** True when the app's range of one of Joinery's packages is older than this version's. */
+function isOutdated(name, have, range) {
+  const ours = baseVersion(range)
+  const theirs = baseVersion(have)
+  return name.startsWith('@ember-joinery/') && ours && theirs && older(theirs, ours)
+}
+
+/** The npm packages to install: the missing ones, and @ember-joinery/* when the app's is older. */
+function packagesToInstall(items, manifest, declared) {
+  const needed = new Set(items.flatMap(name => manifest.items[name].dependencies))
+  return [...needed].sort().flatMap(name => {
+    const range = manifest.dependencies[name]
+    const have = declared[name]
+    return have === undefined || isOutdated(name, have, range) ? [`${name}@${range}`] : []
+  })
+}
+
+/** A path picks one file, by its path or its name, as shadcn's `--diff button.tsx` does. */
+function picked(files, arg) {
+  if (arg === true) return files
+  const want = arg.replace(/\\/g, '/').replace(/^\.\//, '')
+  return files.filter(f => f.file === want || f.shown === want || basename(f.file) === want)
+}
+
+/** The path of `--diff` or `--view` that names no file of the plan, if there is one. */
+const unmatchedPath = (options, files) =>
+  [options.diff, options.view].find(arg => arg && arg !== true && picked(files, arg).length === 0)
+
+function showView({ options, files, log }) {
+  const chosen = picked(files, options.view)
+  for (const f of chosen.slice(0, SHOWN)) log(`// ${f.shown}\n${f.theirs}\n`)
+  if (options.view === true && chosen.length > SHOWN)
+    log(`… and ${chosen.length - SHOWN} more files.\n`)
+}
+
+function showDiff({ options, files, manifest, log }) {
+  const chosen = picked(files, options.diff).filter(f => f.status !== 'unchanged')
+  const isCut = options.diff === true && chosen.length > SHOWN
+  for (const f of isCut ? chosen.slice(0, SHOWN) : chosen)
+    log(unifiedDiff(f.shown, f.yours ?? '', f.theirs, manifest.version))
+  if (isCut) log(`… and ${chosen.length - SHOWN} more changed files. Name one: --diff <file>.\n`)
+  if (chosen.length === 0) log('No changes.\n')
+}
+
+function showPlan({ files, items, specs, config, manifest, log }) {
+  log(`ember-joinery ${manifest.version}: add ${items.join(', ')}\n\n`)
+  for (const f of files) log(`  ${f.status.padEnd(9)}  ${f.shown}\n`)
+  if (!config) log(`  ${'create'.padEnd(9)}  ${CONFIG}\n`)
+  log(specs.length ? `\nWould install: ${specs.join(' ')}\n` : '\nNo npm packages to install.\n')
+}
+
+/** Shows what add would do, for the flags that write nothing. True when one of them is set. */
+function preview(plan) {
+  const { options } = plan
+  if (options.view) showView(plan)
+  else if (options.diff) showDiff(plan)
+  else if (options.dryRun) showPlan(plan)
+  else return false
+  return true
+}
+
+/** True when the user takes this version of a file that was edited. */
+async function mayOverwrite(f, options, { isTTY, confirm }) {
+  if (options.overwrite) return true
+  if (!isTTY || options.yes) return false
+  return confirm(`${f.shown} already exists and differs. Overwrite it?`)
+}
+
+/** Writes the files that changed, and gives the ones written and the ones kept. */
+async function writeFiles({ files, options }, io) {
+  const written = []
+  const skipped = []
+  for (const f of files) {
+    if (f.status === 'unchanged') continue
+    if (f.status === 'overwrite' && !(await mayOverwrite(f, options, io))) {
+      skipped.push(f)
+      continue
+    }
+    mkdirSync(dirname(f.target), { recursive: true })
+    writeFileSync(f.target, f.theirs)
+    written.push(f)
+  }
+  return { written, skipped }
+}
+
+/** Writes joinery.json. A skipped file keeps its old record, so it still counts as edited. */
+function writeRecord({ files, path, recorded, configFile }, written) {
+  const record = { ...recorded }
+  for (const f of files)
+    if (f.status === 'unchanged' || written.includes(f)) record[f.file] = hash(f.theirs)
+  const sorted = Object.fromEntries(Object.entries(record).sort(([a], [b]) => a.localeCompare(b)))
+  writeFileSync(configFile, `${JSON.stringify({ path, files: sorted }, null, 2)}\n`)
+}
+
+/** Says which edited files the app keeps. */
+function reportSkipped(skipped, log) {
+  const s = skipped.length === 1 ? '' : 's'
+  log(`\nSkipped ${skipped.length} changed file${s} (yours are kept):\n`)
+  for (const f of skipped) log(`  ${f.shown}\n`)
+  log('Compare with --diff <file>, then take this version with --overwrite.\n')
+}
+
+function reportFiles(written, skipped, log) {
+  for (const f of written) log(`${f.status === 'create' ? 'Created' : 'Updated'} ${f.shown}\n`)
+  if (skipped.length) reportSkipped(skipped, log)
+  else if (written.length === 0) log('Everything is up to date.\n')
+}
+
+/** Says what the app still needs before it can build and style the copies. */
+function reportMissing(declared, log) {
+  if (!declared['@ember-joinery/ember']) {
+    log(
+      "\nJoinery's CSS styles the copies: install @ember-joinery/ember and import its CSS " +
+        '(https://ember-workbench.dev/joinery/guide/getting-started/installation.md).\n',
+    )
+  }
+  if (!declared.typescript) {
+    log(
+      '\nThe copies are TypeScript (.gts). Your app needs TypeScript and ' +
+        '@babel/plugin-transform-typescript in its Babel config to build them.\n',
+    )
+  }
+}
+
+/** What the app has: its joinery.json, with the files it records, and its npm packages. */
+function readApp(cwd) {
+  const configFile = join(cwd, CONFIG)
+  const config = readJson(configFile, null)
+  return { cwd, configFile, config, recorded: config?.files ?? {} }
+}
+
+/** The npm packages that the app declares, with their ranges. */
+function declaredPackages(cwd) {
+  const app = readJson(join(cwd, 'package.json'), {})
+  return { ...app.devDependencies, ...app.dependencies }
+}
+
+/** Everything `add` needs to show or to write, or `undefined` after it says what is wrong. */
+function planAdd(options, manifest, { cwd: folder, registryDir, stdout, stderr }) {
+  const cwd = resolve(folder ?? process.cwd(), options.cwd ?? '.')
+  const names = requestedNames(options, manifest, stderr)
+  if (!names) return undefined
+  const items = withDependencies(names, manifest)
+
+  const app = readApp(cwd)
+  const path = copiesPath(cwd, options.path, app.config, stderr)
+  if (path === undefined) return undefined
+  const files = plannedFiles(items, { ...app, manifest, registryDir, path })
+
+  const declared = declaredPackages(cwd)
+  const specs = packagesToInstall(items, manifest, declared)
+  const unmatched = unmatchedPath(options, files)
+  if (unmatched) {
+    const shown = files.map(f => `  ${f.shown}\n`).join('')
+    stderr(`${unmatched} isn't one of the files this adds:\n${shown}`)
+    return undefined
+  }
+  const log = options.silent ? () => {} : stdout
+  return { ...app, options, manifest, items, path, files, declared, specs, log }
+}
+
+/** `ember-joinery add`. Resolves to the exit code. */
+async function add(options, manifest, io) {
+  const plan = planAdd(options, manifest, io)
+  if (!plan) return 1
+  if (preview(plan)) return 0
+
+  const { cwd, declared, specs, log } = plan
+  const { install } = io
+  const { written, skipped } = await writeFiles(plan, io)
+  writeRecord(plan, written)
+  reportFiles(written, skipped, log)
+  if (specs.length) {
+    const pm = packageManager(cwd)
+    log(`\nInstalling ${specs.join(' ')} with ${pm}…\n`)
+    install(pm, specs, cwd)
+  }
+  reportMissing(declared, log)
+  return 0
+}
+
+/** The text of `--help` or `--version` in the place of the command, else `undefined`. */
+function flagText(command, manifest) {
+  if (['--help', '-h', 'help'].includes(command)) return USAGE
+  if (['--version', '-v'].includes(command)) return `${manifest.version}\n`
+  return undefined
+}
+
+/** Runs a command with its options. Resolves to the exit code. */
+async function runCommand(command, options, manifest, terminal) {
+  const { stdout, stderr } = terminal
+  if (command === 'list') {
+    stdout(`${Object.keys(manifest.items).join('\n')}\n`)
+    return 0
+  }
+  if (command === 'add') return add(options, manifest, terminal)
+  stderr(`Unknown command "${command}".\n\n${USAGE}`)
+  return 1
+}
+
+/** The terminal, the prompt and the installer of the process, for what `io` does not give. */
+const withDefaults = ({
+  cwd,
+  registryDir = REGISTRY,
+  isTTY = Boolean(process.stdin.isTTY && process.stdout.isTTY),
+  stdout = text => process.stdout.write(text),
+  stderr = text => process.stderr.write(text),
+  confirm = defaultConfirm,
+  install = defaultInstall,
+}) => ({ cwd, registryDir, isTTY, stdout, stderr, confirm, install })
 
 /**
  * Runs the CLI. Everything it touches outside the app's folder comes in through `io`, so the
@@ -187,22 +377,13 @@ export function unifiedDiff(name, yours, theirs, label = 'new') {
  * Resolves to the exit code.
  */
 export async function run(argv, io = {}) {
-  const {
-    registryDir = REGISTRY,
-    isTTY = Boolean(process.stdin.isTTY && process.stdout.isTTY),
-    stdout = text => process.stdout.write(text),
-    stderr = text => process.stderr.write(text),
-    confirm = defaultConfirm,
-    install = defaultInstall,
-  } = io
+  const terminal = withDefaults(io)
+  const { stdout, stderr } = terminal
   const [command, ...rest] = argv
-  const manifest = JSON.parse(readFileSync(join(registryDir, 'manifest.json'), 'utf8'))
-  if (['--help', '-h', 'help'].includes(command)) {
-    stdout(USAGE)
-    return 0
-  }
-  if (['--version', '-v'].includes(command)) {
-    stdout(`${manifest.version}\n`)
+  const manifest = JSON.parse(readFileSync(join(terminal.registryDir, 'manifest.json'), 'utf8'))
+  const text = flagText(command, manifest)
+  if (text !== undefined) {
+    stdout(text)
     return 0
   }
 
@@ -217,186 +398,5 @@ export async function run(argv, io = {}) {
     stdout(USAGE)
     return command ? 0 : 1
   }
-
-  const names = Object.keys(manifest.items)
-
-  if (command === 'list') {
-    stdout(`${names.join('\n')}\n`)
-    return 0
-  }
-  if (command !== 'add') {
-    stderr(`Unknown command "${command}".\n\n${USAGE}`)
-    return 1
-  }
-
-  const log = options.silent ? () => {} : stdout
-  const cwd = resolve(io.cwd ?? process.cwd(), options.cwd ?? '.')
-  const preview = options.dryRun || options.diff || options.view
-
-  if (!options.all && options.names.length === 0) {
-    stderr(`Name a component to add, or pass --all.\n\n${USAGE}`)
-    return 1
-  }
-  for (const name of options.names) {
-    if (manifest.items[name]) continue
-    const near = names.filter(n => distance(n, name) <= 2 || n.includes(name)).slice(0, 5)
-    stderr(
-      `Unknown component "${name}".${near.length ? ` Did you mean: ${near.join(', ')}?` : ''}\n`,
-    )
-    stderr('Run `ember-joinery list` to see them all.\n')
-    return 1
-  }
-
-  // The components asked for and every component they import, in a stable order.
-  const wanted = new Set()
-  const visit = name => {
-    if (wanted.has(name)) return
-    wanted.add(name)
-    manifest.items[name].registryDependencies.forEach(visit)
-  }
-  ;(options.all ? names : options.names).forEach(visit)
-  const items = [...wanted]
-
-  const configFile = join(cwd, CONFIG)
-  const config = existsSync(configFile) ? JSON.parse(readFileSync(configFile, 'utf8')) : null
-  if (config && options.path && posix.normalize(options.path) !== posix.normalize(config.path)) {
-    stderr(
-      `joinery.json keeps the copies in ${config.path}. To move them, move the files and edit its "path".\n`,
-    )
-    return 1
-  }
-  const path = options.path ?? config?.path ?? DEFAULT_PATH
-  const recorded = config?.files ?? {}
-  if (isAbsolute(path) || relative(cwd, resolve(cwd, path)).startsWith('..')) {
-    stderr(`The copies' path must be inside the app, relative to it: "${path}" isn't.\n`)
-    return 1
-  }
-
-  const files = [...new Set(items.flatMap(name => manifest.items[name].files))].map(file => {
-    const target = join(cwd, path, file)
-    const theirs = readFileSync(join(registryDir, 'files', file), 'utf8')
-    const yours = existsSync(target) ? readFileSync(target, 'utf8') : null
-    // `update`: the copy is what an earlier add wrote, untouched. `overwrite`: it was edited.
-    const status =
-      yours === null
-        ? 'create'
-        : normalize(yours) === normalize(theirs)
-          ? 'unchanged'
-          : recorded[file] === hash(yours)
-            ? 'update'
-            : 'overwrite'
-    return { file, shown: posix.join(path, file), target, theirs, yours, status }
-  })
-
-  // npm packages: the missing ones, and @ember-joinery/* when the app's range is older.
-  const app = existsSync(join(cwd, 'package.json'))
-    ? JSON.parse(readFileSync(join(cwd, 'package.json'), 'utf8'))
-    : {}
-  const declared = { ...app.devDependencies, ...app.dependencies }
-  const needed = new Set(items.flatMap(name => manifest.items[name].dependencies))
-  const specs = [...needed].sort().flatMap(name => {
-    const range = manifest.dependencies[name]
-    const have = declared[name]
-    if (have === undefined) return [`${name}@${range}`]
-    const ours = baseVersion(range)
-    const theirs = baseVersion(have)
-    return name.startsWith('@ember-joinery/') && ours && theirs && older(theirs, ours)
-      ? [`${name}@${range}`]
-      : []
-  })
-
-  // A path picks one file, by its path or its name, as shadcn's `--diff button.tsx` does.
-  const picked = arg => {
-    if (arg === true) return files
-    const want = arg.replace(/\\/g, '/').replace(/^\.\//, '')
-    return files.filter(f => f.file === want || f.shown === want || basename(f.file) === want)
-  }
-  for (const arg of [options.diff, options.view]) {
-    if (arg && arg !== true && picked(arg).length === 0) {
-      stderr(
-        `${arg} isn't one of the files this adds:\n${files.map(f => `  ${f.shown}\n`).join('')}`,
-      )
-      return 1
-    }
-  }
-
-  if (options.view) {
-    const chosen = picked(options.view)
-    for (const f of chosen.slice(0, SHOWN)) log(`// ${f.shown}\n${f.theirs}\n`)
-    if (options.view === true && chosen.length > SHOWN)
-      log(`… and ${chosen.length - SHOWN} more files.\n`)
-    return 0
-  }
-  if (options.diff) {
-    const chosen = picked(options.diff).filter(f => f.status !== 'unchanged')
-    for (const f of chosen.slice(0, options.diff === true ? SHOWN : chosen.length)) {
-      log(unifiedDiff(f.shown, f.yours ?? '', f.theirs, manifest.version))
-    }
-    if (options.diff === true && chosen.length > SHOWN) {
-      log(`… and ${chosen.length - SHOWN} more changed files. Name one: --diff <file>.\n`)
-    }
-    if (chosen.length === 0) log('No changes.\n')
-    return 0
-  }
-  if (preview) {
-    log(`ember-joinery ${manifest.version}: add ${items.join(', ')}\n\n`)
-    for (const f of files) log(`  ${f.status.padEnd(9)}  ${f.shown}\n`)
-    if (!config) log(`  ${'create'.padEnd(9)}  ${CONFIG}\n`)
-    log(specs.length ? `\nWould install: ${specs.join(' ')}\n` : '\nNo npm packages to install.\n')
-    return 0
-  }
-
-  const written = []
-  const skipped = []
-  for (const f of files) {
-    if (f.status === 'unchanged') continue
-    if (f.status === 'overwrite' && !options.overwrite) {
-      const yes =
-        isTTY &&
-        !options.yes &&
-        (await confirm(`${f.shown} already exists and differs. Overwrite it?`))
-      if (!yes) {
-        skipped.push(f)
-        continue
-      }
-    }
-    mkdirSync(dirname(f.target), { recursive: true })
-    writeFileSync(f.target, f.theirs)
-    written.push(f)
-  }
-  // A skipped file keeps its old record, so it still counts as edited next time.
-  const record = { ...recorded }
-  for (const f of files)
-    if (f.status === 'unchanged' || written.includes(f)) record[f.file] = hash(f.theirs)
-  const sorted = Object.fromEntries(Object.entries(record).sort(([a], [b]) => a.localeCompare(b)))
-  writeFileSync(configFile, `${JSON.stringify({ path, files: sorted }, null, 2)}\n`)
-
-  for (const f of written) log(`${f.status === 'create' ? 'Created' : 'Updated'} ${f.shown}\n`)
-  if (skipped.length) {
-    log(
-      `\nSkipped ${skipped.length} changed file${skipped.length === 1 ? '' : 's'} (yours are kept):\n`,
-    )
-    for (const f of skipped) log(`  ${f.shown}\n`)
-    log('Compare with --diff <file>, then take this version with --overwrite.\n')
-  }
-  if (written.length === 0 && skipped.length === 0) log('Everything is up to date.\n')
-
-  if (specs.length) {
-    const pm = packageManager(cwd)
-    log(`\nInstalling ${specs.join(' ')} with ${pm}…\n`)
-    install(pm, specs, cwd)
-  }
-  if (!declared['@ember-joinery/ember']) {
-    log(
-      "\nJoinery's CSS styles the copies: install @ember-joinery/ember and import its CSS " +
-        '(https://ember-workbench.dev/joinery/guide/getting-started/installation.md).\n',
-    )
-  }
-  if (!declared.typescript) {
-    log(
-      '\nThe copies are TypeScript (.gts). Your app needs TypeScript and ' +
-        '@babel/plugin-transform-typescript in its Babel config to build them.\n',
-    )
-  }
-  return 0
+  return runCommand(command, options, manifest, terminal)
 }
