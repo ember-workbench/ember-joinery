@@ -3,9 +3,8 @@
 shadcn/ui for Ember: every component on [ui.shadcn.com](https://ui.shadcn.com/), in modern Ember,
 on a headless primitives layer, and each with a test harness.
 
-> **Status: 1.0.0 in review.** Every component is built, and nothing is published yet. The plan,
-> and every decision behind it, is in [docs/prd/2026-11-11-joinery-plan/index.html](https://ember-workbench.dev/joinery/docs/prd/2026-11-11-joinery-plan/index.html). The work is one stacked
-> PR, and nothing publishes until it has been reviewed and merged. The first release is 1.0.0.
+> **Status: released.** Version 2 is on npm. The plan,
+> and every decision behind it, is in [docs/prd/2026-11-11-joinery-plan/index.html](https://ember-workbench.dev/joinery/docs/prd/2026-11-11-joinery-plan/index.html).
 
 ## What it is
 

@@ -8,12 +8,6 @@ copy it into your app, as shadcn/ui does. `npx ember-joinery add` writes the com
 into your app, where you can edit it. Its look still comes from Joinery's CSS, and its harness
 still tests it.
 
-<div class="callout">
-
-**New in 1.1.** The `ember-joinery` CLI publishes with Joinery 1.1.
-
-</div>
-
 ## Add a component
 
 ```bash

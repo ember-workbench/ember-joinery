@@ -23,8 +23,7 @@ has a test harness.
 
 <div class="callout">
 
-**Joinery 1.0.0 is in review.** All the components are complete, but nothing is on npm yet. The
-packages publish after the release merges. The plan, and every decision behind it, is in
+**Joinery is released.** Version 2 is on npm. The plan, and every decision behind it, is in
 [docs/prd/2026-11-11-joinery-plan/index.html](https://ember-workbench.dev/joinery/docs/prd/2026-11-11-joinery-plan/index.html).
 
 </div>

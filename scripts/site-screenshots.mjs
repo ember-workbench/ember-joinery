@@ -8,8 +8,7 @@
 //   The page is dark, so each shot is dark. A shot with `open` clicks that first, for a component whose look is its open overlay.
 // - The guide's example frame (docs/site/img/guide-example-dark.png), as a page
 //   of the guide shows it.
-// - The social card (docs/site/social-card.png), rendered from docs/social-card.html at
-//   1200×630. It is styled with Joinery's own CSS, copied in by `pnpm site:css`.
+// - The social card (docs/site/social-card.png), rendered from the landing page at 1200×630.
 //
 //   pnpm build && pnpm guide:build && pnpm site:css
 //   pnpm site:screenshots                     every image
@@ -23,6 +22,7 @@ import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { GUIDE_BASE, repoRoot, staticServer } from './parity.mjs'
+import { renderCard } from './workbench-footer/card.mjs'
 
 /**
  * The component grid on the site, in the order it shows them: `name` names the images, `page`
@@ -164,14 +164,12 @@ async function shootGuide(browser, base, log) {
 
 async function shootSocialCard(browser, base, log) {
   const context = await browser.newContext({
-    viewport: { width: 1200, height: 630 },
+    viewport: { width: 1440, height: 900 },
     deviceScaleFactor: 1,
   })
   const page = await context.newPage()
-  await page.goto(`${base}/docs/social-card.html`)
-  await page.evaluate(() => document.fonts.ready)
-  await page.waitForTimeout(200)
-  await page.screenshot({ path: join(site, 'social-card.png') })
+  await page.goto(`${base}/joinery/index.html`)
+  await renderCard(page, join(site, 'social-card.png'))
   log('docs/site/social-card.png')
   await context.close()
 }
@@ -187,8 +185,6 @@ export async function siteScreenshots({ only, log = console.log } = {}) {
   const server = await staticServer([
     { prefix: GUIDE_BASE, dir: guide, fallback: join(guide, 'index.html') },
     { prefix: '/joinery/', dir: site },
-    // The social card's source sits beside docs/site, and loads the site's files from it.
-    { prefix: '/docs/', dir: join(repoRoot, 'docs') },
   ])
   const base = `http://127.0.0.1:${server.address().port}`
   const { chromium } = await import('playwright-core')

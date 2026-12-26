@@ -21,7 +21,6 @@ import { GUIDE_SHOT, SHOTS, guideFiles, shotFiles } from './site-screenshots.mjs
 const root = new URL('..', import.meta.url).pathname
 const site = join(root, 'docs', 'site')
 const html = readFileSync(join(site, 'index.html'), 'utf8')
-const card = readFileSync(join(root, 'docs', 'social-card.html'), 'utf8')
 const sections = [...html.matchAll(/<section class="px scn" id="([^"]+)">([\s\S]*?)<\/section>/g)]
 const section = id => sections.find(([, name]) => name === id)?.[2] ?? ''
 /** An attribute's values in some markup, leaving out code blocks, whose text can look like one. */
@@ -166,10 +165,7 @@ describe('docs/site links and files', () => {
 })
 
 describe("docs/site is Joinery's markup", () => {
-  for (const [name, text] of [
-    ['index.html', html],
-    ['social-card.html', card],
-  ]) {
+  for (const [name, text] of [['index.html', html]]) {
     it(`${name}: every jn- class is one Joinery's sources define or render`, () => {
       const classes = new Set(
         attributes(text, 'class').flatMap(value =>
@@ -325,19 +321,6 @@ describe('docs/site copy-in', () => {
     )
     assert.ok(names.length > 0)
     for (const name of names) assert.ok(components.has(name), name)
-  })
-})
-
-describe('docs/social-card.html', () => {
-  it("loads the site's logo and Joinery's CSS from docs/site", () => {
-    for (const url of [...attributes(card, 'href'), ...attributes(card, 'src')].filter(
-      url => !url.startsWith('http'),
-    )) {
-      assert.ok(url.startsWith('site/'), url)
-      if (!url.startsWith('site/joinery/')) assert.ok(existsSync(join(root, 'docs', url)), url)
-    }
-    assert.ok(card.includes('href="site/joinery/tokens.css"'))
-    assert.ok(card.includes('href="site/joinery/joinery.css"'))
   })
 })
 

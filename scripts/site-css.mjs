@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // `pnpm site:css`: copies Joinery's own CSS, as `pnpm build` compiles it, into docs/site/joinery/,
-// where the marketing page (docs/site/index.html) and the social card load it from. The site is
+// where the marketing page (docs/site/index.html) loads it from. The site is
 // styled with what an app imports: tokens.css (the Neutral base colour) and joinery.css (the Nova
 // style), and its theme picker swaps in the other base colours (themes/) for tokens.css and the
 // other styles (styles/) for joinery.css. The copies are gitignored; pages.yml and CI's site job
