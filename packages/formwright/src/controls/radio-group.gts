@@ -1,4 +1,5 @@
 import Component from '@glimmer/component'
+import type { TOC } from '@ember/component/template-only'
 import { hash } from '@ember/helper'
 import type { ControlSignature, OptionArgs } from '@ember-formwright/ember'
 import {
@@ -19,7 +20,13 @@ import {
   toStored,
   type OptionAccessor,
 } from '../-private/options.ts'
-import { CardTitle, ChoiceLabel, type ChoiceOptionParts } from '../-private/option-parts.gts'
+import { trueWhen } from '../-private/attributes.ts'
+import {
+  CardTitle,
+  ChoiceLabel,
+  ChoiceText,
+  type ChoiceOptionParts,
+} from '../-private/option-parts.gts'
 
 /** How a radio group shows its choices. */
 export type RadioGroupControlVariant = 'list' | 'card'
@@ -49,6 +56,39 @@ export interface RadioGroupControlSignature {
   /** The RadioGroup's root, a `<div role="radiogroup">`. */
   Element: HTMLDivElement
 }
+
+interface RadioCardSignature {
+  Args: { id: string; invalid: boolean | undefined }
+  Blocks: { content: []; radio: [] }
+}
+
+/**
+ * A choice of `@variant="card"`: the content, then the radio at its end. The radio names itself
+ * by the card's title (aria-labelledby): axe can't read a name through the field's role="group"
+ * inside the label, though browsers do.
+ */
+const RadioCard: TOC<RadioCardSignature> = <template>
+  <FieldLabel for={{@id}}>
+    <Field @orientation="horizontal" @invalid={{@invalid}}>
+      <FieldContent>
+        {{yield to="content"}}
+      </FieldContent>
+      {{yield to="radio"}}
+    </Field>
+  </FieldLabel>
+</template>
+
+interface CardTextSignature {
+  Args: { titleId: string; title: string; description: string | undefined }
+}
+
+/** The content of a card with no block: its title, and its description if it has one. */
+const CardText: TOC<CardTextSignature> = <template>
+  <FieldTitle id={{@titleId}}>{{@title}}</FieldTitle>
+  {{#if @description}}
+    <FieldDescription>{{@description}}</FieldDescription>
+  {{/if}}
+</template>
 
 /**
  * Joinery's Radio Group as a Formwright control, `@control="radio"`: one radio for each of the
@@ -109,54 +149,49 @@ export class RadioGroupControl extends Component<RadioGroupControlSignature> {
       @disabled={{this.disabled}}
       @required={{@required}}
       @formName={{@name}}
-      aria-invalid={{if @invalid "true"}}
+      aria-invalid={{trueWhen @invalid}}
       data-test-fw-control={{@type}}
       ...attributes
       as |group|
     >
       {{#each this.options as |option index|}}
         {{#if this.isCard}}
-          {{!
-            The radio names itself by the card's title (aria-labelledby): axe can't read a name
-            through the field's role="group" inside the label, though browsers do.
-          }}
-          <FieldLabel for={{this.idFor index}}>
-            <Field @orientation="horizontal" @invalid={{@invalid}}>
-              <FieldContent>
-                {{#if (has-block)}}
-                  {{yield
-                    (hash
-                      Title=(component CardTitle id=(this.titleIdFor index))
-                      Description=FieldDescription
-                    )
-                    option
-                  }}
-                {{else}}
-                  <FieldTitle id={{this.titleIdFor index}}>{{this.labelFor option}}</FieldTitle>
-                  {{#let (this.descriptionFor option) as |description|}}
-                    {{#if description}}
-                      <FieldDescription>{{description}}</FieldDescription>
-                    {{/if}}
-                  {{/let}}
-                {{/if}}
-              </FieldContent>
+          <RadioCard @id={{this.idFor index}} @invalid={{@invalid}}>
+            <:content>
+              {{#if (has-block)}}
+                {{yield
+                  (hash
+                    Title=(component CardTitle id=(this.titleIdFor index))
+                    Description=FieldDescription
+                  )
+                  option
+                }}
+              {{else}}
+                <CardText
+                  @titleId={{this.titleIdFor index}}
+                  @title={{this.labelFor option}}
+                  @description={{this.descriptionFor option}}
+                />
+              {{/if}}
+            </:content>
+            <:radio>
               <group.Item
                 @value={{this.keyFor option}}
                 @disabled={{this.isDisabled option}}
                 id={{this.idFor index}}
                 aria-labelledby={{this.titleIdFor index}}
-                aria-invalid={{if @invalid "true"}}
+                aria-invalid={{trueWhen @invalid}}
                 data-test-fw-option={{this.keyFor option}}
               />
-            </Field>
-          </FieldLabel>
+            </:radio>
+          </RadioCard>
         {{else}}
           <Field @orientation="horizontal" @invalid={{@invalid}}>
             <group.Item
               @value={{this.keyFor option}}
               @disabled={{this.isDisabled option}}
               id={{this.idFor index}}
-              aria-invalid={{if @invalid "true"}}
+              aria-invalid={{trueWhen @invalid}}
               data-test-fw-option={{this.keyFor option}}
             />
             {{#if (has-block)}}
@@ -170,19 +205,11 @@ export class RadioGroupControl extends Component<RadioGroupControlSignature> {
                 }}
               </FieldContent>
             {{else}}
-              {{#let (this.descriptionFor option) as |description|}}
-                {{#if description}}
-                  <FieldContent>
-                    <FieldLabel for={{this.idFor index}}>{{this.labelFor option}}</FieldLabel>
-                    <FieldDescription>{{description}}</FieldDescription>
-                  </FieldContent>
-                {{else}}
-                  <FieldLabel
-                    for={{this.idFor index}}
-                    class="jn-formwright-option-label"
-                  >{{this.labelFor option}}</FieldLabel>
-                {{/if}}
-              {{/let}}
+              <ChoiceText
+                @control={{this.idFor index}}
+                @label={{this.labelFor option}}
+                @description={{this.descriptionFor option}}
+              />
             {{/if}}
           </Field>
         {{/if}}

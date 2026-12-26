@@ -47,12 +47,21 @@ export class InputControl extends Component<InputControlSignature> {
     return this.args.group ? 'input-group-control' : 'input'
   }
 
+  /** The text last typed in a number field. */
+  #typed = ''
+
+  /**
+   * The value. While a number field holds the number that the typed text says, it is that text:
+   * `1.0` stays `1.0` on the way to `1.05`, though its number is `1`.
+   */
   get displayValue(): string | number {
-    return this.args.value ?? ''
+    const value = this.args.value ?? ''
+    return this.#typed !== '' && Number(this.#typed) === value ? this.#typed : value
   }
 
   onInput = (event: Event): void => {
     const raw = (event.target as HTMLInputElement).value
+    this.#typed = NUMERIC.has(this.args.type) ? raw : ''
     if (NUMERIC.has(this.args.type)) this.args.onChange(raw === '' ? null : Number(raw))
     else this.args.onChange(raw)
   }
