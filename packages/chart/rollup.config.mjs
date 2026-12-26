@@ -9,14 +9,24 @@ const addon = new Addon({ srcDir: 'src', destDir: 'dist' })
 // notice to ship with the code, so every built module that holds one of these opens with it in
 // a /*! comment (which bundlers and minifiers keep). NOTICE has the same text.
 const RECHARTS_PORTS = [
-  'cartesian.ts',
   'cartesian-chart.gts',
+  'cartesian-drawing.ts',
+  'cartesian-marks.gts',
+  'cartesian.ts',
+  'chart-base.ts',
+  'chart-frame.gts',
   'nice-ticks.ts',
   'paths.ts',
   'pie-chart.gts',
+  'pie-drawing.ts',
+  'pie-marks.gts',
   'polar-chart.gts',
+  'polar-drawing.ts',
   'polar-geometry.ts',
+  'polar-marks.gts',
   'polar.ts',
+  'sector-path.ts',
+  'stacking.ts',
   'text-size.ts',
   'tick-interval.ts',
 ].map(file => fileURLToPath(new URL(`./src/-private/${file}`, import.meta.url)))

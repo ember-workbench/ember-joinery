@@ -283,6 +283,14 @@ export class ChartHarness extends Harness {
     )
   }
 
+  /** The middle of a sector, in the chart's pixels. Throws when there is none. */
+  protected sectorPoint(index: number, key?: string): { x: number; y: number } {
+    const pie = key ? this.seriesFor(key) : this.series[0]
+    const point = pie?.points[index]
+    if (!point) throw new Error(`${this} has no sector ${index}`)
+    return point
+  }
+
   /**
    * Moves the pointer over row `index` (its category), which shows the tooltip there. In a pie
    * chart, over the middle of sector `index` of the pie for `key` (the first pie by default).
@@ -292,9 +300,7 @@ export class ChartHarness extends Harness {
     const rect = wrapper.getBoundingClientRect()
     const scale = wrapper.offsetWidth ? rect.width / wrapper.offsetWidth : 1
     if (this.isPie) {
-      const pie = key ? this.seriesFor(key) : this.series[0]
-      const point = pie?.points[index]
-      if (!point) throw new Error(`${this} has no sector ${index}`)
+      const point = this.sectorPoint(index, key)
       await triggerEvent(wrapper, 'mousemove', {
         clientX: Math.round(rect.left + point.x * scale),
         clientY: Math.round(rect.top + point.y * scale),

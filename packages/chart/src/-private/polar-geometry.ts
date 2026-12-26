@@ -13,14 +13,6 @@
  */
 import { isFunction, isString } from '@sindresorhus/is'
 import { scaleBand, scaleLinear, scalePoint } from 'd3-scale'
-import {
-  stack as d3Stack,
-  stackOffsetExpand,
-  stackOffsetNone,
-  stackOffsetSilhouette,
-  stackOffsetWiggle,
-  stackOrderNone,
-} from 'd3-shape'
 import { getNiceTickValues, getTickValuesFixedDomain } from './nice-ticks.ts'
 import {
   defaultAxis,
@@ -30,74 +22,36 @@ import {
   type DataKey,
   type DomainBound,
   type Margin,
-  type StackOffset,
 } from './cartesian.ts'
+import {
+  TEXT_DY,
+  mathSign,
+  path,
+  percentIn,
+  pointOnRing,
+  polarLabelOf,
+  polarToCartesian,
+  ringPath,
+  type CirclePoint as PolarPoint,
+  type PolarLabelAttrs,
+  type Ring,
+} from './sector-path.ts'
+import { barPositions, groupStacks, isStacked, stackRows, type StackOffset } from './stacking.ts'
 
-export const RADIAN = Math.PI / 180
-
-export interface PolarPoint {
-  x: number
-  y: number
-}
-
-/** recharts' `polarToCartesian`: the point at `angle` degrees (counter-clockwise from 3 o'clock). */
-export function polarToCartesian(
-  cx: number,
-  cy: number,
-  radius: number,
-  angle: number,
-): PolarPoint {
-  return {
-    x: cx + Math.cos(-RADIAN * angle) * radius,
-    y: cy + Math.sin(-RADIAN * angle) * radius,
-  }
-}
-
-export function mathSign(value: number): number {
-  if (value === 0) return 0
-  return value > 0 ? 1 : -1
-}
+export { TEXT_DY, polarToCartesian }
 
 function isNumber(value: unknown): value is number {
   return Number.isFinite(value)
 }
 
-/**
- * recharts' `getPercentValue`: a percentage of `total` (`'80%'`), or a number as is. With
- * `validate`, never more than `total`. It multiplies before it divides, as recharts does, so the
- * radii come out as recharts' do to the last digit.
- */
+/** recharts' `getPercentValue`; what is no finite number or text is the fallback. */
 export function percentValue(
   value: number | string | undefined | null,
   total: number,
   fallback = 0,
   validate = false,
 ): number {
-  if (!isString(value) && !isNumber(value)) return fallback
-  let result: number
-  if (isString(value) && value.includes('%')) {
-    result = (total * parseFloat(value.slice(0, value.indexOf('%')))) / 100
-  } else {
-    result = +value
-  }
-  if (Number.isNaN(result)) result = fallback
-  if (validate && result > total) result = total
-  return result
-}
-
-/** recharts' `round`: four decimals, and never `-0`. */
-export function round4(value: number): number {
-  const rounded = Math.round(value * 10000) / 10000
-  return Object.is(rounded, -0) ? 0 : rounded
-}
-
-/** recharts' `roundTemplateLiteral`: a path with each number rounded to four decimals. */
-function path(strings: TemplateStringsArray, ...values: (number | string)[]): string {
-  return strings.reduce((out, string, i) => {
-    if (i === 0) return string
-    const value = values[i - 1]
-    return out + (isString(value) ? value : round4(value!)) + string
-  }, '')
+  return isString(value) || isNumber(value) ? percentIn(value, total, fallback, validate) : fallback
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -202,13 +156,7 @@ export interface PolarInput {
 // Output
 
 /** The chart's ring: recharts' polar view box. */
-export interface PolarViewBox {
-  cx: number
-  cy: number
-  innerRadius: number
-  outerRadius: number
-  startAngle: number
-  endAngle: number
+export interface PolarViewBox extends Ring {
   clockWise: boolean
 }
 
@@ -259,14 +207,7 @@ export interface RadarGeometry {
   baseLinePoints: RadarPoint[]
 }
 
-export interface SectorGeometry {
-  cx: number
-  cy: number
-  innerRadius: number
-  outerRadius: number
-  startAngle: number
-  endAngle: number
-}
+export type SectorGeometry = Ring
 
 export interface RadialBarSector extends SectorGeometry {
   index: number
@@ -337,6 +278,42 @@ function makeDomain(value: unknown): [number, number] | undefined {
 const MIN_VALUE_REG = /^dataMin[\s]*-[\s]*([0-9]+([.]{1}[0-9]+){0,1})$/
 const MAX_VALUE_REG = /^dataMax[\s]*\+[\s]*([0-9]+([.]{1}[0-9]+){0,1})$/
 
+/** One bound of the user's domain, `low` or `high`, resolved against the data's. */
+function resolveBound(
+  value: DomainBound,
+  which: 0 | 1,
+  data: [number, number] | undefined,
+): number | undefined {
+  if (isNumber(value)) return value
+  if (value === 'auto') {
+    return data && (which === 0 ? Math.min(...data) : Math.max(...data))
+  }
+  if (isFunction(value)) return callBound(value, data?.[which])
+  return offsetBound(value, which, data)
+}
+
+/** A bound that a function gives, or none where it throws. */
+function callBound(bound: (value: number) => number, value: number | undefined) {
+  if (value === undefined) return undefined
+  try {
+    return bound(value)
+  } catch {
+    return undefined
+  }
+}
+
+/** The data's own bound, or `dataMin - 10` and `dataMax + 10`. */
+function offsetBound(
+  value: number | string,
+  which: 0 | 1,
+  data: [number, number] | undefined,
+): number | undefined {
+  const regex = which === 0 ? MIN_VALUE_REG : MAX_VALUE_REG
+  const match = isString(value) ? regex.exec(value) : null
+  if (!match || !data) return data?.[which]
+  return which === 0 ? data[0] - Number(match[1]) : data[1] + Number(match[1])
+}
+
 /** recharts' `parseNumericalUserDomain`: the user's domain resolved against the data's. */
 function parseNumericalDomain(
   definition: readonly [DomainBound, DomainBound],
@@ -344,28 +321,8 @@ function parseNumericalDomain(
   allowDataOverflow: boolean,
 ): [number, number] | undefined {
   if (!allowDataOverflow && !data) return undefined
-  const bound = (value: DomainBound, which: 0 | 1): number | undefined => {
-    const regex = which === 0 ? MIN_VALUE_REG : MAX_VALUE_REG
-    if (value === 'auto') {
-      return data ? (which === 0 ? Math.min(...data) : Math.max(...data)) : undefined
-    }
-    if (isNumber(value)) return value
-    if (isFunction(value)) {
-      try {
-        return data ? value(data[which]) : undefined
-      } catch {
-        return undefined
-      }
-    }
-    if (isString(value) && regex.test(value)) {
-      const match = regex.exec(value)
-      if (!match?.[1] || !data) return undefined
-      return which === 0 ? data[0] - Number(match[1]) : data[1] + Number(match[1])
-    }
-    return data?.[which]
-  }
-  const low = bound(definition[0], 0)
-  const high = bound(definition[1], 1)
+  const low = resolveBound(definition[0], 0, data)
+  const high = resolveBound(definition[1], 1, data)
   if (!isNumber(low) || !isNumber(high)) return undefined
   if (!data || allowDataOverflow) return [low, high]
   return [Math.min(low, data[0]), Math.max(high, data[1])]
@@ -399,162 +356,227 @@ function appliedValues(
   return [...data]
 }
 
+/** What an axis is laid out from: its settings, its resolved type, and the values it shows. */
+interface AxisInput {
+  axisType: PolarAxisType
+  settings: PolarAxisSettings
+  type: 'category' | 'number'
+  isCategorical: boolean
+  applied: unknown[]
+}
+
+/** The type of an axis: its own, or by default the layout's. */
+function axisTypeOf(settings: PolarAxisSettings, isCategorical: boolean): 'category' | 'number' {
+  if (settings.type !== 'auto') return settings.type
+  return isCategorical ? 'category' : 'number'
+}
+
+/** recharts' `combineAxisDomain`, for a category axis with a data key (or on the value side). */
+function categoryDomain(axis: AxisInput): unknown[] {
+  const { settings, applied } = axis
+  const categories = applied.filter(
+    value => isString(value) || isNumber(value) || value instanceof Date,
+  )
+  if (!settings.allowDuplicatedCategory) return [...new Set(categories)]
+  return axis.isCategorical && hasDuplicate(categories) ? range(0, applied.length) : categories
+}
+
+/** The extent of what the items (and the axis's own data key) give, or none without a number. */
+function valueExtent(
+  data: readonly unknown[],
+  dataKey: DataKey | undefined,
+  items: readonly AxisItem[],
+): [number, number] | undefined {
+  let low = Infinity
+  let high = -Infinity
+  const extend = (value: unknown) => {
+    const extent = makeDomain(value)
+    if (!extent) return
+    low = Math.min(low, extent[0])
+    high = Math.max(high, extent[1])
+  }
+  for (const row of data) {
+    for (const item of items) extend(valueOf(row, dataKey ?? item.dataKey))
+  }
+  if (dataKey !== undefined) for (const row of data) extend(valueOf(row, dataKey))
+  return isNumber(low) && isNumber(high) ? [low, high] : undefined
+}
+
+/** recharts' `combineAxisDomain`, before the nice ticks. */
+function axisDomain(input: PolarInput, axis: AxisInput, items: readonly AxisItem[]): unknown[] {
+  const { settings, type } = axis
+  if (axis.isCategorical && settings.dataKey === undefined) return range(0, input.data.length)
+  if (type === 'category') return categoryDomain(axis)
+  if (input.stackOffset === 'expand') return [0, 1]
+  // combineNumericalDomain: the items' values (and the axis's own data key's); a polar chart
+  // leaves stacking out of its domain, as recharts does.
+  const extent = valueExtent(input.data, settings.dataKey, items)
+  const definition = domainDefinition(settings, type)
+  return parseNumericalDomain(definition, extent, settings.allowDataOverflow) ?? []
+}
+
+type RealScale = 'band' | 'point' | 'linear'
+
+/** recharts' `combineRealScaleType`. */
+function realScaleOf({ settings, type }: AxisInput): RealScale {
+  if (settings.scale !== 'auto') return settings.scale
+  return type === 'category' ? 'band' : 'linear'
+}
+
+const isNumericPair = (domain: readonly unknown[]): domain is [number, number] =>
+  domain.length === 2 && isNumber(domain[0]) && isNumber(domain[1])
+
+/** recharts' `combineNiceTicks`. */
+function niceTicksOf(
+  { settings, type }: AxisInput,
+  realScale: RealScale,
+  domain: readonly unknown[],
+): number[] | undefined {
+  const { tickCount, allowDecimals } = settings
+  if (realScale !== 'linear' || !tickCount || !isNumericPair(domain)) return undefined
+  if (domainDefinition(settings, type).includes('auto')) {
+    return getNiceTickValues(domain, tickCount, allowDecimals)
+  }
+  return type === 'number' ? getTickValuesFixedDomain(domain, tickCount, allowDecimals) : undefined
+}
+
+/** The domain with the nice ticks in it. The angle axis's domain does not grow. */
+function extendedDomain(
+  { axisType, type }: AxisInput,
+  domain: unknown[],
+  niceTicks: readonly number[] | undefined,
+): unknown[] {
+  if (axisType === 'angleAxis' || type !== 'number') return domain
+  if (!isNumericPair(domain) || !niceTicks?.length) return domain
+  return [Math.min(domain[0], niceTicks[0]!), Math.max(domain[1], niceTicks[niceTicks.length - 1]!)]
+}
+
+/** The range of an axis: the angles, or the radii; then `reversed`. */
+function axisRangeOf(input: PolarInput, { axisType, settings }: AxisInput): [number, number] {
+  const viewBox = viewBoxOf(input)
+  const [start, end] =
+    axisType === 'angleAxis'
+      ? [input.startAngle, input.endAngle]
+      : [viewBox.innerRadius, viewBox.outerRadius]
+  return settings.reversed ? [end, start] : [start, end]
+}
+
+interface AxisScale {
+  bandwidth: number
+  scale: (value: unknown) => number | undefined
+  /** A linear scale's own ticks. */
+  ticks?: (count?: number) => number[]
+}
+
+function axisScale(
+  realScale: RealScale,
+  domain: unknown[],
+  axisRange: [number, number],
+): AxisScale {
+  if (realScale === 'linear') {
+    const linear = scaleLinear()
+      .domain(domain as [number, number])
+      .range(axisRange)
+    return {
+      bandwidth: 0,
+      scale: value => {
+        const number = makeNumber(value)
+        return number === undefined ? undefined : linear(number)
+      },
+      ticks: count => linear.ticks(count),
+    }
+  }
+  const band = (realScale === 'band' ? scaleBand<string>() : scalePoint<string>())
+    .domain(domain.map(value => value as string))
+    .range(axisRange)
+  return { bandwidth: band.bandwidth(), scale: value => band(value as string) }
+}
+
+/** recharts' `combineDuplicateDomain`: every value, where a category is there more than once. */
+function duplicateDomainOf({ settings, type, isCategorical, applied }: AxisInput) {
+  const isKept =
+    settings.dataKey !== undefined &&
+    isCategorical &&
+    type === 'category' &&
+    settings.allowDuplicatedCategory
+  return isKept && hasDuplicate(applied) ? applied : undefined
+}
+
+/** recharts' `combineCategoricalDomain`: every value, on a number axis or a scale by name. */
+function categoricalDomainOf({ settings, type, isCategorical, applied }: AxisInput) {
+  const isListed = settings.dataKey !== undefined && isCategorical
+  return isListed && (type === 'number' || settings.scale !== 'auto') ? applied : undefined
+}
+
+/** A tick before its place: its value, and where the scale puts it. */
+type RawTick = [value: unknown, scaled: number | undefined]
+
+/** The lists of ticks of an axis, by who reads them. */
+interface TickSource {
+  axis: AxisInput
+  domain: unknown[]
+  niceTicks: number[] | undefined
+  scale: AxisScale
+}
+
+/**
+ * An axis's ticks. The mode `axis` is recharts' combineAxisTicks, `item` its
+ * combineGraphicalItemTicks, and `tooltip` its combineTicksOfTooltipAxis. They differ in whether
+ * they take the axis's own and nice ticks, and a linear scale's.
+ */
+function rawTicks(source: TickSource, mode: 'axis' | 'item' | 'tooltip'): RawTick[] {
+  const { axis, domain, niceTicks } = source
+  const { scale, ticks } = source.scale
+  const duplicates = duplicateDomainOf(axis)
+  const own = mode === 'axis' ? (axis.settings.ticks ?? niceTicks) : undefined
+  if (own) {
+    return own.map(entry => [entry, scale(duplicates ? duplicates.indexOf(entry) : entry)])
+  }
+  const categorical = categoricalDomainOf(axis)
+  if (categorical) return categorical.map(entry => [entry, scale(entry)])
+  if (ticks && mode !== 'tooltip') {
+    return ticks(axis.settings.tickCount).map(entry => [entry, scale(entry)])
+  }
+  return domain.map(entry => [duplicates ? duplicates[entry as number] : entry, scale(entry)])
+}
+
+/** The ticks the scale has a place for, each moved by `offset`. */
+function placedTicks(raw: readonly RawTick[], offset: number): PolarTick[] {
+  return raw.flatMap(([value, scaled], index) =>
+    isNumber(scaled) ? [{ index, coordinate: scaled + offset, value, offset }] : [],
+  )
+}
+
+/**
+ * How far a tick is from where its scale puts it: a band's ticks sit at its middle; around the
+ * ring, recharts moves them a whole band along, in the direction the angles run.
+ */
+function tickOffset(axis: AxisInput, realScale: RealScale, bandwidth: number, sign: number) {
+  const half = axis.type === 'category' && realScale !== 'linear' ? bandwidth / 2 : 0
+  return axis.axisType === 'angleAxis' ? sign * 2 * half : half
+}
+
 function resolveAxis(
   input: PolarInput,
   axisType: PolarAxisType,
   items: readonly AxisItem[],
 ): PolarAxisGeometry {
-  const { layout, data } = input
   const settings = axisType === 'angleAxis' ? input.angleAxis : input.radiusAxis
-  const isCategorical = isCategoricalAxis(layout, axisType)
-  const type: 'category' | 'number' =
-    settings.type === 'auto' ? (isCategorical ? 'category' : 'number') : settings.type
-  const axis = { ...settings, type }
-  const applied = appliedValues(data, settings, items)
+  const isCategorical = isCategoricalAxis(input.layout, axisType)
+  const type = axisTypeOf(settings, isCategorical)
+  const applied = appliedValues(input.data, settings, items)
+  const axis: AxisInput = { axisType, settings, type, isCategorical, applied }
 
-  // combineAxisDomain
-  let domain: unknown[]
-  if (isCategorical && settings.dataKey === undefined) {
-    domain = range(0, data.length)
-  } else if (type === 'category') {
-    const categories = applied.filter(
-      value => isString(value) || isNumber(value) || value instanceof Date,
-    )
-    if (
-      isCategorical &&
-      (settings.dataKey === undefined ||
-        (settings.allowDuplicatedCategory && hasDuplicate(categories)))
-    ) {
-      domain = range(0, applied.length)
-    } else {
-      domain = settings.allowDuplicatedCategory ? categories : [...new Set(categories)]
-    }
-  } else if (input.stackOffset === 'expand') {
-    domain = [0, 1]
-  } else {
-    // combineNumericalDomain: the items' values (and the axis's own data key's); a polar chart
-    // leaves stacking out of its domain, as recharts does.
-    let low: number | undefined
-    let high: number | undefined
-    const extend = (value: unknown) => {
-      const extent = makeDomain(value)
-      if (!extent) return
-      low = low === undefined ? extent[0] : Math.min(low, extent[0])
-      high = high === undefined ? extent[1] : Math.max(high, extent[1])
-    }
-    for (const row of data) {
-      for (const item of items) extend(valueOf(row, settings.dataKey ?? item.dataKey))
-    }
-    if (settings.dataKey !== undefined)
-      for (const row of data) extend(valueOf(row, settings.dataKey))
-    const extent = isNumber(low) && isNumber(high) ? ([low, high] as [number, number]) : undefined
-    domain =
-      parseNumericalDomain(domainDefinition(axis, type), extent, settings.allowDataOverflow) ?? []
-  }
+  const ownDomain = axisDomain(input, axis, items)
+  const realScale = realScaleOf(axis)
+  const niceTicks = niceTicksOf(axis, realScale, ownDomain)
+  const domain = extendedDomain(axis, ownDomain, niceTicks)
+  const axisRange = axisRangeOf(input, axis)
+  const scale = axisScale(realScale, domain, axisRange)
 
-  // combineRealScaleType
-  const realScale: 'band' | 'point' | 'linear' =
-    settings.scale !== 'auto' ? settings.scale : type === 'category' ? 'band' : 'linear'
-
-  // combineNiceTicks, and the domain they extend (the angle axis's they don't)
-  let niceTicks: number[] | undefined
-  const numeric = domain.length === 2 && isNumber(domain[0]) && isNumber(domain[1])
-  if (realScale === 'linear' && settings.tickCount && numeric) {
-    const definition = domainDefinition(axis, type)
-    const hasAuto = definition[0] === 'auto' || definition[1] === 'auto'
-    const pair = domain as [number, number]
-    if (hasAuto) niceTicks = getNiceTickValues(pair, settings.tickCount, settings.allowDecimals)
-    else if (type === 'number')
-      niceTicks = getTickValuesFixedDomain(pair, settings.tickCount, settings.allowDecimals)
-  }
-  if (axisType !== 'angleAxis' && type === 'number' && numeric && niceTicks?.length) {
-    domain = [
-      Math.min(domain[0] as number, niceTicks[0]!),
-      Math.max(domain[1] as number, niceTicks[niceTicks.length - 1]!),
-    ]
-  }
-
-  // The range: the angles, or the radii; then `reversed`.
-  const viewBox = viewBoxOf(input)
-  let axisRange: [number, number] =
-    axisType === 'angleAxis'
-      ? [input.startAngle, input.endAngle]
-      : [viewBox.innerRadius, viewBox.outerRadius]
-  if (settings.reversed) axisRange = [axisRange[1], axisRange[0]]
-
-  let bandwidth = 0
-  let scale: (value: unknown) => number | undefined
-  let scaleTicks: ((count?: number) => number[]) | undefined
-  if (realScale === 'band') {
-    const band = scaleBand<string>()
-      .domain(domain.map(value => value as string))
-      .range(axisRange)
-    bandwidth = band.bandwidth()
-    scale = value => band(value as string)
-  } else if (realScale === 'point') {
-    const point = scalePoint<string>()
-      .domain(domain.map(value => value as string))
-      .range(axisRange)
-    bandwidth = point.bandwidth()
-    scale = value => point(value as string)
-  } else {
-    const linear = scaleLinear()
-      .domain(domain as [number, number])
-      .range(axisRange)
-    scale = value => {
-      const number = makeNumber(value)
-      return number === undefined ? undefined : linear(number)
-    }
-    scaleTicks = count => linear.ticks(count)
-  }
-
-  // combineDuplicateDomain and combineCategoricalDomain
-  const allValues = applied
-  const duplicateDomain =
-    settings.dataKey !== undefined &&
-    isCategorical &&
-    type === 'category' &&
-    settings.allowDuplicatedCategory &&
-    hasDuplicate(allValues)
-      ? allValues
-      : undefined
-  const categoricalDomain =
-    settings.dataKey !== undefined &&
-    isCategorical &&
-    (type === 'number' || settings.scale !== 'auto')
-      ? allValues
-      : undefined
-
-  // combineAxisTicks: a band's ticks sit at its middle; around the ring, recharts moves them a
-  // whole band along, in the direction the angles run.
-  let offset = type === 'category' && realScale !== 'linear' ? bandwidth / 2 : 0
-  if (axisType === 'angleAxis') offset = mathSign(axisRange[0] - axisRange[1]) * 2 * offset
-  const tick = (value: unknown, index: number, scaled: number | undefined, at: number) =>
-    isNumber(scaled) ? { index, coordinate: scaled + at, value, offset: at } : null
-  // mode `axis`: combineAxisTicks; `item`: combineGraphicalItemTicks; `tooltip`:
-  // combineTicksOfTooltipAxis. They differ in whether they take the axis's own and nice ticks,
-  // and a linear scale's.
-  const ticksFrom = (at: number, mode: 'axis' | 'item' | 'tooltip'): PolarTick[] => {
-    const list = mode === 'axis' ? (settings.ticks ?? niceTicks) : undefined
-    let result: (PolarTick | null)[]
-    if (list) {
-      result = list.map((entry, index) =>
-        tick(entry, index, scale(duplicateDomain ? duplicateDomain.indexOf(entry) : entry), at),
-      )
-    } else if (isCategorical && categoricalDomain) {
-      result = categoricalDomain.map((entry, index) => tick(entry, index, scale(entry), at))
-    } else if (scaleTicks && mode !== 'tooltip') {
-      result = scaleTicks(settings.tickCount).map((entry, index) =>
-        tick(entry, index, scale(entry), at),
-      )
-    } else {
-      result = domain.map((entry, index) =>
-        tick(duplicateDomain ? duplicateDomain[entry as number] : entry, index, scale(entry), at),
-      )
-    }
-    return result.filter((entry): entry is PolarTick => entry !== null)
-  }
-
+  const source: TickSource = { axis, domain, niceTicks, scale }
+  const sign = mathSign(axisRange[0] - axisRange[1])
+  const offset = tickOffset(axis, realScale, scale.bandwidth, sign)
   return {
     axisType,
     settings,
@@ -562,11 +584,11 @@ function resolveAxis(
     isCategorical,
     domain,
     range: axisRange,
-    ticks: ticksFrom(offset, 'axis'),
-    itemTicks: axisRange[0] === axisRange[1] ? [] : ticksFrom(0, 'item'),
-    tooltipTicks: ticksFrom(offset, 'tooltip'),
-    bandwidth,
-    scale,
+    ticks: placedTicks(rawTicks(source, 'axis'), offset),
+    itemTicks: axisRange[0] === axisRange[1] ? [] : placedTicks(rawTicks(source, 'item'), 0),
+    tooltipTicks: placedTicks(rawTicks(source, 'tooltip'), offset),
+    bandwidth: scale.bandwidth,
+    scale: scale.scale,
     niceTicks,
     realScale,
   }
@@ -626,143 +648,19 @@ export function viewBoxOf(input: PolarInput): PolarViewBox {
 // ---------------------------------------------------------------------------------------------
 // Stacking and bars
 
-const OFFSETS = {
-  none: stackOffsetNone,
-  expand: stackOffsetExpand,
-  silhouette: stackOffsetSilhouette,
-  wiggle: stackOffsetWiggle,
-}
-
-/** recharts' `sign` and `positive` offsets. */
-function signedOffset(onlyPositive: boolean) {
-  return (series: number[][][], order: Iterable<number>): void => {
-    const n = series[0]?.length ?? 0
-    for (let j = 0; j < n; ++j) {
-      let positive = 0
-      let negative = 0
-      for (const i of order) {
-        const point = series[i]![j]!
-        const value = Number.isNaN(point[1]!) ? point[0]! : point[1]!
-        if (value >= 0) {
-          point[0] = positive
-          point[1] = positive + value
-          positive = point[1]
-        } else if (onlyPositive) {
-          point[0] = 0
-          point[1] = 0
-        } else {
-          point[0] = negative
-          point[1] = negative + value
-          negative = point[1]
-        }
-      }
-    }
-  }
-}
-
-/** Each stacked bar's `[bottom, top]` per row, by bar id. */
-function stackBars(
-  input: PolarInput,
-  bars: readonly RadialBarSettings[],
-): Map<string, [number, number][]> {
-  const groups = new Map<string, RadialBarSettings[]>()
-  for (const bar of bars) {
-    if (bar.stackId === undefined || bar.stackId === null) continue
-    const key = String(bar.stackId)
-    groups.set(key, [...(groups.get(key) ?? []), bar])
-  }
-  const result = new Map<string, [number, number][]>()
-  for (const members of groups.values()) {
-    const offset =
-      input.stackOffset === 'sign'
-        ? signedOffset(false)
-        : input.stackOffset === 'positive'
-          ? signedOffset(true)
-          : OFFSETS[input.stackOffset]
-    const stacked = d3Stack<unknown, number>()
-      .keys(members.map((_, i) => i))
-      .value((row, i) => makeNumber(valueOf(row, members[i]!.dataKey)) ?? 0)
-      .order(stackOrderNone)
-      .offset(offset as never)(input.data as unknown[])
-    stacked.forEach((layer, i) => {
-      result.set(
-        members[i]!.id,
-        layer.map(point => [point[0], point[1]]),
-      )
-    })
-  }
-  return result
-}
+const stackKey = (bar: RadialBarSettings): string => String(bar.stackId)
 
 interface BarSlot {
-  stackId?: string | number
   ids: string[]
   barSize?: number
 }
 
 /** recharts' `combineBarSizeList`: one slot per stack, and one per unstacked bar. */
 function barSlots(bars: readonly RadialBarSettings[], globalSize: number | undefined): BarSlot[] {
-  const stacks = new Map<string, RadialBarSettings[]>()
-  for (const bar of bars) {
-    if (bar.stackId === undefined || bar.stackId === null) continue
-    const key = String(bar.stackId)
-    stacks.set(key, [...(stacks.get(key) ?? []), bar])
-  }
-  return [
-    ...[...stacks.values()].map(members => ({
-      stackId: members[0]!.stackId,
-      ids: members.map(bar => bar.id),
-      barSize: members[0]!.barSize ?? globalSize,
-    })),
-    ...bars
-      .filter(bar => bar.stackId === undefined || bar.stackId === null)
-      .map(bar => ({ stackId: undefined, ids: [bar.id], barSize: bar.barSize ?? globalSize })),
-  ]
-}
-
-/** recharts' `getBarPositions`: each slot's offset in the band and its size. */
-function barPositions(
-  bandSize: number,
-  slots: readonly BarSlot[],
-  barGap: number | string,
-  barCategoryGap: number | string,
-  maxBarSize: number | undefined,
-): { offset: number; size: number }[] {
-  const len = slots.length
-  if (len < 1) return []
-  let gap = percentValue(barGap, bandSize, 0, true)
-  if (isNumber(slots[0]!.barSize)) {
-    let useFull = false
-    let fullBarSize = bandSize / len
-    let sum = slots.reduce((total, slot) => total + (slot.barSize ?? 0), 0) + (len - 1) * gap
-    if (sum >= bandSize) {
-      sum -= (len - 1) * gap
-      gap = 0
-    }
-    if (sum >= bandSize && fullBarSize > 0) {
-      useFull = true
-      fullBarSize *= 0.9
-      sum = len * fullBarSize
-    }
-    const start = ((bandSize - sum) / 2) >> 0
-    let previous = { offset: start - gap, size: 0 }
-    return slots.map(slot => {
-      const position = {
-        offset: previous.offset + previous.size + gap,
-        size: useFull ? fullBarSize : (slot.barSize ?? 0),
-      }
-      previous = position
-      return position
-    })
-  }
-  const offset = percentValue(barCategoryGap, bandSize, 0, true)
-  if (bandSize - 2 * offset - (len - 1) * gap <= 0) gap = 0
-  let originalSize = (bandSize - 2 * offset - (len - 1) * gap) / len
-  if (originalSize > 1) originalSize >>= 0
-  const size = isNumber(maxBarSize) ? Math.min(originalSize, maxBarSize) : originalSize
-  return slots.map((_, i) => ({
-    offset: offset + (originalSize + gap) * i + (originalSize - size) / 2,
-    size,
+  const alone = bars.filter(bar => !isStacked(bar)).map(bar => [bar])
+  return [...groupStacks(bars, stackKey).values(), ...alone].map(members => ({
+    ids: members.map(bar => bar.id),
+    barSize: members[0]!.barSize ?? globalSize,
   }))
 }
 
@@ -794,193 +692,248 @@ function baseValueOf(axis: PolarAxisGeometry): unknown {
 
 /** recharts' `getCateCoordinateOfBar`: where a bar starts on the category axis. */
 function categoryCoordinateOf(
-  axis: PolarAxisGeometry,
+  { categoryAxis, bandSize }: BarLayout,
   row: unknown,
   index: number,
-  bandSize: number,
   offset: number,
 ): number | null {
-  if (axis.type === 'category') {
-    const tick = axis.itemTicks[index]
+  if (categoryAxis.type === 'category') {
+    const tick = categoryAxis.itemTicks[index]
     return tick ? tick.coordinate + offset : null
   }
-  const value = valueOf(row, axis.settings.dataKey, axis.domain[index])
+  const value = valueOf(row, categoryAxis.settings.dataKey, categoryAxis.domain[index])
   if (value === null || value === undefined) return null
-  const scaled = axis.scale(value)
+  const scaled = categoryAxis.scale(value)
   return isNumber(scaled) ? scaled - bandSize / 2 + offset : null
+}
+
+// ---------------------------------------------------------------------------------------------
+// Radars
+
+/** The radius of a value, or 0 for none. */
+function radiusOf(axis: PolarAxisGeometry, value: unknown): number {
+  return value === null || value === undefined ? 0 : (axis.scale(value) ?? 0)
+}
+
+/** recharts' `computeRadarPoints`. */
+function radarGeometry(input: PolarInput, axes: PolarAxes, settings: RadarSettings): RadarGeometry {
+  const { viewBox, angleAxis, radiusAxis } = axes
+  const { cx, cy } = viewBox
+  const bandAxis = input.layout === 'radial' ? radiusAxis : angleAxis
+  const angleBand =
+    angleAxis.type === 'number' ? 0 : (bandSizeOf(bandAxis, bandAxis.ticks, false) ?? 0)
+  const points = input.data.map((row, index): RadarPoint => {
+    const name = valueOf(row, angleAxis.settings.dataKey, index)
+    const value = valueOf(row, settings.dataKey)
+    const angle = (angleAxis.scale(name) ?? 0) + angleBand
+    const radius = radiusOf(radiusAxis, Array.isArray(value) ? value[value.length - 1] : value)
+    const point = polarToCartesian(cx, cy, radius, angle)
+    return { ...point, cx, cy, radius, angle, name, value, payload: row, index }
+  })
+  const isRange = points.some(({ value }) => Array.isArray(value) && value.length >= 2)
+  return { settings, points, isRange, baseLinePoints: isRange ? points.map(baseOf) : [] }
+
+  /** The point at the low end of a range value. */
+  function baseOf(point: RadarPoint): RadarPoint {
+    if (!Array.isArray(point.value)) return point
+    const radius = radiusOf(radiusAxis, point.value[0])
+    return { ...point, radius, ...polarToCartesian(cx, cy, radius, point.angle) }
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Radial bars
+
+/** The ring and its two axes. */
+interface PolarAxes {
+  viewBox: PolarViewBox
+  angleAxis: PolarAxisGeometry
+  radiusAxis: PolarAxisGeometry
+}
+
+/** What every radial bar of a chart is laid out with. */
+interface BarLayout {
+  input: PolarInput
+  axes: PolarAxes
+  categoryAxis: PolarAxisGeometry
+  numericAxis: PolarAxisGeometry
+  /** The width of a category's band: as a bar sees it, and as the axis does. */
+  barBandSize: number
+  bandSize: number
+  slots: BarSlot[]
+  stacks: Map<string, [number, number][]>
+  baseValue: unknown
+}
+
+function barLayout(
+  input: PolarInput,
+  axes: PolarAxes,
+  bars: readonly RadialBarSettings[],
+): BarLayout {
+  const [categoryAxis, numericAxis] =
+    input.layout === 'centric'
+      ? [axes.angleAxis, axes.radiusAxis]
+      : [axes.radiusAxis, axes.angleAxis]
+  return {
+    input,
+    axes,
+    categoryAxis,
+    numericAxis,
+    barBandSize: bandSizeOf(categoryAxis, categoryAxis.itemTicks, true) ?? input.maxBarSize ?? 0,
+    bandSize: bandSizeOf(categoryAxis, categoryAxis.itemTicks, false) ?? 0,
+    slots: barSlots(bars, input.barSize),
+    stacks: stackRows(
+      groupStacks(bars, stackKey),
+      input.data,
+      input.stackOffset,
+      (row, bar) => makeNumber(valueOf(row, bar.dataKey)) ?? 0,
+    ),
+    baseValue: baseValueOf(numericAxis),
+  }
+}
+
+/** Where a bar goes in its band, or undefined for one with no slot. */
+function barPositionOf(layout: BarLayout, settings: RadialBarSettings) {
+  const { input, slots, barBandSize, bandSize } = layout
+  const size = barBandSize !== bandSize ? barBandSize : bandSize
+  const position = barPositions({
+    bandSize: size,
+    slots,
+    gap: percentValue(input.barGap, size, 0, true),
+    categoryGap: percentValue(input.barCategoryGap, size, 0, true),
+    maxBarSize: settings.maxBarSize ?? input.maxBarSize,
+  })[slots.findIndex(slot => slot.ids.includes(settings.id))]
+  if (!position || barBandSize === bandSize) return position
+  return { ...position, offset: position.offset - barBandSize / 2 }
+}
+
+/** A bar's two values on the number axis: where it starts, and where it ends. */
+function barValueOf(
+  layout: BarLayout,
+  settings: RadialBarSettings,
+  row: unknown,
+  stacked: [number, number] | undefined,
+): [unknown, unknown] {
+  if (stacked) return truncateByDomain(stacked, layout.numericAxis.domain)
+  const raw = valueOf(row, settings.dataKey)
+  return Array.isArray(raw) ? [raw[0], raw[1]] : [layout.baseValue, raw]
+}
+
+/** The end of a bar, moved out where the bar is shorter than its `minPointSize`. */
+function withLeastSize(start: number, end: number, least: number): number {
+  const min = Math.abs(least)
+  const delta = end - start
+  if (!(min > 0) || !(Math.abs(delta) < min)) return end
+  return end + mathSign(delta || least) * (min - Math.abs(delta))
+}
+
+/** One bar to lay out: its row, its place in the band, its values and its least size. */
+interface BarItem {
+  row: unknown
+  index: number
+  position: { offset: number; size: number }
+  value: [unknown, unknown]
+  minPointSize: number
+}
+
+/** A radial bar's sector, out from the centre: the angles are its value. */
+function radialSector(layout: BarLayout, item: BarItem): (Ring & { background?: Ring }) | null {
+  const { input, axes } = layout
+  const { cx, cy } = axes.viewBox
+  const { scale } = axes.angleAxis
+  const startAngle = scale(item.value[0]) ?? input.startAngle
+  const endAngle = scale(item.value[1]) ?? input.endAngle
+  const innerRadius = categoryCoordinateOf(layout, item.row, item.index, item.position.offset)
+  if (!isNumber(innerRadius)) return null
+  const outerRadius = innerRadius + item.position.size
+  return {
+    cx,
+    cy,
+    innerRadius,
+    outerRadius,
+    startAngle,
+    endAngle: withLeastSize(startAngle, endAngle, item.minPointSize),
+    background: {
+      cx,
+      cy,
+      innerRadius,
+      outerRadius,
+      startAngle: input.startAngle,
+      endAngle: input.endAngle,
+    },
+  }
+}
+
+/** A bar's sector around the ring: the radii are its value. */
+function centricSector(layout: BarLayout, item: BarItem): (Ring & { background?: Ring }) | null {
+  const { cx, cy } = layout.axes.viewBox
+  const { scale } = layout.axes.radiusAxis
+  const innerRadius = scale(item.value[0])
+  const outerRadius = scale(item.value[1])
+  const startAngle = categoryCoordinateOf(layout, item.row, item.index, item.position.offset)
+  if (!isNumber(innerRadius) || !isNumber(outerRadius) || !isNumber(startAngle)) return null
+  return {
+    cx,
+    cy,
+    innerRadius,
+    outerRadius: withLeastSize(innerRadius, outerRadius, item.minPointSize),
+    startAngle,
+    endAngle: startAngle + item.position.size,
+    background: undefined,
+  }
+}
+
+const isDrawable = (ring: Ring): boolean =>
+  [ring.innerRadius, ring.outerRadius, ring.startAngle, ring.endAngle].every(isNumber)
+
+/** recharts' `computeRadialBarDataItems`. */
+function radialBarGeometry(layout: BarLayout, settings: RadialBarSettings): RadialBarGeometry {
+  const position = settings.hide ? undefined : barPositionOf(layout, settings)
+  if (!position) return { settings, sectors: [] }
+  const stacked = layout.stacks.get(settings.id)
+  const sectorOf = layout.input.layout === 'radial' ? radialSector : centricSector
+  const sectors = layout.input.data.flatMap((row, index): RadialBarSector[] => {
+    const value = barValueOf(layout, settings, row, stacked?.[index])
+    const { minPointSize } = settings
+    const ring = sectorOf(layout, { row, index, position, value, minPointSize })
+    if (!ring || !isDrawable(ring)) return []
+    return [{ index, value: stacked ? value : value[1], payload: row, ...ring }]
+  })
+  return { settings, sectors }
 }
 
 // ---------------------------------------------------------------------------------------------
 // The layout
 
-export function polarGeometry(input: PolarInput): PolarGeometry {
-  const { layout, data } = input
-  const viewBox = viewBoxOf(input)
-  const visibleBars = input.radialBars.filter(bar => !bar.hide)
-  const items: AxisItem[] = [...input.radars.filter(radar => !radar.hide), ...visibleBars]
-  const angleAxis = resolveAxis(input, 'angleAxis', items)
-  const radiusAxis = resolveAxis(input, 'radiusAxis', items)
-
-  // selectPolarAngleAxisTicks: around a full circle, 0° and 360° are one tick.
+/** recharts' `selectPolarAngleAxisTicks`: around a full circle, 0° and 360° are one tick. */
+function ticksAround(ticks: readonly PolarTick[]): PolarTick[] {
   const seen = new Set<number>()
-  const angleAxisTicks = angleAxis.ticks.filter(tick => {
+  return ticks.filter(tick => {
     const normalized = (tick.coordinate + 360) % 360
     if (seen.has(normalized)) return false
     seen.add(normalized)
     return true
   })
+}
 
-  // Radars: computeRadarPoints
-  const radarBandSize =
-    layout === 'radial'
-      ? (bandSizeOf(radiusAxis, radiusAxis.ticks, false) ?? 0)
-      : (bandSizeOf(angleAxis, angleAxis.ticks, false) ?? 0)
-  const radars = input.radars.map(settings => {
-    const angleBand = angleAxis.type !== 'number' ? radarBandSize : 0
-    let isRange = false
-    const points: RadarPoint[] = data.map((row, index) => {
-      const name = valueOf(row, angleAxis.settings.dataKey, index)
-      const value = valueOf(row, settings.dataKey)
-      const angle = (angleAxis.scale(name) ?? 0) + angleBand
-      const pointValue = Array.isArray(value) ? value[value.length - 1] : value
-      const radius =
-        pointValue === null || pointValue === undefined ? 0 : (radiusAxis.scale(pointValue) ?? 0)
-      if (Array.isArray(value) && value.length >= 2) isRange = true
-      return {
-        ...polarToCartesian(viewBox.cx, viewBox.cy, radius, angle),
-        cx: viewBox.cx,
-        cy: viewBox.cy,
-        radius,
-        angle,
-        name,
-        value,
-        payload: row,
-        index,
-      }
-    })
-    const baseLinePoints = isRange
-      ? points.map(point => {
-          if (!Array.isArray(point.value)) return point
-          const base = point.value[0] as unknown
-          const radius = base === null || base === undefined ? 0 : (radiusAxis.scale(base) ?? 0)
-          return {
-            ...point,
-            radius,
-            ...polarToCartesian(viewBox.cx, viewBox.cy, radius, point.angle),
-          }
-        })
-      : []
-    return { settings, points, isRange, baseLinePoints }
-  })
-
-  // Radial bars: computeRadialBarDataItems
-  const categoryAxis = layout === 'centric' ? angleAxis : radiusAxis
-  const numericAxis = layout === 'centric' ? radiusAxis : angleAxis
-  const barBandSize =
-    bandSizeOf(categoryAxis, categoryAxis.itemTicks, true) ?? input.maxBarSize ?? 0
-  const bandSize = bandSizeOf(categoryAxis, categoryAxis.itemTicks, false) ?? 0
-  const slots = barSlots(visibleBars, input.barSize)
-  const stacks = stackBars(input, visibleBars)
-  const baseValue = baseValueOf(numericAxis)
-  const radialBars = input.radialBars.map(settings => {
-    if (settings.hide) return { settings, sectors: [] }
-    const slotIndex = slots.findIndex(slot => slot.ids.includes(settings.id))
-    const positions = barPositions(
-      barBandSize !== bandSize ? barBandSize : bandSize,
-      slots,
-      input.barGap,
-      input.barCategoryGap,
-      settings.maxBarSize ?? input.maxBarSize,
-    ).map(position =>
-      barBandSize !== bandSize
-        ? { ...position, offset: position.offset - barBandSize / 2 }
-        : position,
-    )
-    const position = positions[slotIndex]
-    if (!position) return { settings, sectors: [] }
-    const stacked = stacks.get(settings.id)
-    const sectors: RadialBarSector[] = []
-    data.forEach((row, index) => {
-      let value: [unknown, unknown]
-      if (stacked) {
-        value = truncateByDomain(stacked[index]!, numericAxis.domain)
-      } else {
-        const raw = valueOf(row, settings.dataKey)
-        value = Array.isArray(raw) ? [raw[0], raw[1]] : [baseValue, raw]
-      }
-      let innerRadius: number | undefined | null
-      let outerRadius: number | undefined
-      let startAngle: number | undefined | null
-      let endAngle: number | undefined
-      let background: SectorGeometry | undefined
-      if (layout === 'radial') {
-        startAngle = angleAxis.scale(value[0]) ?? input.startAngle
-        endAngle = angleAxis.scale(value[1]) ?? input.endAngle
-        innerRadius = categoryCoordinateOf(radiusAxis, row, index, bandSize, position.offset)
-        if (isNumber(innerRadius)) {
-          outerRadius = innerRadius + position.size
-          const delta = endAngle - startAngle
-          const min = settings.minPointSize
-          if (Math.abs(min) > 0 && Math.abs(delta) < Math.abs(min)) {
-            endAngle += mathSign(delta || min) * (Math.abs(min) - Math.abs(delta))
-          }
-          background = {
-            cx: viewBox.cx,
-            cy: viewBox.cy,
-            innerRadius,
-            outerRadius,
-            startAngle: input.startAngle,
-            endAngle: input.endAngle,
-          }
-        }
-      } else {
-        innerRadius = radiusAxis.scale(value[0])
-        outerRadius = radiusAxis.scale(value[1])
-        startAngle = categoryCoordinateOf(angleAxis, row, index, bandSize, position.offset)
-        if (isNumber(innerRadius) && isNumber(outerRadius) && isNumber(startAngle)) {
-          endAngle = startAngle + position.size
-          const delta = outerRadius - innerRadius
-          const min = settings.minPointSize
-          if (Math.abs(min) > 0 && Math.abs(delta) < Math.abs(min)) {
-            outerRadius += mathSign(delta || min) * (Math.abs(min) - Math.abs(delta))
-          }
-        }
-      }
-      if (
-        !isNumber(innerRadius) ||
-        !isNumber(outerRadius) ||
-        !isNumber(startAngle) ||
-        !isNumber(endAngle)
-      ) {
-        return
-      }
-      sectors.push({
-        index,
-        value: stacked ? value : value[1],
-        payload: row,
-        cx: viewBox.cx,
-        cy: viewBox.cy,
-        innerRadius,
-        outerRadius,
-        startAngle,
-        endAngle,
-        background,
-      })
-    })
-    return { settings, sectors }
-  })
-
-  const tooltipAxis = layout === 'centric' ? angleAxis : radiusAxis
+export function polarGeometry(input: PolarInput): PolarGeometry {
+  const visibleBars = input.radialBars.filter(bar => !bar.hide)
+  const items: AxisItem[] = [...input.radars.filter(radar => !radar.hide), ...visibleBars]
+  const axes: PolarAxes = {
+    viewBox: viewBoxOf(input),
+    angleAxis: resolveAxis(input, 'angleAxis', items),
+    radiusAxis: resolveAxis(input, 'radiusAxis', items),
+  }
+  const layout = barLayout(input, axes, visibleBars)
+  const tooltipAxis = layout.categoryAxis
   return {
     offset: offsetOf(input),
-    viewBox,
-    angleAxis,
-    radiusAxis,
-    angleAxisTicks,
+    ...axes,
+    angleAxisTicks: ticksAround(axes.angleAxis.ticks),
     tooltipAxis,
     tooltipTicks: tooltipAxis.tooltipTicks,
-    radars,
-    radialBars,
+    radars: input.radars.map(settings => radarGeometry(input, axes, settings)),
+    radialBars: input.radialBars.map(settings => radialBarGeometry(layout, settings)),
   }
 }
 
@@ -995,6 +948,19 @@ function polygonSegmentPath(points: readonly PolarPoint[]): string {
   )
 }
 
+/** The runs of points that are numbers; the last one is empty where the last point is not one. */
+function unbrokenSegments(
+  points: readonly { x: number | null; y: number | null }[],
+): PolarPoint[][] {
+  const segments: PolarPoint[][] = [[]]
+  for (const point of points) {
+    const last = segments[segments.length - 1]!
+    if (isPoint(point)) last.push(point)
+    else if (last.length) segments.push([])
+  }
+  return segments
+}
+
 /**
  * recharts' `Polygon` path through `points`, back to the first and closed. A point that isn't a
  * number breaks the outline, unless `connectNulls` joins over it.
@@ -1003,20 +969,18 @@ export function polygonPath(
   points: readonly { x: number | null; y: number | null }[],
   connectNulls = false,
 ): string | null {
-  if (!points.length) return null
-  const valid = (point: { x: number | null; y: number | null } | undefined): point is PolarPoint =>
-    !!point && isNumber(point.x) && isNumber(point.y)
-  let segments: PolarPoint[][] = [[]]
-  for (const point of points) {
-    const last = segments[segments.length - 1]!
-    if (valid(point)) last.push(point)
-    else if (last.length) segments.push([])
-  }
-  if (valid(points[0])) segments[segments.length - 1]!.push(points[0])
-  if (!segments[segments.length - 1]!.length) segments = segments.slice(0, -1)
-  if (connectNulls) segments = [segments.flat()]
-  const d = segments.map(polygonSegmentPath).join('')
-  return segments.length === 1 ? `${d}Z` : d
+  const [first] = points
+  if (!first) return null
+  const segments = unbrokenSegments(points)
+  if (isPoint(first)) segments[segments.length - 1]!.push(first)
+  if (!segments[segments.length - 1]!.length) segments.pop()
+  const drawn = connectNulls ? [segments.flat()] : segments
+  const d = drawn.map(polygonSegmentPath).join('')
+  return drawn.length === 1 ? `${d}Z` : d
+}
+
+function isPoint(point: { x: number | null; y: number | null }): point is PolarPoint {
+  return isNumber(point.x) && isNumber(point.y)
 }
 
 /** recharts' `getRanglePath`: a ring between a range radar's outline and its baseline. */
@@ -1045,120 +1009,6 @@ export function gridPolygonPath(
   return `${d}Z`
 }
 
-function deltaAngle(startAngle: number, endAngle: number): number {
-  return mathSign(endAngle - startAngle) * Math.min(Math.abs(endAngle - startAngle), 359.999)
-}
-
-function sectorPathPlain(sector: SectorGeometry): string {
-  const { cx, cy, innerRadius, outerRadius, startAngle, endAngle } = sector
-  const angle = deltaAngle(startAngle, endAngle)
-  const tempEndAngle = startAngle + angle
-  const outerStart = polarToCartesian(cx, cy, outerRadius, startAngle)
-  const outerEnd = polarToCartesian(cx, cy, outerRadius, tempEndAngle)
-  let d = path`M ${outerStart.x},${outerStart.y}
-    A ${outerRadius},${outerRadius},0,
-    ${+(Math.abs(angle) > 180)},${+(startAngle > tempEndAngle)},
-    ${outerEnd.x},${outerEnd.y}
-  `
-  if (innerRadius > 0) {
-    const innerStart = polarToCartesian(cx, cy, innerRadius, startAngle)
-    const innerEnd = polarToCartesian(cx, cy, innerRadius, tempEndAngle)
-    d += path`L ${innerEnd.x},${innerEnd.y}
-            A ${innerRadius},${innerRadius},0,
-            ${+(Math.abs(angle) > 180)},${+(startAngle <= tempEndAngle)},
-            ${innerStart.x},${innerStart.y} Z`
-  } else {
-    d += path`L ${cx},${cy} Z`
-  }
-  return d
-}
-
-function tangentCircle(options: {
-  cx: number
-  cy: number
-  radius: number
-  angle: number
-  sign: number
-  isExternal?: boolean
-  cornerRadius: number
-  cornerIsExternal: boolean
-}) {
-  const { cx, cy, radius, angle, sign, isExternal, cornerRadius, cornerIsExternal } = options
-  const centerRadius = cornerRadius * (isExternal ? 1 : -1) + radius
-  const theta = Math.asin(cornerRadius / centerRadius) / RADIAN
-  const centerAngle = cornerIsExternal ? angle : angle + sign * theta
-  const circleTangency = polarToCartesian(cx, cy, radius, centerAngle)
-  const lineTangencyAngle = cornerIsExternal ? angle - sign * theta : angle
-  const lineTangency = polarToCartesian(
-    cx,
-    cy,
-    centerRadius * Math.cos(theta * RADIAN),
-    lineTangencyAngle,
-  )
-  return { circleTangency, lineTangency, theta }
-}
-
-function sectorPathWithCorner(
-  sector: SectorGeometry & {
-    cornerRadius: number
-    forceCornerRadius: boolean
-    cornerIsExternal: boolean
-  },
-): string {
-  const { cx, cy, innerRadius, outerRadius, cornerRadius, forceCornerRadius, cornerIsExternal } =
-    sector
-  const { startAngle, endAngle } = sector
-  const sign = mathSign(endAngle - startAngle)
-  const common = { cx, cy, cornerRadius, cornerIsExternal }
-  const start = tangentCircle({ ...common, radius: outerRadius, angle: startAngle, sign })
-  const end = tangentCircle({ ...common, radius: outerRadius, angle: endAngle, sign: -sign })
-  const outerArcAngle = cornerIsExternal
-    ? Math.abs(startAngle - endAngle)
-    : Math.abs(startAngle - endAngle) - start.theta - end.theta
-  if (outerArcAngle < 0) {
-    if (forceCornerRadius) {
-      return path`M ${start.lineTangency.x},${start.lineTangency.y}
-        a${cornerRadius},${cornerRadius},0,0,1,${cornerRadius * 2},0
-        a${cornerRadius},${cornerRadius},0,0,1,${-cornerRadius * 2},0
-      `
-    }
-    return sectorPathPlain(sector)
-  }
-  const s = +(sign < 0)
-  let d = path`M ${start.lineTangency.x},${start.lineTangency.y}
-    A${cornerRadius},${cornerRadius},0,0,${s},${start.circleTangency.x},${start.circleTangency.y}
-    A${outerRadius},${outerRadius},0,${+(outerArcAngle > 180)},${s},${end.circleTangency.x},${end.circleTangency.y}
-    A${cornerRadius},${cornerRadius},0,0,${s},${end.lineTangency.x},${end.lineTangency.y}
-  `
-  if (innerRadius > 0) {
-    const innerStart = tangentCircle({
-      ...common,
-      radius: innerRadius,
-      angle: startAngle,
-      sign,
-      isExternal: true,
-    })
-    const innerEnd = tangentCircle({
-      ...common,
-      radius: innerRadius,
-      angle: endAngle,
-      sign: -sign,
-      isExternal: true,
-    })
-    const innerArcAngle = cornerIsExternal
-      ? Math.abs(startAngle - endAngle)
-      : Math.abs(startAngle - endAngle) - innerStart.theta - innerEnd.theta
-    if (innerArcAngle < 0 && cornerRadius === 0) return `${d}L${cx},${cy}Z`
-    d += path`L${innerEnd.lineTangency.x},${innerEnd.lineTangency.y}
-      A${cornerRadius},${cornerRadius},0,0,${s},${innerEnd.circleTangency.x},${innerEnd.circleTangency.y}
-      A${innerRadius},${innerRadius},0,${+(innerArcAngle > 180)},${+(sign > 0)},${innerStart.circleTangency.x},${innerStart.circleTangency.y}
-      A${cornerRadius},${cornerRadius},0,0,${s},${innerStart.lineTangency.x},${innerStart.lineTangency.y}Z`
-  } else {
-    d += path`L${cx},${cy}Z`
-  }
-  return d
-}
-
 /**
  * recharts' `Sector` path: a ring segment from `startAngle` to `endAngle`, its corners rounded by
  * `cornerRadius` (a number, or a percentage of the ring's width). Null where recharts draws
@@ -1171,25 +1021,11 @@ export function sectorPath(
     cornerIsExternal?: boolean
   },
 ): string | null {
-  const { innerRadius, outerRadius, startAngle, endAngle } = sector
-  if (outerRadius < innerRadius || startAngle === endAngle) return null
-  const deltaRadius = outerRadius - innerRadius
-  const cornerRadius = percentValue(sector.cornerRadius ?? 0, deltaRadius, 0, true)
-  if (cornerRadius > 0 && Math.abs(startAngle - endAngle) < 360) {
-    return sectorPathWithCorner({
-      ...sector,
-      cornerRadius: Math.min(cornerRadius, deltaRadius / 2),
-      forceCornerRadius: sector.forceCornerRadius ?? false,
-      cornerIsExternal: sector.cornerIsExternal ?? false,
-    })
-  }
-  return sectorPathPlain(sector)
+  return ringPath(sector, width => percentValue(sector.cornerRadius ?? 0, width, 0, true))
 }
 
 // ---------------------------------------------------------------------------------------------
 // Labels
-
-export const TEXT_DY = { start: '0.71em', middle: '0.355em', end: '0em' } as const
 
 /** Where a label sits against a sector (or the ring): recharts' polar positions. */
 export type PolarPosition =
@@ -1241,19 +1077,8 @@ export function polarLabelAttrs(
   viewBox: SectorGeometry,
   offset: number,
   position: Exclude<PolarPosition, 'insideStart' | 'insideEnd' | 'end'> | undefined,
-): { x: number; y: number; textAnchor: 'start' | 'middle' | 'end'; dy: string } {
-  const { cx, cy, innerRadius, outerRadius, startAngle, endAngle } = viewBox
-  const midAngle = (startAngle + endAngle) / 2
-  if (position === 'outside') {
-    const { x, y } = polarToCartesian(cx, cy, outerRadius + offset, midAngle)
-    return { x, y, textAnchor: x >= cx ? 'start' : 'end', dy: TEXT_DY.middle }
-  }
-  if (position === 'center') return { x: cx, y: cy, textAnchor: 'middle', dy: TEXT_DY.middle }
-  if (position === 'centerTop') return { x: cx, y: cy, textAnchor: 'middle', dy: TEXT_DY.start }
-  if (position === 'centerBottom') return { x: cx, y: cy, textAnchor: 'middle', dy: TEXT_DY.end }
-  const r = (innerRadius + outerRadius) / 2
-  const { x, y } = polarToCartesian(cx, cy, r, midAngle)
-  return { x, y, textAnchor: 'middle', dy: TEXT_DY.middle }
+): PolarLabelAttrs {
+  return polarLabelOf(viewBox, offset, position)
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1264,26 +1089,66 @@ export function inRangeOfSector(
   point: PolarPoint,
   viewBox: PolarViewBox,
 ): { radius: number; angle: number } | null {
-  const radius = Math.sqrt((point.x - viewBox.cx) ** 2 + (point.y - viewBox.cy) ** 2)
-  if (radius < viewBox.innerRadius || radius > viewBox.outerRadius || radius === 0) return null
-  let radians = Math.acos((point.x - viewBox.cx) / radius)
-  if (point.y > viewBox.cy) radians = 2 * Math.PI - radians
-  const angle = radians / RADIAN
-  const min = Math.min(Math.floor(viewBox.startAngle / 360), Math.floor(viewBox.endAngle / 360))
-  const startAngle = viewBox.startAngle - min * 360
-  const endAngle = viewBox.endAngle - min * 360
-  let formatted = angle
-  let inRange: boolean
-  if (startAngle <= endAngle) {
-    while (formatted > endAngle) formatted -= 360
-    while (formatted < startAngle) formatted += 360
-    inRange = formatted >= startAngle && formatted <= endAngle
+  return pointOnRing(point, viewBox)
+}
+
+/** Whether a coordinate is between two others, the higher one included. */
+const isUpTo = (coordinate: number, low: number, high: number): boolean =>
+  coordinate > low && coordinate <= high
+
+/** Whether a coordinate is nearest to a tick where the ring's ends meet, between its neighbours. */
+function isNearestAtSeam(
+  coordinate: number,
+  [before, cur, after]: [number, number, number],
+  [start, end]: readonly [number, number],
+): boolean {
+  let same: number
+  let from: number
+  let to: number
+  // The tick, or the one after it, a turn further on.
+  if (mathSign(after - cur) === mathSign(end - start)) {
+    same = after
+    from = cur + end - start
+    to = (from + before) / 2
   } else {
-    while (formatted > startAngle) formatted -= 360
-    while (formatted < endAngle) formatted += 360
-    inRange = formatted >= endAngle && formatted <= startAngle
+    same = before
+    from = cur
+    to = (after + end - start + cur) / 2
   }
-  return inRange ? { radius, angle: formatted + min * 360 } : null
+  const middle = (same + cur) / 2
+  return (
+    isUpTo(coordinate, Math.min(cur, middle), Math.max(cur, middle)) ||
+    (coordinate >= Math.min(from, to) && coordinate <= Math.max(from, to))
+  )
+}
+
+/** The nearest tick around a full circle, whose first and last ticks are neighbours. */
+function tickAround(
+  coordinate: number,
+  ticks: readonly PolarTick[],
+  axisRange: readonly [number, number],
+) {
+  return ticks.find((tick, i) => {
+    const cur = tick.coordinate
+    const before = ticks[i > 0 ? i - 1 : ticks.length - 1]!.coordinate
+    const after = ticks[i < ticks.length - 1 ? i + 1 : 0]!.coordinate
+    if (mathSign(cur - before) !== mathSign(after - cur)) {
+      return isNearestAtSeam(coordinate, [before, cur, after], axisRange)
+    }
+    const low = (Math.min(before, after) + cur) / 2
+    return isUpTo(coordinate, low, (Math.max(before, after) + cur) / 2)
+  })
+}
+
+/** The nearest tick along a line. */
+function tickAlong(coordinate: number, ticks: readonly PolarTick[]) {
+  const sorted = [...ticks].sort((a, b) => a.coordinate - b.coordinate)
+  return sorted.find((tick, i) => {
+    const next = sorted[i + 1]
+    const prev = sorted[i - 1]
+    const isAbove = !prev || coordinate > (tick.coordinate + prev.coordinate) / 2
+    return isAbove && (!next || coordinate <= (tick.coordinate + next.coordinate) / 2)
+  })
 }
 
 /**
@@ -1296,60 +1161,11 @@ export function activeTickIndex(
   axisType: PolarAxisType,
   axisRange: readonly [number, number],
 ): number {
-  const len = ticks.length
-  if (len <= 1) return 0
-  const sorted = [...ticks].sort((a, b) => a.coordinate - b.coordinate)
-  if (axisType === 'angleAxis' && Math.abs(Math.abs(axisRange[1] - axisRange[0]) - 360) <= 1e-6) {
-    for (let i = 0; i < len; i++) {
-      const before = (i > 0 ? ticks[i - 1] : ticks[len - 1])!.coordinate
-      const cur = ticks[i]!.coordinate
-      const after = (i >= len - 1 ? ticks[0] : ticks[i + 1])!.coordinate
-      if (mathSign(cur - before) !== mathSign(after - cur)) {
-        let same: number
-        const diff: [number, number] = [0, 0]
-        if (mathSign(after - cur) === mathSign(axisRange[1] - axisRange[0])) {
-          same = after
-          const curInRange = cur + axisRange[1] - axisRange[0]
-          diff[0] = Math.min(curInRange, (curInRange + before) / 2)
-          diff[1] = Math.max(curInRange, (curInRange + before) / 2)
-        } else {
-          same = before
-          const afterInRange = after + axisRange[1] - axisRange[0]
-          diff[0] = Math.min(cur, (afterInRange + cur) / 2)
-          diff[1] = Math.max(cur, (afterInRange + cur) / 2)
-        }
-        const sameInterval = [Math.min(cur, (same + cur) / 2), Math.max(cur, (same + cur) / 2)]
-        if (
-          (coordinate > sameInterval[0]! && coordinate <= sameInterval[1]!) ||
-          (coordinate >= diff[0] && coordinate <= diff[1])
-        ) {
-          return ticks[i]!.index
-        }
-      } else {
-        const min = Math.min(before, after)
-        const max = Math.max(before, after)
-        if (coordinate > (min + cur) / 2 && coordinate <= (max + cur) / 2) return ticks[i]!.index
-      }
-    }
-    return -1
-  }
-  for (let i = 0; i < len; i++) {
-    const cur = sorted[i]!
-    const next = sorted[i + 1]
-    const prev = sorted[i - 1]
-    if (i === 0 && next && coordinate <= (cur.coordinate + next.coordinate) / 2) return cur.index
-    if (i === len - 1 && prev && coordinate > (cur.coordinate + prev.coordinate) / 2)
-      return cur.index
-    if (
-      i > 0 &&
-      i < len - 1 &&
-      prev &&
-      next &&
-      coordinate > (cur.coordinate + prev.coordinate) / 2 &&
-      coordinate <= (cur.coordinate + next.coordinate) / 2
-    ) {
-      return cur.index
-    }
-  }
-  return -1
+  if (ticks.length <= 1) return 0
+  const turn = axisRange[1] - axisRange[0]
+  const isFullCircle = axisType === 'angleAxis' && Math.abs(Math.abs(turn) - 360) <= 1e-6
+  const tick = isFullCircle
+    ? tickAround(coordinate, ticks, axisRange)
+    : tickAlong(coordinate, ticks)
+  return tick?.index ?? -1
 }

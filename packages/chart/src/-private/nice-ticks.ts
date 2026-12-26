@@ -69,35 +69,32 @@ interface Step {
   tickMax: number
 }
 
+/** The tick the others are counted from: 0 where the interval has it, else near its middle. */
+function middleTick(min: number, max: number, step: number): number {
+  if (min <= 0 && max >= 0) return 0
+  const middle = clean((min + max) / 2)
+  return clean(middle - (middle % step))
+}
+
 function calculateStep(
-  min: number,
-  max: number,
+  [min, max]: readonly [number, number],
   tickCount: number,
   allowDecimals: boolean,
   correctionFactor = 0,
 ): Step {
-  if (!Number.isFinite((max - min) / (tickCount - 1))) return { step: 0, tickMin: 0, tickMax: 0 }
-  const step = getAdaptiveStep(
-    clean((max - min) / (tickCount - 1)),
-    allowDecimals,
-    correctionFactor,
-  )
-  let middle: number
-  if (min <= 0 && max >= 0) {
-    middle = 0
-  } else {
-    middle = clean((min + max) / 2)
-    middle = clean(middle - (middle % step))
-  }
+  const roughStep = (max - min) / (tickCount - 1)
+  if (!Number.isFinite(roughStep)) return { step: 0, tickMin: 0, tickMax: 0 }
+  const step = getAdaptiveStep(clean(roughStep), allowDecimals, correctionFactor)
+  const middle = middleTick(min, max, step)
   let belowCount = Math.ceil(clean((middle - min) / step))
   let upCount = Math.ceil(clean((max - middle) / step))
-  const scaleCount = belowCount + upCount + 1
-  if (scaleCount > tickCount) {
-    return calculateStep(min, max, tickCount, allowDecimals, correctionFactor + 1)
+  const missing = tickCount - (belowCount + upCount + 1)
+  if (missing < 0) {
+    return calculateStep([min, max], tickCount, allowDecimals, correctionFactor + 1)
   }
-  if (scaleCount < tickCount) {
-    upCount = max > 0 ? upCount + (tickCount - scaleCount) : upCount
-    belowCount = max > 0 ? belowCount : belowCount + (tickCount - scaleCount)
+  if (missing > 0) {
+    if (max > 0) upCount += missing
+    else belowCount += missing
   }
   return {
     step,
@@ -116,6 +113,27 @@ function rangeStep(start: number, end: number, step: number): number[] {
   return result
 }
 
+/** The ticks of an interval with an infinite end: its other end, then as many infinities. */
+function infiniteTicks(low: number, high: number, tickCount: number): number[] {
+  return high === Infinity
+    ? [low, ...Array<number>(tickCount - 1).fill(Infinity)]
+    : [...Array<number>(tickCount - 1).fill(-Infinity), high]
+}
+
+/** The ticks of an interval whose low end is first. */
+function risingTicks(
+  low: number,
+  high: number,
+  tickCount: number,
+  allowDecimals: boolean,
+): number[] {
+  if (low === -Infinity || high === Infinity) return infiniteTicks(low, high, tickCount)
+  if (low === high) return getTickOfSingleValue(low, tickCount, allowDecimals)
+  const count = Math.max(tickCount, 2)
+  const { step, tickMin, tickMax } = calculateStep([low, high], count, allowDecimals)
+  return rangeStep(tickMin, clean(tickMax + 0.1 * step), step)
+}
+
 /**
  * The ticks of `[min, max]`, `tickCount` of them, rounded to nice values: `[0, 305]` with five
  * ticks gives `[0, 80, 160, 240, 320]`. The ticks can reach past the interval.
@@ -125,19 +143,8 @@ export function getNiceTickValues(
   tickCount = 6,
   allowDecimals = true,
 ): number[] {
-  const count = Math.max(tickCount, 2)
-  const [cormin, cormax] = min > max ? [max, min] : [min, max]
-  if (cormin === -Infinity || cormax === Infinity) {
-    const values =
-      cormax === Infinity
-        ? [cormin, ...Array<number>(tickCount - 1).fill(Infinity)]
-        : [...Array<number>(tickCount - 1).fill(-Infinity), cormax]
-    return min > max ? values.reverse() : values
-  }
-  if (cormin === cormax) return getTickOfSingleValue(cormin, tickCount, allowDecimals)
-  const { step, tickMin, tickMax } = calculateStep(cormin, cormax, count, allowDecimals)
-  const values = rangeStep(tickMin, clean(tickMax + 0.1 * step), step)
-  return min > max ? values.reverse() : values
+  if (min > max) return risingTicks(max, min, tickCount, allowDecimals).reverse()
+  return risingTicks(min, max, tickCount, allowDecimals)
 }
 
 /**

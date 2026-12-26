@@ -27,6 +27,16 @@ export function isPlainObject(value: unknown): value is Record<string, unknown> 
   return proto === Object.prototype || proto === null
 }
 
+/** What a dot's own attributes give over the series' defaults. */
+function ownAttributes(value: Record<string, unknown>): Partial<CircleDot['attrs']> {
+  const own: Partial<CircleDot['attrs']> = {}
+  if (value.r !== undefined) own.r = Number(value.r)
+  for (const key of ['fill', 'stroke', 'strokeWidth', 'class'] as const) {
+    if (value[key] !== undefined) own[key] = String(value[key])
+  }
+  return own
+}
+
 /**
  * The dot to draw for `option`, or null for none. `defaults` are the series' own: a line's dot
  * is a white circle in its stroke, an active dot a filled one with a white ring.
@@ -41,14 +51,7 @@ export function dotFor(
   if (value === false) return null
   if (value === true) return { kind: 'circle', attrs: defaults, args: { ...args, r: defaults.r } }
   if (isPlainObject(value)) {
-    const attrs = {
-      ...defaults,
-      ...(value.r !== undefined ? { r: Number(value.r) } : {}),
-      ...(value.fill !== undefined ? { fill: String(value.fill) } : {}),
-      ...(value.stroke !== undefined ? { stroke: String(value.stroke) } : {}),
-      ...(value.strokeWidth !== undefined ? { strokeWidth: String(value.strokeWidth) } : {}),
-      ...(value.class !== undefined ? { class: String(value.class) } : {}),
-    }
+    const attrs = { ...defaults, ...ownAttributes(value) }
     return { kind: 'circle', attrs, args: { ...args, r: attrs.r } }
   }
   return { kind: 'component', component: value as ComponentDot['component'], args }

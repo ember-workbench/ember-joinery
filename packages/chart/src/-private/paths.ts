@@ -97,6 +97,52 @@ export function linePath(
     .curve(curveFactory(type, layout))(finalPoints)
 }
 
+/** An area's edge: its points, and how the curve joins them. */
+interface AreaEdge {
+  points: readonly Point[]
+  curve: CurveFactory
+  layout: 'horizontal' | 'vertical'
+  connectNulls: boolean
+}
+
+/** The area down to a flat base. */
+function flatAreaPath({ points, curve, layout, connectNulls }: AreaEdge, base: number) {
+  const area = d3Area<Point>()
+  const generator =
+    layout === 'vertical'
+      ? area
+          .y(d => d.y!)
+          .x1(d => d.x!)
+          .x0(base)
+      : area
+          .x(d => d.x!)
+          .y1(d => d.y!)
+          .y0(base)
+  return generator.defined(defined).curve(curve)(connectNulls ? points.filter(defined) : points)
+}
+
+/** The area down to a point for each of its points. */
+function bandAreaPath(
+  { points, curve, layout, connectNulls }: AreaEdge,
+  base: readonly (Point | undefined)[],
+) {
+  const paired = points.map((point, index) => ({ ...point, base: base[index]! }))
+  type Paired = (typeof paired)[number]
+  const isDefined = (d: Paired) => d.base != null && defined(d.base) && defined(d)
+  const area = d3Area<Paired>()
+  const generator =
+    layout === 'vertical'
+      ? area
+          .y(d => d.y!)
+          .x1(d => d.x!)
+          .x0(d => d.base.x!)
+      : area
+          .x(d => d.x!)
+          .y1(d => d.y!)
+          .y0(d => d.base.y!)
+  return generator.defined(isDefined).curve(curve)(connectNulls ? paired.filter(isDefined) : paired)
+}
+
 /**
  * The area between `points` and a base: a number (a flat base, the axis's) or a point per
  * point (a stacked area's lower edge).
@@ -108,38 +154,11 @@ export function areaPath(
   layout: 'horizontal' | 'vertical',
   connectNulls = false,
 ): string | null {
-  const curve = curveFactory(type, layout)
-  if (Array.isArray(base)) {
-    const paired = points.map((point, index) => ({ ...point, base: base[index] as Point }))
-    const areaDefined = (d: (typeof paired)[number]) =>
-      d.base != null && defined(d.base) && defined(d)
-    const generator =
-      layout === 'vertical'
-        ? d3Area<(typeof paired)[number]>()
-            .y(d => d.y!)
-            .x1(d => d.x!)
-            .x0(d => d.base.x!)
-        : d3Area<(typeof paired)[number]>()
-            .x(d => d.x!)
-            .y1(d => d.y!)
-            .y0(d => d.base.y!)
-    return generator.defined(areaDefined).curve(curve)(
-      connectNulls ? paired.filter(areaDefined) : paired,
-    )
-  }
-  const flat = base as number
-  const generator =
-    layout === 'vertical'
-      ? d3Area<Point>()
-          .y(d => d.y!)
-          .x1(d => d.x!)
-          .x0(flat)
-      : d3Area<Point>()
-          .x(d => d.x!)
-          .y1(d => d.y!)
-          .y0(flat)
-  return generator.defined(defined).curve(curve)(connectNulls ? points.filter(defined) : points)
+  const edge: AreaEdge = { points, curve: curveFactory(type, layout), layout, connectNulls }
+  return isNumberBase(base) ? flatAreaPath(edge, base) : bandAreaPath(edge, base)
 }
+
+const isNumberBase = (base: number | readonly Point[]): base is number => !Array.isArray(base)
 
 /** A number with at most four decimals, as recharts writes a rectangle's path. */
 function round(value: number): number {
@@ -153,6 +172,55 @@ function path(strings: TemplateStringsArray, ...values: number[]): string {
   )
 }
 
+/** A rectangle, with the direction it is drawn in: a negative size draws it the other way. */
+interface Rectangle {
+  x: number
+  y: number
+  width: number
+  height: number
+  xSign: number
+  ySign: number
+  /** The arcs' sweep flag. */
+  clockWise: number
+}
+
+/** A rectangle with a radius for each corner, from the top left one round. */
+function fourCornersPath(rectangle: Rectangle, radii: readonly number[]): string {
+  const { x, y, width, height, xSign, ySign, clockWise } = rectangle
+  const [topLeft, topRight, bottomRight, bottomLeft] = radii as [number, number, number, number]
+  const right = x + width
+  const bottom = y + height
+  const arc = (r: number, space: string, toX: number, toY: number) =>
+    r > 0 ? path`A ${r},${r},0,0,${clockWise},` + space + path`${toX},${toY}` : ''
+  const newLine = '\n        '
+  return [
+    path`M${x},${y + ySign * topLeft}`,
+    arc(topLeft, '', x + xSign * topLeft, y),
+    path`L ${right - xSign * topRight},${y}`,
+    arc(topRight, newLine, right, y + ySign * topRight),
+    path`L ${right},${bottom - ySign * bottomRight}`,
+    arc(bottomRight, newLine, right - xSign * bottomRight, bottom),
+    path`L ${x + xSign * bottomLeft},${bottom}`,
+    arc(bottomLeft, newLine, x, bottom - ySign * bottomLeft),
+    'Z',
+  ].join('')
+}
+
+/** A rectangle with one radius for its four corners. */
+function roundedPath(rectangle: Rectangle, r: number): string {
+  const { x, y, width, height, xSign, ySign, clockWise } = rectangle
+  return path`M ${x},${y + ySign * r}
+            A ${r},${r},0,0,${clockWise},${x + xSign * r},${y}
+            L ${x + width - xSign * r},${y}
+            A ${r},${r},0,0,${clockWise},${x + width},${y + ySign * r}
+            L ${x + width},${y + height - ySign * r}
+            A ${r},${r},0,0,${clockWise},${x + width - xSign * r},${y + height}
+            L ${x + xSign * r},${y + height}
+            A ${r},${r},0,0,${clockWise},${x},${y + height - ySign * r} Z`
+}
+
+const signOf = (size: number): number => (round(size) >= 0 ? 1 : -1)
+
 /**
  * A rectangle's path, its corners rounded by `radius`: one number for all four, or
  * `[topLeft, topRight, bottomRight, bottomLeft]`. recharts' `getRectanglePath`.
@@ -165,41 +233,16 @@ export function rectanglePath(
   radius: number | readonly number[] = 0,
 ): string {
   const maxRadius = Math.min(Math.abs(round(width)) / 2, Math.abs(round(height)) / 2)
-  const ySign = round(height) >= 0 ? 1 : -1
-  const xSign = round(width) >= 0 ? 1 : -1
-  const clockWise =
-    (round(height) >= 0 && round(width) >= 0) || (round(height) < 0 && round(width) < 0) ? 1 : 0
-  if (maxRadius > 0 && Array.isArray(radius)) {
-    const r = [0, 1, 2, 3].map(i => Math.min(radius[i] ?? 0, maxRadius)) as [
-      number,
-      number,
-      number,
-      number,
-    ]
-    let d = path`M${x},${y + ySign * r[0]}`
-    if (r[0] > 0) d += path`A ${r[0]},${r[0]},0,0,${clockWise},${x + xSign * r[0]},${y}`
-    d += path`L ${x + width - xSign * r[1]},${y}`
-    if (r[1] > 0)
-      d += path`A ${r[1]},${r[1]},0,0,${clockWise},\n        ${x + width},${y + ySign * r[1]}`
-    d += path`L ${x + width},${y + height - ySign * r[2]}`
-    if (r[2] > 0)
-      d += path`A ${r[2]},${r[2]},0,0,${clockWise},\n        ${x + width - xSign * r[2]},${y + height}`
-    d += path`L ${x + xSign * r[3]},${y + height}`
-    if (r[3] > 0)
-      d += path`A ${r[3]},${r[3]},0,0,${clockWise},\n        ${x},${y + height - ySign * r[3]}`
-    return `${d}Z`
+  if (!(maxRadius > 0)) return path`M ${x},${y} h ${width} v ${height} h ${-width} Z`
+  const xSign = signOf(width)
+  const ySign = signOf(height)
+  const clockWise = xSign === ySign ? 1 : 0
+  const rectangle: Rectangle = { x, y, width, height, xSign, ySign, clockWise }
+  if (Array.isArray(radius)) {
+    const radii = [0, 1, 2, 3].map(i => Math.min((radius as number[])[i] ?? 0, maxRadius))
+    return fourCornersPath(rectangle, radii)
   }
-  const uniform = isNumber(radius) ? radius : 0
-  if (maxRadius > 0 && uniform > 0) {
-    const r = Math.min(maxRadius, uniform)
-    return path`M ${x},${y + ySign * r}
-            A ${r},${r},0,0,${clockWise},${x + xSign * r},${y}
-            L ${x + width - xSign * r},${y}
-            A ${r},${r},0,0,${clockWise},${x + width},${y + ySign * r}
-            L ${x + width},${y + height - ySign * r}
-            A ${r},${r},0,0,${clockWise},${x + width - xSign * r},${y + height}
-            L ${x + xSign * r},${y + height}
-            A ${r},${r},0,0,${clockWise},${x},${y + height - ySign * r} Z`
-  }
-  return path`M ${x},${y} h ${width} v ${height} h ${-width} Z`
+  return isNumber(radius) && radius > 0
+    ? roundedPath(rectangle, Math.min(maxRadius, radius))
+    : path`M ${x},${y} h ${width} v ${height} h ${-width} Z`
 }

@@ -1,13 +1,13 @@
 import { isFunction, isNumber, isString } from '@sindresorhus/is'
 import Component from '@glimmer/component'
+import type { TOC } from '@ember/component/template-only'
 import { getComponentTemplate } from '@ember/component'
 import { htmlSafe, type SafeString } from '@ember/template'
 import type { ComponentLike } from '@glint/template'
 import Icon, { type IconNode } from '@ember-joinery/ember/components/icon'
-import { cssValue, payloadConfig } from '../-private/config.ts'
+import { cssValue, dataKeyOf, iconParts, payloadConfig } from '../-private/config.ts'
 import type {
   ChartConfig,
-  ChartIcon,
   ChartTooltipContentArgs,
   LabelFormatter,
   TooltipFormatter,
@@ -64,7 +64,6 @@ interface Entry {
   key: string
   name: string
   value: string | null
-  icon?: ChartIcon
   iconNode?: IconNode
   iconComponent?: ComponentLike<{ Element: Element }>
   indicatorStyle: SafeString
@@ -92,6 +91,97 @@ function isFormatterComponent(
     /^class[\s{]/.test(Function.prototype.toString.call(formatter))
   )
 }
+
+/** An entry's text: its value at the active row, or null for none. */
+function valueText(value: unknown): string | null {
+  return value !== null && value !== undefined ? text(value) : null
+}
+
+/** An entry's indicator: its colour, as the variables the CSS reads. */
+function indicatorStyle(color: unknown): SafeString {
+  const value = cssValue(color)
+  return htmlSafe(value ? `--color-bg: ${value}; --color-border: ${value};` : '')
+}
+
+/** What the formatter makes of an entry: the arguments of a component, or a function's text. */
+function formattedBy(
+  formatter: TooltipFormatter | undefined,
+  item: TooltipPayloadItem,
+  index: number,
+): Pick<Entry, 'custom' | 'isFormatted' | 'formatted'> {
+  const { value, name, payload } = item
+  if (!formatter || value === undefined || !name) return {}
+  if (isFormatterComponent(formatter)) {
+    return { custom: { value: value as number | string, name, item, index, payload } }
+  }
+  // Its result stands in for the entry whatever it is, an empty string included, as upstream
+  // renders the formatter's result whenever it calls it.
+  const result = (formatter as ValueFormatter)(value, name, item, index, payload)
+  return { isFormatted: true, formatted: String(result ?? '') }
+}
+
+/** The tooltip's label, where there is one. */
+const Label: TOC<{ Args: { label: { text: string } | null; class?: string } }> = <template>
+  {{#if @label}}
+    <div class="jn-chart-tooltip-label {{@class}}" data-test-jn-part="label">
+      {{@label.text}}
+    </div>
+  {{/if}}
+</template>
+
+/** An entry's mark: its icon, or its indicator. */
+const Mark: TOC<{
+  Args: { entry: Entry; indicator: ChartTooltipIndicator; isNested: boolean; hide?: boolean }
+}> = <template>
+  {{#if @entry.iconNode}}
+    <Icon @icon={{@entry.iconNode}} />
+  {{else if @entry.iconComponent}}
+    <@entry.iconComponent />
+  {{else}}
+    {{#unless @hide}}
+      <div
+        class="jn-chart-tooltip-indicator"
+        data-indicator={{@indicator}}
+        data-nested={{if @isNested "true"}}
+        style={{@entry.indicatorStyle}}
+        data-test-jn-part="indicator"
+      ></div>
+    {{/unless}}
+  {{/if}}
+</template>
+
+/** An entry's name and value. The block holds the label, where it goes beside the indicator. */
+const Body: TOC<{ Args: { entry: Entry; isNested: boolean }; Blocks: { default: [] } }> = <template>
+  <div class="jn-chart-tooltip-body" data-nested={{if @isNested "true" "false"}}>
+    <div class="jn-chart-tooltip-names">
+      {{yield}}
+      <span class="jn-chart-tooltip-name" data-test-jn-part="name">{{@entry.name}}</span>
+    </div>
+    {{#if @entry.value}}
+      <span class="jn-chart-tooltip-value" data-test-jn-part="value">{{@entry.value}}</span>
+    {{/if}}
+  </div>
+</template>
+
+/** An entry the formatter component draws. */
+const CustomEntry: TOC<{
+  Args: {
+    formatter: ComponentLike<TooltipFormatterSignature> | undefined
+    entry: NonNullable<Entry['custom']>
+    config: ChartConfig
+  }
+}> = <template>
+  {{#if @formatter}}
+    <@formatter
+      @value={{@entry.value}}
+      @name={{@entry.name}}
+      @item={{@entry.item}}
+      @index={{@entry.index}}
+      @payload={{@entry.payload}}
+      @config={{@config}}
+    />
+  {{/if}}
+</template>
 
 /**
  * A chart tooltip's box: the active row's label, then each series with its colour, name and
@@ -138,67 +228,53 @@ export default class ChartTooltipContent extends Component<ChartTooltipContentSi
     return (this.args.payload?.length ?? 0) === 1 && this.indicator !== 'dot'
   }
 
+  /** The label before its formatter: the category's, or the config label of an entry's key. */
+  protected labelValue(payload: readonly TooltipPayloadItem[]): unknown {
+    const { labelKey, label } = this.args
+    const config = this.config
+    const [item] = payload
+    const key = `${labelKey ?? dataKeyOf(item) ?? item?.name ?? 'value'}`
+    const itemConfig = payloadConfig(config, item, key)
+    if (labelKey || !isString(label)) return itemConfig?.label
+    return config[label]?.label ?? label
+  }
+
   /** The label's text, or null for none. */
   get label(): { text: string } | null {
-    const { hideLabel, payload, labelKey, label } = this.args
+    const { hideLabel, payload } = this.args
     const labelFormatter = this.labelFormatter
-    const config = this.args.config ?? {}
     if (hideLabel || !payload?.length) return null
-    const [item] = payload
-    const key = `${labelKey ?? (isFunction(item?.dataKey) ? undefined : item?.dataKey) ?? item?.name ?? 'value'}`
-    const itemConfig = payloadConfig(config, item, key)
-    const value = !labelKey && isString(label) ? (config[label]?.label ?? label) : itemConfig?.label
+    const value = this.labelValue(payload)
     if (labelFormatter) return { text: String(labelFormatter(value, payload) ?? '') }
-    if (!value) return null
-    return { text: String(value) }
+    return value ? { text: String(value) } : null
+  }
+
+  /** The label, where it goes over the entries. */
+  get boxLabel(): { text: string } | null {
+    return this.nestLabel ? null : this.label
+  }
+
+  /** The label, where it goes over the name of the only entry. */
+  get nestedLabel(): { text: string } | null {
+    return this.nestLabel ? this.label : null
   }
 
   get entries(): Entry[] {
     const { payload, nameKey, color } = this.args
-    const formatter = this.formatter
-    const config = this.args.config ?? {}
+    const { config, formatter } = this
     return (payload ?? [])
       .filter(item => item.type !== 'none')
       .map((item, index) => {
-        const key = `${nameKey ?? item.name ?? (isFunction(item.dataKey) ? undefined : item.dataKey) ?? 'value'}`
+        const key = `${nameKey ?? item.name ?? dataKeyOf(item) ?? 'value'}`
         const itemConfig = payloadConfig(config, item, key)
-        const indicatorColor = cssValue(color ?? item.payload?.['fill'] ?? item.color)
-        const icon = itemConfig?.icon
-        const entry: Entry = {
+        return {
           key,
           name: String(itemConfig?.label ?? item.name ?? ''),
-          value: item.value !== null && item.value !== undefined ? text(item.value) : null,
-          icon,
-          iconNode: Array.isArray(icon) ? (icon as IconNode) : undefined,
-          iconComponent:
-            icon && !Array.isArray(icon)
-              ? (icon as ComponentLike<{ Element: Element }>)
-              : undefined,
-          indicatorStyle: htmlSafe(
-            indicatorColor
-              ? `--color-bg: ${indicatorColor}; --color-border: ${indicatorColor};`
-              : '',
-          ),
+          value: valueText(item.value),
+          ...iconParts(itemConfig?.icon),
+          indicatorStyle: indicatorStyle(color ?? item.payload?.['fill'] ?? item.color),
+          ...formattedBy(formatter, item, index),
         }
-        if (formatter && item.value !== undefined && item.name) {
-          if (isFormatterComponent(formatter)) {
-            entry.custom = {
-              value: item.value as number | string,
-              name: item.name,
-              item,
-              index,
-              payload: item.payload,
-            }
-          } else {
-            // Its result stands in for the entry whatever it is, an empty string included, as
-            // upstream renders the formatter's result whenever it calls it.
-            entry.isFormatted = true
-            entry.formatted = String(
-              (formatter as ValueFormatter)(item.value, item.name, item, index, item.payload) ?? '',
-            )
-          }
-        }
-        return entry
       })
   }
 
@@ -213,13 +289,7 @@ export default class ChartTooltipContent extends Component<ChartTooltipContentSi
         data-indicator={{this.indicator}}
         ...attributes
       >
-        {{#unless this.nestLabel}}
-          {{#if this.label}}
-            <div class="jn-chart-tooltip-label {{this.labelClassName}}" data-test-jn-part="label">
-              {{this.label.text}}
-            </div>
-          {{/if}}
-        {{/unless}}
+        <Label @label={{this.boxLabel}} @class={{this.labelClassName}} />
         <div class="jn-chart-tooltip-items">
           {{#each this.entries as |entry|}}
             <div
@@ -229,58 +299,23 @@ export default class ChartTooltipContent extends Component<ChartTooltipContentSi
               data-test-jn-value={{entry.key}}
             >
               {{#if entry.custom}}
-                {{#if this.formatterComponent}}
-                  <this.formatterComponent
-                    @value={{entry.custom.value}}
-                    @name={{entry.custom.name}}
-                    @item={{entry.custom.item}}
-                    @index={{entry.custom.index}}
-                    @payload={{entry.custom.payload}}
-                    @config={{this.config}}
-                  />
-                {{/if}}
+                <CustomEntry
+                  @formatter={{this.formatterComponent}}
+                  @entry={{entry.custom}}
+                  @config={{this.config}}
+                />
               {{else if entry.isFormatted}}
                 {{entry.formatted}}
               {{else}}
-                {{#if entry.iconNode}}
-                  <Icon @icon={{entry.iconNode}} />
-                {{else if entry.iconComponent}}
-                  <entry.iconComponent />
-                {{else}}
-                  {{#unless @hideIndicator}}
-                    <div
-                      class="jn-chart-tooltip-indicator"
-                      data-indicator={{this.indicator}}
-                      data-nested={{if this.nestLabel "true"}}
-                      style={{entry.indicatorStyle}}
-                      data-test-jn-part="indicator"
-                    ></div>
-                  {{/unless}}
-                {{/if}}
-                <div class="jn-chart-tooltip-body" data-nested={{if this.nestLabel "true" "false"}}>
-                  <div class="jn-chart-tooltip-names">
-                    {{#if this.nestLabel}}
-                      {{#if this.label}}
-                        <div
-                          class="jn-chart-tooltip-label {{this.labelClassName}}"
-                          data-test-jn-part="label"
-                        >
-                          {{this.label.text}}
-                        </div>
-                      {{/if}}
-                    {{/if}}
-                    <span
-                      class="jn-chart-tooltip-name"
-                      data-test-jn-part="name"
-                    >{{entry.name}}</span>
-                  </div>
-                  {{#if entry.value}}
-                    <span
-                      class="jn-chart-tooltip-value"
-                      data-test-jn-part="value"
-                    >{{entry.value}}</span>
-                  {{/if}}
-                </div>
+                <Mark
+                  @entry={{entry}}
+                  @indicator={{this.indicator}}
+                  @isNested={{this.nestLabel}}
+                  @hide={{@hideIndicator}}
+                />
+                <Body @entry={{entry}} @isNested={{this.nestLabel}}>
+                  <Label @label={{this.nestedLabel}} @class={{this.labelClassName}} />
+                </Body>
               {{/if}}
             </div>
           {{/each}}
