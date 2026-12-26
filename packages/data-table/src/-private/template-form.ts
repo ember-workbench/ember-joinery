@@ -3,7 +3,7 @@
  * checks of the declarations.
  */
 import { isFunction, isObject } from '@sindresorhus/is'
-import type { ColumnDef, RowData, TableFeatures } from '@tanstack/table-core'
+import type { ColumnDef, RowData, TableFeatures } from '@ember-lattice/core'
 import type { Declaration } from './declarations.gts'
 import type { DataTableColumnArgs } from './types.ts'
 

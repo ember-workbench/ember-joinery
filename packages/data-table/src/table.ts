@@ -10,7 +10,7 @@ import {
   type TableOptions,
   type TableState,
   type Updater,
-} from '@tanstack/table-core'
+} from '@ember-lattice/core'
 import FlexRender from './components/flex-render.gts'
 import { boundMethodsFeature } from './-private/bound-methods.ts'
 import { emberReactivity } from './-private/reactivity.ts'

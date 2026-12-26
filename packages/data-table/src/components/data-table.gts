@@ -6,6 +6,7 @@ import type { TOC } from '@ember/component/template-only'
 import { htmlSafe, type SafeString } from '@ember/template'
 import { isUndefined } from '@sindresorhus/is'
 import JoineryTable from '@ember-joinery/ember/components/table'
+import { LatticeGrid, type GridTable } from '@ember-lattice/ember'
 import { As, type TagName } from '@ember-joinery/primitives/as'
 import type { CheckedState } from '@ember-joinery/primitives/checkbox'
 import { translate } from '@ember-joinery/primitives/i18n'
@@ -25,7 +26,7 @@ import {
   type TableOptions,
   type TableState,
   type Updater,
-} from '@tanstack/table-core'
+} from '@ember-lattice/core'
 import FlexRender from './flex-render.gts'
 import { createTable, type EmberTable } from '../table.ts'
 import { defaultFeatures, type DefaultFeatures } from '../default-features.ts'
@@ -149,11 +150,19 @@ export interface DataTableSignature<
     name?: string
     /** The tag to render. Default `div`. */
     as?: TagName
+    /**
+     * Without a block: the accessible name of the `LatticeGrid` it renders the table in. The
+     * grid needs `@ember-lattice/theme/lattice.css` and a parent with a height.
+     */
+    label?: string
+    /** Without a block: the grid's row height in px. Default: the theme's `--lt-row-height`. */
+    rowHeight?: number
   }
   Blocks: {
     /**
      * With `@table`: what goes around the table (a filter, the column menu, pagination) and the
-     * table. With `@data`: the declarations of the columns, and nothing else.
+     * table. Without a block, it renders the table in a `LatticeGrid`. With `@data`: the
+     * declarations of the columns, and nothing else.
      */
     default: [DataTableParts<TFeatures, TData>]
     /** With `@data` and other named blocks: the declarations of the columns. */
@@ -282,6 +291,9 @@ const OwnedTable: TOC<OwnedTableSignature> = <template>
  *
  * In both forms, it yields the modifiers that mark each part for the harness, and that give the
  * header cells their `aria-sort`, which upstream's leave out.
+ *
+ * With `@table` and no block, it renders the table in Lattice's virtual grid, `LatticeGrid`, with
+ * the APG grid keyboard: `<DataTable @table={{this.table}} @label="Payments" />`.
  */
 export default class DataTable<
   TFeatures extends TableFeatures = DefaultFeatures,
@@ -304,6 +316,18 @@ export default class DataTable<
 
   get id(): string {
     return idFor(this)
+  }
+
+  /** The table, as the grid reads it: the same table-core table, from the same engine. */
+  get grid(): GridTable {
+    return this.table as unknown as GridTable
+  }
+
+  /** The accessible name of the grid, which a `DataTable` with no block needs. */
+  get label(): string {
+    const { label } = this.args
+    if (!label) throw new Error('Joinery data table: give a @label to a <DataTable> with no block')
+    return label
   }
 
   /** Whether it makes and renders a table of its own: it has `@data`. */
@@ -551,8 +575,10 @@ export default class DataTable<
           </:bodyEnd>
         </OwnedTable>
         {{yield this.inertParts to="footer"}}
-      {{~else~}}
+      {{~else if (has-block)~}}
         {{yield this.inertParts}}
+      {{~else~}}
+        <LatticeGrid @table={{this.grid}} @label={{this.label}} @rowHeight={{@rowHeight}} />
       {{~/if~}}
     </As>
   </template>

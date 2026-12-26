@@ -12,6 +12,8 @@ import './styles/workbench-footer.css'
 import '@ember-joinery/ember/tokens.css'
 // Every style, each scoped to the previews that pick it (joinery-css.mjs).
 import 'virtual:joinery-styles.css'
+// Lattice's grid, for the Data Table's grid example, in its layer after Joinery's.
+import '@ember-lattice/theme/lattice.css'
 // The examples' layout utilities.
 import './styles/examples.css'
 

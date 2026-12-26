@@ -9,7 +9,7 @@ import type {
   HeaderContext,
   RowData,
   TableFeatures,
-} from '@tanstack/table-core'
+} from '@ember-lattice/core'
 import { drawable } from '../-private/text.ts'
 
 /**

@@ -25,6 +25,7 @@ import {
   flexComponent,
   tableFeatures,
   type CellComponentSignature,
+  type ColumnDef,
 } from '@ember-joinery/data-table'
 import { DataTableHarness } from '@ember-joinery/data-table/test-support'
 
@@ -71,10 +72,11 @@ const Cell: TOC<CellComponentSignature<Core, Row, string>> = <template>
 const BLOCKS = ['a', 'b', 'c', 'd', 'e'] as const
 const TEXT = ['f', 'g', 'h', 'i', 'j'] as const
 
-const upstreamColumns = helper.columns([
+/** The columns, as a plain array: `helper.columns()` types a tuple, and the spreads make none. Each column has its own value type, as `helper.columns()` of table-core gives them. */
+const upstreamColumns: ColumnDef<Core, Row, any>[] = [
   ...BLOCKS.map(key => helper.accessor(key, { header: key, cell: flexComponent(Cell) })),
   ...TEXT.map(key => helper.accessor(key, { header: key })),
-])
+]
 
 const median = (values: number[]) => [...values].sort((x, y) => x - y)[values.length >> 1]!
 

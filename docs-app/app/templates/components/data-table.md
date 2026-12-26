@@ -21,17 +21,18 @@ app makes its columns from data.
 
 `@ember-joinery/data-table` is the Ember half of TanStack Table. `DataTable` renders the table, or
 the element around a table that you build. `DataTableHarness` drives both forms. `createTable()`
-makes TanStack Table's framework-agnostic core, `@tanstack/table-core`, reactive for Ember
-(upstream's `useTable` does this in React). `FlexRender` renders the header and the cells of a
-column in the upstream shape.
+makes TanStack Table v9's framework-agnostic core reactive for Ember (upstream's `useTable` does
+this in React). The core comes from Lattice's port of it, `@ember-lattice/core`. `FlexRender`
+renders the header and the cells of a column in the upstream shape. The same table can also render
+in Lattice's virtual grid: see [In a grid](#in-a-grid).
 
 ## Installation
 
 1. The `<Table />` component comes with `@ember-joinery/ember`. Import Joinery's CSS once (see
    [Installation](/getting-started/installation.md)).
 
-2. Add the data table add-on. It brings TanStack Table's core with it. This guide uses **TanStack
-   Table v9**:
+2. Add the data table add-on. It brings the Lattice engine, a port of TanStack Table's core, with
+   it. This guide uses **TanStack Table v9**:
 
    ```bash
    pnpm add @ember-joinery/data-table @ember-joinery/ember
@@ -42,7 +43,7 @@ column in the upstream shape.
 
 It ships no CSS of its own. A data table uses Joinery's Table, Input, Checkbox, Button and Dropdown
 Menu, and `joinery.css` styles them. `@ember-joinery/data-table` also exports everything that
-`@tanstack/table-core` exports. This includes `tableFeatures`, the features and row models,
+`@ember-lattice/core` exports, which is the API of `@tanstack/table-core`. This includes `tableFeatures`, the features and row models,
 `createColumnHelper`, the filter and sort functions, and their types. Upstream's examples import all
 of it from `@tanstack/react-table` in the same way.
 
@@ -1137,6 +1138,51 @@ These three are recipes, as upstream's are. They are not in the package. Copy th
 Change them as you like. Give the pagination's buttons `{{dt.previousPage}}` and `{{dt.nextPage}}`,
 and give the view options' menu `{{dt.viewOptions}}`. Then `DataTableHarness` can find them.
 
+## In a grid
+
+This section is Joinery's own, not upstream's. Give a `DataTable` a `@table`, a `@label` and no
+block. It then renders its table in [Lattice](https://ember-workbench.dev/lattice/)'s `LatticeGrid`:
+a virtual `role="grid"` with the APG grid keyboard. Only the rows in view are in the DOM. The
+table is the same `createTable()` table, on the same engine, so its features, state and options
+stay the same.
+
+<Example @name="data-table-grid" @title="In a grid" @align="start" />
+
+1. Add the styles of the grid. They use Joinery's tokens, in a `lattice` layer after Joinery's:
+
+   ```bash
+   pnpm add @ember-lattice/theme
+   ```
+
+   ```css
+   @import '@ember-lattice/theme/lattice.css';
+   ```
+
+2. Give the grid a parent with a height. The grid shows only the rows that fit.
+
+3. Render the table without a block:
+
+   ```gts
+   <div class="h-64">
+     <DataTable @table={{this.table}} @label="Payments" />
+   </div>
+   ```
+
+The grid reads the Lattice options of its columns, in `meta.lattice`, not their `cell`:
+
+| Option                | What it does                                                           |
+| --------------------- | ---------------------------------------------------------------------- |
+| `meta.lattice.format` | A function of the value that gives the text of the cell (`$316.00`)    |
+| `meta.lattice.cell`   | A component for the cell. It gets `@cell`, `@row`, `@value` and more   |
+| `meta.lattice.align`  | `start`, `end` or `center`                                             |
+| `header`              | A string, or a function that gives one. The grid renders no component  |
+| `selectionColumn()`   | From `@ember-lattice/ember`: the column of checkboxes                  |
+| `columnSizingFeature` | Gives each column its `size`. Add `columnResizingFeature` to resize it |
+
+Test it with `GridHarness` from `@ember-lattice/test-support`, not with `DataTableHarness` (see
+[Testing](#testing)). Lattice adds more to a grid than a data table has: row models for data on a
+server, editing, pinning, grouping and saved state. Its guide shows them.
+
 ## API Reference
 
 ### `DataTable`
@@ -1153,9 +1199,12 @@ and give the view options' menu `{{dt.viewOptions}}`. Then `DataTableHarness` ca
 | `@tableClass`    | `string`                          |                   | With `@data`: the classes of an element around the table. Without it, there is no element |
 | `@name`          | `string`                          |                   | Its name, for `DataTableHarness`                                                          |
 | `@as`            | `TagName`                         | `div`             | The tag to render                                                                         |
+| `@label`         | `string`                          |                   | With `@table` and no block: the name of the grid. It is necessary there                   |
+| `@rowHeight`     | `number`                          | the theme's       | With `@table` and no block: the height of a row of the grid, in px                        |
 
 With `@data`, it renders the toolbar, the table and the footer. With `@table`, it renders an element
-of its own, with no style, around what you put in its block. In both forms, it yields:
+of its own, with no style, around what you put in its block. With `@table` and no block, it renders
+the table in a `LatticeGrid` (see [In a grid](#in-a-grid)). In the forms with a block, it yields:
 
 | Yield               | Goes on                          | What it does                                                                                          |
 | ------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------- |
@@ -1191,8 +1240,8 @@ its type.
 
 ### `createTable(options)`
 
-Makes a TanStack table that Ember tracks, as upstream's `useTable` does in React. It is table-core's
-`constructTable()` with reactivity bindings on Ember's autotracking (`emberReactivity()`). A
+Makes a TanStack table that Ember tracks, as upstream's `useTable` does in React. It is the Lattice
+engine's `constructTable()` with reactivity bindings on Ember's autotracking (`emberReactivity()`). A
 template or getter can read the table: a row model, a column's sort or `table.state`. It re-renders
 when the values that it read change, and nothing else re-renders.
 
@@ -1218,7 +1267,7 @@ TanStack Table v9 leaves reactivity to its adapters, through a table's `coreReac
 `emberReactivity()` is Ember's adapter: it keeps the table's state in tracked atoms. It computes a
 derived value where code reads it, so autotracking follows it. It runs the resets that table-core
 puts off until after a render, and `settled()` waits for them. `createTable()` uses it. For a table
-without the rest, pass it yourself to table-core's `constructTable()`:
+without the rest, pass it yourself to the engine's `constructTable()`:
 
 ```ts
 import { constructTable, emberReactivity, tableFeatures } from '@ember-joinery/data-table'
@@ -1274,7 +1323,8 @@ component with `CellComponentSignature<TFeatures, TData, TValue?>` or `HeaderCom
 ## Keyboard interactions
 
 A data table is a table, not a grid. The keyboard reaches its controls, and each control is a native
-one.
+one. A data table in a grid (`@table`, `@label` and no block) has one tab stop, and the arrow keys
+move between its cells. [Lattice's guide](https://ember-workbench.dev/lattice/) gives the keys.
 
 | Key              | What it does                                                                                                                       |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
@@ -1344,6 +1394,20 @@ A column is its id, its header's text, or its position among those shown.
 | `viewOptions`                               | The column menu, a `DropdownMenuHarness`                            |
 | `columnOptions()`, `toggleColumn(label)`    | The columns it offers; toggles one                                  |
 
+A `DataTable` with `@table`, a `@label` and no block renders a grid. `GridHarness` from
+`@ember-lattice/test-support` drives it. It finds the grid by its `@label`:
+
+```ts
+import { ember } from '@harnessed-ts/ember'
+import { GridHarness } from '@ember-lattice/test-support'
+
+const grid = GridHarness.named(ember(), 'Payments')
+await grid.header('Email').toggleSort()
+assert.strictEqual(await grid.header('Email').sort(), 'ascending')
+assert.strictEqual(await grid.cell(0, 'email').text(), 'Abe45@example.com')
+await grid.toggleRowSelection(0)
+```
+
 `settled()` waits for the work that a table puts off until after a render. An example is the return
 to the first page when a filter changes the rows. So after each action, the table is in its final
 state. Each example's Test tab has a whole test.
@@ -1352,5 +1416,5 @@ state. Each example's Test tab has a whole test.
 
 shadcn/ui's [Data Table](https://ui.shadcn.com/docs/components/radix/data-table), from
 `apps/v4/content/docs/components/radix/data-table.mdx` and its examples at shadcn-ui/ui@8ab2771,
-in the Nova style, on [TanStack Table](https://tanstack.com/table) v9's
-`@tanstack/table-core` (9.3.1), which upstream reaches through `@tanstack/react-table`.
+in the Nova style, on [TanStack Table](https://tanstack.com/table) v9's core (9.3.1), which
+upstream reaches through `@tanstack/react-table`, in Lattice's port of it, `@ember-lattice/core`.

@@ -7,17 +7,6 @@ export const story = {
   name: 'Joinery/Kbd',
   parameters: {
     layout: 'centered',
-    a11y: {
-      // The same exception as docs-app/tests/acceptance/upstream-contrast/kbd.ts.
-      known: [
-        {
-          rule: 'color-contrast',
-          selector: '[data-slot="kbd"]',
-          reason:
-            "Upstream draws a key's text --muted-foreground on --muted, about 4.3:1. Joinery keeps upstream's colours; an app can darken them.",
-        },
-      ],
-    },
   },
   props: createStoryProps({
     combo: {

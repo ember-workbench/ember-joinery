@@ -16,3 +16,13 @@
 :where(.jn-kbd-group) {
   @apply inline-flex items-center;
 }
+
+/*
+ * Joinery's, by hand, for WCAG AA. Upstream draws a key's text `--muted-foreground` on
+ * `--muted`: 3.9:1 to 4.5:1 across the light base colours, under the 4.5:1 its 12px text needs.
+ * A fifth of `--foreground` in it gives 4.5:1 or more in every base colour, light and dark.
+ * A key in a tooltip keeps the tooltip's own colours.
+ */
+:where(.jn-kbd:not([data-slot='tooltip-content'] *)) {
+  color: color-mix(in oklab, var(--muted-foreground), var(--foreground) 20%);
+}

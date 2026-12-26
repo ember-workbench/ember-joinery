@@ -30,8 +30,8 @@ module('Unit | the template form is the default', function () {
     const withCreateTable = await examplesWhere(source => /\bcreateTable\(/.test(source))
     assert.deepEqual(
       withCreateTable,
-      ['dashboard-01', 'data-table-upstream'],
-      'the upstream shape, in one place, and the dashboard block, whose rows a drag handle sorts',
+      ['dashboard-01', 'data-table-grid', 'data-table-upstream'],
+      'the upstream shape, in one place, the dashboard block, whose rows a drag handle sorts, and the grid, which takes only @table',
     )
     const fromPackage = (source: string) =>
       /import \{[^}]*\bDataTable\b[^}]*\} from '@ember-joinery\/data-table'/.test(source)

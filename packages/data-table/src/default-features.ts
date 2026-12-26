@@ -11,7 +11,7 @@ import {
   sortFn_alphanumeric,
   sortFn_text,
   tableFeatures,
-} from '@tanstack/table-core'
+} from '@ember-lattice/core'
 
 /**
  * The features a `<DataTable @data>` uses when it gets no `@features`: the set of upstream's

@@ -5,6 +5,7 @@ import loadInitializers from 'ember-load-initializers'
 import config from 'test-app/config/environment'
 import '@ember-joinery/ember/tokens.css'
 import '@ember-joinery/ember/joinery.css'
+import '@ember-lattice/theme/lattice.css'
 import './styles/app.css'
 import './styles/demo.css'
 

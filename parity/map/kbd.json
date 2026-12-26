@@ -2,17 +2,25 @@
   "examples": {
     "kbd-demo": {
       "example": "kbd-demo",
-      "threshold": 0.02,
-      "reason": "The modifier symbols (⌘ ⇧ ⌥ ⌃) and the plus between Ctrl and B are drawn a few pixels differently on the two pages, whose font stacks differ after Geist (the guide's stage names system-ui next, the reference page ui-sans-serif): 1.0–1.1% in light and dark. The keys, their text (Ctrl, B) and the layout match."
+      "threshold": 0.03,
+      "reason": "The modifier symbols (⌘ ⇧ ⌥ ⌃) and the plus between Ctrl and B are drawn a few pixels differently on the two pages, whose font stacks differ after Geist (the guide's stage names system-ui next, the reference page ui-sans-serif): 1.0–1.1% in light and dark. The keys, their text (Ctrl, B) and the layout match. Joinery's keys also draw their text with a fifth of --foreground in --muted-foreground, which meets WCAG AA (4.5:1) where upstream's colour does not: about 0.8–1.0% more of this box."
     },
-    "kbd-group": "kbd-group",
-    "kbd-button": "kbd-button",
+    "kbd-group": {
+      "example": "kbd-group",
+      "threshold": 0.025,
+      "reason": "Joinery's keys draw their text with a fifth of --foreground in --muted-foreground, which meets WCAG AA (4.5:1) where upstream's colour (3.9:1 to 4.5:1) does not, so every glyph pixel of a key differs: about 1.5% of this box (measured 0.00% on main, 1.46–1.57% with the change)."
+    },
+    "kbd-button": {
+      "example": "kbd-button",
+      "threshold": 0.015,
+      "reason": "Joinery's key draws its text with a fifth of --foreground in --muted-foreground, which meets WCAG AA (4.5:1) where upstream's colour does not: the key's glyph adds about 0.3% to this box."
+    },
     "kbd-tooltip": "kbd-tooltip",
     "kbd-input-group": "kbd-input-group",
     "kbd-rtl": {
       "example": "kbd-rtl",
-      "threshold": 0.02,
-      "reason": "The same keys as kbd-demo, right to left: the modifier symbols and the plus are drawn a few pixels differently on the two pages' font stacks (1.0–1.1%). The keys, their text and the layout match."
+      "threshold": 0.03,
+      "reason": "The same keys as kbd-demo, right to left: the modifier symbols and the plus are drawn a few pixels differently on the two pages' font stacks (1.0–1.1%). The keys, their text and the layout match. Joinery's keys also draw their text with a fifth of --foreground in --muted-foreground, which meets WCAG AA (4.5:1) where upstream's colour does not: about 0.8–1.0% more of this box."
     }
   }
 }

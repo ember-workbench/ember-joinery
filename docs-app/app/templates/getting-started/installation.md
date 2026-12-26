@@ -106,7 +106,7 @@ its own `/test-support`:
 | ------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------ |
 | `@ember-joinery/chart`          | [Charts](/components/chart.md), on d3                                | `pnpm add @ember-joinery/chart`                              |
 | `@ember-joinery/carousel`       | [Carousel](/components/carousel.md), on Embla                        | `pnpm add @ember-joinery/carousel`                           |
-| `@ember-joinery/data-table`     | [Data Table](/components/data-table.md), on TanStack Table           | `pnpm add @ember-joinery/data-table`                         |
+| `@ember-joinery/data-table`     | [Data Table](/components/data-table.md), on Lattice's engine         | `pnpm add @ember-joinery/data-table`                         |
 | `@ember-joinery/code-block`     | [Code Block](/components/code-block.md), on Shiki                    | `pnpm add @ember-joinery/code-block`                         |
 | `@ember-joinery/file-upload`    | [File Upload](/components/file-upload.md), on ember-file-upload      | `pnpm add @ember-joinery/file-upload tracked-built-ins`      |
 | `@ember-joinery/tiptap`         | [Rich Text Editor](/components/rich-text-editor.md), on Tiptap       | `pnpm add @ember-joinery/tiptap @tiptap/core @tiptap/pm`     |

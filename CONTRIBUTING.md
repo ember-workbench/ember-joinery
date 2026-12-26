@@ -122,7 +122,7 @@ An add-on (`packages/code-block`, `packages/carousel`, `packages/chart`, `packag
 `packages/data-table`, `packages/tiptap`, `packages/power-calendar` and `packages/maskito`) is a
 v2 addon like `ember`, built with the same rollup config, around the heavy dependency it wraps
 (Shiki for Code Block, Embla for Carousel, d3's scales and shapes for Chart, ember-file-upload for
-File Upload, TanStack Table's `@tanstack/table-core` for Data Table, Tiptap for Rich Text Editor,
+File Upload, Lattice's `@ember-lattice/core` and `@ember-lattice/ember` for Data Table, Tiptap for Rich Text Editor,
 ember-power-calendar for Power Calendar, Maskito and libphonenumber-js for Masked Input and Phone
 Input). Its harnesses are in `src/test-support/`, a barrel of their own and its
 `/test-support` subpath (`"barrels": ["src", "src/test-support"]`), and it takes
@@ -387,9 +387,9 @@ and the modifier, RTL (in a `DirectionProvider`, checking that logical sides fli
 harness's own members. Every test ends in `a11yAudit()`.
 
 **Upstream's colours and AA.** Where upstream's own colours fall short of WCAG AA's 4.5:1 for
-small text in its light themes (Kbd's keys, `--muted-foreground` on `--muted`; the destructive
-Badge, `--destructive` on its own tint), Joinery keeps them: the component's page says so in its
-Accessibility notes, with the CSS that meets AA, and the audits leave out only those elements
+small text in its light themes (the destructive Badge, `--destructive` on its own tint), Joinery
+keeps them: the component's page says so in its Accessibility notes, with the CSS that meets AA,
+and the audits leave out only those elements
 (`a11yAudit({ include: [['#ember-testing-container']], exclude: [[selector]] })` in a test that
 needs it, and a file in `docs-app/tests/acceptance/upstream-contrast/` for the guide's pages
 test), so everything around them is still checked. Better still, leave them out of the
@@ -794,8 +794,8 @@ render seven add-ons: a Code Block, highlighted, which proves an add-on and the 
 demand build in both, a Carousel, which their smoke tests move with `CarouselHarness`, so an
 add-on with a dependency of its own (Embla) builds both ways too, a File Upload, which they
 fill with `FileUploadHarness`, so an add-on on another v2 addon (ember-file-upload, with its
-macros) does too, a data table, which they sort with `DataTableHarness` (TanStack Table's
-core reads `process.env.NODE_ENV`, which both builds replace), a Rich Text Editor, which they
+macros) does too, a data table, which they sort with `DataTableHarness` (an add-on on the
+Lattice engine, a port of TanStack Table's core), a Rich Text Editor, which they
 format with `RichTextEditorHarness`, so an add-on on Tiptap and ProseMirror does too, a
 DatePicker, which they open and choose a day in with `DatePickerHarness`, so an add-on on a v2
 addon whose app tree carries a service (ember-power-calendar) does too, and a Masked Input and a

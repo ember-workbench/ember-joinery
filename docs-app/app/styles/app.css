@@ -3,12 +3,13 @@
  *
  * Cascade layers: the first declared loses. Every rule here is in `guide`, below Joinery's own
  * `joinery` layer, so wherever a Joinery component renders, its rules win over the guide's,
- * whatever their specificity. Above Joinery's are Tailwind's `theme` and `utilities`, for the
+ * whatever their specificity. Lattice's grid rules (`lattice`) come right after Joinery's, as
+ * its theme asks. Above them are Tailwind's `theme` and `utilities`, for the
  * examples' layout classes (examples.css), and below everything Tailwind's `properties`
  * fallbacks. app.ts imports this file first, so this statement is the first layer declaration
  * on the page and fixes the order.
  */
-@layer properties, guide, joinery, theme, utilities;
+@layer properties, guide, joinery, lattice, theme, utilities;
 
 @layer guide {
   :root {

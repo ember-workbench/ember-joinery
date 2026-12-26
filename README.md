@@ -131,7 +131,7 @@ await dialog.isFocusedAt('trigger').should.be.true() // focus went back
 | `@ember-joinery/test-support`   | A harness for every component                                                            |
 | `@ember-joinery/chart`          | Charts: Glimmer SVG on d3                                                                |
 | `@ember-joinery/carousel`       | Carousel, on embla-carousel                                                              |
-| `@ember-joinery/data-table`     | Data table, on @tanstack/table-core                                                      |
+| `@ember-joinery/data-table`     | Data table, on the Lattice engine (@ember-lattice/core), and in its LatticeGrid          |
 | `@ember-joinery/code-block`     | Code block, on shiki                                                                     |
 | `@ember-joinery/file-upload`    | File uploads (drop zone, file list, upload queue), on ember-file-upload                  |
 | `@ember-joinery/tiptap`         | Rich-text editor with a formatting toolbar, on Tiptap                                    |

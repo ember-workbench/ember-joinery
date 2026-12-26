@@ -95,7 +95,8 @@ component.
 
 You can use the `<Table />` component to build more complex data tables. Combine it with
 [TanStack Table](https://tanstack.com/table/latest) to create tables with sorting, filtering and
-pagination. Joinery's Data Table uses `@tanstack/table-core`. It comes in its own package,
+pagination. Joinery's Data Table uses `@ember-lattice/core`, Lattice's port of TanStack Table's
+core. It comes in its own package,
 `@ember-joinery/data-table`. Give it the rows, and declare the columns in the template. See
 [Data Table](/components/data-table.md).
 

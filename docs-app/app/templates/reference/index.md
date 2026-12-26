@@ -12,7 +12,7 @@ component pages show the same things in use. Look up a type here.
 | [`@ember-joinery/test-support`](/reference/test-support.md)     | A harness for every primitive and component, and the testing helpers   |
 | [`@ember-joinery/chart`](/reference/chart.md)                   | Charts: Glimmer SVG on d3 (an opt-in add-on)                           |
 | [`@ember-joinery/carousel`](/reference/carousel.md)             | Carousel, on Embla (an opt-in add-on)                                  |
-| [`@ember-joinery/data-table`](/reference/data-table.md)         | Data tables, on TanStack Table's core (an opt-in add-on)               |
+| [`@ember-joinery/data-table`](/reference/data-table.md)         | Data tables, on Lattice's engine (an opt-in add-on)                    |
 | [`@ember-joinery/code-block`](/reference/code-block.md)         | Code blocks, highlighted by Shiki (an opt-in add-on)                   |
 | [`@ember-joinery/file-upload`](/reference/file-upload.md)       | File uploads, on ember-file-upload (an opt-in add-on)                  |
 | [`@ember-joinery/tiptap`](/reference/tiptap.md)                 | A rich-text editor, on Tiptap (an opt-in add-on)                       |

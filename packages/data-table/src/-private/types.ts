@@ -8,7 +8,7 @@ import type {
   RowData,
   Table,
   TableFeatures,
-} from '@tanstack/table-core'
+} from '@ember-lattice/core'
 
 /** Where a column puts the content of its header and its cells. */
 export type DataTableAlign = 'start' | 'center' | 'end'

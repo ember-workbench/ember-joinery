@@ -291,17 +291,17 @@ img{max-width:100%;height:auto}
             </div>
             <div>
               <dt>Last change</dt>
-              <dd data-meta="date">2026-12-08</dd>
+              <dd data-meta="date">2026-12-25</dd>
             </div>
           </dl>
         </header>
         <section class="kb-pane" id="p-prd-2026-11-11-joinery-plan" aria-labelledby="p-prd-2026-11-11-joinery-plan-h">
 <p class="kb-path">Plans</p>
 <h2 id="p-prd-2026-11-11-joinery-plan-h">Joinery: shadcn/ui for Ember, as a Formwright sibling</h2>
-<p class="kb-tags"><span class="tag">Shipped</span><span>Joe Gaudet</span><span>Changed 2026-12-08</span></p>
+<p class="kb-tags"><span class="tag">Shipped</span><span>Joe Gaudet</span><span>Changed 2026-12-24</span></p>
 <p class="kb-lead">Joinery follows the Formwright methodology: v2 addons in a pnpm monorepo, strict TypeScript and Glint, .gts everywhere, a harness class for every component, a Kolay guide whose examples are all…</p>
 <div class="kb-row" data-kind="one-pager"><h3>Feature one-pagers</h3><p class="kb-none">None yet</p></div>
-<div class="kb-row" data-kind="prd"><h3>Product requirements</h3><ul><li><a href="https://ember-workbench.dev/joinery/docs/prd/2026-11-11-joinery-plan/index.html">Joinery: shadcn/ui for Ember, as a Formwright sibling</a> <span class="tag">Shipped</span><p>Changed 2026-12-08.</p></li><li><a href="https://ember-workbench.dev/joinery/docs/prd/2026-12-04-template-configuration/index.html">The template is the configuration</a> <span class="tag">Building</span><p>An app writes the columns of a Joinery data table and the series of a chart in its template. 12 FRs · 5 NFRs · 11 work items · 3 future-work items · changed 2026-12-05.</p></li></ul></div>
+<div class="kb-row" data-kind="prd"><h3>Product requirements</h3><ul><li><a href="https://ember-workbench.dev/joinery/docs/prd/2026-11-11-joinery-plan/index.html">Joinery: shadcn/ui for Ember, as a Formwright sibling</a> <span class="tag">Shipped</span><p>Changed 2026-12-24.</p></li><li><a href="https://ember-workbench.dev/joinery/docs/prd/2026-12-04-template-configuration/index.html">The template is the configuration</a> <span class="tag">Building</span><p>An app writes the columns of a Joinery data table and the series of a chart in its template. 12 FRs · 5 NFRs · 11 work items · 3 future-work items · changed 2026-12-25.</p></li></ul></div>
 <div class="kb-row" data-kind="adr"><h3>Architecture decision records</h3><p class="kb-none">None yet</p></div>
 <div class="kb-row" data-kind="walkthrough"><h3>Walkthroughs</h3><p class="kb-none">None yet</p></div>
 </section>
@@ -349,7 +349,9 @@ img{max-width:100%;height:auto}
                 </tr>
               </thead>
               <tbody>
-                <tr><td>2026-12-08</td><td><a href="https://ember-workbench.dev/joinery/docs/adr/0001-joinery-only-parts-in-core/index.html">Joinery-Only Camera Parts Go Into Core</a></td><td>Joe Gaudet (agent)</td><td>Proposed, for DEC-1 of the Camera Controls PRD.</td></tr>
+                <tr><td>2026-12-25</td><td><a href="https://ember-workbench.dev/joinery/docs/prd/2026-12-04-template-configuration/index.html">The template is the configuration</a></td><td>Joe Gaudet (agent)</td><td>Joe Gaudet decided on the size budget of NFR-4: the 114 B of the grid go into the baseline, which is now 2,707 B gzip. The limit stays 3,072 B.</td></tr>
+<tr><td>2026-12-24</td><td><a href="https://ember-workbench.dev/joinery/docs/prd/2026-11-11-joinery-plan/index.html">Joinery: shadcn/ui for Ember, as a Formwright sibling</a></td><td>Joe Gaudet (agent)</td><td>Two deviations from #34: the data table runs on Lattice (changes decision 23 for Data Table), and Kbd&#39;s keys meet WCAG AA (changes the risk item &quot;Upstream&#39;s colours and WCAG AA&quot; for Kbd). Joe agreed to both on 2026-12-02.</td></tr>
+<tr><td>2026-12-08</td><td><a href="https://ember-workbench.dev/joinery/docs/adr/0001-joinery-only-parts-in-core/index.html">Joinery-Only Camera Parts Go Into Core</a></td><td>Joe Gaudet (agent)</td><td>Proposed, for DEC-1 of the Camera Controls PRD.</td></tr>
 <tr><td>2026-12-08</td><td><a href="https://ember-workbench.dev/joinery/docs/adr/0002-three-js-renderer/index.html">The Scene Add-On Renders With Three.js</a></td><td>Joe Gaudet (agent)</td><td>Proposed, for DEC-3 of the Camera Controls PRD.</td></tr>
 <tr><td>2026-12-08</td><td><a href="https://ember-workbench.dev/joinery/docs/one-pagers/2026-12-08-camera-controls/index.html">Camera Controls</a></td><td>Joe Gaudet (agent)</td><td>Written after the build, from the PRD. In review.</td></tr>
 <tr><td>2026-12-08</td><td><a href="https://ember-workbench.dev/joinery/docs/prd/2026-11-11-joinery-plan/index.html">Joinery: shadcn/ui for Ember, as a Formwright sibling</a></td><td>Joe Gaudet (agent)</td><td>New deviation: sign-in is a Joinery add-on, @ember-joinery/auth. Joe agreed. The plan is the Joinery Auth PRD.</td></tr>
@@ -375,13 +377,6 @@ img{max-width:100%;height:auto}
 <tr><td>2026-12-04</td><td><a href="https://ember-workbench.dev/joinery/docs/prd/2026-11-20-copy-components-cli/index.html">Plan: copy components into your app (npx ember-joinery add)</a></td><td>Joe Gaudet (agent)</td><td>Status Shipped: the CLI package ember-joinery 1.1.0 is on npm. The Markdown file says &quot;Status: built (2026-11-19)&quot;.</td></tr>
 <tr><td>2026-12-04</td><td><a href="https://ember-workbench.dev/joinery/docs/prd/2026-12-04-template-configuration/index.html">The template is the configuration</a></td><td>Joe Gaudet (agent)</td><td>First draft, from the review of 2026-12-04 and an audit of the Joinery packages.</td></tr>
 <tr><td>2026-12-02</td><td><a href="https://ember-workbench.dev/joinery/docs/prd/2026-11-11-joinery-plan/index.html">Joinery: shadcn/ui for Ember, as a Formwright sibling</a></td><td>Joe Gaudet</td><td>Commit 9728270: feat: application shells, materials and 12 shell components (#28)</td></tr>
-<tr><td>2026-11-23</td><td><a href="https://ember-workbench.dev/joinery/docs/prd/2026-11-11-joinery-plan/index.html">Joinery: shadcn/ui for Ember, as a Formwright sibling</a></td><td>Joe Gaudet</td><td>Commit 2b887bf: refactor: run the stateful primitives on Switchyard statecharts (#19)</td></tr>
-<tr><td>2026-11-20</td><td><a href="https://ember-workbench.dev/joinery/docs/prd/2026-11-11-joinery-plan/index.html">Joinery: shadcn/ui for Ember, as a Formwright sibling</a></td><td>Joe Gaudet</td><td>Commit ca6e3e3: feat(cli): copy components into your app with `npx ember-joinery add` (#13)</td></tr>
-<tr><td>2026-11-20</td><td><a href="https://ember-workbench.dev/joinery/docs/prd/2026-11-20-copy-components-cli/index.html">Plan: copy components into your app (npx ember-joinery add)</a></td><td>Joe Gaudet</td><td>Commit ca6e3e3: feat(cli): copy components into your app with `npx ember-joinery add` (#13)</td></tr>
-<tr><td>2026-11-19</td><td><a href="https://ember-workbench.dev/joinery/docs/prd/2026-11-11-joinery-plan/index.html">Joinery: shadcn/ui for Ember, as a Formwright sibling</a></td><td>Joe Gaudet</td><td>Commit f264775: docs: make accessibility and internationalization top-level guide sections (#12)</td></tr>
-<tr><td>2026-11-12</td><td><a href="https://ember-workbench.dev/joinery/docs/prd/2026-11-11-joinery-plan/index.html">Joinery: shadcn/ui for Ember, as a Formwright sibling</a></td><td>Joe Gaudet</td><td>Commit 17c5b5c: feat: translate every built-in string through translator:main (#5, #6, #7, #8)</td></tr>
-<tr><td>2026-11-12</td><td><a href="https://ember-workbench.dev/joinery/docs/prd/2026-11-11-joinery-plan/index.html">Joinery: shadcn/ui for Ember, as a Formwright sibling</a></td><td>Joe Gaudet</td><td>Commit 4dc5858: docs(site): lead with accessibility, and link harnessed as a sibling (#9)</td></tr>
-<tr><td>2026-11-11</td><td><a href="https://ember-workbench.dev/joinery/docs/prd/2026-11-11-joinery-plan/index.html">Joinery: shadcn/ui for Ember, as a Formwright sibling</a></td><td>Joe Gaudet</td><td>Commit a73065d: Joinery 1.0: every shadcn/ui component for Ember (stacked) (#2)</td></tr>
               </tbody>
             </table>
           </div>

@@ -468,6 +468,19 @@ dark themes.
 The Alert test measures it with axe in light and dark. The parity map gives
 <code>alert-destructive</code> a threshold of 3% for its description&#39;s text (2.6% in light, 2.4% in
 dark), with this reason.</li>
+<li><strong>The data table runs on Lattice</strong> (changes decision 23 for Data Table; Lattice&#39;s plan,
+decision 11, &quot;one engine on the bench&quot;, agreed with Joe on 2026-12-02). <code>@ember-joinery/data-table</code>
+depends on <code>@ember-lattice/core</code>, Lattice&#39;s port of TanStack Table v9&#39;s core (9.3.1), in place
+of <code>@tanstack/table-core</code>, and re-exports it. Its API stays: <code>createTable()</code>, <code>tableState()</code>,
+<code>FlexRender</code>, <code>DataTable</code> and <code>DataTableHarness</code>, and the template form. Upstream&#39;s examples keep
+their <code>&lt;table&gt;</code> markup, so parity holds. A <code>DataTable</code> with <code>@table</code>, a <code>@label</code> and no block
+renders its table in Lattice&#39;s <code>LatticeGrid</code> (<code>@ember-lattice/ember</code>, with the styles of
+<code>@ember-lattice/theme</code>). <code>GridHarness</code> from <code>@ember-lattice/test-support</code> tests it.</li>
+<li><strong>Kbd&#39;s keys meet WCAG AA</strong> (changes the risk item &quot;Upstream&#39;s colours and WCAG AA&quot; for Kbd;
+Joe&#39;s request, 2026-12-02). The text of a key is <code>--muted-foreground</code> with a fifth of
+<code>--foreground</code> in it. This gives 4.5:1 or more in every base colour, light and dark. Upstream&#39;s
+3.9:1 to 4.5:1 is too low. A key in a tooltip keeps the colours of the tooltip. The destructive
+Badge still keeps upstream&#39;s colours.</li>
 <li><strong>Application shells, materials and the parts they need</strong> (extends decisions 2 and 27; agreed
 with Joe on 2026-12-02 through a 30-question intake, and built unattended at his request).
 shadcn/ui has no application shells, so nothing here is ported and nothing has a parity
@@ -1208,7 +1221,8 @@ StickyFooter, Link, ExternalLink, Heading, IncrementalEach and Shadowed. All the
 <p>Each in its own package, with its example app in CI. Carousel&#39;s headless part, the <code>{{embla}}</code>
 modifier, ships in <code>@ember-joinery/carousel</code> rather than as a primitive, so <code>primitives</code> takes no
 Embla dependency. Upstream&#39;s Data Table is a guide, not a component, so <code>@ember-joinery/data-table</code>
-is what that guide builds with in Ember: <code>createTable()</code> (TanStack Table v9&#39;s <code>table-core</code> on
+is what that guide builds with in Ember: <code>createTable()</code> (TanStack Table v9&#39;s <code>table-core</code>, now
+Lattice&#39;s port of it, <code>@ember-lattice/core</code>, on
 reactivity bindings over autotracking, upstream&#39;s <code>useTable</code>), <code>FlexRender</code>, and <code>DataTable</code>, the
 element around a table whose yielded modifiers mark its parts for <code>DataTableHarness</code>.</p>
 <h4 id="md-phase-10-charts">Phase 10: Charts</h4>
@@ -1532,7 +1546,7 @@ system stack, with Geist in the guide and the parity runs (as on ui.shadcn.com).
 <ul>
 <li><strong>Upstream&#39;s colours and WCAG AA.</strong> In shadcn&#39;s light themes, two of upstream&#39;s parts fall
 short of the 4.5:1 AA asks of small text: Kbd&#39;s keys (<code>--muted-foreground</code> on <code>--muted</code>, 3.9:1
-to 4.5:1 across the base colours) and the destructive Badge (<code>--destructive</code> on its own 10%
+to 4.5:1 across the base colours; Joinery darkens them now, see the deviations in the Summary) and the destructive Badge (<code>--destructive</code> on its own 10%
 tint, about 4:1). Joinery keeps upstream&#39;s colours, documents the CSS that meets AA on each
 page, and audits everything around those elements (see &quot;Upstream&#39;s colours and AA&quot; in
 CONTRIBUTING.md). Whether Joinery should darken them instead, at a cost in fidelity, is Joe&#39;s
@@ -1669,6 +1683,7 @@ name and its harness value, since the item is a part of its questionnaire, not a
 <tr><td class="num">2026-12-04</td><td>Joe Gaudet (agent)</td><td>Proposed change: the template is the configuration. Added to the deviations and to decisions 11 and 24, with a link to the new PRD. Not agreed yet.</td></tr>
 <tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>Joe Gaudet agreed to the template form. The deviation and decisions 11 and 24 now say so. The PRD has the build results.</td></tr>
 <tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>Decision 37 changed: releases use the Ember Workbench release kit. OIDC comes first, and an optional <code>NPM_TOKEN</code> secret is the fallback. Joe agreed. The change is the first deviation in the Summary.</td></tr><tr><td class="num">2026-12-08</td><td>Joe Gaudet (agent)</td><td>New deviation: sign-in is a Joinery add-on, <code>@ember-joinery/auth</code>. Joe agreed. The plan is the Joinery Auth PRD.</td></tr>
+<tr><td class="num">2026-12-24</td><td>Joe Gaudet (agent)</td><td>Two deviations from #34: the data table runs on Lattice (changes decision 23 for Data Table), and Kbd&#39;s keys meet WCAG AA (changes the risk item &quot;Upstream&#39;s colours and WCAG AA&quot; for Kbd). Joe agreed to both on 2026-12-02.</td></tr>
 </tbody>
 <tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>Deviation for WCAG AA: a destructive Alert&#39;s description has the full <code>--destructive</code>. Upstream&#39;s 90% is 4.49:1 in the light themes, and the full colour is 4.76:1. Added to the deviations in the Summary and to the risk item &quot;Upstream&#39;s colours and WCAG AA&quot;.</td></tr></tbody>
   </table></div>

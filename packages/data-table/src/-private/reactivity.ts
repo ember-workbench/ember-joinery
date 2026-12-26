@@ -1,7 +1,7 @@
 import { isFunction } from '@sindresorhus/is'
 import { tracked } from '@glimmer/tracking'
 import { buildWaiter } from '@ember/test-waiters'
-import type { TableReactivityBindings } from '@tanstack/table-core/reactivity'
+import type { TableReactivityBindings } from '@ember-lattice/core'
 
 /** How deep `untrack()` calls are nested: inside one, atoms are read without being tracked. */
 let untracking = 0

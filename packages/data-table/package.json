@@ -1,7 +1,7 @@
 {
   "name": "@ember-joinery/data-table",
   "version": "2.4.0",
-  "description": "shadcn/ui's Data Table for Ember: sorting, filtering, pagination, row selection and column visibility, on TanStack Table's framework-agnostic core.",
+  "description": "shadcn/ui's Data Table for Ember: sorting, filtering, pagination, row selection and column visibility, on the Lattice engine (a port of TanStack Table's core), and in Lattice's virtual grid.",
   "keywords": [
     "ember-addon",
     "ember",
@@ -9,7 +9,8 @@
     "data-table",
     "datagrid",
     "table",
-    "tanstack-table"
+    "tanstack-table",
+    "lattice"
   ],
   "license": "MIT",
   "author": "Joe Gaudet <joe@joegaudet.com>",
@@ -55,11 +56,12 @@
   },
   "dependencies": {
     "@ember-joinery/primitives": "workspace:*",
+    "@ember-lattice/core": "^1.6.0",
+    "@ember-lattice/ember": "^1.6.0",
     "@ember/test-waiters": "^4.1.2",
     "@embroider/addon-shim": "^1.10.3",
     "@embroider/macros": "^1.21.4",
     "@sindresorhus/is": "^8.1.0",
-    "@tanstack/table-core": "9.3.1",
     "decorator-transforms": "^2.4.0",
     "ember-modifier": "^4.3.0",
     "lucide": "^0.474.0"
@@ -67,12 +69,16 @@
   "peerDependencies": {
     "@ember-joinery/ember": "workspace:^",
     "@ember-joinery/test-support": "workspace:^",
+    "@ember-lattice/theme": "^1.6.0",
     "@ember/test-helpers": ">= 5.0.0",
     "@glimmer/component": ">= 2.0.0",
     "ember-source": ">= 6.12.0"
   },
   "peerDependenciesMeta": {
     "@ember-joinery/test-support": {
+      "optional": true
+    },
+    "@ember-lattice/theme": {
       "optional": true
     },
     "@ember/test-helpers": {

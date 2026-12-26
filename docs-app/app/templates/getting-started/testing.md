@@ -293,7 +293,7 @@ import an add-on:
 | ------------------------------- | ------------------------------------------------------------------------------------------ |
 | `@ember-joinery/chart`          | `ChartHarness`, `PolarChartHarness`, `ChartTooltipHarness`, `ChartLegendHarness`           |
 | `@ember-joinery/carousel`       | `CarouselHarness`                                                                          |
-| `@ember-joinery/data-table`     | `DataTableHarness`                                                                         |
+| `@ember-joinery/data-table`     | `DataTableHarness` (with no block, Lattice's `GridHarness` drives its grid)                |
 | `@ember-joinery/code-block`     | `CodeBlockHarness`                                                                         |
 | `@ember-joinery/file-upload`    | `FileUploadHarness`, `FileUploadItemHarness`                                               |
 | `@ember-joinery/tiptap`         | `RichTextEditorHarness`                                                                    |

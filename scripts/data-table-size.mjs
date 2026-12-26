@@ -20,10 +20,11 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 export const DIST = join(root, 'packages/data-table/dist')
 
 /**
- * The upstream shape alone: the gzip bytes of the package before the template form (1.1.0),
- * measured by `productionSize`.
+ * The upstream shape alone, measured by `productionSize`: the gzip bytes of the package before
+ * the template form (1.1.0), which are 2593, and the 114 of the grid that a `DataTable` with
+ * `@table` and no block renders. The grid is not a part of the template form.
  */
-export const UPSTREAM_SHAPE_GZIP = 2593
+export const UPSTREAM_SHAPE_GZIP = 2593 + 114
 
 /** What the template form can add: 3 KB. */
 export const LIMIT = 3 * 1024

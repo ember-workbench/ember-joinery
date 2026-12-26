@@ -138,14 +138,9 @@ key inside a button is part of the button.
   those names. Where it matters, give the key a name: `<Kbd aria-label="Command">⌘</Kbd>`.
 - In the default light theme, upstream's colours (`--muted-foreground` on `--muted`) give about
   4.3:1. They range from 3.9:1 in Olive to 4.5:1 in Mauve. WCAG AA needs 4.5:1 for the 12px text of
-  the keys. Joinery keeps upstream's colours, and its tests audit everything around the keys. To
-  meet AA, darken the text of the keys in your CSS, which overrides Joinery's:
-
-  ```css
-  .jn-kbd:not([data-slot='tooltip-content'] *) {
-    color: color-mix(in oklab, var(--muted-foreground), var(--foreground) 20%);
-  }
-  ```
+  the keys. Joinery's keys add a fifth of `--foreground` to that colour. This gives 4.5:1 or more in
+  every base colour, light and dark. A key in a tooltip keeps the colours of the tooltip. The tests
+  audit the keys in all 14 themes.
 
 ## Testing
 
