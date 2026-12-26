@@ -1,6 +1,6 @@
 {
   "name": "@ember-joinery/data-table",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "description": "shadcn/ui's Data Table for Ember: sorting, filtering, pagination, row selection and column visibility, on the Lattice engine (a port of TanStack Table's core), and in Lattice's virtual grid.",
   "keywords": [
     "ember-addon",

@@ -1,5 +1,22 @@
 # @ember-joinery/formwright
 
+## 2.5.0
+
+### Patch Changes
+
+- 3c231fc: A `number` field keeps what the user types while it says the same number, so `1.05` can be typed: `1.0` does not become `1`. A `date-picker` field shows an invalid `Date` as no date, and does not stop the render.
+- Updated dependencies [e639a7a]
+- Updated dependencies [fd47ec7]
+- Updated dependencies [e639a7a]
+- Updated dependencies [e639a7a]
+- Updated dependencies [c9fcee8]
+- Updated dependencies [e639a7a]
+- Updated dependencies [fd47ec7]
+- Updated dependencies [5ca0417]
+  - @ember-joinery/primitives@2.5.0
+  - @ember-joinery/ember@2.5.0
+  - @ember-joinery/test-support@2.5.0
+
 ## 2.4.0
 
 ### Patch Changes

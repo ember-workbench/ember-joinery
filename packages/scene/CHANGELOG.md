@@ -1,5 +1,21 @@
 # @ember-joinery/scene
 
+## 2.5.0
+
+### Patch Changes
+
+- Updated dependencies [e639a7a]
+- Updated dependencies [fd47ec7]
+- Updated dependencies [e639a7a]
+- Updated dependencies [e639a7a]
+- Updated dependencies [c9fcee8]
+- Updated dependencies [e639a7a]
+- Updated dependencies [fd47ec7]
+- Updated dependencies [5ca0417]
+  - @ember-joinery/primitives@2.5.0
+  - @ember-joinery/ember@2.5.0
+  - @ember-joinery/test-support@2.5.0
+
 ## 2.4.0
 
 ### Patch Changes

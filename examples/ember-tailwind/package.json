@@ -14,8 +14,8 @@
     "test": "vite build --mode development && testem ci --port 0"
   },
   "dependencies": {
-    "@ember-joinery/ember": "^2.4.0",
-    "@ember-joinery/test-support": "^2.4.0",
+    "@ember-joinery/ember": "^2.5.0",
+    "@ember-joinery/test-support": "^2.5.0",
     "lucide": "^0.474.0"
   },
   "devDependencies": {

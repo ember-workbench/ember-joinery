@@ -1,5 +1,22 @@
 # @ember-joinery/file-upload
 
+## 2.5.0
+
+### Patch Changes
+
+- 58ee409: `acceptsFile` (and `@accept`) takes every file for `*/*` and for a list with no pattern. A size that rounds to 1,000 shows in the next unit (`1 MB`, not `1,000 kB`). An audio or a video file whose extension names the other kind has the icon of its type.
+- Updated dependencies [e639a7a]
+- Updated dependencies [fd47ec7]
+- Updated dependencies [e639a7a]
+- Updated dependencies [e639a7a]
+- Updated dependencies [c9fcee8]
+- Updated dependencies [e639a7a]
+- Updated dependencies [fd47ec7]
+- Updated dependencies [5ca0417]
+  - @ember-joinery/primitives@2.5.0
+  - @ember-joinery/ember@2.5.0
+  - @ember-joinery/test-support@2.5.0
+
 ## 2.4.0
 
 ### Patch Changes

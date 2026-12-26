@@ -1,5 +1,22 @@
 # @ember-joinery/power-calendar
 
+## 2.5.0
+
+### Patch Changes
+
+- 1f42fd4: A day that the calendar does not have (`2026-02-31`, `2/31/2026`) is no date, not a day of March. Shift and Page Down on February 29 go to February 28 of the next year. `@minRange` and `@maxRange` count the days of the calendar: a change of the clocks, also at midnight, and the time of day do not change the count.
+- Updated dependencies [e639a7a]
+- Updated dependencies [fd47ec7]
+- Updated dependencies [e639a7a]
+- Updated dependencies [e639a7a]
+- Updated dependencies [c9fcee8]
+- Updated dependencies [e639a7a]
+- Updated dependencies [fd47ec7]
+- Updated dependencies [5ca0417]
+  - @ember-joinery/primitives@2.5.0
+  - @ember-joinery/ember@2.5.0
+  - @ember-joinery/test-support@2.5.0
+
 ## 2.4.0
 
 ### Patch Changes
