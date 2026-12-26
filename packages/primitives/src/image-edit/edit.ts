@@ -339,7 +339,7 @@ export function resizeCrop(edit: ImageEdit, handle: CropHandle, dx: number, dy: 
       },
     }
   }
-  return { ...edit, crop: keepRatio(handle, { left, top, right, bottom }, c, r, W, H) }
+  return { ...edit, crop: keepRatio(handle, { left, top, right, bottom }, c, { r, W, H }) }
 }
 
 interface Edges {
@@ -349,51 +349,64 @@ interface Edges {
   bottom: number
 }
 
+/** The part of the box that a handle moves on an axis: an edge, or none (the middle stays). */
+type Side = 'start' | 'end' | 'none'
+
+function sideOf(handle: CropHandle, start: 'w' | 'n', end: 'e' | 's'): Side {
+  if (handle.includes(start)) return 'start'
+  return handle.includes(end) ? 'end' : 'none'
+}
+
+/** One axis of a fixed-ratio resize. */
+interface Axis {
+  side: Side
+  /** Where the box is anchored: the opposite edge, or the middle where the handle has no edge. */
+  anchor: number
+  /** The length of the image. */
+  limit: number
+}
+
+function axisOf(side: Side, [start, end]: [number, number], middle: number, limit: number): Axis {
+  if (side === 'none') return { side, anchor: middle, limit }
+  return { side, anchor: side === 'start' ? end : start, limit }
+}
+
+/** The room the image leaves on the side the box grows to. */
+function roomOf({ side, anchor, limit }: Axis): number {
+  if (side === 'start') return anchor
+  return side === 'end' ? limit - anchor : 2 * Math.min(anchor, limit - anchor)
+}
+
+/** Where a box of this length starts on the axis, kept in the image. */
+function startOf({ side, anchor, limit }: Axis, length: number): number {
+  let start = anchor
+  if (side === 'start') start = anchor - length
+  else if (side === 'none') start = anchor - length / 2
+  return round(clampTo(start, 0, limit - length))
+}
+
+/** A box of the ratio from the edges a handle leaves, before it is fitted to the image. */
+function ratioSize(x: Side, y: Side, e: Edges, was: CropRect, r: number): [number, number] {
+  const width = e.right - e.left
+  const height = e.bottom - e.top
+  // A corner follows whichever edge moved further; a side sets the other axis.
+  const isWidthFirst =
+    x !== 'none' &&
+    (y === 'none' || Math.abs(width - was.width) >= Math.abs(height - was.height) * r)
+  return isWidthFirst ? [width, width / r] : [height * r, height]
+}
+
 /** The box a fixed-ratio resize gives: the handle's free edges, then fitted to the ratio. */
 function keepRatio(
   handle: CropHandle,
   e: Edges,
   was: CropRect,
-  r: number,
-  W: number,
-  H: number,
+  { r, W, H }: { r: number; W: number; H: number },
 ): CropRect {
-  const horizontal = handle.includes('e') || handle.includes('w')
-  const vertical = handle.includes('n') || handle.includes('s')
-  let width = e.right - e.left
-  let height = e.bottom - e.top
-  // A corner follows whichever edge moved further; a side sets the other axis.
-  if (horizontal && vertical) {
-    if (Math.abs(width - was.width) >= Math.abs(height - was.height) * r) height = width / r
-    else width = height * r
-  } else if (horizontal) {
-    height = width / r
-  } else {
-    width = height * r
-  }
-  // Where the box is anchored: the opposite edge, or the middle for an axis the handle lacks.
-  const anchorX = handle.includes('w')
-    ? e.right
-    : handle.includes('e')
-      ? e.left
-      : was.x + was.width / 2
-  const anchorY = handle.includes('n')
-    ? e.bottom
-    : handle.includes('s')
-      ? e.top
-      : was.y + was.height / 2
-  // The room the image leaves on the side the box grows to.
-  const roomX = handle.includes('w')
-    ? anchorX
-    : handle.includes('e')
-      ? W - anchorX
-      : 2 * Math.min(anchorX, W - anchorX)
-  const roomY = handle.includes('n')
-    ? anchorY
-    : handle.includes('s')
-      ? H - anchorY
-      : 2 * Math.min(anchorY, H - anchorY)
-  const scale = Math.min(1, roomX / width, roomY / height)
+  const x = axisOf(sideOf(handle, 'w', 'e'), [e.left, e.right], was.x + was.width / 2, W)
+  const y = axisOf(sideOf(handle, 'n', 's'), [e.top, e.bottom], was.y + was.height / 2, H)
+  let [width, height] = ratioSize(x.side, y.side, e, was, r)
+  const scale = Math.min(1, roomOf(x) / width, roomOf(y) / height)
   width *= scale
   height *= scale
   if (width < MIN_CROP_SIZE || height < MIN_CROP_SIZE) {
@@ -401,22 +414,7 @@ function keepRatio(
     width *= grow
     height *= grow
   }
-  const x = handle.includes('w')
-    ? anchorX - width
-    : handle.includes('e')
-      ? anchorX
-      : anchorX - width / 2
-  const y = handle.includes('n')
-    ? anchorY - height
-    : handle.includes('s')
-      ? anchorY
-      : anchorY - height / 2
-  return {
-    x: round(clampTo(x, 0, W - width)),
-    y: round(clampTo(y, 0, H - height)),
-    width: round(width),
-    height: round(height),
-  }
+  return { x: startOf(x, width), y: startOf(y, height), width: round(width), height: round(height) }
 }
 
 // ----- Marks ---------------------------------------------------------------------------

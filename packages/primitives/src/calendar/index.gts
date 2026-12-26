@@ -8,6 +8,7 @@ import {
   type CalendarArgs,
   type CalendarClassNames,
   type CalendarDay,
+  type CalendarMonth,
 } from './state.ts'
 
 export {
@@ -193,125 +194,21 @@ export class Calendar extends Component<CalendarSignature> {
     >
       <div class={{this.cls.months}}>
         {{#unless @hideNavigation}}
-          <nav class={{this.cls.nav}} aria-label={{this.navLabel}} data-test-jn-part="nav">
-            <button
-              type="button"
-              class={{this.cls.button_previous}}
-              tabindex={{if this.previousDisabled "-1"}}
-              aria-disabled={{flag this.previousDisabled}}
-              aria-label={{this.previousLabel}}
-              data-test-jn-part="previous"
-              {{on "click" this.state.goToPrevious}}
-            >
-              {{#if (has-block "chevron")}}
-                {{yield "left" this.cls.chevron to="chevron"}}
-              {{else}}
-                <Chevron @orientation="left" @class={{this.cls.chevron}} />
-              {{/if}}
-            </button>
-            <button
-              type="button"
-              class={{this.cls.button_next}}
-              tabindex={{if this.nextDisabled "-1"}}
-              aria-disabled={{flag this.nextDisabled}}
-              aria-label={{this.nextLabel}}
-              data-test-jn-part="next"
-              {{on "click" this.state.goToNext}}
-            >
-              {{#if (has-block "chevron")}}
-                {{yield "right" this.cls.chevron to="chevron"}}
-              {{else}}
-                <Chevron @orientation="right" @class={{this.cls.chevron}} />
-              {{/if}}
-            </button>
-          </nav>
+          <Nav @calendar={{this}} @isOwn={{has-block "chevron"}} as |to className|>{{yield
+              to
+              className
+              to="chevron"
+            }}</Nav>
         {{/unless}}
         {{#each this.state.months key="key" as |month|}}
           <div class={{this.cls.month}} data-test-jn-part="month" data-test-jn-value={{month.key}}>
             <div class={{this.cls.month_caption}}>
-              {{#if this.state.hasDropdowns}}
-                <div class={{this.cls.dropdowns}}>
-                  {{#if month.monthOptions}}
-                    <span
-                      data-disabled={{flag @disableNavigation}}
-                      class={{this.cls.dropdown_root}}
-                    >
-                      <select
-                        class={{this.dropdownClass "months_dropdown"}}
-                        aria-label={{this.monthDropdownLabel}}
-                        disabled={{@disableNavigation}}
-                        data-test-jn-part="month-dropdown"
-                        {{on "change" (fn this.state.changeMonth month)}}
-                      >
-                        {{#each month.monthOptions as |choice|}}
-                          <option
-                            value={{choice.value}}
-                            disabled={{choice.disabled}}
-                            selected={{choice.selected}}
-                          >{{choice.label}}</option>
-                        {{/each}}
-                      </select>
-                      <span class={{this.cls.caption_label}} aria-hidden="true">
-                        {{month.monthText}}
-                        {{#if (has-block "chevron")}}
-                          {{yield "down" this.cls.chevron to="chevron"}}
-                        {{else}}
-                          <Chevron @orientation="down" @class={{this.cls.chevron}} />
-                        {{/if}}
-                      </span>
-                    </span>
-                  {{else}}
-                    <span>{{month.monthText}}</span>
-                  {{/if}}
-                  {{#if month.yearOptions}}
-                    <span
-                      data-disabled={{flag @disableNavigation}}
-                      class={{this.cls.dropdown_root}}
-                    >
-                      <select
-                        class={{this.dropdownClass "years_dropdown"}}
-                        aria-label={{this.yearDropdownLabel}}
-                        disabled={{@disableNavigation}}
-                        data-test-jn-part="year-dropdown"
-                        {{on "change" (fn this.state.changeYear month)}}
-                      >
-                        {{#each month.yearOptions as |choice|}}
-                          <option
-                            value={{choice.value}}
-                            disabled={{choice.disabled}}
-                            selected={{choice.selected}}
-                          >{{choice.label}}</option>
-                        {{/each}}
-                      </select>
-                      <span class={{this.cls.caption_label}} aria-hidden="true">
-                        {{month.yearText}}
-                        {{#if (has-block "chevron")}}
-                          {{yield "down" this.cls.chevron to="chevron"}}
-                        {{else}}
-                          <Chevron @orientation="down" @class={{this.cls.chevron}} />
-                        {{/if}}
-                      </span>
-                    </span>
-                  {{else}}
-                    <span>{{month.yearText}}</span>
-                  {{/if}}
-                  <span
-                    role="status"
-                    aria-live="polite"
-                    data-test-jn-part="caption"
-                    {{visuallyHidden}}
-                  >
-                    {{month.caption}}
-                  </span>
-                </div>
-              {{else}}
-                <span
-                  class={{this.cls.caption_label}}
-                  role="status"
-                  aria-live="polite"
-                  data-test-jn-part="caption"
-                >{{month.caption}}</span>
-              {{/if}}
+              <Caption
+                @calendar={{this}}
+                @month={{month}}
+                @isOwn={{has-block "chevron"}}
+                as |to className|
+              >{{yield to className to="chevron"}}</Caption>
             </div>
             <table
               role="grid"
@@ -321,84 +218,13 @@ export class Calendar extends Component<CalendarSignature> {
               data-test-jn-part="grid"
             >
               {{#unless @hideWeekdays}}
-                <thead aria-hidden="true">
-                  <tr class={{this.cls.weekdays}}>
-                    {{#if @showWeekNumber}}
-                      <th
-                        aria-label={{this.weekNumberHeaderLabel}}
-                        class={{this.cls.week_number_header}}
-                        scope="col"
-                      >{{this.weekNumberHeader}}</th>
-                    {{/if}}
-                    {{#each this.state.weekdays key="key" as |weekday|}}
-                      <th
-                        aria-label={{weekday.label}}
-                        class={{this.cls.weekday}}
-                        scope="col"
-                        data-test-jn-part="weekday"
-                      >{{weekday.name}}</th>
-                    {{/each}}
-                  </tr>
-                </thead>
+                <Weekdays @calendar={{this}} />
               {{/unless}}
               <tbody class={{this.cls.weeks}}>
                 {{#each month.weeks key="key" as |week|}}
-                  <tr class={{this.cls.week}} data-test-jn-part="week">
-                    {{#if @showWeekNumber}}
-                      <th
-                        aria-label={{week.numberLabel}}
-                        class={{this.cls.week_number}}
-                        scope="row"
-                        role="rowheader"
-                        data-test-jn-part="week-number"
-                      >{{week.numberText}}</th>
-                    {{/if}}
-                    {{#each week.days key="key" as |day|}}
-                      <td
-                        class={{day.className}}
-                        role="gridcell"
-                        aria-selected={{flag day.modifiers.selected}}
-                        aria-label={{day.cellLabel}}
-                        data-day={{day.iso}}
-                        data-month={{day.outsideMonth}}
-                        data-selected={{flag day.modifiers.selected}}
-                        data-disabled={{flag day.modifiers.disabled}}
-                        data-hidden={{flag day.modifiers.hidden}}
-                        data-outside={{flag day.outside}}
-                        data-focused={{flag day.modifiers.focused}}
-                        data-today={{flag day.modifiers.today}}
-                        data-test-jn-part="day"
-                        data-test-jn-value={{day.iso}}
-                      >
-                        {{#if day.isButton}}
-                          <button
-                            type="button"
-                            class={{this.cls.day_button}}
-                            disabled={{day.modifiers.disabled}}
-                            tabindex={{day.tabIndex}}
-                            aria-label={{day.buttonLabel}}
-                            data-day={{day.localeDate}}
-                            data-selected-single={{bool day.selectedSingle}}
-                            data-range-start={{bool day.modifiers.range_start}}
-                            data-range-end={{bool day.modifiers.range_end}}
-                            data-range-middle={{bool day.modifiers.range_middle}}
-                            data-test-jn-part="day-button"
-                            data-test-jn-value={{day.iso}}
-                            {{this.state.dayEvents day}}
-                            {{this.state.focusWhen day.modifiers.focused}}
-                          >
-                            {{#if (has-block "day")}}
-                              {{yield day to="day"}}
-                            {{else}}
-                              {{day.label}}
-                            {{/if}}
-                          </button>
-                        {{else if day.isShown}}
-                          {{day.label}}
-                        {{/if}}
-                      </td>
-                    {{/each}}
-                  </tr>
+                  <WeekRow @calendar={{this}} @week={{week}} @hasDay={{has-block "day"}} as |day|>
+                    {{yield day to="day"}}
+                  </WeekRow>
                 {{/each}}
               </tbody>
             </table>
@@ -408,5 +234,245 @@ export class Calendar extends Component<CalendarSignature> {
     </div>
   </template>
 }
+
+/** What a part takes that draws a chevron. Its block is the caller's `<:chevron>`. */
+interface ChevronPartSignature {
+  Args: {
+    calendar: Calendar
+    /** Whether the caller draws the chevrons. */
+    isOwn: boolean
+  }
+  Blocks: { default: CalendarSignature['Blocks']['chevron'] }
+}
+
+/** The caller's chevron, or the default one. */
+const ChevronMark: TOC<ChevronPartSignature & { Args: { orientation: ChevronOrientation } }> =
+  <template>
+    {{#if @isOwn}}
+      {{yield @orientation @calendar.cls.chevron}}
+    {{else}}
+      <Chevron @orientation={{@orientation}} @class={{@calendar.cls.chevron}} />
+    {{/if}}
+  </template>
+
+/** The buttons to the month before and the month after. */
+const Nav: TOC<ChevronPartSignature> = <template>
+  <nav class={{@calendar.cls.nav}} aria-label={{@calendar.navLabel}} data-test-jn-part="nav">
+    <button
+      type="button"
+      class={{@calendar.cls.button_previous}}
+      tabindex={{if @calendar.previousDisabled "-1"}}
+      aria-disabled={{flag @calendar.previousDisabled}}
+      aria-label={{@calendar.previousLabel}}
+      data-test-jn-part="previous"
+      {{on "click" @calendar.state.goToPrevious}}
+    >
+      <ChevronMark
+        @calendar={{@calendar}}
+        @orientation="left"
+        @isOwn={{@isOwn}}
+        as |to className|
+      >{{yield to className}}</ChevronMark>
+    </button>
+    <button
+      type="button"
+      class={{@calendar.cls.button_next}}
+      tabindex={{if @calendar.nextDisabled "-1"}}
+      aria-disabled={{flag @calendar.nextDisabled}}
+      aria-label={{@calendar.nextLabel}}
+      data-test-jn-part="next"
+      {{on "click" @calendar.state.goToNext}}
+    >
+      <ChevronMark
+        @calendar={{@calendar}}
+        @orientation="right"
+        @isOwn={{@isOwn}}
+        as |to className|
+      >{{yield to className}}</ChevronMark>
+    </button>
+  </nav>
+</template>
+
+interface DropdownSignature extends ChevronPartSignature {
+  Args: ChevronPartSignature['Args'] & {
+    /** The choices, or none for the text alone. */
+    options: CalendarMonth['monthOptions']
+    text: string
+    label: string
+    part: string
+    class: string
+    onChange: (event: Event) => void
+  }
+}
+
+/** The month or the year of a caption: a select over its text, or the text alone. */
+const Dropdown: TOC<DropdownSignature> = <template>
+  {{#if @options}}
+    <span
+      data-disabled={{flag @calendar.args.disableNavigation}}
+      class={{@calendar.cls.dropdown_root}}
+    >
+      <select
+        class={{@class}}
+        aria-label={{@label}}
+        disabled={{@calendar.args.disableNavigation}}
+        data-test-jn-part={{@part}}
+        {{on "change" @onChange}}
+      >
+        {{#each @options as |choice|}}
+          <option
+            value={{choice.value}}
+            disabled={{choice.disabled}}
+            selected={{choice.selected}}
+          >{{choice.label}}</option>
+        {{/each}}
+      </select>
+      <span class={{@calendar.cls.caption_label}} aria-hidden="true">
+        {{@text}}
+        <ChevronMark
+          @calendar={{@calendar}}
+          @orientation="down"
+          @isOwn={{@isOwn}}
+          as |to className|
+        >{{yield to className}}</ChevronMark>
+      </span>
+    </span>
+  {{else}}
+    <span>{{@text}}</span>
+  {{/if}}
+</template>
+
+/** A month's caption: its dropdowns, or its name. */
+const Caption: TOC<ChevronPartSignature & { Args: { month: CalendarMonth } }> = <template>
+  {{#if @calendar.state.hasDropdowns}}
+    <div class={{@calendar.cls.dropdowns}}>
+      <Dropdown
+        @calendar={{@calendar}}
+        @options={{@month.monthOptions}}
+        @text={{@month.monthText}}
+        @part="month-dropdown"
+        @class={{@calendar.dropdownClass "months_dropdown"}}
+        @label={{@calendar.monthDropdownLabel}}
+        @onChange={{fn @calendar.state.changeMonth @month}}
+        @isOwn={{@isOwn}}
+        as |to className|
+      >{{yield to className}}</Dropdown>
+      <Dropdown
+        @calendar={{@calendar}}
+        @options={{@month.yearOptions}}
+        @text={{@month.yearText}}
+        @part="year-dropdown"
+        @class={{@calendar.dropdownClass "years_dropdown"}}
+        @label={{@calendar.yearDropdownLabel}}
+        @onChange={{fn @calendar.state.changeYear @month}}
+        @isOwn={{@isOwn}}
+        as |to className|
+      >{{yield to className}}</Dropdown>
+      <span role="status" aria-live="polite" data-test-jn-part="caption" {{visuallyHidden}}>
+        {{@month.caption}}
+      </span>
+    </div>
+  {{else}}
+    <span
+      class={{@calendar.cls.caption_label}}
+      role="status"
+      aria-live="polite"
+      data-test-jn-part="caption"
+    >{{@month.caption}}</span>
+  {{/if}}
+</template>
+
+/** The names of the days of the week. */
+const Weekdays: TOC<{ Args: { calendar: Calendar } }> = <template>
+  <thead aria-hidden="true">
+    <tr class={{@calendar.cls.weekdays}}>
+      {{#if @calendar.args.showWeekNumber}}
+        <th
+          aria-label={{@calendar.weekNumberHeaderLabel}}
+          class={{@calendar.cls.week_number_header}}
+          scope="col"
+        >{{@calendar.weekNumberHeader}}</th>
+      {{/if}}
+      {{#each @calendar.state.weekdays key="key" as |weekday|}}
+        <th
+          aria-label={{weekday.label}}
+          class={{@calendar.cls.weekday}}
+          scope="col"
+          data-test-jn-part="weekday"
+        >{{weekday.name}}</th>
+      {{/each}}
+    </tr>
+  </thead>
+</template>
+
+interface WeekRowSignature {
+  Args: {
+    calendar: Calendar
+    week: CalendarMonth['weeks'][number]
+    /** Whether the caller draws what a day shows. */
+    hasDay: boolean
+  }
+  Blocks: { default: [day: CalendarDay] }
+}
+
+/** A week: its number, then its days. */
+const WeekRow: TOC<WeekRowSignature> = <template>
+  <tr class={{@calendar.cls.week}} data-test-jn-part="week">
+    {{#if @calendar.args.showWeekNumber}}
+      <th
+        aria-label={{@week.numberLabel}}
+        class={{@calendar.cls.week_number}}
+        scope="row"
+        role="rowheader"
+        data-test-jn-part="week-number"
+      >{{@week.numberText}}</th>
+    {{/if}}
+    {{#each @week.days key="key" as |day|}}
+      <td
+        class={{day.className}}
+        role="gridcell"
+        aria-selected={{flag day.modifiers.selected}}
+        aria-label={{day.cellLabel}}
+        data-day={{day.iso}}
+        data-month={{day.outsideMonth}}
+        data-selected={{flag day.modifiers.selected}}
+        data-disabled={{flag day.modifiers.disabled}}
+        data-hidden={{flag day.modifiers.hidden}}
+        data-outside={{flag day.outside}}
+        data-focused={{flag day.modifiers.focused}}
+        data-today={{flag day.modifiers.today}}
+        data-test-jn-part="day"
+        data-test-jn-value={{day.iso}}
+      >
+        {{#if day.isButton}}
+          <button
+            type="button"
+            class={{@calendar.cls.day_button}}
+            disabled={{day.modifiers.disabled}}
+            tabindex={{day.tabIndex}}
+            aria-label={{day.buttonLabel}}
+            data-day={{day.localeDate}}
+            data-selected-single={{bool day.selectedSingle}}
+            data-range-start={{bool day.modifiers.range_start}}
+            data-range-end={{bool day.modifiers.range_end}}
+            data-range-middle={{bool day.modifiers.range_middle}}
+            data-test-jn-part="day-button"
+            data-test-jn-value={{day.iso}}
+            {{@calendar.state.dayEvents day}}
+            {{@calendar.state.focusWhen day.modifiers.focused}}
+          >
+            {{#if @hasDay}}
+              {{yield day}}
+            {{else}}
+              {{day.label}}
+            {{/if}}
+          </button>
+        {{else if day.isShown}}
+          {{day.label}}
+        {{/if}}
+      </td>
+    {{/each}}
+  </tr>
+</template>
 
 export default Calendar
