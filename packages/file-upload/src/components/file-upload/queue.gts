@@ -8,6 +8,7 @@ import Item, { ItemGroup } from '@ember-joinery/ember/components/item'
 import Progress from '@ember-joinery/ember/components/progress'
 import { fileIcon } from './labels.ts'
 import type { FileUploadContext } from './context.ts'
+import type { Upload } from './state.ts'
 
 export interface FileUploadQueueSignature {
   Args: {
@@ -23,6 +24,82 @@ export interface FileUploadQueueSignature {
 
 const call = <A, R>(fn: (arg: A) => R, arg: A): R => fn(arg)
 const isError = (state: string): boolean => state === 'error'
+
+interface QueueRowSignature {
+  Args: { context: FileUploadContext; upload: Upload }
+  Element: HTMLElement
+}
+
+/** One file of the queue. */
+const QueueRow: TOC<QueueRowSignature> = <template>
+  <Item
+    @variant="outline"
+    @size="sm"
+    @name={{@upload.name}}
+    role="listitem"
+    class="jn-file-upload-file"
+    data-state={{@upload.state}}
+    as |i|
+  >
+    <i.Media @variant="image" class="jn-file-upload-file-media">
+      {{#let (call @context.state.previewOf @upload.file) as |preview|}}
+        {{#if preview}}
+          <img src={{preview}} alt="" />
+        {{else}}
+          <Icon @icon={{fileIcon @upload.name @upload.file.type}} />
+        {{/if}}
+      {{/let}}
+    </i.Media>
+    <i.Content class="jn-file-upload-file-content">
+      <i.Title class="jn-file-upload-file-title">
+        <span class="jn-file-upload-file-name">{{@upload.name}}</span>
+      </i.Title>
+      <i.Description class="jn-file-upload-file-description">
+        {{#if (isError @upload.state)}}
+          {{@upload.error}}
+        {{else}}
+          {{call @context.state.kindOf @upload.name}}
+          ·
+          {{call @context.state.sizeOf @upload.file}}
+        {{/if}}
+      </i.Description>
+    </i.Content>
+    {{#if (isError @upload.state)}}
+      {{#unless @context.state.disabled}}
+        <i.Actions>
+          <Button
+            @variant="ghost"
+            @size="icon-sm"
+            @name="retry"
+            class="jn-file-upload-retry"
+            aria-label={{call @context.labels.retryLabel @upload.name}}
+            {{on "click" (fn @context.state.retry @upload)}}
+          >
+            <Icon @icon={{RotateCw}} />
+          </Button>
+          <Button
+            @variant="ghost"
+            @size="icon-sm"
+            @name="remove"
+            class="jn-file-upload-remove"
+            aria-label={{call @context.labels.removeLabel @upload.name}}
+            {{on "click" (fn @context.state.dismiss @upload)}}
+          >
+            <Icon @icon={{X}} />
+          </Button>
+        </i.Actions>
+      {{/unless}}
+    {{else}}
+      <i.Footer>
+        <Progress
+          @value={{@upload.progress}}
+          class="jn-file-upload-progress"
+          aria-label={{call @context.labels.progressLabel @upload.name}}
+        />
+      </i.Footer>
+    {{/if}}
+  </Item>
+</template>
 
 /**
  * The files `@upload` is sending, one shadcn Item each, like the file list's: a preview or an
@@ -40,73 +117,7 @@ const FileUploadQueue: TOC<FileUploadQueueSignature> = <template>
       ...attributes
     >
       {{#each @upload.state.uploads as |upload|}}
-        <Item
-          @variant="outline"
-          @size="sm"
-          @name={{upload.name}}
-          role="listitem"
-          class="jn-file-upload-file"
-          data-state={{upload.state}}
-          as |i|
-        >
-          <i.Media @variant="image" class="jn-file-upload-file-media">
-            {{#let (call @upload.state.previewOf upload.file) as |preview|}}
-              {{#if preview}}
-                <img src={{preview}} alt="" />
-              {{else}}
-                <Icon @icon={{fileIcon upload.name upload.file.type}} />
-              {{/if}}
-            {{/let}}
-          </i.Media>
-          <i.Content class="jn-file-upload-file-content">
-            <i.Title class="jn-file-upload-file-title">
-              <span class="jn-file-upload-file-name">{{upload.name}}</span>
-            </i.Title>
-            <i.Description class="jn-file-upload-file-description">
-              {{#if (isError upload.state)}}
-                {{upload.error}}
-              {{else}}
-                {{call @upload.state.kindOf upload.name}}
-                ·
-                {{call @upload.state.sizeOf upload.file}}
-              {{/if}}
-            </i.Description>
-          </i.Content>
-          {{#if (isError upload.state)}}
-            {{#unless @upload.state.disabled}}
-              <i.Actions>
-                <Button
-                  @variant="ghost"
-                  @size="icon-sm"
-                  @name="retry"
-                  class="jn-file-upload-retry"
-                  aria-label={{call @upload.labels.retryLabel upload.name}}
-                  {{on "click" (fn @upload.state.retry upload)}}
-                >
-                  <Icon @icon={{RotateCw}} />
-                </Button>
-                <Button
-                  @variant="ghost"
-                  @size="icon-sm"
-                  @name="remove"
-                  class="jn-file-upload-remove"
-                  aria-label={{call @upload.labels.removeLabel upload.name}}
-                  {{on "click" (fn @upload.state.dismiss upload)}}
-                >
-                  <Icon @icon={{X}} />
-                </Button>
-              </i.Actions>
-            {{/unless}}
-          {{else}}
-            <i.Footer>
-              <Progress
-                @value={{upload.progress}}
-                class="jn-file-upload-progress"
-                aria-label={{call @upload.labels.progressLabel upload.name}}
-              />
-            </i.Footer>
-          {{/if}}
-        </Item>
+        <QueueRow @context={{@upload}} @upload={{upload}} />
       {{/each}}
     </ItemGroup>
   {{/if}}

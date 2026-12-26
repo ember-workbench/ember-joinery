@@ -3,17 +3,17 @@ import { messages } from './messages.ts'
 /**
  * Whether `file` matches an `accept` list, as a file picker filters it: extensions (`.pdf`),
  * MIME types (`text/csv`) and wildcards (`image/*`), comma-separated. An empty list takes
- * every file.
+ * every file, and so does the wildcard of all types.
  *
  *   acceptsFile(new File([], 'cv.pdf', { type: 'application/pdf' }), '.pdf,image/*') // true
  */
 export function acceptsFile(file: File, accept: string | undefined): boolean {
-  if (!accept?.trim()) return true
+  const patterns = (accept ?? '').split(',').flatMap(raw => raw.trim().toLowerCase() || [])
+  if (!patterns.length) return true
   const name = file.name.toLowerCase()
   const type = file.type.toLowerCase()
-  return accept.split(',').some(raw => {
-    const pattern = raw.trim().toLowerCase()
-    if (!pattern) return false
+  return patterns.some(pattern => {
+    if (pattern === '*/*') return true
     if (pattern.startsWith('.')) return name.endsWith(pattern)
     if (pattern.endsWith('/*')) return type.startsWith(pattern.slice(0, -1))
     return type === pattern
@@ -44,7 +44,8 @@ const UNITS = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte'] as const
 export function formatFileSize(bytes: number, locale?: string): string {
   let size = bytes
   let unit = 0
-  while (size >= 1000 && unit < UNITS.length - 1) {
+  // 999.95 kB would show as "1,000 kB" (one decimal), so it goes to the next unit.
+  while (size >= (unit ? 999.95 : 1000) && unit < UNITS.length - 1) {
     size /= 1000
     unit++
   }
