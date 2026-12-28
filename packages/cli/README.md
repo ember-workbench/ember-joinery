@@ -8,8 +8,9 @@ npx ember-joinery add dialog
 ```
 
 That writes the Dialog's source into `app/joinery/`, with the Button and Icon it uses, and
-installs the npm packages the copies import (`@ember-joinery/primitives`, `lucide`). The copies
-are yours to change. They keep Joinery's CSS and their `data-test-jn-*` attributes, so
+installs the npm packages the copies need: `@ember-joinery/primitives`, `lucide`, and Switchyard
+(`@switchyard-ts/core`, `@switchyard-ts/ember` and its peer `@real-enums/core`), which primitives
+takes from your app. The copies are yours to change. They keep Joinery's CSS and their `data-test-jn-*` attributes, so
 `@ember-joinery/test-support`'s harnesses still drive them.
 
 The copies are TypeScript (`.gts`): your app needs TypeScript and

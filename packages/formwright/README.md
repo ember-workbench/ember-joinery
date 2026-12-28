@@ -6,7 +6,7 @@ controls, a field layout in shadcn/ui's Field anatomy, and harnesses built on Fo
 shadcn/ui builds its forms with react-hook-form; this is that, in Ember.
 
 ```bash
-npm install @ember-joinery/formwright @ember-joinery/ember @ember-formwright/ember
+npm install @ember-joinery/formwright @ember-joinery/ember @ember-formwright/ember @switchyard-ts/core @switchyard-ts/ember @real-enums/core
 npm install --save-dev @ember-formwright/test-support @ember-joinery/test-support
 ```
 

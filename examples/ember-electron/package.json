@@ -18,6 +18,9 @@
   "dependencies": {
     "@ember-joinery/ember": "^2.4.0",
     "@ember-joinery/test-support": "^2.4.0",
+    "@real-enums/core": "^2.3.0",
+    "@switchyard-ts/core": "^0.8.0",
+    "@switchyard-ts/ember": "^0.8.0",
     "lucide": "^0.474.0"
   },
   "devDependencies": {

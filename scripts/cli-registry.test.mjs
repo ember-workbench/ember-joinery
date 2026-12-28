@@ -78,13 +78,28 @@ test('the copies are the package source, byte for byte', () => {
 
 test('npm packages: primitives at this version, the rest at the ranges the package uses', () => {
   const { manifest } = build('1.2.0')
-  const ember = JSON.parse(readFileSync(join(root, 'packages/ember/package.json'), 'utf8'))
+  const read = name =>
+    JSON.parse(readFileSync(join(root, 'packages', name, 'package.json'), 'utf8'))
+  const ember = read('ember')
+  const primitives = read('primitives')
   assert.equal(manifest.version, '1.2.0')
   assert.deepEqual(manifest.dependencies, {
     '@ember-joinery/primitives': '^1.2.0',
     '@sindresorhus/is': ember.dependencies['@sindresorhus/is'],
     lucide: ember.dependencies.lucide,
+    '@real-enums/core': primitives.dependencies['@real-enums/core'],
+    '@switchyard-ts/core': primitives.peerDependencies['@switchyard-ts/core'],
+    '@switchyard-ts/ember': primitives.peerDependencies['@switchyard-ts/ember'],
   })
+})
+
+test('a component that needs primitives needs Switchyard, which primitives takes from the app', () => {
+  const { manifest } = build('1.2.0')
+  const peers = ['@real-enums/core', '@switchyard-ts/core', '@switchyard-ts/ember']
+  for (const [name, { dependencies }] of Object.entries(manifest.items)) {
+    const needs = dependencies.includes('@ember-joinery/primitives')
+    for (const peer of peers) assert.equal(dependencies.includes(peer), needs, `${name}: ${peer}`)
+  }
 })
 
 test('the import scanner reads single and double quotes, and multi-line imports', () => {

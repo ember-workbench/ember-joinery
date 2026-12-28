@@ -6,7 +6,7 @@ keyboard control, on [Embla Carousel](https://www.embla-carousel.com/)'s framewo
 core.
 
 ```bash
-npm install @ember-joinery/carousel @ember-joinery/ember
+npm install @ember-joinery/carousel @ember-joinery/ember @switchyard-ts/core @switchyard-ts/ember @real-enums/core
 ```
 
 It ships no CSS of its own: `@ember-joinery/ember`'s `joinery.css` (or any of its styles)

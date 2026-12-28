@@ -6,7 +6,7 @@ Input with number, date and time presets, a `{{maskito}}` modifier for inputs of
 Phone Input with a country picker that stores E.164.
 
 ```bash
-npm install @ember-joinery/maskito @ember-joinery/ember
+npm install @ember-joinery/maskito @ember-joinery/ember @switchyard-ts/core @switchyard-ts/ember @real-enums/core
 ```
 
 `@maskito/core`, `@maskito/kit`, `@maskito/phone` and `libphonenumber-js` come with it, as its

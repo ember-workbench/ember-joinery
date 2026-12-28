@@ -7,7 +7,7 @@ engine, `@ember-lattice/core`, a port of [TanStack Table](https://tanstack.com/t
 framework-agnostic core.
 
 ```bash
-npm install @ember-joinery/data-table @ember-joinery/ember
+npm install @ember-joinery/data-table @ember-joinery/ember @switchyard-ts/core @switchyard-ts/ember @real-enums/core
 ```
 
 Give `DataTable` the rows as `@data`, and declare the columns in its block. The data table makes

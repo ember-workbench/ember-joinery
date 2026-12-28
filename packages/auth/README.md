@@ -5,7 +5,7 @@ has one adapter contract, an adapter for each common provider, a session, a rout
 sign-in screens.
 
 ```bash
-npm install @ember-joinery/auth @ember-joinery/ember
+npm install @ember-joinery/auth @ember-joinery/ember @switchyard-ts/core @switchyard-ts/ember @real-enums/core
 ```
 
 The package does not depend on a provider SDK. Add the SDK that you use, and give its client to

@@ -14,7 +14,7 @@ Guide: https://ember-workbench.dev/ember-joinery/guide/
 ## Install
 
 ```bash
-pnpm add @ember-joinery/ember lucide
+pnpm add @ember-joinery/ember lucide @switchyard-ts/core @switchyard-ts/ember @real-enums/core
 pnpm add --save-dev @ember-joinery/test-support @harnessed-ts/should
 ```
 

@@ -6,7 +6,7 @@ Headless, accessible behaviour for Ember: the unstyled layer under
 parts shadcn/ui needs, with one subpath export per feature.
 
 ```bash
-npm install @ember-joinery/primitives
+npm install @ember-joinery/primitives @switchyard-ts/core @switchyard-ts/ember @real-enums/core
 ```
 
 Full documentation: the guide at **https://ember-workbench.dev/joinery/guide/**.

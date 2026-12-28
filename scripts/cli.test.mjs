@@ -11,6 +11,13 @@ import { installCommand, run, unifiedDiff } from '../packages/cli/lib/cli.mjs'
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const registryDir = mkdtempSync(join(tmpdir(), 'cli-registry-'))
 buildRegistry({ emberDir: join(root, 'packages/ember'), outDir: registryDir, version: '1.2.0' })
+const { dependencies: ranges } = JSON.parse(
+  readFileSync(join(registryDir, 'manifest.json'), 'utf8'),
+)
+/** What @ember-joinery/primitives takes from the app, at the ranges of the manifest. */
+const PEERS = ['@real-enums/core', '@switchyard-ts/core', '@switchyard-ts/ember']
+const peers = Object.fromEntries(PEERS.map(name => [name, ranges[name]]))
+const peerSpecs = PEERS.map(name => `${name}@${ranges[name]}`)
 const source = file => readFileSync(join(registryDir, 'files', file), 'utf8')
 
 /** A throwaway app: a package.json with these dependencies, and a pnpm lockfile. */
@@ -55,7 +62,13 @@ test('add installs the npm packages the copies need with the lockfile’s packag
   assert.deepEqual(installs, [
     {
       pm: 'pnpm',
-      specs: ['@ember-joinery/primitives@^1.2.0', '@sindresorhus/is@^8.1.0', 'lucide@^0.474.0'],
+      specs: [
+        '@ember-joinery/primitives@^1.2.0',
+        peerSpecs[0],
+        '@sindresorhus/is@^8.1.0',
+        ...peerSpecs.slice(1),
+        'lucide@^0.474.0',
+      ],
       dir: cwd,
     },
   ])
@@ -66,17 +79,39 @@ test('add installs nothing the app already has, and leaves workspace and file sp
     '@ember-joinery/primitives': 'workspace:*',
     '@sindresorhus/is': '^8.1.0',
     lucide: '^0.400.0',
+    ...peers,
   })
   const { installs } = await cli(cwd, ['add', 'dialog'])
   assert.deepEqual(installs, [])
 })
 
+test('an app that has primitives but not Switchyard gets Switchyard', async () => {
+  const cwd = app({
+    '@ember-joinery/primitives': '^1.2.0',
+    '@sindresorhus/is': '^8.1.0',
+    lucide: '^0.474.0',
+  })
+  const { installs } = await cli(cwd, ['add', 'dialog'])
+  assert.deepEqual(installs[0].specs, peerSpecs)
+})
+
+test('the output puts quotes around a range that a shell would split', async () => {
+  const quoted = `"@switchyard-ts/ember@${ranges['@switchyard-ts/ember']}"`
+  for (const args of [
+    ['add', 'dialog', '--dry-run'],
+    ['add', 'dialog'],
+  ]) {
+    const { output } = await cli(app(), args)
+    assert.ok(output.includes(quoted), output)
+  }
+})
+
 test('an update bumps @ember-joinery/primitives when the app’s range is older', async () => {
-  const older = app({ '@ember-joinery/primitives': '^1.0.0', lucide: '^0.474.0' })
+  const older = app({ '@ember-joinery/primitives': '^1.0.0', lucide: '^0.474.0', ...peers })
   assert.deepEqual((await cli(older, ['add', 'button'])).installs[0].specs, [
     '@ember-joinery/primitives@^1.2.0',
   ])
-  const newer = app({ '@ember-joinery/primitives': '^1.3.0', lucide: '^0.474.0' })
+  const newer = app({ '@ember-joinery/primitives': '^1.3.0', lucide: '^0.474.0', ...peers })
   assert.deepEqual((await cli(newer, ['add', 'button'])).installs, [])
 })
 
@@ -469,6 +504,7 @@ test('--dry-run says when there is nothing to install', async () => {
     '@ember-joinery/primitives': '^1.2.0',
     '@sindresorhus/is': '^8.1.0',
     lucide: '^0.474.0',
+    ...peers,
   })
   const { output } = await cli(cwd, ['add', 'dialog', '--dry-run'])
   assert.match(output, /\nNo npm packages to install\.\n$/)

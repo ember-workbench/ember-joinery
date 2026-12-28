@@ -7,7 +7,7 @@ highlighting is optional: `highlightedCode` runs [Shiki](https://shiki.style) wi
 JavaScript engine (no WASM), and Shiki and each language load the first time they are used.
 
 ```bash
-npm install @ember-joinery/code-block @ember-joinery/ember
+npm install @ember-joinery/code-block @ember-joinery/ember @switchyard-ts/core @switchyard-ts/ember @real-enums/core
 ```
 
 It ships no CSS of its own: `@ember-joinery/ember`'s `joinery.css` (or any of its styles)
