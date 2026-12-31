@@ -1,14 +1,14 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
 import { unlocalized } from 'test-app/tests/helpers/pseudo'
-import { render } from '@ember/test-helpers'
+import { getRootElement, render } from '@ember/test-helpers'
 import { on } from '@ember/modifier'
 import { LinkTo } from '@ember/routing'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { FixtureHarness } from 'test-app/tests/helpers/fixture'
 import { Calendar, Mail } from 'lucide'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
-import { AppLauncher, Badge, Button, Icon } from '@ember-joinery/ember'
+import { AppLauncher, Badge, Button, Dialog, Icon } from '@ember-joinery/ember'
 import {
   AppLauncherHarness,
   pseudoTranslator,
@@ -103,6 +103,92 @@ module('Integration | components | app-launcher', function (hooks) {
     // a press on an app with no link goes nowhere
     await the(launcher.pressedAt('Calendar', 4, 4)?.closest('a') ?? null).should.be.null()
     await a11yAudit()
+  })
+
+  test('each kind of control stays above the link, and other content under it', async function () {
+    await render(
+      <template>
+        <AppLauncher as |launcher|>
+          <launcher.Group as |group|>
+            <group.App as |app|>
+              <app.Link href="#mail">Mail</app.Link>
+              <app.Icon><Icon @icon={{Mail}} /></app.Icon>
+              <p data-test-content style="position: relative">3 unread messages</p>
+              <div>
+                <label data-test-above for="start">Show on start</label>
+                <input data-test-above id="start" type="checkbox" />
+                <div data-test-above role="button" tabindex="0">Pin</div>
+                <Button data-test-above disabled>Archive</Button>
+              </div>
+            </group.App>
+          </launcher.Group>
+        </AppLauncher>
+      </template>,
+    )
+    const launcher = new Apps()
+    const link = launcher.linkOf('Mail')!
+    const controls = [...launcher.app('Mail').querySelectorAll('[data-test-above]')]
+    await the(controls.map(control => launcher.pressedIn(control) === control)).should.eql([
+      true,
+      true,
+      true,
+      true,
+    ])
+    const content = launcher.app('Mail').querySelector('[data-test-content]')!
+    await the(launcher.pressedIn(content) === link).should.be.true()
+    await the(launcher.pressedIn(launcher.iconOf('Mail')!) === link).should.be.true()
+    await a11yAudit()
+  })
+
+  test('a dialog in an app keeps its own layout', async function () {
+    await render(
+      <template>
+        <AppLauncher as |launcher|>
+          <launcher.Group as |group|>
+            <group.App as |app|>
+              <app.Link href="#mail">Mail</app.Link>
+              <Dialog @defaultOpen={{true}} as |dialog|>
+                <dialog.Content>
+                  <dialog.Title>Settings</dialog.Title>
+                  <dialog.Description>Change how Mail works.</dialog.Description>
+                </dialog.Content>
+              </Dialog>
+            </group.App>
+          </launcher.Group>
+        </AppLauncher>
+      </template>,
+    )
+    const close = getRootElement().querySelector('.jn-dialog-close')!
+    await the(getComputedStyle(close).position).should.equal('absolute')
+  })
+
+  test('its harness opens an app, and says which one it cannot find or open', async function (assert) {
+    const open = (event: Event) => {
+      event.preventDefault()
+      assert.step('open')
+    }
+    await render(
+      <template>
+        <AppLauncher @name="apps" as |launcher|>
+          <launcher.Group @title="Favourites" as |group|>
+            <group.App as |app|><app.Title>Mail</app.Title></group.App>
+          </launcher.Group>
+          <launcher.Group @title="All" as |group|>
+            <group.App as |app|><app.Link href="#mail">Mail</app.Link></group.App>
+            <group.App as |app|>
+              <app.Link href="#files" {{on "click" open}}>Files</app.Link>
+            </group.App>
+          </launcher.Group>
+        </AppLauncher>
+      </template>,
+    )
+    const launcher = new AppLauncherHarness('apps')
+    await launcher.open('Files')
+    assert.verifySteps(['open'])
+    // an app in two groups counts one time for each link
+    await launcher.read('available').should.eql(['Mail', 'Files'])
+    await assert.rejects(launcher.open('Mail'), /the app "Mail" has no link/)
+    assert.throws(() => launcher.app('Chat'), /no app "Chat"/)
   })
 
   test('the link can be a LinkTo', async function () {

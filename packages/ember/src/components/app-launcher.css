@@ -41,6 +41,7 @@
   --jn-app-launcher-inset: 1rem;
   @apply rounded-xl border border-border bg-card text-card-foreground;
   position: relative;
+  isolation: isolate;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -51,7 +52,7 @@
   font-size: 0.875rem;
   line-height: 1.25rem;
   overflow-wrap: anywhere;
-  transition: background-color 100ms;
+  transition: border-color 100ms;
 }
 
 /* The icon is out of the flow, so all the other content is one column beside it. */
@@ -102,15 +103,19 @@
   text-decoration: none;
 }
 
-/* The link covers the app: the app is its containing block. */
+/* The link covers the app, and all of its content other than the controls. */
 :where([data-jn-app-launcher-link])::after {
   position: absolute;
   inset: 0;
+  z-index: 1;
   content: '';
 }
 
-:where([data-jn-app-launcher-app]:has([data-jn-app-launcher-link]:hover)) {
-  background-color: var(--accent);
+/* Not a background: --muted-foreground on --accent does not have enough contrast in each theme. */
+@media (hover: hover) {
+  :where([data-jn-app-launcher-app]:has([data-jn-app-launcher-link]:hover)) {
+    border-color: var(--ring);
+  }
 }
 
 /* The ring is around the whole app, as the link is. An outline stays in a forced-colours theme. */
@@ -120,11 +125,18 @@
   outline-offset: 1px;
 }
 
-/* A control of the caller stays above the link. */
+/* A control of the caller stays above the link. An overlay in the app keeps its own layout. */
 :where([data-jn-app-launcher-app])
-  :where(a, button, input, select, textarea, summary):where(:not([data-jn-app-launcher-link])) {
+  :where(a, button, input, select, textarea, summary, label, [role='button'], [tabindex]):where(
+    :not([data-jn-app-launcher-link], [popover], [popover] *, dialog, dialog *)
+  ) {
   position: relative;
-  z-index: 1;
+  z-index: 2;
+}
+
+/* A press on a disabled control does not go through it to the link (.jn-button lets it through). */
+[data-jn-app-launcher-app] :disabled {
+  pointer-events: auto;
 }
 
 :where([data-jn-app-launcher-description]) {

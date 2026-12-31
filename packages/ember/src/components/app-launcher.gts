@@ -138,10 +138,12 @@ export interface AppLauncherSignature {
  *
  * The link covers the whole app, and its accessible name is only its text. A control that you put
  * in an app stays above the link. An app with a `Title` and no `Link` is one that a person cannot
- * open yet. `--app-launcher-app-width` sets the smallest width of an app,
- * `--app-launcher-icon-size` the size of an icon, and `--app-launcher-icon-background` and
- * `--app-launcher-icon-color` its colours. It wraps the caller's content, so it is a wrapper for
- * the harnesses (`data-test-jn-wrapper`).
+ * open yet. It wraps the caller's content, so it is a wrapper for the harnesses
+ * (`data-test-jn-wrapper`).
+ *
+ * `--app-launcher-app-width` sets the smallest width of an app. Set `--app-launcher-icon-size` on
+ * the launcher or on an app, because the space beside the icon follows it. Set
+ * `--app-launcher-icon-background` and `--app-launcher-icon-color` on an icon or above it.
  */
 const AppLauncher: TOC<AppLauncherSignature> = <template>
   <div

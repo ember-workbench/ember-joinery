@@ -2,7 +2,8 @@ import { click } from '@ember/test-helpers'
 import { Harness } from './harness.ts'
 import { textOf } from './-private/checkable.ts'
 
-const NAME = '[data-jn-app-launcher-link], [data-jn-app-launcher-title]'
+const LINK = '[data-jn-app-launcher-link]'
+const NAME = `${LINK}, [data-jn-app-launcher-title]`
 
 /** The name of an app: the text of its link, or of its title. */
 function nameOf(app: Element): string {
@@ -54,10 +55,10 @@ export class AppLauncherHarness extends Harness {
 
   /** The name of each app that a person can open: it has a link. */
   get available(): string[] {
-    return this.apps.filter(name => this.linkOf(name) !== null)
+    return this.appElements.filter(app => app.querySelector(LINK)).map(nameOf)
   }
 
-  /** The app with this name. Throws when there is none. */
+  /** The first app with this name. Throws when there is none. */
   app(name: string): HTMLElement {
     const app = this.appElements.find(candidate => nameOf(candidate) === name)
     if (!app) throw new Error(`Joinery harness: no app "${name}" in ${this}`)
@@ -66,7 +67,7 @@ export class AppLauncherHarness extends Harness {
 
   /** The link of an app, or `null` when the app has none. */
   linkOf(name: string): HTMLElement | null {
-    return this.app(name).querySelector<HTMLElement>('[data-jn-app-launcher-link]')
+    return this.app(name).querySelector<HTMLElement>(LINK)
   }
 
   /** The icon of an app, or `null`. */

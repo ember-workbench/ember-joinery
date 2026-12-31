@@ -60,15 +60,17 @@ person why, for example with a [Badge](/components/badge.md). The first example 
 
 ## Your own content
 
-Other content goes under the description, such as counts. A button or a link in it stays above the
-link of the tile, so it does its own action.
+Other content goes under the description, such as counts. Put a text in an element, for example a
+`<p>`. A control in it, such as a button, a link or a checkbox, stays above the link of the tile, so
+it does its own action. A disabled control does nothing.
 
 <Example @name="app-launcher-content" @title="App Launcher with a button" />
 
 ## The icon
 
 An `<img>` fills the icon. An [Icon](/components/icon.md) is in the middle, on a background. Set
-the two colours with CSS variables, on one icon or on the whole launcher.
+the two colours with CSS variables, on one icon or on the whole launcher. Set the size on one app
+or on the whole launcher.
 
 ## RTL
 
@@ -140,15 +142,15 @@ await launcher.read('apps').should.eql(['Mail', 'Calendar'])
 await launcher.open('Mail')
 ```
 
-| Member                | What it is                                                      |
-| --------------------- | --------------------------------------------------------------- |
-| `groups`              | Each group: its `title` (or `null`) and the names of its `apps` |
-| `apps`                | The name of each app, in order                                  |
-| `available`           | The name of each app that has a link                            |
-| `app(name)`           | The element of an app. It throws when there is none.            |
-| `linkOf(name)`        | The link of an app, or `null`                                   |
-| `iconOf(name)`        | The icon of an app, or `null`                                   |
-| `descriptionOf(name)` | The text of the description, or `''`                            |
-| `open(name)`          | Follows the link of an app                                      |
-| `groupElements`       | The element of each group, in order                             |
-| `appElements`         | The element of each app, in order                               |
+| Member                | What it is                                                                 |
+| --------------------- | -------------------------------------------------------------------------- |
+| `groups`              | Each group: its `title` (or `null`) and the names of its `apps`            |
+| `apps`                | The name of each app, in order                                             |
+| `available`           | The name of each app that has a link                                       |
+| `app(name)`           | The element of the first app with this name. It throws when there is none. |
+| `linkOf(name)`        | The link of an app, or `null`                                              |
+| `iconOf(name)`        | The icon of an app, or `null`                                              |
+| `descriptionOf(name)` | The text of the description, or `''`                                       |
+| `open(name)`          | Follows the link of an app                                                 |
+| `groupElements`       | The element of each group, in order                                        |
+| `appElements`         | The element of each app, in order                                          |
