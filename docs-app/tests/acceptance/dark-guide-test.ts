@@ -21,6 +21,7 @@ module('Acceptance | the dark guide', function (hooks) {
       await visit(path)
       const guide = new GuidePageHarness()
       await waitUntil(() => guide.title, { timeout: 15000 })
+      await guide.locate('title').should.not.be.absent()
       for (const example of guide.examples) {
         await waitUntil(() => guide.previewOf(example), { timeout: 15000 })
         await guide.classesOf(guide.previewOf(example)).should.include('dark')
