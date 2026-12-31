@@ -21,7 +21,7 @@ export function isNonNullableObject(value: unknown): value is object {
 
 /** Whether `value` is a DOM element (from any window: an iframe's elements count). */
 export function isElement(value: unknown): value is Element {
-  if (value instanceof Element) return true
+  if (globalThis.Element && value instanceof Element) return true
   return (
     isObject(value) &&
     !isFunction(value) &&

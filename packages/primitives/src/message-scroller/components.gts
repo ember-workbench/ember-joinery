@@ -1,7 +1,7 @@
 /* global ScrollBehavior -- a DOM type, which ESLint's browser globals don't list */
 import Component from '@glimmer/component'
-import { cached } from '@glimmer/tracking'
 import { registerDestructor } from '@ember/destroyable'
+import { hash } from '@ember/helper'
 import type Owner from '@ember/owner'
 import type { TOC } from '@ember/component/template-only'
 import type { ComponentLike } from '@glint/template'
@@ -43,10 +43,26 @@ const connectItem = modifier<{
   Args: { Positional: [MessageScrollerState, string | undefined] }
 }>((element, [state, messageId]) => state.connectItem(element, messageId))
 
+interface ScrollerStateArgs {
+  /** The owning scroller. The provider binds it on each yielded part. */
+  state?: MessageScrollerState
+}
+
+const ScrollerState: TOC<{
+  Args: ScrollerStateArgs
+  Blocks: { default: [MessageScrollerState] }
+}> = <template>
+  {{#if @state}}
+    {{yield @state}}
+  {{else}}
+    <Consume @key={{MessageScrollerState}} as |context|>{{yield context.data}}</Consume>
+  {{/if}}
+</template>
+
 // ----- Root ----------------------------------------------------------------------------------
 
 export interface MessageScrollerRootSignature {
-  Args: {
+  Args: ScrollerStateArgs & {
     /** The tag to render. Default `div`. */
     as?: TagName
     /** Its name, for `MessageScrollerHarness` (`data-test-jn-name`). */
@@ -63,22 +79,22 @@ export interface MessageScrollerRootSignature {
  * the opening position applies.
  */
 export const MessageScrollerRoot: TOC<MessageScrollerRootSignature> = <template>
-  <Consume @key={{MessageScrollerState}} as |context|>
+  <ScrollerState @state={{@state}} as |state|>
     <As
       @as={{@as}}
       data-test-jn="message-scroller"
       data-test-jn-name={{@name}}
       ...attributes
-      data-pending-scroll={{if context.data.pendingDefaultScroll ""}}
-      {{connectRoot context.data}}
+      data-pending-scroll={{if state.pendingDefaultScroll ""}}
+      {{connectRoot state}}
     >{{yield}}</As>
-  </Consume>
+  </ScrollerState>
 </template>
 
 // ----- Viewport ------------------------------------------------------------------------------
 
 export interface MessageScrollerViewportSignature {
-  Args: {
+  Args: ScrollerStateArgs & {
     /** Keep the first visible row in place when older rows are prepended. Default `true`. */
     preserveScrollOnPrepend?: boolean
     /** The scroll region's accessible name. Default `Messages`. */
@@ -97,7 +113,7 @@ export interface MessageScrollerViewportSignature {
  * (`data-pending-scroll`) until the opening position applies, so the transcript doesn't jump.
  */
 export const MessageScrollerViewport: TOC<MessageScrollerViewportSignature> = <template>
-  <Consume @key={{MessageScrollerState}} as |context|>
+  <ScrollerState @state={{@state}} as |state|>
     <As
       @as={{@as}}
       role="region"
@@ -105,16 +121,16 @@ export const MessageScrollerViewport: TOC<MessageScrollerViewportSignature> = <t
       tabindex="0"
       data-test-jn-part="viewport"
       ...attributes
-      data-pending-scroll={{if context.data.pendingDefaultScroll ""}}
-      {{connectViewport context.data @preserveScrollOnPrepend}}
+      data-pending-scroll={{if state.pendingDefaultScroll ""}}
+      {{connectViewport state @preserveScrollOnPrepend}}
     >{{yield}}</As>
-  </Consume>
+  </ScrollerState>
 </template>
 
 // ----- Content -------------------------------------------------------------------------------
 
 export interface MessageScrollerContentSignature {
-  Args: {
+  Args: ScrollerStateArgs & {
     /** A class for the spacer it keeps after the rows, which makes room below an anchored turn. */
     spacerClass?: string
     /** The tag to render. Default `div`. */
@@ -132,14 +148,14 @@ export interface MessageScrollerContentSignature {
  * the row is done.
  */
 export const MessageScrollerContent: TOC<MessageScrollerContentSignature> = <template>
-  <Consume @key={{MessageScrollerState}} as |context|>
+  <ScrollerState @state={{@state}} as |state|>
     <As
       @as={{@as}}
       role="log"
       aria-relevant="additions"
       data-test-jn-part="content"
       ...attributes
-      {{connectContent context.data}}
+      {{connectContent state}}
     >
       {{yield}}
       <div
@@ -147,16 +163,16 @@ export const MessageScrollerContent: TOC<MessageScrollerContentSignature> = <tem
         data-message-scroller-spacer=""
         hidden
         class={{@spacerClass}}
-        {{connectSpacer context.data}}
+        {{connectSpacer state}}
       ></div>
     </As>
-  </Consume>
+  </ScrollerState>
 </template>
 
 // ----- Item ----------------------------------------------------------------------------------
 
 export interface MessageScrollerItemSignature {
-  Args: {
+  Args: ScrollerStateArgs & {
     /** A stable id for the row: `scrollToMessage`, visibility and prepends go by it. */
     messageId?: string
     /** Marks the row that starts a turn: when one is appended, it settles near the top. */
@@ -174,7 +190,7 @@ export interface MessageScrollerItemSignature {
  * user's message, a "joined the chat" marker) `@scrollAnchor`.
  */
 export const MessageScrollerItem: TOC<MessageScrollerItemSignature> = <template>
-  <Consume @key={{MessageScrollerState}} as |context|>
+  <ScrollerState @state={{@state}} as |state|>
     <As
       @as={{@as}}
       data-message-id={{@messageId}}
@@ -182,9 +198,9 @@ export const MessageScrollerItem: TOC<MessageScrollerItemSignature> = <template>
       data-test-jn-part="item"
       data-test-jn-value={{@messageId}}
       ...attributes
-      {{connectItem context.data @messageId}}
+      {{connectItem state @messageId}}
     >{{yield}}</As>
-  </Consume>
+  </ScrollerState>
 </template>
 
 // ----- Button --------------------------------------------------------------------------------
@@ -241,7 +257,7 @@ export const messageScrollerButton: PartModifier<HTMLElement, MessageScrollerBut
 })
 
 export interface MessageScrollerButtonSignature {
-  Args: {
+  Args: ScrollerStateArgs & {
     /** Which edge it scrolls to. Default `end`. */
     direction?: MessageScrollerDirection
     /** The scroll's behavior. Default `smooth`. */
@@ -278,13 +294,13 @@ class ButtonLabel extends Component<{
  * scroll to; with `autoScroll`, pressing it follows the end again.
  */
 export const MessageScrollerButton: TOC<MessageScrollerButtonSignature> = <template>
-  <Consume @key={{MessageScrollerState}} as |context|>
+  <ScrollerState @state={{@state}} as |state|>
     <As
       @as={{@as}}
       @tag="button"
       type="button"
       ...attributes
-      {{messageScrollerButton scroller=context.data direction=@direction behavior=@behavior}}
+      {{messageScrollerButton scroller=state direction=@direction behavior=@behavior}}
     >
       {{#if (has-block)}}
         {{yield}}
@@ -292,7 +308,7 @@ export const MessageScrollerButton: TOC<MessageScrollerButtonSignature> = <templ
         <span><ButtonLabel @label={{@label}} @direction={{@direction}} /></span>
       {{/if}}
     </As>
-  </Consume>
+  </ScrollerState>
 </template>
 
 // ----- Visibility ----------------------------------------------------------------------------
@@ -310,6 +326,7 @@ class VisibilityWatcher extends Component<{
 }
 
 export interface MessageScrollerVisibilitySignature {
+  Args: ScrollerStateArgs
   Blocks: {
     /** Where the reader is: `currentAnchorId` and `visibleMessageIds`, kept up to date. */
     default: [MessageScrollerVisibilityState]
@@ -323,11 +340,9 @@ export interface MessageScrollerVisibilitySignature {
  * while none is rendered. Rows need a `@messageId` to count.
  */
 export const MessageScrollerVisibility: TOC<MessageScrollerVisibilitySignature> = <template>
-  <Consume @key={{MessageScrollerState}} as |context|>
-    <VisibilityWatcher @scroller={{context.data}} as |visibility|>{{yield
-        visibility
-      }}</VisibilityWatcher>
-  </Consume>
+  <ScrollerState @state={{@state}} as |state|>
+    <VisibilityWatcher @scroller={{state}} as |visibility|>{{yield visibility}}</VisibilityWatcher>
+  </ScrollerState>
 </template>
 
 // ----- Provider ------------------------------------------------------------------------------
@@ -423,17 +438,14 @@ export class MessageScrollerProvider<
     registerDestructor(this, () => this.state.destroy())
   }
 
-  @cached
-  get api(): MessageScrollerApi<Parts> {
+  get parts(): MessageScrollerParts {
+    return this.args.parts ?? PRIMITIVE_PARTS
+  }
+
+  apiFor = (parts: MessageScrollerParts): MessageScrollerApi<Parts> => {
     const state = this.state
-    const parts = (this.args.parts ?? PRIMITIVE_PARTS) as Parts
-    const api: MessageScrollerApi<Parts> = {
-      Root: parts.Root,
-      Viewport: parts.Viewport,
-      Content: parts.Content,
-      Item: parts.Item,
-      Button: parts.Button,
-      Visibility: parts.Visibility,
+    const api: MessageScrollerApi = {
+      ...parts,
       scrollToMessage: state.scrollToMessage,
       scrollToEnd: state.scrollToEnd,
       scrollToStart: state.scrollToStart,
@@ -442,8 +454,9 @@ export class MessageScrollerProvider<
       },
       state,
     }
-    APIS.set(state, api as unknown as MessageScrollerApi)
-    return api
+    APIS.set(state, api)
+    // Currying binds an optional argument and preserves each supplied part's signature.
+    return api as MessageScrollerApi<Parts>
   }
 
   /** Called with the arguments in the template, so a change to one reaches the scroller. */
@@ -460,13 +473,28 @@ export class MessageScrollerProvider<
       @scrollMargin
       @scrollPreviousItemPeek
     }}
-    <Provide @data={{this.state}} @key={{MessageScrollerState}} @element={{false}}>
-      {{yield this.api}}
-    </Provide>
+    {{! Bind the state before rendering any DOM, including on the server and during hydration. }}
+    {{#let this.parts this.state as |parts state|}}
+      <Provide @data={{state}} @key={{MessageScrollerState}} @element={{false}}>
+        {{yield
+          (this.apiFor
+            (hash
+              Root=(component parts.Root state=state)
+              Viewport=(component parts.Viewport state=state)
+              Content=(component parts.Content state=state)
+              Item=(component parts.Item state=state)
+              Button=(component parts.Button state=state)
+              Visibility=(component parts.Visibility state=state)
+            )
+          )
+        }}
+      </Provide>
+    {{/let}}
   </template>
 }
 
 export interface MessageScrollerConsumerSignature {
+  Args: ScrollerStateArgs
   Blocks: {
     /** What the provider above yields. */
     default: [MessageScrollerApi]
@@ -482,9 +510,7 @@ export interface MessageScrollerConsumerSignature {
  *   </MessageScrollerConsumer>
  */
 export const MessageScrollerConsumer: TOC<MessageScrollerConsumerSignature> = <template>
-  <Consume @key={{MessageScrollerState}} as |context|>
-    {{yield (apiOf context.data)}}
-  </Consume>
+  <ScrollerState @state={{@state}} as |state|>{{yield (apiOf state)}}</ScrollerState>
 </template>
 
 function apiOf(state: MessageScrollerState): MessageScrollerApi {

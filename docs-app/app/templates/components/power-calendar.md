@@ -154,6 +154,7 @@ directions.
 - Each day is a button that is the grid's cell (`role="gridcell"`). Its full date names it
   ("Wednesday, March 4, 2026"). It has `aria-selected`, and today has `aria-current="date"`. A
   day that the user cannot choose is `disabled`.
+- Today keeps its text color and highlight when it appears in the grid of an adjacent month.
 - The grid has one tab stop, so Tab passes through it in one step. ember-power-calendar's own
   days leave every day out of the tab order until one has focus. Joinery's days do not.
 - react-day-picker's nav is a `<nav>`. This nav is a plain group of two buttons. So a page with
