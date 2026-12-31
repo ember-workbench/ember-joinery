@@ -1,5 +1,11 @@
 # ember-joinery
 
+## 2.5.0
+
+### Patch Changes
+
+- 36b3d87: `ember-joinery add` refuses the names `constructor` and `toString` as unknown components. It accepts a path whose first folder starts with two dots, and a `joinery.json` that has no path.
+
 ## 2.4.0
 
 No changes in this release.
