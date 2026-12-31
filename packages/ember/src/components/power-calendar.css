@@ -79,7 +79,8 @@
   @apply rounded-(--cell-radius) bg-muted text-foreground data-[selected=true]:rounded-none;
 }
 
-:where(.jn-power-calendar-day[data-outside]) {
+/* Keep today's foreground on its muted background when it is in an adjacent month. */
+:where(.jn-power-calendar-day[data-outside]:not([data-today])) {
   @apply text-muted-foreground aria-selected:text-muted-foreground;
 }
 

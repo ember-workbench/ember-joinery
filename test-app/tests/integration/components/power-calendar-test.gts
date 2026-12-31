@@ -162,6 +162,27 @@ module('Integration | components | power-calendar', function (hooks) {
     await a11yAudit()
   })
 
+  test('today keeps its foreground color in an adjacent month', async function () {
+    const today = new Date(2026, 11, 31)
+    const clock = this.owner.lookup('service:power-calendar') as { date: Date | null }
+    clock.date = today
+
+    await render(
+      <template><PowerCalendar @name="today" @defaultCenter={{today}} @locale="en-US" /></template>,
+    )
+
+    const calendar = new PowerCalendarHarness('today')
+    const id = toIsoDate(today)
+    const foreground = await calendar.styleOf(calendar.day(id), 'color')
+    await calendar.nextMonth()
+
+    const day = calendar.anyDay(id)!
+    await calendar.attributeOf(day.parentElement, 'data-outside').should.equal('true')
+    await calendar.attributeOf(day, 'aria-current').should.equal('date')
+    await calendar.styleOf(day, 'color').should.equal(foreground)
+    await a11yAudit()
+  })
+
   test('uncontrolled, it keeps the day chosen; the chosen day pressed again clears it', async function () {
     const state = new State()
     await render(
