@@ -8,6 +8,8 @@
 //   pnpm parity --only button,card-demo   just these components or upstream example ids (each must
 //                                         name something mapped)
 //   pnpm parity --require-complete        also fail when an upstream example isn't mapped
+//   pnpm parity --shard 2/4               only the second of four equal parts, as parity.yml's jobs do
+//   pnpm parity --workers 1               one comparison at a time (by default one for each core, to 4)
 //
 // Before a run: `node scripts/upstream.mjs fetch`, `pnpm --dir parity install`, `pnpm build` and
 // `pnpm guide:build`. The script builds the reference app itself (for the examples it compares)
@@ -43,6 +45,7 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs'
+import { availableParallelism } from 'node:os'
 import { basename, dirname, extname, join, normalize, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -60,6 +63,8 @@ export const DEFAULT_THRESHOLD = 0.01
 export const PIXEL_TOLERANCE = 0.03
 export const VIEWPORT = { width: 1280, height: 800 }
 export const THEMES = ['light', 'dark']
+/** How many comparisons run at once unless `--workers` says: one for each core, to 4. */
+export const DEFAULT_WORKERS = Math.min(4, availableParallelism())
 /** Where the Joinery guide is served from, as `pnpm guide:build` builds it. */
 export const GUIDE_BASE = '/joinery/guide/'
 
@@ -320,6 +325,15 @@ export function selectEntries(entries, only, inventory) {
     throw new Error(`--only: ${reasons.join('; ')}`)
   }
   return entries.filter(entry => wanted.includes(entry.id) || wanted.includes(entry.component))
+}
+
+/**
+ * One of `count` parts of the entries, `index` from 1: every `count`-th entry, so the slow ones
+ * (a component's examples follow each other) spread over the parts. The parts have no entry in
+ * common, and together they are all the entries.
+ */
+export function shardOf(entries, { index, count }) {
+  return entries.filter((_entry, position) => position % count === index - 1)
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -652,9 +666,14 @@ const TYPES = {
   '.wasm': 'application/wasm',
 }
 
+/** A file Vite names after its content: a change gives it a new name, so a browser may keep it. */
+const HASHED = /\/assets\/[^/]+-[\w-]{8}\.\w+$/
+
 /**
  * A static file server. `mounts` maps URL prefixes to folders; a path with no file falls back
  * to the mount's `fallback` (an app's index.html), as a SPA host does. Listens on a free port.
+ * A file named after its content is cached: each comparison opens both apps anew, and without the
+ * cache the browser loads and compiles all their code each time.
  */
 export function staticServer(mounts) {
   const sorted = [...mounts].sort((a, b) => b.prefix.length - a.prefix.length)
@@ -683,7 +702,9 @@ export function staticServer(mounts) {
     }
     response.writeHead(200, {
       'content-type': TYPES[extname(file)] ?? 'application/octet-stream',
-      'cache-control': 'no-store',
+      'cache-control': HASHED.test(file.replaceAll(sep, '/'))
+        ? 'public, max-age=31536000, immutable'
+        : 'no-store',
       // The font server serves pages on other origins, and fonts need CORS.
       'access-control-allow-origin': '*',
     })
@@ -893,8 +914,25 @@ async function screenshot(context, url, { theme, ready, fontsUrl, fonts, region,
   }
 }
 
+function wholeNumber(arg, value) {
+  if (!/^[1-9]\d*$/.test(value)) throw new Error(`${arg} needs a whole number from 1, not ${value}`)
+  return Number(value)
+}
+
+/** `2/4` as `{ index: 2, count: 4 }`. */
+function parseShard(value) {
+  const [, index, count] = (/^([1-9]\d*)\/([1-9]\d*)$/.exec(value) ?? []).map(Number)
+  if (!count || index > count) throw new Error(`--shard needs a part such as 2/4, not ${value}`)
+  return { index, count }
+}
+
 export function parseArgs(argv) {
-  const options = { requireComplete: false, build: true, themes: THEMES }
+  const options = {
+    requireComplete: false,
+    build: true,
+    themes: THEMES,
+    workers: DEFAULT_WORKERS,
+  }
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]
     const value = () => {
@@ -909,6 +947,8 @@ export function parseArgs(argv) {
     else if (arg === '--reference-url') options.referenceUrl = value()
     else if (arg === '--joinery-url') options.joineryUrl = value()
     else if (arg === '--themes') options.themes = value().split(',')
+    else if (arg === '--workers') options.workers = wholeNumber(arg, value())
+    else if (arg === '--shard') options.shard = parseShard(value())
     else throw new Error(`unknown option ${arg}`)
   }
   for (const theme of options.themes) {
@@ -978,7 +1018,12 @@ export async function parity(options, { log = console.log, root = repoRoot, font
     return 1
   }
   const skipped = selected.filter(entry => entry.skip)
-  const compared = selected.filter(entry => !entry.skip)
+  const all = selected.filter(entry => !entry.skip)
+  const compared = options.shard ? shardOf(all, options.shard) : all
+  if (options.shard) {
+    const { index, count } = options.shard
+    log(`parity: shard ${index} of ${count}: ${compared.length} of ${all.length} examples`)
+  }
   if (!compared.length) {
     const total = requiredIds(inventory).length
     log(
@@ -1016,7 +1061,85 @@ export async function parity(options, { log = console.log, root = repoRoot, font
     const reportDir = resolve(root, options.report ?? REPORT_DIR)
     rmSync(reportDir, { recursive: true, force: true })
     mkdirSync(join(reportDir, 'images'), { recursive: true })
-    const results = []
+    // The workers finish in any order; the report and results.json keep the order of the map.
+    const key = (entry, theme) => `${entry.id} ${theme}`
+    const results = new Map()
+    const compareOne = async (context, theme, entry) => {
+      const urls = pageUrls({
+        referenceUrl,
+        joineryUrl,
+        entry,
+        theme,
+        layout: layoutFor(entry.id, inventory),
+      })
+      const threshold = thresholdFor(entry, theme)
+      const base = {
+        id: entry.id,
+        component: entry.component,
+        example: entry.example,
+        theme,
+        threshold,
+        ...(entry.reason && { reason: entry.reason }),
+        ...(entry.region && { region: entry.region }),
+      }
+      const file = kind => `images/${entry.id}-${theme}-${kind}.png`
+      try {
+        const upstream = await screenshot(context, urls.upstream, {
+          theme,
+          ready: referenceReady,
+          fontsUrl,
+          fonts,
+          region: entry.region,
+          wait: entry.wait,
+        })
+        writeFileSync(join(reportDir, file('upstream')), upstream)
+        const joinery = await screenshot(context, urls.joinery, {
+          theme,
+          ready: joineryReady,
+          fontsUrl,
+          fonts,
+          region: entry.region,
+          wait: entry.wait,
+        })
+        writeFileSync(join(reportDir, file('joinery')), joinery)
+        const comparison = await comparePngs(upstream, joinery)
+        if (comparison.blank) {
+          throw new Error(
+            `neither page shows anything but its background (${comparison.backgrounds.upstream}), so there is nothing to compare`,
+          )
+        }
+        writeFileSync(join(reportDir, file('upstream-box')), comparison.areas.upstream)
+        writeFileSync(join(reportDir, file('joinery-box')), comparison.areas.joinery)
+        writeFileSync(join(reportDir, file('diff')), comparison.diff)
+        const status = passes(comparison.ratio, threshold) ? 'pass' : 'fail'
+        results.set(key(entry, theme), {
+          ...base,
+          status,
+          ratio: comparison.ratio,
+          box: comparison.box,
+          sizes: comparison.sizes,
+          backgrounds: comparison.backgrounds,
+          images: {
+            upstream: file('upstream'),
+            joinery: file('joinery'),
+            upstreamBox: file('upstream-box'),
+            joineryBox: file('joinery-box'),
+            diff: file('diff'),
+          },
+        })
+        log(
+          `  ${status === 'pass' ? 'ok  ' : 'FAIL'} ${entry.id} (${theme}): ${percent(comparison.ratio)} of ${boxSize(comparison.box)}`,
+        )
+      } catch (error) {
+        const images = Object.fromEntries(
+          ['upstream', 'joinery']
+            .filter(kind => existsSync(join(reportDir, file(kind))))
+            .map(kind => [kind, file(kind)]),
+        )
+        results.set(key(entry, theme), { ...base, status: 'error', error: error.message, images })
+        log(`  ERR  ${entry.id} (${theme}): ${error.message}`)
+      }
+    }
     for (const theme of options.themes) {
       const context = await browser.newContext({
         viewport: VIEWPORT,
@@ -1026,94 +1149,26 @@ export async function parity(options, { log = console.log, root = repoRoot, font
         locale: 'en-US',
         timezoneId: 'UTC',
       })
-      for (const entry of compared) {
-        const urls = pageUrls({
-          referenceUrl,
-          joineryUrl,
-          entry,
-          theme,
-          layout: layoutFor(entry.id, inventory),
-        })
-        const threshold = thresholdFor(entry, theme)
-        const base = {
-          id: entry.id,
-          component: entry.component,
-          example: entry.example,
-          theme,
-          threshold,
-          ...(entry.reason && { reason: entry.reason }),
-          ...(entry.region && { region: entry.region }),
-        }
-        const file = kind => `images/${entry.id}-${theme}-${kind}.png`
-        try {
-          const upstream = await screenshot(context, urls.upstream, {
-            theme,
-            ready: referenceReady,
-            fontsUrl,
-            fonts,
-            region: entry.region,
-            wait: entry.wait,
-          })
-          writeFileSync(join(reportDir, file('upstream')), upstream)
-          const joinery = await screenshot(context, urls.joinery, {
-            theme,
-            ready: joineryReady,
-            fontsUrl,
-            fonts,
-            region: entry.region,
-            wait: entry.wait,
-          })
-          writeFileSync(join(reportDir, file('joinery')), joinery)
-          const comparison = await comparePngs(upstream, joinery)
-          if (comparison.blank) {
-            throw new Error(
-              `neither page shows anything but its background (${comparison.backgrounds.upstream}), so there is nothing to compare`,
-            )
-          }
-          writeFileSync(join(reportDir, file('upstream-box')), comparison.areas.upstream)
-          writeFileSync(join(reportDir, file('joinery-box')), comparison.areas.joinery)
-          writeFileSync(join(reportDir, file('diff')), comparison.diff)
-          const status = passes(comparison.ratio, threshold) ? 'pass' : 'fail'
-          results.push({
-            ...base,
-            status,
-            ratio: comparison.ratio,
-            box: comparison.box,
-            sizes: comparison.sizes,
-            backgrounds: comparison.backgrounds,
-            images: {
-              upstream: file('upstream'),
-              joinery: file('joinery'),
-              upstreamBox: file('upstream-box'),
-              joineryBox: file('joinery-box'),
-              diff: file('diff'),
-            },
-          })
-          log(
-            `  ${status === 'pass' ? 'ok  ' : 'FAIL'} ${entry.id} (${theme}): ${percent(comparison.ratio)} of ${boxSize(comparison.box)}`,
-          )
-        } catch (error) {
-          const images = Object.fromEntries(
-            ['upstream', 'joinery']
-              .filter(kind => existsSync(join(reportDir, file(kind))))
-              .map(kind => [kind, file(kind)]),
-          )
-          results.push({ ...base, status: 'error', error: error.message, images })
-          log(`  ERR  ${entry.id} (${theme}): ${error.message}`)
-        }
+      const queue = [...compared]
+      const worker = async () => {
+        while (queue.length) await compareOne(context, theme, queue.shift())
       }
+      await Promise.all(Array.from({ length: options.workers }, worker))
       await context.close()
     }
+    const ordered = options.themes.flatMap(theme =>
+      compared.map(entry => results.get(key(entry, theme))),
+    )
 
     writeFileSync(
       join(reportDir, 'index.html'),
-      renderReport(results, { commit: inventory.commit, skipped, missing }),
+      renderReport(ordered, { commit: inventory.commit, skipped, missing }),
     )
-    const summary = { commit: inventory.commit, results, skipped, missing }
+    const summary = { commit: inventory.commit, results: ordered, skipped, missing }
     writeFileSync(join(reportDir, 'results.json'), `${JSON.stringify(summary, null, 2)}\n`)
-    const failures = results.filter(result => result.status !== 'pass')
+    const failures = ordered.filter(result => result.status !== 'pass')
     log(
-      `parity: ${results.length - failures.length} of ${results.length} comparisons pass` +
+      `parity: ${ordered.length - failures.length} of ${ordered.length} comparisons pass` +
         `${skipped.length ? `, ${skipped.length} skipped` : ''}; report: ${join(reportDir, 'index.html')}`,
     )
     return failures.length ? 1 : code

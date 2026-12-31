@@ -6,6 +6,7 @@ import { dirname, join } from 'node:path'
 import { PNG } from 'pngjs'
 import {
   DEFAULT_THRESHOLD,
+  DEFAULT_WORKERS,
   MAX_WAIT,
   PIXEL_TOLERANCE,
   comparePngs,
@@ -20,6 +21,7 @@ import {
   renderReport,
   requiredIds,
   selectEntries,
+  shardOf,
   staticServer,
   thresholdFor,
   unmapped,
@@ -667,6 +669,7 @@ test('parseArgs', () => {
     requireComplete: false,
     build: true,
     themes: ['light', 'dark'],
+    workers: DEFAULT_WORKERS,
   })
   assert.deepEqual(
     parseArgs(['--require-complete', '--no-build', '--only', 'button', '--themes', 'dark']),
@@ -675,11 +678,57 @@ test('parseArgs', () => {
       build: false,
       only: 'button',
       themes: ['dark'],
+      workers: DEFAULT_WORKERS,
     },
   )
+  assert.equal(parseArgs(['--workers', '3']).workers, 3)
+  assert.deepEqual(parseArgs(['--shard', '2/4']).shard, { index: 2, count: 4 })
+  assert.throws(() => parseArgs(['--workers', '0']), /--workers needs a whole number/)
+  for (const shard of ['0/4', '5/4', '2', '2/', 'a/b', '1/2/3']) {
+    assert.throws(() => parseArgs(['--shard', shard]), /--shard needs/, shard)
+  }
   assert.throws(() => parseArgs(['--themes', 'sepia']), /unknown theme/)
   assert.throws(() => parseArgs(['--only']), /needs a value/)
   assert.throws(() => parseArgs(['--fast']), /unknown option/)
+})
+
+test('shardOf: the parts share no entry, are of equal size, and together are all the entries', () => {
+  const entries = Array.from({ length: 11 }, (_, index) => ({ id: `example-${index}` }))
+  const parts = [1, 2, 3, 4].map(index => shardOf(entries, { index, count: 4 }))
+  assert.deepEqual(
+    parts.map(part => part.length),
+    [3, 3, 3, 2],
+  )
+  assert.deepEqual(
+    new Set(parts.flat().map(entry => entry.id)),
+    new Set(entries.map(entry => entry.id)),
+  )
+  assert.equal(parts.flat().length, entries.length)
+  assert.deepEqual(shardOf(entries, { index: 1, count: 1 }), entries)
+})
+
+test('staticServer lets the browser keep only a file named after its content', async () => {
+  const root = fixture({
+    'app/index.html': '<p>app</p>',
+    'app/assets/main-CrX1r9k4.js': 'x',
+    'app/assets/plain.js': 'x',
+    'app/main-CrX1r9k4.js': 'x',
+  })
+  const server = await staticServer([
+    { prefix: '/', dir: join(root, 'app'), fallback: join(root, 'app/index.html') },
+  ])
+  const cache = async path =>
+    (await fetch(`http://127.0.0.1:${server.address().port}${path}`)).headers.get('cache-control')
+  try {
+    assert.equal(await cache('/assets/main-CrX1r9k4.js'), 'public, max-age=31536000, immutable')
+    assert.equal(await cache('/assets/plain.js'), 'no-store')
+    assert.equal(await cache('/main-CrX1r9k4.js'), 'no-store', 'outside assets')
+    assert.equal(await cache('/parity/button-demo'), 'no-store', 'the page itself')
+    assert.equal(await cache('/assets/gone-CrX1r9k4.js'), 'no-store', 'the fallback page')
+  } finally {
+    server.close()
+    rmSync(root, { recursive: true, force: true })
+  }
 })
 
 test('staticServer serves files, falls back to the app, and stays in its folder', async () => {
