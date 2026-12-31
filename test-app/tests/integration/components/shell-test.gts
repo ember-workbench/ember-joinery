@@ -837,6 +837,7 @@ module('Integration | components | shell | closed in portrait', function (hooks)
       await waitUntil(() => (shell.mirrorMedia?.width ?? 0) > 0, { timeout: 4000 })
       await waitUntil(() => redOf(shell.mirrorMedia!) > 200, { timeout: 4000 })
       // the strip shows the picture of the video
+      await the(redOf(shell.mirrorMedia!) > 200).should.be.true()
     } finally {
       camera.stop()
     }

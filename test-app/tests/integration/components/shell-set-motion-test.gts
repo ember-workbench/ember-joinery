@@ -126,7 +126,10 @@ module('Integration | components | shell | the motion of a rail set', function (
     const state = new State()
     await render(<template><Studio @state={{state}} /></template>)
     const rail = new ShellToolbarHarness()
-    for (const control of rail.setControls('main')) {
+    const controls = rail.setControls('main')
+    // the button, the tabs and the main action
+    await the(controls).should.have.length(3)
+    for (const control of controls) {
       await the(style(control).transitionProperty).should.equal('transform, opacity')
       await the(seconds(style(control).transitionDuration)).should.eql([0.26, 0.26])
       await the(seconds(style(control).transitionDelay)).should.eql([0.06, 0.06])
@@ -161,7 +164,10 @@ module('Integration | components | shell | the motion of a rail set', function (
       await render(<template><Studio @state={{state}} /></template>)
       const rail = new ShellToolbarHarness()
       await the(new AppShellHarness('app').motion).should.equal('reduced')
-      for (const control of [...rail.setControls('main'), ...rail.setControls('modal')]) {
+      const controls = [...rail.setControls('main'), ...rail.setControls('modal')]
+      // a button, a group of tabs and a main action in each set
+      await the(controls).should.have.length(6)
+      for (const control of controls) {
         await the(style(control).transitionProperty).should.equal('opacity')
         await the(seconds(style(control).transitionDuration)).should.eql([0.12])
         await the(scaleOf(control)).should.equal(1)
