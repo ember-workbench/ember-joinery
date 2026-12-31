@@ -33,9 +33,12 @@ import { MessageScrollerProvider } from '@ember-joinery/primitives/message-scrol
 
 The parts are also components of their own (`MessageScrollerRoot`, `MessageScrollerViewport`,
 `MessageScrollerContent`, `MessageScrollerItem`, `MessageScrollerButton`,
-`MessageScrollerVisibility`). `<MessageScrollerConsumer as |s|>` gives what the provider yields
-to a component of yours that does not get it otherwise. The parts find the provider through the
-DOM, so they can go anywhere inside it. The styled parts are the same, with upstream's classes.
+`MessageScrollerVisibility`). In the browser, standalone parts can find the provider through the DOM.
+`<MessageScrollerConsumer as |s|>` gives a nested component access to that provider's API.
+
+For server rendering and hydration, use the yielded parts, such as `<s.Item>`.
+Pass a yielded part to a child component that needs to render it.
+You can also pass `s.state` as `@state` to a standalone part or `MessageScrollerConsumer`.
 
 | Styled component          | Unstyled part                                                           |
 | ------------------------- | ----------------------------------------------------------------------- |

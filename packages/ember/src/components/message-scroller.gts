@@ -18,6 +18,7 @@ import {
   type MessageScrollerItemSignature,
   type MessageScrollerOptions,
   type MessageScrollerRootSignature,
+  type MessageScrollerState,
   type MessageScrollerViewportSignature,
   type MessageScrollerVisibilitySignature,
 } from '@ember-joinery/primitives/message-scroller'
@@ -36,6 +37,7 @@ export { MessageScrollerConsumer, MessageScrollerVisibility }
  */
 export const MessageScroller: TOC<MessageScrollerRootSignature> = <template>
   <MessageScrollerRoot
+    @state={{@state}}
     @as={{@as}}
     @name={{@name}}
     class="jn-message-scroller group/message-scroller"
@@ -51,6 +53,7 @@ export const MessageScroller: TOC<MessageScrollerRootSignature> = <template>
  */
 export const MessageScrollerViewport: TOC<MessageScrollerViewportSignature> = <template>
   <PrimitiveViewport
+    @state={{@state}}
     @as={{@as}}
     @label={{@label}}
     @preserveScrollOnPrepend={{@preserveScrollOnPrepend}}
@@ -63,6 +66,7 @@ export const MessageScrollerViewport: TOC<MessageScrollerViewportSignature> = <t
 /** The transcript: a live region of rows, in a column with the style's gap between them. */
 export const MessageScrollerContent: TOC<MessageScrollerContentSignature> = <template>
   <PrimitiveContent
+    @state={{@state}}
     @as={{@as}}
     @spacerClass={{@spacerClass}}
     class="jn-message-scroller-content"
@@ -78,6 +82,7 @@ export const MessageScrollerContent: TOC<MessageScrollerContentSignature> = <tem
  */
 export const MessageScrollerItem: TOC<MessageScrollerItemSignature> = <template>
   <PrimitiveItem
+    @state={{@state}}
     @as={{@as}}
     @messageId={{@messageId}}
     @scrollAnchor={{@scrollAnchor}}
@@ -89,6 +94,8 @@ export const MessageScrollerItem: TOC<MessageScrollerItemSignature> = <template>
 
 export interface MessageScrollerButtonSignature {
   Args: {
+    /** The owning scroller. The provider binds it on the yielded button. */
+    state?: MessageScrollerState
     /** Which edge it scrolls to. Default `end`. */
     direction?: MessageScrollerDirection
     /** The scroll's behavior. Default `smooth`. */
@@ -128,7 +135,7 @@ const labelOr = (label: string | undefined, fallback: string): string => label ?
  * end again.
  */
 export const MessageScrollerButton: TOC<MessageScrollerButtonSignature> = <template>
-  <MessageScrollerConsumer as |s|>
+  <MessageScrollerConsumer @state={{@state}} as |s|>
     <Button
       @as={{@as}}
       @variant={{if @variant @variant "secondary"}}

@@ -7,7 +7,7 @@ import { createStore } from './store.ts'
 import { isFunction, isString, isUndefined } from '@sindresorhus/is'
 
 /**
- * Each provider's node (its element, or its marker text node) → the key consumers ask for, and
+ * Each provider's node (its element or comment marker) → the key consumers ask for, and
  * how to read its data.
  *
  * The lookup walks the DOM up from a consumer, rather than sending an event down, so reading
@@ -34,7 +34,7 @@ export interface ProvideSignature<Data extends object> {
     /**
      * The provider's own element, around the subtree: a tag (default `div`, with
      * `display: contents`, so it doesn't affect layout), or `false` for none. With `false` the
-     * provider marks its place with an empty text node, which also lets siblings that come
+     * provider marks its place with a comment, which also lets siblings that come
      * after it (not only its descendants) find it.
      */
     element?: keyof HTMLElementTagNameMap | false
@@ -60,7 +60,7 @@ export interface ProvideSignature<Data extends object> {
  */
 export class Provide<Data extends object> extends Component<ProvideSignature<Data>> {
   /** The node consumers find it by; none in a server-side render, which has no `document`. */
-  readonly node: Text | HTMLElement | undefined
+  readonly node: Comment | HTMLElement | undefined
 
   constructor(owner: Owner, args: ProvideSignature<Data>['Args']) {
     super(owner, args)
@@ -70,7 +70,8 @@ export class Provide<Data extends object> extends Component<ProvideSignature<Dat
     }
     if (isUndefined(globalThis.document)) return
     if (element === false) {
-      this.node = document.createTextNode('')
+      // An empty text node disappears when Ember serializes the DOM for hydration.
+      this.node = document.createComment('')
     } else {
       this.node = document.createElement(element || 'div')
       this.node.style.display = 'contents'
@@ -110,7 +111,7 @@ export function provideAt(node: Node, key: object | string, read: () => unknown)
 
 /**
  * The provider of `key` nearest above `start` in the DOM: each node's earlier siblings are
- * checked (a text-node provider sits beside what it provides), then its parent's, up to the
+ * checked (a comment marker sits beside what it provides), then its parent's, up to the
  * document.
  */
 function findProvider(start: Node, key: unknown): (() => unknown) | undefined {

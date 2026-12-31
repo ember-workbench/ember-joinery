@@ -120,7 +120,11 @@ The provider yields its parts, the commands (`s.scrollToMessage`, `s.scrollToEnd
 for example, `s.Root` is upstream's `MessageScroller`. Each part is also an export of its own
 (`MessageScroller`, `MessageScrollerViewport`, `MessageScrollerContent`, `MessageScrollerItem`,
 `MessageScrollerButton`). Use them in a component of yours that renders a row or a control. They
-find the provider above them, as `<MessageScrollerConsumer as |s|>` does for anything else.
+find the provider above them in the browser, as `<MessageScrollerConsumer as |s|>` does.
+
+For server rendering and hydration, use the parts the provider yields.
+Pass a yielded part to a child component that needs to render it.
+You can also pass `s.state` as `@state` to a standalone part or `MessageScrollerConsumer`.
 
 `MessageScroller` fills its parent, so place it inside a height-constrained container.
 
