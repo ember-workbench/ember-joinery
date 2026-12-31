@@ -1,0 +1,143 @@
+/*
+ * Joinery's own: shadcn/ui has no AppLauncher, so nothing here is ported from upstream's style
+ * sheets, and it is the same in every style. It wraps the caller's content, so its elements are
+ * styled by `data-jn-app-launcher-*` attributes, not `data-slot` (base.css resets every
+ * `[data-slot]` and all it holds).
+ */
+:where([data-jn-app-launcher]) {
+  --app-launcher-app-width: 16rem;
+  --app-launcher-icon-size: 2.75rem;
+  --app-launcher-icon-background: var(--muted);
+  --app-launcher-icon-color: var(--foreground);
+  display: grid;
+  gap: 1.5rem;
+}
+
+:where([data-jn-app-launcher-group]) {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+:where([data-jn-app-launcher-heading]) {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+
+/* As many columns as there is room for, and no app wider than the launcher. */
+:where([data-jn-app-launcher-list]) {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--app-launcher-app-width)), 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:where([data-jn-app-launcher-app]) {
+  --jn-app-launcher-inset: 1rem;
+  @apply rounded-xl border border-border bg-card text-card-foreground;
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  min-width: 0;
+  padding: var(--jn-app-launcher-inset);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  overflow-wrap: anywhere;
+  transition: background-color 100ms;
+}
+
+/* The icon is out of the flow, so all the other content is one column beside it. */
+:where([data-jn-app-launcher-app]:has(> [data-jn-app-launcher-icon])) {
+  min-height: calc(var(--app-launcher-icon-size) + 2 * var(--jn-app-launcher-inset));
+  padding-inline-start: calc(var(--app-launcher-icon-size) + 1.875 * var(--jn-app-launcher-inset));
+}
+
+:where([data-jn-app-launcher-icon]) {
+  position: absolute;
+  inset-block-start: var(--jn-app-launcher-inset);
+  inset-inline-start: var(--jn-app-launcher-inset);
+  display: grid;
+  place-items: center;
+  width: var(--app-launcher-icon-size);
+  height: var(--app-launcher-icon-size);
+  overflow: hidden;
+  border-radius: 24%;
+  background: var(--app-launcher-icon-background);
+  color: var(--app-launcher-icon-color);
+}
+
+:where([data-jn-app-launcher-icon] > img) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+:where([data-jn-app-launcher-icon] > svg) {
+  width: 50%;
+  height: 50%;
+}
+
+:where([data-jn-app-launcher-link], [data-jn-app-launcher-title]) {
+  font-weight: 600;
+}
+
+/* A name with nothing under it is in the middle of its icon. */
+:where([data-jn-app-launcher-icon] + [data-jn-app-launcher-link]:last-child),
+:where([data-jn-app-launcher-icon] + [data-jn-app-launcher-title]:last-child) {
+  margin-block-start: calc((var(--app-launcher-icon-size) - 1.25rem) / 2);
+}
+
+:where([data-jn-app-launcher-link]) {
+  color: inherit;
+  outline: none;
+  text-decoration: none;
+}
+
+/* The link covers the app: the app is its containing block. */
+:where([data-jn-app-launcher-link])::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+:where([data-jn-app-launcher-app]:has([data-jn-app-launcher-link]:hover)) {
+  background-color: var(--accent);
+}
+
+/* The ring is around the whole app, as the link is. An outline stays in a forced-colours theme. */
+:where([data-jn-app-launcher-link]:focus-visible)::after {
+  @apply rounded-xl;
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+/* A control of the caller stays above the link. */
+:where([data-jn-app-launcher-app])
+  :where(a, button, input, select, textarea, summary):where(:not([data-jn-app-launcher-link])) {
+  position: relative;
+  z-index: 1;
+}
+
+:where([data-jn-app-launcher-description]) {
+  margin: 0;
+  color: var(--muted-foreground);
+}
+
+/* An app that a person cannot open yet: quiet, with text that keeps its contrast. */
+:where([data-jn-app-launcher-title]) {
+  color: var(--muted-foreground);
+}
+
+:where([data-jn-app-launcher-app]:has(> [data-jn-app-launcher-title]))
+  > :where([data-jn-app-launcher-icon]) {
+  filter: grayscale(1);
+}
