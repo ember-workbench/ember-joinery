@@ -1,6 +1,7 @@
 /* global ScrollBehavior -- a DOM type, which ESLint's browser globals don't list */
 import Component from '@glimmer/component'
 import { registerDestructor } from '@ember/destroyable'
+import { hash } from '@ember/helper'
 import type Owner from '@ember/owner'
 import type { TOC } from '@ember/component/template-only'
 import type { ComponentLike } from '@glint/template'
