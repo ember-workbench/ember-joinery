@@ -467,7 +467,11 @@ CSS selector, such as the chart inside a charts gallery card). An example that c
 of its own (`progress-demo`'s bar moves half a second after it renders) gets a `wait` in the
 map, which holds both screenshots back past it. Both pages showing nothing but
 the background is an error. The report, with the compared areas and their diff side by side, is
-written to `parity-report/index.html` (CI uploads it from `parity.yml`).
+written to `parity-report/index.html` (CI uploads it from `parity.yml`, one for each part).
+
+Several comparisons run at once: one for each core, to 4, or as many as `--workers` says. CI
+compares the examples in 4 parts on 4 runners, each with `--shard 1/4` and so on. To change the number
+of parts, change `matrix.shard` and both uses of 4 in `parity.yml`.
 
 `parity/map/<component>.json`, one file per docs page, maps upstream example ids to Joinery
 examples (the format is in `parity/map/README.md`). With `--require-complete`, an upstream example

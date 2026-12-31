@@ -19,9 +19,41 @@ permissions:
   contents: read
 
 jobs:
-  parity:
-    name: screenshots against shadcn/ui
+  # What was generated from upstream is current, and the comparison itself works.
+  checks:
+    name: parity checks
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # The upstream sources at the commits in upstream.json, and checks that what was generated
+      # from them is current.
+      - run: node scripts/upstream.mjs fetch
+      - run: node scripts/upstream.mjs inventory --check
+      - run: node scripts/port-styles.mjs --check
+      # The Chromium build that matches playwright-core's version, and its system libraries.
+      - run: pnpm exec playwright-core install --with-deps chromium
+      # The comparison itself, run on two fixture sites in that Chromium (ci.yml runs it too, in
+      # whichever Chrome the runner has); here a missing browser fails instead of skipping.
+      - run: node --test scripts/parity-browser.test.mjs
+        env:
+          PARITY_REQUIRE_BROWSER: '1'
+
+  # The examples in equal parts, each on its own runner. scripts/parity.test.mjs checks that the
+  # parts together are all the examples.
+  compare:
+    name: screenshots (${{ matrix.shard }} of 4)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The "of 4" in the name and in the parity step is the number of parts here.
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -33,27 +65,31 @@ jobs:
             pnpm-lock.yaml
             parity/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
-      # The upstream sources at the commits in upstream.json, and checks that what was generated
-      # from them is current.
       - run: node scripts/upstream.mjs fetch
-      - run: node scripts/upstream.mjs inventory --check
-      - run: node scripts/port-styles.mjs --check
       # The reference app is its own workspace, installed only here.
       - run: pnpm --dir parity install --frozen-lockfile
-      # The Chromium build that matches playwright-core's version, and its system libraries.
       - run: pnpm exec playwright-core install --with-deps chromium
-      # The comparison itself, run on two fixture sites in that Chromium (ci.yml runs it too, in
-      # whichever Chrome the runner has); here a missing browser fails instead of skipping.
-      - run: node --test scripts/parity-browser.test.mjs
-        env:
-          PARITY_REQUIRE_BROWSER: '1'
       - run: pnpm build
       - run: pnpm guide:build
-      - run: pnpm parity --require-complete
+      - run: pnpm parity --require-complete --shard ${{ matrix.shard }}/4
       - name: Upload the report
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: parity-report
+          name: parity-report-${{ matrix.shard }}
           path: parity-report/
           if-no-files-found: ignore
+
+  # One result for all of the above, under the name the single job had. A part that failed, or was
+  # skipped or cancelled, fails it.
+  parity:
+    name: screenshots against shadcn/ui
+    needs: [checks, compare]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every part passed
+        run: test "$CHECKS $COMPARE" = 'success success'
+        env:
+          CHECKS: ${{ needs.checks.result }}
+          COMPARE: ${{ needs.compare.result }}

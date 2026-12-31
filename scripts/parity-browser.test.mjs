@@ -214,6 +214,38 @@ test(
   },
 )
 
+test(
+  'the results keep the order of the map, whichever worker ends first, and the shards add up',
+  { skip, timeout: 120_000 },
+  async () => {
+    const map = {
+      // The first is slow, so with two workers the second ends before it.
+      'button-demo': { example: 'same', wait: 1500 },
+      'button-outline': 'same',
+      'button-secondary': 'same',
+    }
+    const keys = ({ results }) => results.map(({ id, theme }) => `${id} ${theme}`)
+    const whole = await run(['--workers', '2'], { map })
+    assert.equal(whole.code, 0)
+    const order = line => whole.logs.findIndex(log => log.startsWith(`  ok   ${line}`))
+    assert.ok(order('button-outline (light)') < order('button-demo (light)'), 'they ran together')
+    assert.deepEqual(keys(whole), [
+      'button-demo light',
+      'button-outline light',
+      'button-secondary light',
+      'button-demo dark',
+      'button-outline dark',
+      'button-secondary dark',
+    ])
+
+    const first = await run(['--shard', '1/2'], { map })
+    const second = await run(['--shard', '2/2'], { map })
+    assert.ok(first.logs.includes('parity: shard 1 of 2: 2 of 3 examples'))
+    assert.ok(second.logs.includes('parity: shard 2 of 2: 1 of 3 examples'))
+    assert.deepEqual([...keys(first), ...keys(second)].sort(), keys(whole).sort())
+  },
+)
+
 test('--only compares just what it names', { skip, timeout: 60_000 }, async () => {
   const map = { 'button-demo': 'same', 'button-outline': 'no-border' }
   const { code, results } = await run(['--only', 'button-demo', '--themes', 'dark'], { map })
