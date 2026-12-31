@@ -33,6 +33,9 @@ pnpm test:examples                 # vite-basic, classic, tailwind, formwright, 
 pnpm parity                        # screenshot comparison with shadcn/ui (see "Parity")
 ```
 
+CI runs the guide's tests in 3 parts, each on its own runner. To run one part, set
+`GUIDE_TEST_PART=1-3`. `pnpm test` runs the test app's suite in two pages at once.
+
 CI also runs the suite on the previous LTS (6.12) by overriding `ember-source` for the whole
 workspace. To do that locally, add `ember-source: ~6.12.0` directly under the top-level
 `overrides:` key in `pnpm-workspace.yaml` (where CI's `sed` puts it), then run

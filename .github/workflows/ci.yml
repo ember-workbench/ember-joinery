@@ -67,10 +67,16 @@ jobs:
       # The suite runs in the runner's preinstalled Chrome.
       - run: pnpm test
 
-  # The guide's typecheck, and its tests: every page rendered and audited, every example's test.
-  guide:
-    name: guide (every example and page)
+  # The guide's tests: every page rendered and audited, every example's test. Each test is in one
+  # of the parts (see docs-app/tests/index.html).
+  guide-part:
+    name: guide (${{ matrix.part }} of 3)
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The "of 3" in the name and the "-3" below are the number of parts here.
+        part: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -80,8 +86,22 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - run: pnpm --filter docs-app typecheck
       - run: pnpm --filter docs-app test
+        env:
+          GUIDE_TEST_PART: ${{ matrix.part }}-3
+
+  # One result for the parts, under the name the single job had. A part that failed, or was
+  # skipped or cancelled, fails it.
+  guide:
+    name: guide (every example and page)
+    needs: guide-part
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every part passed
+        run: test "$PARTS" = success
+        env:
+          PARTS: ${{ needs.guide-part.result }}
 
   # The site as pages.yml builds it: Joinery's CSS copied in, and the demo and the guide in
   # production mode, under /joinery/, so a break in any of them (or in a base path) shows

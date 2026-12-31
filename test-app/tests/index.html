@@ -38,6 +38,18 @@
     </script>
 
     <script type="module">
+      import * as QUnit from 'qunit'
+
+      // `?part=2-3` runs the second of three parts of the tests (testem.cjs adds it). QUnit makes a
+      // test's id from its module and its name, so each test is in one part, and always the same one.
+      // A part that is not a number has no tests, which QUnit reports as a failure. QUnit reads the
+      // filter as each test is defined, so it is set here, in a script before the test files.
+      const part = new URLSearchParams(location.search).get('part')?.split('-').map(Number)
+      if (part)
+        QUnit.config.testFilter = ({ testId }) => parseInt(testId, 16) % part[1] === part[0] - 1
+    </script>
+
+    <script type="module">
       import { start } from './test-helper'
       import.meta.glob('./**/*.{js,ts,gjs,gts}', { eager: true })
       start()
