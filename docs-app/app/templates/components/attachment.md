@@ -165,7 +165,7 @@ it does.
   @as="a"
   href={{this.url}}
   target="_blank"
-  rel="noreferrer"
+  rel="noopener noreferrer"
   aria-label="Open workspace.png"
 />
 ```

@@ -226,7 +226,7 @@ module('Integration | primitives | collapsible', function (hooks) {
         <button id="before" type="button" data-test-before>Before</button>
         <Collapsible as |c|>
           <c.Trigger>Details</c.Trigger>
-          <c.Content><a href="#more" data-test-more>More</a></c.Content>
+          <c.Content><a href="#more" data-test-more>More details</a></c.Content>
         </Collapsible>
       </template>,
     )

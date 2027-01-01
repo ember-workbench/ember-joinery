@@ -147,6 +147,7 @@ export default class ChartAreaInteractive extends Component {
     })
 
   <template>
+    {{! eslint-disable-next-line ember/template-no-unused-block-params -- The modifier of the Card uses it. }}
     <UseSidebar as |sidebar|>
       {{#let this.timeRange as |timeRange|}}
         <Card class="@container/card" {{this.followMobile sidebar.isMobile}} as |c|>

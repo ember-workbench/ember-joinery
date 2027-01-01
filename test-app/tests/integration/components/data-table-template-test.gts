@@ -221,6 +221,7 @@ module('Integration | components | data-table | template form', function (hooks)
         <DataTable @data={{FIVE}} @name="payments" as |t|>
           <t.Column @id="email" @label="Email" />
           {{#if state.twice}}
+            {{! eslint-disable-next-line ember/template-no-duplicate-id -- The test is about two columns with one id. }}
             <t.Column @id="email" @label="Email again" />
           {{/if}}
         </DataTable>
@@ -466,6 +467,7 @@ module('Integration | components | data-table | template form', function (hooks)
         </DataTable>
         <DataTable @data={{NONE}} @name="custom">
           <:columns as |t|>
+            {{! eslint-disable-next-line ember/template-no-duplicate-id -- It is the id of a column in another table. }}
             <t.Column @id="email" @label="Email" />
             <t.Column @id="amount" @label="Amount" />
           </:columns>

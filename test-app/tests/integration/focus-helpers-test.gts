@@ -22,6 +22,7 @@ module('Integration | test-support | focus', function (hooks) {
         <button id="a" type="button">A</button>
         <button id="skipped" type="button" tabindex="-1">Skipped</button>
         <button id="disabled" type="button" disabled>Disabled</button>
+        {{! eslint-disable-next-line ember/template-link-href-attributes -- The test is about a link that takes no focus. }}
         <a id="no-href">Not a link</a>
         <a id="link" href="#here">Link</a>
         <div hidden><button id="hidden" type="button">x</button></div>

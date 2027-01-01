@@ -480,6 +480,7 @@ export class Toaster extends Component<ToasterSignature> implements ToastHost {
               {{on "mousemove" this.onMouseMove}}
               {{on "mouseleave" this.onMouseLeave}}
               {{on "dragend" this.onDragEnd}}
+              {{! eslint-disable-next-line ember/template-no-pointer-down-event-binding -- A drag starts when the pointer goes down. }}
               {{on "pointerdown" this.onPointerDown}}
               {{on "pointerup" this.onPointerUp}}
               ...attributes

@@ -158,6 +158,7 @@ const Pane: TOC<InspectorPaneSignature> = <template>
         aria-valuemax={{@inspector.maxWidth}}
         data-jn-inspector-separator
         {{on "keydown" @inspector.onSeparatorKeyDown}}
+        {{! eslint-disable-next-line ember/template-no-pointer-down-event-binding -- A drag starts when the pointer goes down. }}
         {{on "pointerdown" @inspector.onSeparatorPointerDown}}
       ></div>
     {{/if}}

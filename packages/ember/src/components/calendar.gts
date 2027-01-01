@@ -137,6 +137,7 @@ export default class Calendar extends Component<CalendarSignature> {
             <div class="rdp-month_caption">
               <Caption @calendar={{this}} @month={{month}} />
             </div>
+            {{! eslint-disable-next-line ember/template-no-redundant-role, ember/template-table-groups -- A grid is not a table. Weekdays has the thead. }}
             <table
               role="grid"
               aria-multiselectable={{bool this.state.isMultiselectable}}
@@ -319,13 +320,16 @@ const WeekRow: TOC<WeekRowSignature> = <template>
       <td
         aria-label={{@week.numberLabel}}
         class="rdp-week_number"
+        {{! eslint-disable-next-line ember/template-require-context-role -- The table is the grid. }}
         role="rowheader"
         data-test-jn-part="week-number"
       ><div class="jn-calendar-week-number">{{@week.numberText}}</div></td>
     {{/if}}
     {{#each @week.days key="key" as |day|}}
+      {{! eslint-disable-next-line ember/template-no-redundant-role -- The cell names its role, as in React DayPicker. }}
       <td
         class="group/day {{day.className}}"
+        {{! eslint-disable-next-line ember/template-require-context-role -- The <tr> is the row. }}
         role="gridcell"
         aria-selected={{flag day.modifiers.selected}}
         aria-label={{day.cellLabel}}
@@ -341,6 +345,7 @@ const WeekRow: TOC<WeekRowSignature> = <template>
         data-test-jn-value={{day.iso}}
       >
         {{#if day.isButton}}
+          {{! eslint-disable-next-line ember/template-no-nested-interactive -- The button of a day is in a gridcell, as in the ARIA grid pattern. }}
           <button
             type="button"
             class="jn-button group/button jn-button-variant-ghost jn-button-size-icon jn-calendar-day-button rdp-day rdp-day_button"
@@ -348,6 +353,7 @@ const WeekRow: TOC<WeekRowSignature> = <template>
             data-variant="ghost"
             data-size="icon"
             disabled={{day.modifiers.disabled}}
+            {{! eslint-disable-next-line ember/template-no-positive-tabindex -- It is 0 or -1. }}
             tabindex={{day.tabIndex}}
             aria-label={{day.buttonLabel}}
             data-day={{day.localeDate}}

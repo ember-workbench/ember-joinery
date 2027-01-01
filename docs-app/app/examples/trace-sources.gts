@@ -30,7 +30,7 @@ const sources = [
       <c.Content>
         <Trace>
           {{#each sources as |source|}}
-            <a href={{source.href}} target="_blank" rel="noreferrer">
+            <a href={{source.href}} target="_blank" rel="noopener noreferrer">
               <TraceLine as |l|>
                 <l.Icon>
                   <Icon @icon={{Globe}} />

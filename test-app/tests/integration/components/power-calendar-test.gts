@@ -329,7 +329,7 @@ module('Integration | components | power-calendar', function (hooks) {
           @name="due"
           @defaultCenter={{MARCH_1}}
           @minDate="2026-03-03"
-          @maxDate={{(newDate 2026 4 20)}}
+          @maxDate={{newDate 2026 4 20}}
           @disabledDates={{weekend}}
         />
       </template>,

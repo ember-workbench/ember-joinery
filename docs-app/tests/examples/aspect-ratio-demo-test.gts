@@ -15,7 +15,7 @@ module('Example | aspect-ratio-demo', function (hooks) {
     await photo.read('width').should.equal(384)
     // 384 × 9 / 16
     await photo.read('height').should.equal(216)
-    await photo.attributeOf('image', 'alt').should.equal('Photo')
+    await photo.attributeOf('image', 'alt').should.equal('A gray gradient')
     // the image fills it
     await photo.styleOf('image', 'width').should.equal('384px')
     await photo.styleOf('image', 'height').should.equal('216px')

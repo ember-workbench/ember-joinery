@@ -26,9 +26,13 @@
       "min": 95,
       "margin": 1,
       "packages": {
-        "packages/auth": 85,
         "docs-app": 92,
         "parity": 86
+      }
+    },
+    "standard": {
+      "skip": {
+        "ember-template-lint": "eslint-plugin-ember has the same rules. eslint.config.js turns them on with its template-lint-migration config."
       }
     }
   }

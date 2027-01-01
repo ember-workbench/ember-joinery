@@ -198,6 +198,7 @@ const TargetCell: TOC<CellComponentSignature<Features, Section>> = <template>
 </template>
 
 const LimitCell: TOC<CellComponentSignature<Features, Section>> = <template>
+  {{! eslint-disable-next-line ember/template-no-duplicate-landmark-elements -- Each form is in a cell of its own, and has no name. }}
   <form {{on "submit" (fn save @row.original.header)}}>
     <Label for={{fieldId @row.original.id "limit"}} class="sr-only">
       Limit

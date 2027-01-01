@@ -20,7 +20,13 @@ const Links = <template>
     <a href="/foo" data-test-jn-part="link" data-test-jn-value="foo">Foo</a>
     <a href="/foo/bar" data-test-jn-part="link" data-test-jn-value="foo-bar">Foo bar</a>
     <a href="/bar" data-test-jn-part="link" data-test-jn-value="bar">Bar</a>
-    <a href="/bar" target="_blank" data-test-jn-part="link" data-test-jn-value="new-tab">
+    <a
+      href="/bar"
+      target="_blank"
+      rel="noopener noreferrer"
+      data-test-jn-part="link"
+      data-test-jn-value="new-tab"
+    >
       Bar in a new tab
     </a>
     <a href="/bar" download data-test-jn-part="link" data-test-jn-value="download">

@@ -145,6 +145,7 @@ export default class ChartPieInteractive extends Component {
       </card.Header>
       <card.Content class="flex flex-1 justify-center pb-0">
         <ChartContainer
+          {{! eslint-disable-next-line ember/template-no-duplicate-id -- The style and the chart have one id, so the style finds the chart. }}
           @id={{id}}
           @config={{chartConfig}}
           class="mx-auto aspect-square w-full max-w-[300px]"

@@ -284,6 +284,7 @@ export default class NavigationStack extends Component<NavigationStackSignature>
       data-test-jn-name={{@name}}
       ...attributes
       {{this.setup}}
+      {{! eslint-disable-next-line ember/template-no-pointer-down-event-binding -- A drag starts when the pointer goes down. }}
       {{on "pointerdown" this.swipeStart}}
       {{on "pointermove" this.swipeMove}}
       {{on "pointerup" this.swipeEnd}}

@@ -827,6 +827,7 @@ export default class SplitView extends Component<SplitViewSignature> {
       {{#if this.toolbar.renders}}<ShellToolbarRail @host={{this.toolbar}} />{{/if}}
       {{#if (isOverlaid this.sidebarLayout)}}
         {{! A click away closes the sidebar. The keyboard has Escape and the toggle. }}
+        {{! eslint-disable-next-line ember/template-no-invalid-interactive -- The keyboard has Escape and the toggle. }}
         <div data-jn-split-view-backdrop aria-hidden="true" {{on "click" this.toggleSidebar}}></div>
       {{/if}}
     </div>

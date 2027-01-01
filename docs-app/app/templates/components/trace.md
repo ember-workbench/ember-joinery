@@ -190,7 +190,7 @@ hidden "(opens in a new tab)".
 <Example @name="trace-link" @title="Link" />
 
 ```gts
-<a href="https://docs.astro.build" target="_blank" rel="noreferrer">
+<a href="https://docs.astro.build" target="_blank" rel="noopener noreferrer">
   <TraceLine as |l|>
     <l.Title>
       Install Astro

@@ -709,6 +709,7 @@ export class ToastItem extends Component<ToastItemSignature> {
       }}
       {{this.watchDelete this.toast.delete}}
       {{this.timerSync this.paused this.toast this.duration}}
+      {{! eslint-disable-next-line ember/template-no-pointer-down-event-binding -- A drag starts when the pointer goes down. }}
       {{on "pointerdown" this.onPointerDown}}
       {{on "pointerup" this.onPointerUp}}
       {{on "pointermove" this.onPointerMove}}

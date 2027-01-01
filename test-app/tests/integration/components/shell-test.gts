@@ -215,7 +215,6 @@ const Viewfinder: TOC<ViewfinderSignature> = <template>
     >
       <p>Step 1</p>
       {{#if @state.modal}}
-        {{! template-lint-disable require-media-caption }}
         <video
           class="viewfinder-video"
           muted
@@ -938,7 +937,6 @@ module('Integration | components | shell | closed in portrait', function (hooks)
     const list = (count: number) => Array.from({ length: count }, (_, index) => index + 1)
     await render(
       <template>
-        {{! template-lint-disable no-forbidden-elements }}
         <style>
           #only-desktop {
             display: none;
@@ -992,7 +990,6 @@ module('Integration | components | shell | closed in portrait', function (hooks)
           as |shell|
         >
           <shell.Main>
-            {{! template-lint-disable require-media-caption }}
             <video
               id="camera"
               muted

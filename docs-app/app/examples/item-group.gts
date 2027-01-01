@@ -28,6 +28,7 @@ const initial = (name: string) => name.charAt(0)
   }}
   <ItemGroup class="max-w-sm">
     {{#each people as |person|}}
+      {{! eslint-disable-next-line ember/template-require-context-role -- ItemGroup is the list. }}
       <Item @variant="outline" role="listitem" as |i|>
         <i.Media>
           <Avatar as |a|>

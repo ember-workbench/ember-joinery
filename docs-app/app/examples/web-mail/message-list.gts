@@ -95,6 +95,7 @@ export default class MessageList extends Component<MessageListSignature> {
           <li
             role="option"
             aria-selected={{bool (this.isSelected message)}}
+            {{! eslint-disable-next-line ember/template-no-positive-tabindex -- It is 0 or -1. }}
             tabindex={{this.tabindex message}}
             data-message={{message.id}}
             class="flex cursor-default flex-col gap-0.5 border-b border-border px-3 py-2 text-sm outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-selected:bg-accent"

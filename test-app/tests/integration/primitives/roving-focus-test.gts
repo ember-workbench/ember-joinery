@@ -1,3 +1,4 @@
+/* eslint-disable ember/template-no-nested-interactive -- A toolbar holds controls. */
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
 import { render, settled, triggerKeyEvent } from '@ember/test-helpers'

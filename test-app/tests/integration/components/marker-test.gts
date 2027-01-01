@@ -344,6 +344,7 @@ module('Integration | components | marker', function (hooks) {
       <template>
         {{! A div without a role can't be named, so an icon-only marker takes one that can. }}
         <Marker role="img" aria-label="Synced" @name="synced" as |m|>
+          {{! eslint-disable-next-line ember/template-require-presentational-children -- The icon is the picture. }}
           <m.Icon><Icon @icon={{BookOpenCheck}} /></m.Icon>
         </Marker>
         <Marker @name="plain" as |m|><m.Content>Plain</m.Content></Marker>

@@ -1,3 +1,4 @@
+/* eslint-disable ember/template-no-pointer-down-event-binding, ember/template-no-invalid-interactive, ember/template-no-nested-interactive, ember/template-require-input-label -- The tests record each press. Label is a <label>. */
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
 import { render } from '@ember/test-helpers'

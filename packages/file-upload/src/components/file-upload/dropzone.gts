@@ -129,6 +129,7 @@ export default class FileUploadDropzone extends Component<FileUploadDropzoneSign
       as |dropzone|
     >
       <label class="jn-file-upload-dropzone-label" data-slot="file-upload-dropzone-label">
+        {{! eslint-disable-next-line ember/template-require-input-label -- The label of the field replaces the text of the drop zone. }}
         <input
           id={{@upload.inputId}}
           class="jn-file-upload-input"

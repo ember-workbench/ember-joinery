@@ -1,3 +1,4 @@
+/* eslint-disable ember/template-no-forbidden-elements -- InHead puts a <meta> in the <head>. */
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
 import { render, settled } from '@ember/test-helpers'

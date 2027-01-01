@@ -42,6 +42,7 @@ ${entries
 
   <template>
     {{#if this.css}}
+      {{! eslint-disable-next-line ember/template-no-forbidden-elements -- The colors come from @config, so no style sheet can have them. }}
       <style>
         {{this.css}}
       </style>

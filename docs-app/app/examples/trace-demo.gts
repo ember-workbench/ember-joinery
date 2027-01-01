@@ -172,7 +172,7 @@ const SourcesRow: TOC<{ Args: { sources: SourceUrlPart[]; running: boolean } }> 
     <c.Content>
       <Trace>
         {{#each @sources key="url" as |source|}}
-          <a href={{source.url}} target="_blank" rel="noreferrer">
+          <a href={{source.url}} target="_blank" rel="noopener noreferrer">
             <TraceLine as |l|>
               <l.Icon>
                 <Icon @icon={{Globe}} />

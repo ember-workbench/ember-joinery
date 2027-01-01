@@ -149,6 +149,7 @@ export default class ChartLineInteractive extends Component {
         <div class="flex">
           {{#each this.keys as |key|}}
             <button
+              type="button"
               data-active={{this.isActive key}}
               class="flex flex-1 flex-col justify-center gap-1 border-t px-6 py-4 text-left even:border-l data-[active=true]:bg-muted/50 sm:border-t-0 sm:border-l sm:px-8 sm:py-6"
               {{on "click" (fn this.setActiveChart key)}}

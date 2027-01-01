@@ -1,4 +1,5 @@
 import { AspectRatio } from '@ember-joinery/ember'
+import { htmlSafe } from '@ember/template'
 import { createStoryProps } from '@jig-ts/ember'
 
 const ratios: Record<string, number> = {
@@ -8,6 +9,7 @@ const ratios: Record<string, number> = {
   '9 / 16': 9 / 16,
 }
 const toRatio = (key: string): number => ratios[key] ?? 1
+const widthOf = (width: number) => htmlSafe(`width: ${width}px;`)
 
 export const story = {
   name: 'Joinery/Aspect Ratio',
@@ -23,7 +25,7 @@ export const story = {
 }
 
 export const template = <template>
-  <div style="width: {{story.props.width}}px;">
+  <div style={{widthOf story.props.width}}>
     <AspectRatio @ratio={{toRatio story.props.ratio}}>
       <div
         role="img"

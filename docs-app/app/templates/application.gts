@@ -113,6 +113,7 @@ export default class ApplicationTemplate extends Component {
         {{! Capturing, so the look is taken before the example's own handlers run. }}
         <main
           class="guide-main"
+          {{! eslint-disable-next-line ember/template-no-pointer-down-event-binding -- It reads the look of a preview, and does no action. }}
           {{on "pointerdown" this.followPreview capture=true}}
           {{on "focusin" this.followPreview capture=true}}
         >

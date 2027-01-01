@@ -892,6 +892,7 @@ class SelectScrollButton extends Component<SelectScrollButtonSignature> {
         ...attributes
         {{noShrink}}
         {{this.shown}}
+        {{! eslint-disable-next-line ember/template-no-pointer-down-event-binding -- The list scrolls while the pointer is down. }}
         {{on "pointerdown" this.start}}
         {{on "pointermove" this.onPointerMove}}
         {{on "pointerleave" this.stop}}
@@ -1635,6 +1636,7 @@ export class Select extends Component<SelectSignature> {
         )
       }}
       {{#if this.isFormControl}}
+        {{! eslint-disable-next-line ember/template-require-input-label -- Only the form reads it. The trigger has the name. }}
         <select
           aria-hidden="true"
           tabindex="-1"

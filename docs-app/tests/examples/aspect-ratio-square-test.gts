@@ -14,7 +14,7 @@ module('Example | aspect-ratio-square', function (hooks) {
     const photo = new PhotoFrame()
     await the([photo.width, photo.height]).should.eql([192, 192])
     await photo.read('ratio').should.equal(1)
-    await photo.attributeOf('image', 'alt').should.equal('Photo')
+    await photo.attributeOf('image', 'alt').should.equal('A gray gradient')
     await a11yAudit()
   })
 })

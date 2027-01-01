@@ -212,7 +212,7 @@ module('Integration | components | trace', function (hooks) {
               <l.Icon><Icon @icon={{ChevronRight}} /></l.Icon>
             </TraceLine>
           </a>
-          <a href="https://docs.astro.build" target="_blank" rel="noreferrer">
+          <a href="https://docs.astro.build" target="_blank" rel="noopener noreferrer">
             <TraceLine @name="astro" as |l|>
               <l.Title>
                 Install Astro

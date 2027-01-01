@@ -75,6 +75,7 @@ module('Integration | i18n | ember', function (hooks) {
               <p.Item><p.Previous href="#1" /></p.Item>
               <p.Item><p.Ellipsis /></p.Item>
               <p.Item><p.Next href="#3" /></p.Item>
+              {{! eslint-disable-next-line ember/template-no-invalid-link-text -- The modifier gives the link its name. }}
               <p.Item><a href="#2" {{p.previous}}></a></p.Item>
             </p.Content>
           </Pagination>

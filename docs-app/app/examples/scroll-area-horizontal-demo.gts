@@ -27,6 +27,7 @@ export const works: Artwork[] = [
       {{#each works as |artwork|}}
         <figure class="shrink-0">
           <div class="overflow-hidden rounded-md">
+            {{! eslint-disable-next-line ember/template-require-valid-alt-text -- The alt is the one of shadcn/ui. }}
             <img
               src={{artwork.art}}
               alt="Photo by {{artwork.artist}}"

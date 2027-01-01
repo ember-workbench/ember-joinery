@@ -53,6 +53,7 @@ const CommandInput: TOC<CommandInputSignature> = <template>
       role="group"
     >
       <@base class="jn-command-input" data-slot="command-input" ...attributes />
+      {{! eslint-disable-next-line ember/template-no-invalid-interactive -- A click moves the focus to the input, as on its label. }}
       <div
         class="jn-input-group-addon jn-input-group-addon-align-inline-start"
         role="group"

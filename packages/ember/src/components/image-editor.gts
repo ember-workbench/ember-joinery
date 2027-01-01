@@ -847,6 +847,7 @@ export default class ImageEditor extends Component<ImageEditorSignature> {
   }
 
   <template>
+    {{! eslint-disable-next-line ember/template-no-invalid-interactive -- The keys are the shortcuts of the controls in the region. }}
     <div
       id={{this.id}}
       class="jn-image-editor"
@@ -1118,6 +1119,7 @@ const EditorView: TOC<PartSignature> = <template>
         {{elementRef @editor.registerStage}}
         {{sizeImageStage @editor.size.width @editor.size.height pz.state.zoom}}
         {{afterRenderOf pz.fit @editor.fitKey}}
+        {{! eslint-disable-next-line ember/template-no-pointer-down-event-binding -- A drag starts when the pointer goes down. }}
         {{on "pointerdown" @editor.pointerDown}}
         {{on "pointermove" @editor.pointerMove}}
         {{on "pointerup" @editor.pointerUp}}

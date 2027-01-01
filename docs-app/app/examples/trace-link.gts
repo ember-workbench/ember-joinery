@@ -14,7 +14,11 @@ import { Icon, Trace, TraceLine } from '@ember-joinery/ember'
         </l.Icon>
       </TraceLine>
     </a>
-    <a href="https://docs.astro.build/en/install-and-setup/" target="_blank" rel="noreferrer">
+    <a
+      href="https://docs.astro.build/en/install-and-setup/"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
       <TraceLine as |l|>
         <l.Icon>
           <Icon @icon={{Globe}} />

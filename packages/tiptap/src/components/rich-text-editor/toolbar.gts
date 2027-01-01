@@ -142,6 +142,7 @@ class Tool extends Component<ToolSignature> {
             {{t.trigger}}
             {{pinToggle pressed=pressed tooltip=t.state}}
             {{@toolbar.roving.item tabStopId=@name focusable=(not @toolbar.args.disabled)}}
+            {{! eslint-disable-next-line ember/template-no-pointer-down-event-binding -- A press must not take the focus from the text. }}
             {{on "mousedown" @toolbar.keepSelection}}
             {{on "click" this.press}}
           >
@@ -160,6 +161,7 @@ class Tool extends Component<ToolSignature> {
           ...attributes
           {{t.trigger}}
           {{@toolbar.roving.item tabStopId=@name focusable=(not @toolbar.args.disabled)}}
+          {{! eslint-disable-next-line ember/template-no-pointer-down-event-binding -- A press must not take the focus from the text. }}
           {{on "mousedown" @toolbar.keepSelection}}
           {{on "click" this.press}}
         >

@@ -204,6 +204,7 @@ class QuestionnaireChoice extends Component<QuestionnaireChoiceSignature> {
       ...attributes
       {{this.choice.choice}}
     >
+      {{! eslint-disable-next-line ember/template-require-input-label -- The <label> is the As around it. }}
       <input
         class="jn-questionnaire-choice-input"
         data-slot="questionnaire-choice-input"
