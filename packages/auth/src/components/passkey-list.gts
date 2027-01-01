@@ -167,13 +167,7 @@ const ListAlerts: TOC<PartSignature> = <template>
 
 /** A passkey: its name, when it was added and used, and the button that removes it. */
 const PasskeyItem: TOC<PasskeyItemSignature> = <template>
-  <Item
-    @variant="outline"
-    @size="sm"
-    role="listitem"
-    data-test-jn-part="passkey"
-    as |i|
-  >
+  <Item @variant="outline" @size="sm" role="listitem" data-test-jn-part="passkey" as |i|>
     <i.Content>
       <i.Title>
         {{@passkey.name}}
