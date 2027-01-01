@@ -382,14 +382,17 @@ export default class RichTextEditor extends Component<RichTextEditorSignature> {
           @focusDocument={{this.focusDocument}}
         />
       {{/if}}
+      {{! eslint-disable-next-line ember/template-no-invalid-interactive -- A press on the padding moves the focus to the text. }}
       <div
         class="jn-rich-text-editor-content jn-textarea jn-input-group-textarea"
         data-slot="rich-text-editor-content"
+        {{! eslint-disable-next-line ember/template-no-pointer-down-event-binding -- The press puts the caret in the text. }}
         {{on "mousedown" this.focusFromPadding}}
       >
         <div
           id={{this.contentId}}
           class="jn-rich-text-editor-document"
+          role="textbox"
           aria-multiline="true"
           aria-label={{@label}}
           aria-labelledby={{@labelledBy}}

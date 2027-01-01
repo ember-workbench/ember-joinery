@@ -682,6 +682,7 @@ export interface SidebarRailSignature {
  */
 const SidebarRail: TOC<SidebarRailSignature> = <template>
   <button
+    type="button"
     class="jn-sidebar-rail"
     data-sidebar="rail"
     data-slot="sidebar-rail"

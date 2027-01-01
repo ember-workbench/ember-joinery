@@ -334,6 +334,31 @@ module('Integration | components | sidebar', function (hooks) {
     await a11yAudit()
   })
 
+  test('the rail in a form opens and closes the sidebar, and does not send the form', async function () {
+    const sent: string[] = []
+    const send = (event: SubmitEvent) => {
+      event.preventDefault()
+      sent.push('sent')
+    }
+    await render(
+      <template>
+        <form aria-label="Settings" {{on "submit" send}}>
+          <SidebarProvider as |sidebar|>
+            <sidebar.Sidebar @collapsible="icon">
+              <sidebar.Content>Content</sidebar.Content>
+              <sidebar.Rail />
+            </sidebar.Sidebar>
+          </SidebarProvider>
+        </form>
+      </template>,
+    )
+    const sidebar = new Sidebar()
+    await sidebar.toggleWithRail()
+    await sidebar.read('isOpen').should.be.false()
+    await the(sent).should.eql([])
+    await a11yAudit()
+  })
+
   test('offcanvas slides it off the screen', async function () {
     await render(
       <template>
