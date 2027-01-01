@@ -1,5 +1,6 @@
 import Component from '@glimmer/component'
 import { tracked } from '@glimmer/tracking'
+import type { TOC } from '@ember/component/template-only'
 import { hash } from '@ember/helper'
 import { on } from '@ember/modifier'
 import { waitForPromise } from '@ember/test-waiters'
@@ -179,89 +180,14 @@ export default class SignInForm extends Component<SignInFormSignature> {
           {{#if this.cookie}}
             <form method="post" novalidate {{on "submit" this.submit}}>
               <FieldGroup>
-                {{#if this.session.signedOutElsewhere}}
-                  <Alert role="status" data-test-jn-part="signed-out-elsewhere" as |a|>
-                    <a.Title>{{t messages.signedOutElsewhere}}</a.Title>
-                    <a.Description>{{t messages.signedOutElsewhereHelp}}</a.Description>
-                  </Alert>
-                {{/if}}
-                {{#if this.errorTitle}}
-                  <Alert @variant="destructive" data-test-jn-part="sign-in-error" as |a|>
-                    <Icon @icon={{CircleAlert}} />
-                    <a.Title>{{this.errorTitle}}</a.Title>
-                    {{#if this.errorDescription}}
-                      <a.Description>{{this.errorDescription}}</a.Description>
-                    {{/if}}
-                  </Alert>
-                {{/if}}
-                {{#if this.hasPasskeys}}
-                  <Field>
-                    <Button
-                      @variant="outline"
-                      type="button"
-                      disabled={{this.busy}}
-                      data-test-jn-part="passkey"
-                      {{on "click" this.usePasskey}}
-                    >
-                      <Icon @icon={{KeyRound}} />
-                      {{t messages.withPasskey}}
-                    </Button>
-                    {{#if this.waitingForPasskey}}
-                      <FieldDescription role="status" data-test-jn-part="passkey-status">
-                        {{t messages.waitingForPasskey}}
-                      </FieldDescription>
-                    {{/if}}
-                  </Field>
-                  <FieldSeparator>{{t messages.orPassword}}</FieldSeparator>
-                {{/if}}
-                <Field>
-                  <FieldLabel for={{this.ids.username}}>{{t messages.username}}</FieldLabel>
-                  <Input
-                    id={{this.ids.username}}
-                    name="username"
-                    autocomplete={{if this.hasPasskeys "username webauthn" "username"}}
-                    autocapitalize="none"
-                    spellcheck="false"
-                    value={{this.username}}
-                    required
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel for={{this.ids.password}}>{{t messages.password}}</FieldLabel>
-                  <Input
-                    id={{this.ids.password}}
-                    name="password"
-                    type="password"
-                    autocomplete="current-password"
-                    required
-                  />
-                </Field>
-                <Field>
-                  <Button
-                    type="submit"
-                    disabled={{this.busy}}
-                    aria-busy={{if this.working "true"}}
-                    data-test-jn-part="submit"
-                  >
-                    {{#if this.working}}
-                      <Spinner />
-                      {{t messages.signingIn}}
-                    {{else}}
-                      {{t messages.submit}}
-                    {{/if}}
-                  </Button>
-                </Field>
+                <FormAlerts @form={{this}} />
+                <PasskeyField @form={{this}} />
+                <PasswordFields @form={{this}} />
+                <SubmitField @form={{this}} />
               </FieldGroup>
             </form>
           {{else}}
-            <FieldGroup>
-              <Field>
-                <SignInButton @returnTo={{this.returnTo}} />
-                <FieldDescription>
-                  {{t messages.returnsTo (hash path=this.returnTo)}}
-                </FieldDescription>
-              </Field>
-            </FieldGroup>
+            <RedirectField @form={{this}} />
           {{/if}}
         </c.Content>
       </Card>
@@ -269,3 +195,107 @@ export default class SignInForm extends Component<SignInFormSignature> {
     </div>
   </template>
 }
+
+interface PartSignature {
+  Args: { form: SignInForm }
+}
+
+/** The sign-out in another tab, and the error of the last try. */
+const FormAlerts: TOC<PartSignature> = <template>
+  {{#if @form.session.signedOutElsewhere}}
+    <Alert role="status" data-test-jn-part="signed-out-elsewhere" as |a|>
+      <a.Title>{{t messages.signedOutElsewhere}}</a.Title>
+      <a.Description>{{t messages.signedOutElsewhereHelp}}</a.Description>
+    </Alert>
+  {{/if}}
+  {{#if @form.errorTitle}}
+    <Alert @variant="destructive" data-test-jn-part="sign-in-error" as |a|>
+      <Icon @icon={{CircleAlert}} />
+      <a.Title>{{@form.errorTitle}}</a.Title>
+      {{#if @form.errorDescription}}
+        <a.Description>{{@form.errorDescription}}</a.Description>
+      {{/if}}
+    </Alert>
+  {{/if}}
+</template>
+
+/** The passkey button, and the line between it and the password. */
+const PasskeyField: TOC<PartSignature> = <template>
+  {{#if @form.hasPasskeys}}
+    <Field>
+      <Button
+        @variant="outline"
+        type="button"
+        disabled={{@form.busy}}
+        data-test-jn-part="passkey"
+        {{on "click" @form.usePasskey}}
+      >
+        <Icon @icon={{KeyRound}} />
+        {{t messages.withPasskey}}
+      </Button>
+      {{#if @form.waitingForPasskey}}
+        <FieldDescription role="status" data-test-jn-part="passkey-status">
+          {{t messages.waitingForPasskey}}
+        </FieldDescription>
+      {{/if}}
+    </Field>
+    <FieldSeparator>{{t messages.orPassword}}</FieldSeparator>
+  {{/if}}
+</template>
+
+/** The user name and the password. */
+const PasswordFields: TOC<PartSignature> = <template>
+  <Field>
+    <FieldLabel for={{@form.ids.username}}>{{t messages.username}}</FieldLabel>
+    <Input
+      id={{@form.ids.username}}
+      name="username"
+      autocomplete={{if @form.hasPasskeys "username webauthn" "username"}}
+      autocapitalize="none"
+      spellcheck="false"
+      value={{@form.username}}
+      required
+    />
+  </Field>
+  <Field>
+    <FieldLabel for={{@form.ids.password}}>{{t messages.password}}</FieldLabel>
+    <Input
+      id={{@form.ids.password}}
+      name="password"
+      type="password"
+      autocomplete="current-password"
+      required
+    />
+  </Field>
+</template>
+
+/** The button that sends the form. */
+const SubmitField: TOC<PartSignature> = <template>
+  <Field>
+    <Button
+      type="submit"
+      disabled={{@form.busy}}
+      aria-busy={{if @form.working "true"}}
+      data-test-jn-part="submit"
+    >
+      {{#if @form.working}}
+        <Spinner />
+        {{t messages.signingIn}}
+      {{else}}
+        {{t messages.submit}}
+      {{/if}}
+    </Button>
+  </Field>
+</template>
+
+/** The button that goes to the provider, and where the user comes back to. */
+const RedirectField: TOC<PartSignature> = <template>
+  <FieldGroup>
+    <Field>
+      <SignInButton @returnTo={{@form.returnTo}} />
+      <FieldDescription>
+        {{t messages.returnsTo (hash path=@form.returnTo)}}
+      </FieldDescription>
+    </Field>
+  </FieldGroup>
+</template>

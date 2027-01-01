@@ -1,6 +1,7 @@
 import Component from '@glimmer/component'
 import type Owner from '@ember/owner'
 import { tracked } from '@glimmer/tracking'
+import type { TOC } from '@ember/component/template-only'
 import { on } from '@ember/modifier'
 import { fn } from '@ember/helper'
 import { waitForPromise } from '@ember/test-waiters'
@@ -119,72 +120,95 @@ export default class PasskeyList extends Component<PasskeyListSignature> {
             <c.Description>{{t messages.passkeysDescription}}</c.Description>
           </c.Header>
           <c.Content>
-            {{#if this.empty}}
-              <Alert role="status" data-test-jn-part="empty" as |a|>
-                <a.Title>{{t messages.noPasskey}}</a.Title>
-                <a.Description>{{t messages.noPasskeyHelp}}</a.Description>
-              </Alert>
-            {{/if}}
-            {{#if this.cancelled}}
-              <Alert @variant="destructive" data-test-jn-part="cancelled" as |a|>
-                <a.Title>{{t messages.passkeyNotAdded}}</a.Title>
-                <a.Description>{{t messages.passkeyNotAddedHelp}}</a.Description>
-              </Alert>
-            {{/if}}
-            {{#if this.failed}}
-              <Alert @variant="destructive" data-test-jn-part="passkey-error" as |a|>
-                <a.Title>{{t messages.networkError}}</a.Title>
-              </Alert>
-            {{/if}}
+            <ListAlerts @list={{this}} />
             <ItemGroup data-test-jn-part="passkeys">
               {{#each this.passkeys as |passkey|}}
-                <Item
-                  @variant="outline"
-                  @size="sm"
-                  role="listitem"
-                  data-test-jn-part="passkey"
-                  as |i|
-                >
-                  <i.Content>
-                    <i.Title>
-                      {{passkey.name}}
-                      {{#if (this.isNew passkey)}}
-                        <Badge @variant="secondary">{{t messages.passkeyNew}}</Badge>
-                      {{/if}}
-                    </i.Title>
-                    <i.Description>{{this.detail passkey}}</i.Description>
-                  </i.Content>
-                  <i.Actions>
-                    <Button
-                      @variant="ghost"
-                      @size="sm"
-                      aria-label={{this.removeLabel passkey}}
-                      disabled={{if this.removing true}}
-                      {{on "click" (fn this.remove passkey)}}
-                    >{{t messages.removePasskey}}</Button>
-                  </i.Actions>
-                </Item>
+                <PasskeyItem @list={{this}} @passkey={{passkey}} />
               {{/each}}
             </ItemGroup>
           </c.Content>
           <c.Footer>
-            <Button
-              @variant="outline"
-              type="button"
-              disabled={{this.adding}}
-              data-test-jn-part="add"
-              {{on "click" this.add}}
-            >
-              {{#if this.adding}}
-                <Spinner />
-                {{t messages.addingPasskey}}
-              {{else}}
-                {{t messages.addPasskey}}
-              {{/if}}
-            </Button>
+            <AddButton @list={{this}} />
           </c.Footer>
         </Card>
       </div>
     {{/if}}
   </template>
 }
+
+interface PartSignature {
+  Args: { list: PasskeyList }
+}
+
+interface PasskeyItemSignature {
+  Args: { list: PasskeyList; passkey: Passkey }
+}
+
+/** The note for an empty list, and what went wrong. */
+const ListAlerts: TOC<PartSignature> = <template>
+  {{#if @list.empty}}
+    <Alert role="status" data-test-jn-part="empty" as |a|>
+      <a.Title>{{t messages.noPasskey}}</a.Title>
+      <a.Description>{{t messages.noPasskeyHelp}}</a.Description>
+    </Alert>
+  {{/if}}
+  {{#if @list.cancelled}}
+    <Alert @variant="destructive" data-test-jn-part="cancelled" as |a|>
+      <a.Title>{{t messages.passkeyNotAdded}}</a.Title>
+      <a.Description>{{t messages.passkeyNotAddedHelp}}</a.Description>
+    </Alert>
+  {{/if}}
+  {{#if @list.failed}}
+    <Alert @variant="destructive" data-test-jn-part="passkey-error" as |a|>
+      <a.Title>{{t messages.networkError}}</a.Title>
+    </Alert>
+  {{/if}}
+</template>
+
+/** A passkey: its name, when it was added and used, and the button that removes it. */
+const PasskeyItem: TOC<PasskeyItemSignature> = <template>
+  <Item
+    @variant="outline"
+    @size="sm"
+    role="listitem"
+    data-test-jn-part="passkey"
+    as |i|
+  >
+    <i.Content>
+      <i.Title>
+        {{@passkey.name}}
+        {{#if (@list.isNew @passkey)}}
+          <Badge @variant="secondary">{{t messages.passkeyNew}}</Badge>
+        {{/if}}
+      </i.Title>
+      <i.Description>{{@list.detail @passkey}}</i.Description>
+    </i.Content>
+    <i.Actions>
+      <Button
+        @variant="ghost"
+        @size="sm"
+        aria-label={{@list.removeLabel @passkey}}
+        disabled={{if @list.removing true}}
+        {{on "click" (fn @list.remove @passkey)}}
+      >{{t messages.removePasskey}}</Button>
+    </i.Actions>
+  </Item>
+</template>
+
+/** The button that adds a passkey. */
+const AddButton: TOC<PartSignature> = <template>
+  <Button
+    @variant="outline"
+    type="button"
+    disabled={{@list.adding}}
+    data-test-jn-part="add"
+    {{on "click" @list.add}}
+  >
+    {{#if @list.adding}}
+      <Spinner />
+      {{t messages.addingPasskey}}
+    {{else}}
+      {{t messages.addPasskey}}
+    {{/if}}
+  </Button>
+</template>
