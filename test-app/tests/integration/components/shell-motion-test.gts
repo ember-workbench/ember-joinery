@@ -341,7 +341,6 @@ module('Integration | components | shell motion | closed in portrait', function 
       <template>
         <AppShell @name="app" @railBackdrop="mirror" @railBackdropSource="#camera" as |shell|>
           <shell.Main>
-            {{! template-lint-disable require-media-caption }}
             <video
               id="camera"
               muted

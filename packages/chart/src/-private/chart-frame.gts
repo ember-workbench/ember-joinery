@@ -27,9 +27,11 @@ export const ResponsiveBox: TOC<ResponsiveBoxSignature> = <template>
   {{else}}
     <div
       class="recharts-responsive-container"
+      {{! eslint-disable-next-line ember/template-no-inline-styles -- The chart must have its size without a style sheet, as in Recharts. }}
       style="width: 100%; height: 100%; min-width: 0px;"
       {{@chart.measureContainer}}
     >
+      {{! eslint-disable-next-line ember/template-no-inline-styles -- The chart must have its size without a style sheet, as in Recharts. }}
       <div style="width: 0px; height: 0px; overflow: visible;">
         {{#if @chart.size}}
           {{yield}}
@@ -71,6 +73,7 @@ export interface ChartFrameSignature {
 
 /** recharts' wrapper and its `<svg>`. */
 export const ChartFrame: TOC<ChartFrameSignature> = <template>
+  {{! eslint-disable-next-line ember/template-no-invalid-interactive -- The pointer only shows the tooltip. The <svg> has the keyboard. }}
   <div
     class="recharts-wrapper"
     style={{@chart.wrapperStyle}}
@@ -88,6 +91,7 @@ export const ChartFrame: TOC<ChartFrameSignature> = <template>
       width={{@chart.width}}
       height={{@chart.height}}
       viewBox={{@chart.viewBoxAttribute}}
+      {{! eslint-disable-next-line ember/template-no-inline-styles -- The chart must have its size without a style sheet, as in Recharts. }}
       style="width: 100%; height: 100%; display: block;"
       role={{if @chart.accessibilityLayer "application"}}
       tabindex={{if @chart.accessibilityLayer "0"}}

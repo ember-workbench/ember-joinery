@@ -231,6 +231,7 @@ const ComboboxInput: TOC<ComboboxInputSignature> = <template>
       disabled={{@disabled}}
       ...attributes
     />
+    {{! eslint-disable-next-line ember/template-no-invalid-interactive -- A click moves the focus to the input, as on its label. }}
     <div
       class={{ADDON_CLASSES}}
       role="group"

@@ -92,6 +92,7 @@ const InputOTPSeparator: TOC<InputOTPSeparatorSignature> = <template>
     data-test-jn-part="separator"
     ...attributes
   >
+    {{! eslint-disable-next-line ember/template-require-presentational-children -- The icon has no name, so it is only decoration. }}
     <Icon @icon={{if @icon @icon Minus}} />
   </As>
 </template>

@@ -33,6 +33,7 @@ module('Integration | primitives | focus', function (hooks) {
           <input id="input" aria-label="Input" />
           <input id="hidden-input" type="hidden" />
           <a id="link" href="#here">Link</a>
+          {{! eslint-disable-next-line ember/template-link-href-attributes -- The test is about a link that takes no focus. }}
           <a id="no-href">Not a link</a>
           <div id="tabbable-div" tabindex="0">Tabbable</div>
           <div id="programmatic" tabindex="-1">Programmatic</div>

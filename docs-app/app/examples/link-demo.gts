@@ -2,9 +2,7 @@ import { Link } from '@ember-joinery/primitives/link'
 
 <template>
   <Link @href="/">Home</Link>
-  &nbsp;&nbsp;
-
-  <Link @href="https://developer.mozilla.org" as |a|>
+  <Link @href="https://developer.mozilla.org" style="margin-inline-start: 0.5em" as |a|>
     MDN
 
     {{#if a.isExternal}}

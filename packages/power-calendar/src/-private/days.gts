@@ -340,7 +340,6 @@ export interface DayGridSignature {
  * day state (`data-selected`, `data-today`, `data-outside`, `data-range-*`) for the styles.
  */
 export const DayGrid: TOC<DayGridSignature> = <template>
-  {{! template-lint-disable no-invalid-interactive }}
   <div
     class="jn-power-calendar-grid"
     role="grid"
@@ -384,6 +383,7 @@ export const DayGrid: TOC<DayGridSignature> = <template>
             >
               <button
                 type="button"
+                {{! eslint-disable-next-line ember/template-require-context-role -- The row is two elements up, around the day. }}
                 role="gridcell"
                 class="jn-button group/button jn-button-variant-ghost jn-button-size-icon jn-calendar-day-button jn-power-calendar-day-button"
                 data-slot="button"
@@ -401,6 +401,7 @@ export const DayGrid: TOC<DayGridSignature> = <template>
                 aria-selected={{trueOrFalse cell.selected}}
                 aria-current={{if cell.today "date"}}
                 disabled={{cell.disabled}}
+                {{! eslint-disable-next-line ember/template-no-positive-tabindex -- It is 0 or -1. }}
                 tabindex={{cell.tabindex}}
                 {{on "focus" @host.handleDayFocus}}
                 {{on "blur" @host.handleDayBlur}}

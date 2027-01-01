@@ -116,6 +116,7 @@ export class RatingControl extends Component<RatingControlSignature> {
               <VisuallyHidden>{{this.labelFor value}}</VisuallyHidden>
               <span aria-hidden="true"><Icon @icon={{this.icon}} class="jn-rating-icon" /></span>
             </label>
+            {{! eslint-disable-next-line ember/template-no-unsupported-role-attributes -- Formwright marks each invalid control. }}
             <input
               id={{this.idFor index}}
               type="radio"

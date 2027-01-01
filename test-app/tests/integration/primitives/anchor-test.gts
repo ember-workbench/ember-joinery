@@ -400,6 +400,7 @@ function anchoringTests(hooks: TestHooks) {
         <div
           id="content"
           class="anchor-content"
+          {{! eslint-disable-next-line ember/template-simple-modifiers -- The test is about a modifier made from a modifier. }}
           {{(if state.shown (modifier (modifier anchorTo "#trigger") side="right"))}}
         >Content</div>
       </template>,

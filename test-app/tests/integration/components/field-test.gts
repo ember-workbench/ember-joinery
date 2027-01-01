@@ -3,6 +3,7 @@ import { flexAlignment, setupRenderingTest } from 'test-app/tests/helpers'
 import { rendering } from 'test-app/tests/helpers/rendering'
 import { render, rerender } from '@ember/test-helpers'
 import { tracked } from '@glimmer/tracking'
+import { htmlSafe } from '@ember/template'
 import { array, hash } from '@ember/helper'
 import { a11yAudit } from 'ember-a11y-testing/test-support'
 import { DirectionProvider } from '@ember-joinery/primitives/direction'
@@ -63,6 +64,8 @@ function resolved(color: string): string {
 }
 
 const style = (element: Element) => getComputedStyle(element)
+
+const widthOf = (width: number) => htmlSafe(`width: ${width}px`)
 
 module('Integration | components | field', function (hooks) {
   setupRenderingTest(hooks)
@@ -321,7 +324,7 @@ module('Integration | components | field', function (hooks) {
     const state = new State()
     await render(
       <template>
-        <div style="width: {{state.width}}px">
+        <div style={{widthOf state.width}}>
           <FieldGroup>
             <Field @name="name" @orientation="responsive">
               <FieldContent>

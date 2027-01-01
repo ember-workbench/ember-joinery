@@ -140,6 +140,7 @@ class RadioGroupItem extends Component<RadioGroupItemSignature> {
       }}
     </As>
     {{#if @group.form.isFormControl}}
+      {{! eslint-disable-next-line ember/template-require-input-label -- Only the form reads it. The control has the name. }}
       <input
         type="radio"
         aria-hidden="true"

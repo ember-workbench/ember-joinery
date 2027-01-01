@@ -50,6 +50,7 @@ export const Label: TOC<LabelSignature> = <template>
     data-test-jn="label"
     data-test-jn-name={{@name}}
     ...attributes
+    {{! eslint-disable-next-line ember/template-no-pointer-down-event-binding -- The browser selects text when the pointer goes down. }}
     {{on "mousedown" preventLabelSelection}}
   >{{yield}}</As>
 </template>

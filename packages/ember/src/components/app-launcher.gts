@@ -20,6 +20,7 @@ export interface AppLauncherLinkSignature {
 }
 
 const Link: TOC<AppLauncherLinkSignature> = <template>
+  {{! eslint-disable-next-line ember/template-link-href-attributes -- The caller gives the href. }}
   <a data-jn-app-launcher-link ...attributes>{{yield}}</a>
 </template>
 

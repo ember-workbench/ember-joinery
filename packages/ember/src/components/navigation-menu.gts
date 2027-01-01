@@ -76,6 +76,7 @@ const NavigationMenuTrigger: TOC<TriggerSignature> = <template>
     class={{TRIGGER_CLASS}}
     data-slot="navigation-menu-trigger"
     ...attributes
+    {{! eslint-disable-next-line ember/template-no-unnecessary-curly-strings -- The space stays when Prettier moves the line. }}
   >{{yield}}{{" "}}<Icon
       @icon={{if @icon @icon ChevronDown}}
       class="jn-navigation-menu-trigger-icon"

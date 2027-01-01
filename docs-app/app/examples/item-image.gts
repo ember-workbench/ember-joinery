@@ -30,6 +30,7 @@ const music = [
   <div class="flex w-full max-w-md flex-col gap-6">
     <ItemGroup class="gap-4">
       {{#each music as |song|}}
+        {{! eslint-disable-next-line ember/template-require-context-role -- ItemGroup is the list. }}
         <div role="listitem">
           <Item @variant="outline" @as="a" href="#" as |i|>
             <i.Media @variant="image">

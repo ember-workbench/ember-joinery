@@ -119,6 +119,7 @@ export class Switch extends Component<SwitchSignature> {
       }}
     </As>
     {{#if this.form.isFormControl}}
+      {{! eslint-disable-next-line ember/template-require-input-label -- Only the form reads it. The control has the name. }}
       <input
         type="checkbox"
         aria-hidden="true"

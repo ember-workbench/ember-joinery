@@ -33,6 +33,7 @@ const FileUploadList: TOC<FileUploadListSignature> = <template>
           @variant="outline"
           @size="sm"
           @name={{entry.name}}
+          {{! eslint-disable-next-line ember/template-require-context-role -- ItemGroup is the list. }}
           role="listitem"
           class="jn-file-upload-file"
           data-state="done"

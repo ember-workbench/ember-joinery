@@ -88,6 +88,7 @@ export default class SiteHeader extends Component<SiteHeaderSignature> {
         <Icon @icon={{Sprout}} class="size-4" />
         {{PRODUCT}}
       </a>
+      {{! eslint-disable-next-line ember/template-no-duplicate-landmark-elements -- The page shows only one of them at a time. }}
       <nav aria-label="Primary" class="ms-4 flex flex-1 items-center gap-1 max-md:hidden">
         {{#each LINKS as |link|}}
           <a

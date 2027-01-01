@@ -12,6 +12,7 @@ import { InputGroup } from '@ember-joinery/ember'
       <textarea
         class="flex field-sizing-content min-h-16 w-full resize-none rounded-md bg-transparent px-3 py-2.5 text-base transition-[color,box-shadow] outline-none md:text-sm"
         placeholder="Autoresize textarea..."
+        aria-label="Message"
         {{g.control}}
       ></textarea>
       <g.Addon @align="block-end">

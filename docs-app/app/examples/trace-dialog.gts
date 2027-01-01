@@ -39,7 +39,7 @@ const results = [
         </d.Header>
         <Trace>
           {{#each results as |result|}}
-            <a href={{result.url}} target="_blank" rel="noreferrer">
+            <a href={{result.url}} target="_blank" rel="noopener noreferrer">
               <TraceLine as |l|>
                 <l.Icon>
                   <Icon @icon={{Globe}} />

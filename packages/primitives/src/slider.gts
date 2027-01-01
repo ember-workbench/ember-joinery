@@ -677,6 +677,7 @@ export class SliderThumb extends Component<SliderThumbSignature> {
           aria-orientation={{@store.orientation}}
           data-orientation={{@store.orientation}}
           data-disabled={{if @store.isDisabled ""}}
+          {{! eslint-disable-next-line ember/template-no-positive-tabindex -- It is 0, or absent. }}
           tabindex={{if @store.isDisabled undefined "0"}}
           hidden={{isMissing this.value}}
           data-test-jn-part="thumb"
@@ -811,6 +812,7 @@ export class Slider<T extends SliderValue = number[]> extends Component<SliderSi
       data-test-jn="slider"
       data-test-jn-name={{@name}}
       ...attributes
+      {{! eslint-disable-next-line ember/template-no-pointer-down-event-binding -- A drag starts when the pointer goes down. }}
       {{on "pointerdown" this.store.onPointerDown}}
       {{on "pointermove" this.store.onPointerMove}}
       {{on "pointerup" this.store.onPointerUp}}

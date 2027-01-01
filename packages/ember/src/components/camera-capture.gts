@@ -272,6 +272,7 @@ export default class CameraCapture extends Component<CameraCaptureSignature> {
       <ZoomSlider @camera={{this}} />
 
       {{#if @onFile}}
+        {{! eslint-disable-next-line ember/template-require-input-label -- The input is hidden. A button opens it. }}
         <input
           type="file"
           accept={{this.accept}}

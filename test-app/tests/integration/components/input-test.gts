@@ -314,6 +314,7 @@ module('Integration | components | input', function (hooks) {
         <span id="caption">From a caption</span>
         <Input @name="labelled" aria-labelledby="caption" aria-label="Ignored" />
         <Input @name="invalid" aria-label="Invalid" aria-invalid="true" />
+        {{! eslint-disable-next-line ember/template-no-invalid-aria-attributes -- The test is about an empty value. }}
         <Input @name="empty" aria-label="Empty" aria-invalid="" />
         <Input @name="valid" aria-label="Valid" aria-invalid="false" />
       </template>,

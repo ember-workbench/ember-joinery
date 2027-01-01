@@ -1,3 +1,4 @@
+/* eslint-disable ember/template-no-pointer-down-event-binding, ember/template-no-invalid-interactive -- The tests record each press. */
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'test-app/tests/helpers'
 import { rendering } from 'test-app/tests/helpers/rendering'

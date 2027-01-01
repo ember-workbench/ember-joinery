@@ -178,6 +178,7 @@ export class RadioGroupControl extends Component<RadioGroupControlSignature> {
               <group.Item
                 @value={{this.keyFor option}}
                 @disabled={{this.isDisabled option}}
+                {{! eslint-disable-next-line ember/template-no-duplicate-id -- Only one branch of the if renders. }}
                 id={{this.idFor index}}
                 aria-labelledby={{this.titleIdFor index}}
                 aria-invalid={{trueWhen @invalid}}

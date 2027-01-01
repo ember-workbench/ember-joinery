@@ -13,7 +13,7 @@ const RATIO = 16 / 9
     <AspectRatio @ratio={{RATIO}} class="rounded-lg bg-muted">
       <img
         src="https://avatar.vercel.sh/shadcn1"
-        alt="Photo"
+        alt="تدرج رمادي"
         class="absolute inset-0 h-full w-full rounded-lg object-cover grayscale dark:brightness-20"
       />
     </AspectRatio>

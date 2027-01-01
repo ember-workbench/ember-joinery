@@ -288,13 +288,16 @@ module('Integration | components | item', function (hooks) {
     await render(
       <template>
         <ItemGroup @name="people" as |g|>
+          {{! eslint-disable-next-line ember/template-require-context-role -- ItemGroup is the list. }}
           <Item role="listitem" @variant="outline" as |i|>
             <i.Content><i.Title>shadcn</i.Title></i.Content>
           </Item>
           <g.Separator />
+          {{! eslint-disable-next-line ember/template-require-context-role -- ItemGroup is the list. }}
           <Item role="listitem" @variant="outline" as |i|>
             <i.Content><i.Title>maxleiter</i.Title></i.Content>
           </Item>
+          {{! eslint-disable-next-line ember/template-require-context-role -- ItemGroup is the list. }}
           <Item role="listitem" @variant="outline" as |i|>
             <i.Content><i.Title>evilrabbit</i.Title></i.Content>
           </Item>

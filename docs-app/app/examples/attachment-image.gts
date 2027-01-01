@@ -44,7 +44,7 @@ const images = [
             @as="a"
             href={{image.src}}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             aria-label={{concat "Open " image.name}}
           />
         </Attachment>

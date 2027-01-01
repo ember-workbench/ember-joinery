@@ -34,6 +34,7 @@ const models = [
   <div class="flex w-full max-w-xl flex-col gap-6">
     <ItemGroup class="grid grid-cols-3 gap-4">
       {{#each models as |model|}}
+        {{! eslint-disable-next-line ember/template-require-context-role -- ItemGroup is the list. }}
         <Item @variant="outline" role="listitem" as |i|>
           <i.Header>
             <img

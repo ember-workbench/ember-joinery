@@ -368,6 +368,7 @@ export const PickerFrame: TOC<PickerFrameSignature> = <template>
         </g.Addon>
       </InputGroup>
     {{else}}
+      {{! eslint-disable-next-line ember/template-no-unsupported-role-attributes -- The styles of an invalid field read aria-invalid, as in shadcn/ui. }}
       <button
         type="button"
         id={{@picker.triggerId}}

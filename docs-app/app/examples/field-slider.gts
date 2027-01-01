@@ -5,15 +5,23 @@ import { Field, FieldDescription, FieldTitle, Slider } from '@ember-joinery/embe
 export default class FieldSlider extends Component {
   @tracked value = [200, 800]
 
+  get lowest() {
+    return this.value[0]
+  }
+
+  get highest() {
+    return this.value[1]
+  }
+
   setValue = (value: number[]) => (this.value = value)
 
   <template>
     <Field class="w-full max-w-xs">
       <FieldTitle>Price Range</FieldTitle>
       <FieldDescription>
-        Set your budget range ($<span class="font-medium tabular-nums">{{this.value.[0]}}</span>
+        Set your budget range ($<span class="font-medium tabular-nums">{{this.lowest}}</span>
         -
-        <span class="font-medium tabular-nums">{{this.value.[1]}}</span>).
+        <span class="font-medium tabular-nums">{{this.highest}}</span>).
       </FieldDescription>
       {{!
         Upstream's puts aria-label on the slider's root, a <span> with no role, where it names
