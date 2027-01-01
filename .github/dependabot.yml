@@ -3,6 +3,9 @@ updates:
   # The npm ecosystem covers pnpm workspaces; it updates the root pnpm-lock.yaml.
   # Every workspace package is listed so its own package.json is kept current too.
   - package-ecosystem: 'npm'
+    # No release that is less than a week old.
+    cooldown:
+      default-days: 7
     directories:
       - '/'
       - '/packages/*'
@@ -37,6 +40,9 @@ updates:
       - dependency-name: 'ember-repl'
 
   - package-ecosystem: 'github-actions'
+    # No release that is less than a week old.
+    cooldown:
+      default-days: 7
     directory: '/'
     schedule:
       interval: 'weekly'
