@@ -1219,7 +1219,10 @@ export class SelectContent extends Component<SelectContentSignature> {
     const items = this.select.items.filter(item => !item.isDisabled)
     const current = items.find(item => item.element === document.activeElement)
     const next = getNextMatch(items, state.typeahead.type(key), current, item => item.textValue)
-    if (next) next.element.focus()
+    if (!next) return
+    next.element.focus()
+    // As in `focusFirst`: don't wait a frame for the scroll event to show the scroll buttons.
+    state.measureScroll()
   }
 
   /** The options that an arrow key, Home or End may go to, the first choice first. */
