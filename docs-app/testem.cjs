@@ -12,9 +12,16 @@ const chrome =
 // Chrome's sandbox can't start inside a container, or as root.
 const noSandbox = process.env.CI || process.getuid?.() === 0
 
+// CI runs the suite in parts, each on its own runner: GUIDE_TEST_PART=2-3 is the second of three. The
+// work of these tests is for the CPU, so more pages on one runner would not end sooner.
+const part = process.env.GUIDE_TEST_PART
+if (part && !/^[1-9]\d*-[1-9]\d*$/.test(part)) {
+  throw new Error(`GUIDE_TEST_PART needs a part such as 2-3, not ${part}`)
+}
+
 if (typeof module !== 'undefined') {
   module.exports = {
-    test_page: 'tests/index.html?hidepassed',
+    test_page: `tests/index.html?hidepassed${part ? `&part=${part}` : ''}`,
     cwd: 'dist',
     disable_watching: true,
     launch_in_ci: ['Chrome'],
