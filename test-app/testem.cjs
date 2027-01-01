@@ -12,19 +12,9 @@ const chrome =
 // Chrome's sandbox can't start inside a container, or as root.
 const noSandbox = process.env.CI || process.getuid?.() === 0
 
-// `testem ci` runs the suite in two pages at once, each with half of the tests (see
-// tests/index.html). Many of these tests wait for a real transition or a delay, so two pages end
-// much sooner than one, even on two cores.
-const PAGES = process.argv.includes('ci') ? 2 : 1
-const testPages = Array.from(
-  { length: PAGES },
-  (_, index) => `tests/index.html?hidepassed${PAGES > 1 ? `&part=${index + 1}-${PAGES}` : ''}`,
-)
-
 if (typeof module !== 'undefined') {
   module.exports = {
-    test_page: testPages,
-    parallel: PAGES,
+    test_page: 'tests/index.html?hidepassed',
     cwd: 'dist',
     disable_watching: true,
     launch_in_ci: ['Chrome'],
