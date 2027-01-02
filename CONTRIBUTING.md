@@ -515,52 +515,37 @@ together.
 
 ## Releasing
 
-A release is cut by pushing a tag. Nothing publishes on a push or a merge: `release.yml`
-publishes only from a pushed `v*` tag. `scripts/release-kit.test.mjs`, in the gate, checks that
-no other workflow publishes.
+The [release kit](https://github.com/ember-workbench/release-kit) manages releases through `.github/workflows/release.yml`.
+Each push to `main` starts Changesets and CI in parallel.
+Changesets opens a draft version PR when changesets are pending. Updates preserve its draft or ready state.
 
-1. PRs that change a published package carry a changeset (`pnpm changeset`). While any are
-   pending on `main`, CI keeps a "chore: version packages" PR open, on the branch
-   `changeset-release/main`, with the next version and the changelogs.
-2. Merge that PR.
-3. Tag the merge commit with the new version and push the tag:
+1. Add a changeset with `pnpm changeset` for each change to a published package.
+2. Review the proposed versions and changelogs in the version PR.
+3. Select **Ready for review** to run product tests. All draft PRs skip these tests.
+4. Merge the version PR after the checks pass.
 
-   ```bash
-   git switch main && git pull
-   git tag -a v1.0.0 -m v1.0.0
-   git push origin v1.0.0
-   ```
+After CI passes on the merge commit, the release App verifies the version changes and creates the tag.
+The tag starts automatic publication. You can ignore the generic Changesets suggestion to publish manually.
+The npm job uses trusted publishing with provenance and skips published versions.
+The optional `NPM_TOKEN` supports packages without trusted publishing.
 
-`release.yml` checks that the tag is on `main` and matches every public package's version. Then
-it builds the packages and publishes whatever is not already on npm through
-`scripts/release-kit/publish.mjs` (OIDC trusted publishing with provenance; an optional `NPM_TOKEN` secret publishes a package that has no trust setting yet), and the job creates the GitHub release. If a run fails, re-run it: it skips what is
-already published. The script replaces `changeset publish`, which hands the publish to pnpm, and
-pnpm supports neither OIDC nor provenance; its header explains.
-`node scripts/release-kit/publish.mjs --dry-run` packs and checks every package without
-publishing anything (it asks the registry what is already there, so it needs the network).
-
-`release.yml` and `scripts/release-kit/` come from the Ember Workbench release kit. Do not edit
-them. Change `release-kit.json`, then run `node scripts/release-kit/release-kit.mjs`. The test
-`scripts/release-kit.test.mjs` fails when they are not current. `scripts/release-kit/README.md`
-has the details.
+For the local tools, install dependencies in an adjacent `release-kit` checkout with `npm ci`.
 
 Every tarball carries the root's `LICENSE.md` and `NOTICE` (the notices of shadcn/ui,
 ember-primitives, sonner, recharts and the rest of what Joinery ports): each package lists both in
 its `files`, and its `prepack` copies them in from the root (`scripts/legal-files.mjs`), so the
-root files are the only ones to edit and the copies are gitignored. `release-kit.json` names both
-files in `npm.legalFiles`, so the publish script refuses a tarball without them.
+root files are the only ones to edit and the copies are gitignored. `.github/workflows/release.yml` names both
+files in `legal-files`, so the publish script refuses a tarball without them.
 `scripts/legal-files.test.mjs` fails for a package that does not list and copy both, so give a new
 package the same `files` and `prepack`.
 
 **A new package** cannot publish through OIDC until its name is on npm: npm sets a trusted
 publisher only for a name that exists. Before the version PR that adds the package merges, claim
-the name from your laptop with `node scripts/release-kit/claim.mjs <name> --yes`. It publishes a
+the name from your laptop with `node ../release-kit/tools/claim.mjs <name> --yes`. It publishes a
 deprecated 0.0.0 stub with 2FA, and sets `ember-workbench/ember-joinery` / `release.yml` as the trusted
 publisher. The tag release then publishes the first real version through OIDC.
 
-The version PR is opened by a GitHub App, not `GITHUB_TOKEN`: GitHub runs no workflows for
-pushes made with `GITHUB_TOKEN`, so the PR would never get its required checks. One App can serve
-every repository that uses this workflow, Formwright's included. To set it up:
+Automatic tagging requires a version PR from the release App. Configure the App once per repository.
 
 1. Create a GitHub App (Settings → Developer settings → GitHub Apps → New) with webhooks off and
    repository permissions **Contents: read and write** and **Pull requests: read and write**, or
@@ -569,17 +554,6 @@ every repository that uses this workflow, Formwright's included. To set it up:
 3. Generate a private key, then in this repository (Settings → Secrets and variables → Actions)
    add the variable `RELEASE_APP_CLIENT_ID` (the App's client ID) and the secret
    `RELEASE_APP_PRIVATE_KEY` (the whole `.pem` file).
-
-Until both are set, the version job is skipped instead of failing, and you open the version PR
-yourself, on the branch that the version job uses:
-
-```bash
-git switch -c changeset-release/main origin/main
-pnpm changeset version
-git add -A && git commit -m 'chore: version packages'
-git push -u origin changeset-release/main
-gh pr create --base main --title 'chore: version packages' --body 'Versions and changelogs.'
-```
 
 ## The guide
 

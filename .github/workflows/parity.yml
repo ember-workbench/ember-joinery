@@ -7,6 +7,7 @@ name: parity
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
   workflow_dispatch:
@@ -21,6 +22,7 @@ permissions:
 jobs:
   # What was generated from upstream is current, and the comparison itself works.
   checks:
+    if: github.event.pull_request.draft != true
     name: parity checks
     runs-on: ubuntu-latest
     steps:
@@ -49,6 +51,7 @@ jobs:
   # The examples in equal parts, each on its own runner. scripts/parity.test.mjs checks that the
   # parts together are all the examples.
   compare:
+    if: github.event.pull_request.draft != true
     name: screenshots (${{ matrix.shard }} of 4)
     runs-on: ubuntu-latest
     strategy:
@@ -89,7 +92,7 @@ jobs:
   parity:
     name: screenshots against shadcn/ui
     needs: [checks, compare]
-    if: always()
+    if: always() && github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     steps:
       - name: Every part passed
