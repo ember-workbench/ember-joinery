@@ -9,6 +9,7 @@
   "license": "MIT",
   "repository": "https://github.com/ember-workbench/ember-joinery",
   "scripts": {
+    "build:pages": "pnpm build && pnpm site:css && pnpm demo:build && pnpm guide:build && pnpm stories:build && npx -y @skillsaw/cli@0.6 publish tree --assets files --out docs/site/docs",
     "barrels": "node scripts/gen-barrels.mjs",
     "build": "pnpm --filter './packages/*' run build",
     "lint": "eslint .",
