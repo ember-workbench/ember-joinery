@@ -1,5 +1,14 @@
 # @ember-joinery/data-table
 
+## 2.6.1
+
+### Patch Changes
+
+- Updated dependencies [4173e31]
+  - @ember-joinery/ember@2.6.1
+  - @ember-joinery/primitives@2.6.1
+  - @ember-joinery/test-support@2.6.1
+
 ## 2.6.0
 
 ### Patch Changes

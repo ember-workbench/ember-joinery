@@ -1,5 +1,17 @@
 # @ember-joinery/tiptap
 
+## 2.6.1
+
+### Patch Changes
+
+- 4173e31: The rail of the `Sidebar` has `type="button"`. In a `<form>`, a click on the rail no longer sends the
+  form. The document of the `RichTextEditor` has `role="textbox"` before the editor starts, so a page
+  from the server has the role too.
+- Updated dependencies [4173e31]
+  - @ember-joinery/ember@2.6.1
+  - @ember-joinery/primitives@2.6.1
+  - @ember-joinery/test-support@2.6.1
+
 ## 2.6.0
 
 ### Patch Changes
